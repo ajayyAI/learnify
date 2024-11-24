@@ -5,6 +5,8 @@ export const validationSchema = z.object({
   PORT: z.coerce.number().default(3000),
   API_PREFIX: z.string().default('api'),
   API_VERSION: z.string().default('v1'),
+  ENABLE_SWAGGER: z.coerce.boolean().optional(),
+  CORS_ORIGINS: z.string().optional(),
 });
 
 export type Config = z.infer<typeof validationSchema>;

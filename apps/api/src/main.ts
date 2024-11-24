@@ -2,12 +2,11 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { Logger } from 'nestjs-pino';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
-import helmet from 'helmet';
-import compression from 'compression';
-import cookieParser from 'cookie-parser';
 import { validationSchema } from './config/validation.schema';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { join } from 'path';
+import { join } from 'node:path';
+import { setupMiddleware } from './app.middleware';
+import { setupSwagger } from './swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
@@ -26,22 +25,11 @@ async function bootstrap() {
   // Serve static files
   app.useStaticAssets(join(__dirname, '..', 'public'));
 
-  // Security
-  app.use(helmet());
-  app.use(compression());
-  app.use(cookieParser());
+  // Setup middleware
+  await setupMiddleware(app);
 
-  app.enableCors({
-    origin: "*",
-    methods: ["GET", "PATCH", "DELETE", "HEAD", "POST", "PUT", "OPTIONS"],
-    allowedHeaders: [
-      "Accept",
-      "Authorization",
-      "Content-Type",
-      "Origin",
-    ],
-    maxAge: 86_400,
-  });
+  // Setup Swagger documentation
+  setupSwagger(app);
 
   // Validation
   app.useGlobalPipes(
@@ -57,6 +45,7 @@ async function bootstrap() {
   
   app.get(Logger).log(`Application is running on: http://localhost:${port}`);
   app.get(Logger).log(`Health check endpoint: http://localhost:${port}/api/v1/health`);
+  app.get(Logger).log(`API documentation: http://localhost:${port}/${config.API_PREFIX}/docs`);
 }
 
 bootstrap();
