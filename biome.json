@@ -1,7 +1,7 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "extends": ["ultracite"],
   "files": {
-    "include": ["apps/api/src", "apps/web", "packages"],
+    "include": ["apps/web", "packages"],
     "ignore": [
       "**/node_modules",
       "**/dist",
@@ -16,78 +16,24 @@
       "**/*.spec.ts"
     ]
   },
-  "formatter": {
-    "enabled": true,
-    "formatWithErrors": false,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 80,
-    "lineEnding": "lf"
-  },
-  "organizeImports": {
-    "enabled": true
-  },
   "linter": {
     "enabled": true,
     "rules": {
       "all": true,
       "correctness": {
-        "noUndeclaredDependencies": "off",
-        "useImportExtensions": "off",
-        "noNodejsModules": "off",
-        "useHookAtTopLevel": "off"
+        "noNodejsModules": "off"
       },
       "performance": {
-        "all": true,
-        "noReExportAll": "off",
-        "noBarrelFile": "off"
+        "noBarrelFile": "off",
+        "noReExportAll": "off"
       },
       "style": {
-        "noDefaultExport": "off",
-        "useImportType": "off",
-        "noImplicitBoolean": "off",
-        "noParameterProperties": "off",
-        "useFilenamingConvention": {
-          "level": "error",
-          "options": {
-            "requireAscii": true,
-            "filenameCases": ["kebab-case"]
-          }
-        },
         "useNamingConvention": "off"
       },
-      "suspicious": {
-        "noReactSpecificProps": "off"
-      },
       "nursery": {
-        "noProcessEnv": "off",
-        "useExplicitType": "off"
+        "noCommonJs": "off",
+        "noEnum": "off"
       }
     }
-  },
-  "javascript": {
-    "formatter": {
-      "bracketSpacing": true,
-      "semicolons": "always",
-      "trailingCommas": "all"
-    }
-  },
-  "json": {
-    "formatter": {
-      "enabled": true,
-      "indentStyle": "space",
-      "indentWidth": 2,
-      "lineEnding": "lf",
-      "lineWidth": 80
-    },
-    "parser": {
-      "allowComments": false
-    }
-  },
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true,
-    "defaultBranch": "main"
   }
 }
