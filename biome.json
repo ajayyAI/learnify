@@ -1,11 +1,45 @@
 {
-  "extends": ["ultracite"],
+  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "files": {
+    "include": [
+      "apps/**/*.{ts,tsx,js,jsx}",
+      "packages/**/*.{ts,tsx,js,jsx}"
+    ],
     "ignore": [
+      "**/node_modules",
+      "**/dist",
+      "**/build",
       "packages/design-system/components/ui/**",
       "packages/design-system/lib/**",
       "packages/design-system/hooks/**",
-      "apps/docs/**/*.json"
+      "apps/docs/**/*.json",
+      "**/coverage"
     ]
+  },
+  "organizeImports": {
+    "enabled": true
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "formatter": {
+    "enabled": true,
+    "formatWithErrors": false,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 80
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double"
+    }
+  },
+    "json": {
+    "formatter": {
+      "enabled": false
+    }
   }
 }

@@ -178,56 +178,25 @@ Example: `mintlify`
   </Expandable>
 </ResponseField>
 
-<ResponseField name="api" type="API">
-  Configuration for API settings. Learn more about API pages at [API Components](/api-playground/demo).
-  <Expandable title="API">
+<ResponseField name="api" type="API Object">
+  Configuration for API endpoints and playground. See the [API documentation](https://mintlify.com/docs/api-playground/openapi) for more details.
+  <Expandable title="API Object">
     <ResponseField name="baseUrl" type="string">
-      The base url for all API endpoints. If `baseUrl` is an array, it will enable for multiple base url
-      options that the user can toggle.
+      The base URL for all API endpoints. Example: `https://api.example.com`
     </ResponseField>
-
-    <ResponseField name="auth" type="Auth">
-      <Expandable title="Auth">
-        <ResponseField name="method" type='"bearer" | "basic" | "key"'>
-          The authentication strategy used for all API endpoints.
-        </ResponseField>
-        <ResponseField name="name" type="string">
-        The name of the authentication parameter used in the API playground.
-
-        If method is `basic`, the format should be `[usernameName]:[passwordName]`
-        </ResponseField>
-        <ResponseField name="inputPrefix" type="string">
-        The default value that's designed to be a prefix for the authentication input field.
-
-        E.g. If an `inputPrefix` of `AuthKey` would inherit the default input result of the authentication field as `AuthKey`.
+    <ResponseField name="playground" type="Playground Object">
+      Configure the API playground. See the [playground documentation](https://mintlify.com/docs/api-playground/configuration).
+      <Expandable title="Playground Object">
+        <ResponseField name="mode" type="string">
+          Use `show` to show the playground for all examples by default
         </ResponseField>
       </Expandable>
     </ResponseField>
-
-    <ResponseField name="playground" type="Playground">
-      Configurations for the API playground
-
-      <Expandable title="Playground">
-        <ResponseField name="mode" default="show" type='"show" | "simple" | "hide"'>
-          Whether the playground is showing, hidden, or only displaying the endpoint with no added user interactivity `simple`
-
-          Learn more at the [playground guides](/api-playground/demo)
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-
-    <ResponseField name="maintainOrder" type="boolean">
-      Enabling this flag ensures that key ordering in OpenAPI pages matches the key ordering defined in the OpenAPI file.
-
-      <Warning>This behavior will soon be enabled by default, at which point this field will be deprecated.</Warning>
-    </ResponseField>
-
   </Expandable>
 </ResponseField>
 
 <ResponseField name="openapi" type="string | string[]">
-  A string or an array of strings of URL(s) or relative path(s) pointing to your
-  OpenAPI file.
+  A string or an array of strings of URL(s) or relative path(s) pointing to your OpenAPI file. See [API Playground](https://mintlify.com/docs/api-playground/openapi) for more details.
   
   Examples:
   <CodeGroup>
