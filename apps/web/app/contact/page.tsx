@@ -1,8 +1,8 @@
-import { createMetadata } from '@learnify/seo/metadata';
-import type { Metadata } from 'next';
-import { ContactForm } from './components/contact-form';
+import { createMetadata } from "@learnify/seo/metadata";
+import type { Metadata } from "next";
+import { ContactForm } from "./components/contact-form";
 
-const title = 'Contact';
+const title = "Contact";
 const description =
   "Let us know what's on your mind. We'll get back to you as soon as possible.";
 

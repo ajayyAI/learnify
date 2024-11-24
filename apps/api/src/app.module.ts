@@ -1,11 +1,11 @@
-import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
-import { validationSchema } from './config/validation.schema';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { TransformInterceptor } from './common/interceptors/transform.interceptor';
-import { HealthModule } from './health/health.module';
-import { createLogger } from './common/logger';
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
+import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
+import { TransformInterceptor } from "./common/interceptors/transform.interceptor";
+import { createLogger } from "./common/logger";
+import { validationSchema } from "./config/validation.schema";
+import { HealthModule } from "./health/health.module";
 
 @Module({
   imports: [
@@ -14,8 +14,8 @@ import { createLogger } from './common/logger';
       validate: (config) => validationSchema.parse(config),
     }),
     createLogger({
-      serviceName: 'learnify-api',
-      environment: process.env.NODE_ENV || 'development',
+      serviceName: "learnify-api",
+      environment: process.env.NODE_ENV || "development",
     }),
     HealthModule,
   ],

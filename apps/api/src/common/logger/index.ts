@@ -1,6 +1,6 @@
-import { LoggerModule } from 'nestjs-pino';
-import { randomUUID } from 'crypto';
-import { Request } from 'express';
+import { randomUUID } from "node:crypto";
+import type { Request } from "express";
+import { LoggerModule } from "nestjs-pino";
 
 interface LoggerConfig {
   serviceName: string;
@@ -10,9 +10,10 @@ interface LoggerConfig {
 export const createLogger = (config: LoggerConfig) => {
   return LoggerModule.forRoot({
     pinoHttp: {
-      transport: process.env.NODE_ENV !== 'production'
-        ? { target: 'pino-pretty' }
-        : undefined,
+      transport:
+        process.env.NODE_ENV !== "production"
+          ? { target: "pino-pretty" }
+          : undefined,
       autoLogging: true,
       serializers: {
         req: (req: Request) => ({
@@ -28,36 +29,36 @@ export const createLogger = (config: LoggerConfig) => {
       },
       genReqId: () => randomUUID(),
       customProps: () => ({
-        context: 'HTTP',
+        context: "HTTP",
         service: config.serviceName,
         environment: config.environment,
       }),
       customLogLevel: (_, res, error) => {
         if (res.statusCode >= 400 || error) {
-          return 'error';
+          return "error";
         }
         if (res.statusCode >= 300) {
-          return 'warn';
+          return "warn";
         }
-        return 'info';
+        return "info";
       },
       customSuccessMessage: (req) =>
         `${req.method} ${req.url} completed successfully`,
       customErrorMessage: (req, res, error) =>
         `${req.method} ${req.url} failed with status ${res.statusCode}${
-          error ? ` and error: ${error.message}` : ''
+          error ? ` and error: ${error.message}` : ""
         }`,
       redact: {
         paths: [
-          'req.headers.authorization',
-          'req.headers.cookie',
+          "req.headers.authorization",
+          "req.headers.cookie",
           'req.headers["set-cookie"]',
-          'req.body.password',
-          'req.body.token',
+          "req.body.password",
+          "req.body.token",
         ],
         remove: true,
       },
-      level: process.env.NODE_ENV !== 'production' ? 'debug' : 'info',
+      level: process.env.NODE_ENV !== "production" ? "debug" : "info",
       formatters: {
         level: (label) => ({ level: label }),
       },

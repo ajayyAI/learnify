@@ -1,15 +1,15 @@
 import {
+  type CallHandler,
+  type ExecutionContext,
   Injectable,
-  NestInterceptor,
-  ExecutionContext,
-  CallHandler,
-} from '@nestjs/common';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+  type NestInterceptor,
+} from "@nestjs/common";
+import type { Observable } from "rxjs";
+import { map } from "rxjs/operators";
 
 export interface Response<T> {
   data: T;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
 }
 
 @Injectable()
@@ -31,7 +31,7 @@ export class TransformInterceptor<T>
 
         if (data?.meta) {
           response.meta = { ...response.meta, ...data.meta };
-          delete data.meta;
+          data.meta = undefined;
         }
 
         return response;

@@ -1,14 +1,14 @@
 import {
-  ExceptionFilter,
+  type ArgumentsHost,
   Catch,
-  ArgumentsHost,
+  type ExceptionFilter,
   HttpException,
   HttpStatus,
-} from '@nestjs/common';
-import { HttpAdapterHost } from '@nestjs/core';
-import { ZodError } from 'zod';
-import { fromZodError } from 'zod-validation-error';
-import { PinoLogger } from 'nestjs-pino';
+} from "@nestjs/common";
+import type { HttpAdapterHost } from "@nestjs/core";
+import type { PinoLogger } from "nestjs-pino";
+import { ZodError } from "zod";
+import { fromZodError } from "zod-validation-error";
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -25,7 +25,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = ctx.getRequest();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let message: string | object = 'Internal server error';
+    let message: string | object = "Internal server error";
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();

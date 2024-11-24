@@ -1,12 +1,16 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { HealthController } from './health.controller';
-import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
-import request from 'supertest';
-import { AppModule } from '../app.module';
-import { setupMiddleware } from '../app.middleware';
-import { validationSchema } from '../config/validation.schema';
+import {
+  type INestApplication,
+  ValidationPipe,
+  VersioningType,
+} from "@nestjs/common";
+import { Test, type TestingModule } from "@nestjs/testing";
+import request from "supertest";
+import { setupMiddleware } from "../app.middleware";
+import { AppModule } from "../app.module";
+import { validationSchema } from "../config/validation.schema";
+import { HealthController } from "./health.controller";
 
-describe('HealthController', () => {
+describe("HealthController", () => {
   let app: INestApplication;
   let controller: HealthController;
 
@@ -16,14 +20,14 @@ describe('HealthController', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    
+
     // Configure app similar to main.ts
     const config = validationSchema.parse(process.env);
     app.setGlobalPrefix(config.API_PREFIX);
     app.enableVersioning({
       type: VersioningType.URI,
     });
-    
+
     await setupMiddleware(app);
     await app.init();
 
@@ -34,44 +38,46 @@ describe('HealthController', () => {
     await app.close();
   });
 
-  describe('Unit Tests', () => {
-    it('should be defined', () => {
+  describe("Unit Tests", () => {
+    it("should be defined", () => {
       expect(controller).toBeDefined();
     });
 
-    it('should return health check data', () => {
+    it("should return health check data", () => {
       const result = controller.check();
-      
-      expect(result).toEqual(expect.objectContaining({
-        status: 'ok',
-        timestamp: expect.any(String),
-        uptime: expect.any(Number),
-        memory: expect.objectContaining({
-          heapTotal: expect.any(Number),
-          heapUsed: expect.any(Number),
-          rss: expect.any(Number),
-          external: expect.any(Number),
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          status: "ok",
+          timestamp: expect.any(String),
+          uptime: expect.any(Number),
+          memory: expect.objectContaining({
+            heapTotal: expect.any(Number),
+            heapUsed: expect.any(Number),
+            rss: expect.any(Number),
+            external: expect.any(Number),
+          }),
         }),
-      }));
+      );
     });
 
-    it('should return valid ISO timestamp', () => {
+    it("should return valid ISO timestamp", () => {
       const result = controller.check();
       const timestamp = new Date(result.timestamp);
       expect(timestamp).toBeInstanceOf(Date);
-      expect(isNaN(timestamp.getTime())).toBe(false);
+      expect(Number.isNaN(timestamp.getTime())).toBe(false);
     });
   });
 
-  describe('Integration Tests', () => {
-    it('GET /api/v1/health should return 200', () => {
+  describe("Integration Tests", () => {
+    it("GET /api/v1/health should return 200", () => {
       return request(app.getHttpServer())
-        .get('/api/v1/health')
+        .get("/api/v1/health")
         .expect(200)
         .expect((res) => {
           expect(res.body).toEqual({
             data: expect.objectContaining({
-              status: 'ok',
+              status: "ok",
               timestamp: expect.any(String),
               uptime: expect.any(Number),
               memory: expect.objectContaining({
@@ -88,19 +94,21 @@ describe('HealthController', () => {
         });
     });
 
-    it('GET /api/v1/health should return correct content-type', () => {
+    it("GET /api/v1/health should return correct content-type", () => {
       return request(app.getHttpServer())
-        .get('/api/v1/health')
-        .expect('Content-Type', /json/);
+        .get("/api/v1/health")
+        .expect("Content-Type", /json/);
     });
 
-    it('GET /api/v1/health should handle concurrent requests', async () => {
-      const requests = Array(3).fill(null).map(() =>
-        request(app.getHttpServer())
-          .get('/api/v1/health')
-          .expect(200)
-          .expect('Content-Type', /json/)
-      );
+    it("GET /api/v1/health should handle concurrent requests", async () => {
+      const requests = Array(3)
+        .fill(null)
+        .map(() =>
+          request(app.getHttpServer())
+            .get("/api/v1/health")
+            .expect(200)
+            .expect("Content-Type", /json/),
+        );
 
       await Promise.all(requests);
     });

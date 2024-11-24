@@ -1,29 +1,19 @@
 {
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "files": {
-    "include": [
-      "apps/**/*.{ts,tsx,js,jsx}",
-      "packages/**/*.{ts,tsx,js,jsx}"
-    ],
+    "include": ["apps/api/src", "apps/web", "packages"],
     "ignore": [
       "**/node_modules",
       "**/dist",
       "**/build",
+      "**/.next",
+      "**/.content-collections",
+      "**/coverage",
       "packages/design-system/components/ui/**",
       "packages/design-system/lib/**",
       "packages/design-system/hooks/**",
-      "apps/docs/**/*.json",
-      "**/coverage"
+      "apps/docs/**/*.json"
     ]
-  },
-  "organizeImports": {
-    "enabled": true
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true
-    }
   },
   "formatter": {
     "enabled": true,
@@ -32,14 +22,18 @@
     "indentWidth": 2,
     "lineWidth": 80
   },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "organizeImports": {
+    "enabled": true
+  },
   "javascript": {
     "formatter": {
       "quoteStyle": "double"
-    }
-  },
-    "json": {
-    "formatter": {
-      "enabled": false
     }
   }
 }

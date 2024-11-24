@@ -1,19 +1,21 @@
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { Logger } from 'nestjs-pino';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
-import { validationSchema } from './config/validation.schema';
-import { NestExpressApplication } from '@nestjs/platform-express';
-import { join } from 'node:path';
-import { setupMiddleware } from './app.middleware';
-import { setupSwagger } from './swagger';
+import { join } from "node:path";
+import { ValidationPipe, VersioningType } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { Logger } from "nestjs-pino";
+import { setupMiddleware } from "./app.middleware";
+import { AppModule } from "./app.module";
+import { validationSchema } from "./config/validation.schema";
+import { setupSwagger } from "./swagger";
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
-  
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
+
   // Use Pino Logger
   app.useLogger(app.get(Logger));
-  
+
   // Global prefix and versioning
   const config = validationSchema.parse(process.env);
   app.setGlobalPrefix(config.API_PREFIX);
@@ -23,7 +25,7 @@ async function bootstrap() {
   });
 
   // Serve static files
-  app.useStaticAssets(join(__dirname, '..', 'public'));
+  app.useStaticAssets(join(__dirname, "..", "public"));
 
   // Setup middleware
   await setupMiddleware(app);
@@ -42,10 +44,16 @@ async function bootstrap() {
 
   const port = config.PORT;
   await app.listen(port);
-  
+
   app.get(Logger).log(`Application is running on: http://localhost:${port}`);
-  app.get(Logger).log(`Health check endpoint: http://localhost:${port}/api/v1/health`);
-  app.get(Logger).log(`API documentation: http://localhost:${port}/${config.API_PREFIX}/docs`);
+  app
+    .get(Logger)
+    .log(`Health check endpoint: http://localhost:${port}/api/v1/health`);
+  app
+    .get(Logger)
+    .log(
+      `API documentation: http://localhost:${port}/${config.API_PREFIX}/docs`,
+    );
 }
 
 bootstrap();

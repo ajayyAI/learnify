@@ -1,44 +1,44 @@
-import { env } from '@learnify/env';
-import { Status } from '@learnify/observability/status';
-import Image from 'next/image';
-import Link from 'next/link';
+import { env } from "@learnify/env";
+import { Status } from "@learnify/observability/status";
+import Image from "next/image";
+import Link from "next/link";
 
 export const Footer = () => {
   const navigationItems = [
     {
-      title: 'Home',
-      href: '/',
-      description: '',
+      title: "Home",
+      href: "/",
+      description: "",
     },
     {
-      title: 'Pages',
-      description: 'Managing a small business today is already tough.',
+      title: "Pages",
+      description: "Managing a small business today is already tough.",
       items: [
         {
-          title: 'Blog',
-          href: '/blog',
+          title: "Blog",
+          href: "/blog",
         },
         {
-          title: 'Docs',
+          title: "Docs",
           href: env.NEXT_PUBLIC_DOCS_URL,
         },
       ],
     },
     {
-      title: 'Legal',
-      description: 'We stay on top of the latest legal requirements.',
+      title: "Legal",
+      description: "We stay on top of the latest legal requirements.",
       items: [
         {
-          title: 'Terms of Service',
-          href: '/legal/terms',
+          title: "Terms of Service",
+          href: "/legal/terms",
         },
         {
-          title: 'Privacy Policy',
-          href: '/legal/privacy',
+          title: "Privacy Policy",
+          href: "/legal/privacy",
         },
         {
-          title: 'Acceptable Use',
-          href: '/legal/acceptable-use',
+          title: "Acceptable Use",
+          href: "/legal/acceptable-use",
         },
       ],
     },
@@ -51,12 +51,7 @@ export const Footer = () => {
           <div className="grid items-center gap-10 lg:grid-cols-2">
             <div className="flex flex-col items-start gap-8">
               <div className="flex flex-col gap-2">
-                <Image
-                  src="/logo.svg"
-                  alt="Logo"
-                  width={70}
-                  height={70}
-                />
+                <Image src="/logo.svg" alt="Logo" width={70} height={70} />
                 <p className="max-w-lg text-left text-foreground/75 text-lg leading-relaxed tracking-tight">
                   This is the start of something new.
                 </p>
@@ -75,11 +70,11 @@ export const Footer = () => {
                         href={item.href}
                         className="flex items-center justify-between"
                         target={
-                          item.href.includes('http') ? '_blank' : undefined
+                          item.href.includes("http") ? "_blank" : undefined
                         }
                         rel={
-                          item.href.includes('http')
-                            ? 'noopener noreferrer'
+                          item.href.includes("http")
+                            ? "noopener noreferrer"
                             : undefined
                         }
                       >
@@ -94,11 +89,11 @@ export const Footer = () => {
                         href={subItem.href}
                         className="flex items-center justify-between"
                         target={
-                          subItem.href.includes('http') ? '_blank' : undefined
+                          subItem.href.includes("http") ? "_blank" : undefined
                         }
                         rel={
-                          subItem.href.includes('http')
-                            ? 'noopener noreferrer'
+                          subItem.href.includes("http")
+                            ? "noopener noreferrer"
                             : undefined
                         }
                       >

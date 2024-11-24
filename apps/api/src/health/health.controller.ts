@@ -1,14 +1,14 @@
-import { Controller, Get, Version } from '@nestjs/common';
+import { Controller, Get } from "@nestjs/common";
 
 @Controller({
-  path: 'health',
-  version: '1',
+  path: "health",
+  version: "1",
 })
 export class HealthController {
   @Get()
   check() {
     return {
-      status: 'ok',
+      status: "ok",
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       memory: process.memoryUsage(),
