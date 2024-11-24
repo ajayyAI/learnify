@@ -1,9 +1,9 @@
 import { Mdx } from '@/components/mdx';
 import { Sidebar } from '@/components/sidebar';
 import { ArrowLeftIcon } from '@radix-ui/react-icons';
-import { env } from '@repo/env';
-import { type BlogPosting, JsonLd, type WithContext } from '@repo/seo/json-ld';
-import { createMetadata } from '@repo/seo/metadata';
+import { env } from '@learnify/env';
+import { type BlogPosting, JsonLd, type WithContext } from '@learnify/seo/json-ld';
+import { createMetadata } from '@learnify/seo/metadata';
 import { allPosts } from 'content-collections';
 import type { Metadata } from 'next';
 import Image from 'next/image';

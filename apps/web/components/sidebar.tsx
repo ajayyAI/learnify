@@ -1,4 +1,4 @@
-import { capitalize } from '@repo/design-system/lib/utils';
+import { capitalize } from '@learnify/design-system/lib/utils';
 import { getTableOfContents } from 'fumadocs-core/server';
 
 type SidebarProperties = {

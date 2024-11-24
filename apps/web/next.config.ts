@@ -1,6 +1,6 @@
 import { withContentCollections } from '@content-collections/next';
-import { env } from '@repo/env';
-import { config, withAnalyzer, withSentry } from '@repo/next-config';
+import { env } from '@learnify/env';
+import { config, withAnalyzer, withSentry } from '@learnify/next-config';
 import type { NextConfig } from 'next';
 
 let nextConfig: NextConfig = { ...config };

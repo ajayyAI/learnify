@@ -11,7 +11,7 @@ importers:
       '@biomejs/biome':
         specifier: 1.9.4
         version: 1.9.4
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:packages/typescript-config
       turbo:
@@ -81,7 +81,7 @@ importers:
       '@nestjs/testing':
         specifier: ^10.0.0
         version: 10.4.8(@nestjs/common@10.4.8(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1))(@nestjs/core@10.4.8)(@nestjs/platform-express@10.4.8)
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@types/compression':
@@ -144,7 +144,7 @@ importers:
       '@react-email/components':
         specifier: 0.0.28
         version: 0.0.28(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@repo/email':
+      '@learnify/email':
         specifier: workspace:*
         version: link:../../packages/email
       react:
@@ -154,7 +154,7 @@ importers:
         specifier: 3.0.2
         version: 3.0.2(@opentelemetry/api@1.9.0)(bufferutil@4.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@types/node':
@@ -184,25 +184,25 @@ importers:
       '@radix-ui/react-icons':
         specifier: ^1.3.2
         version: 1.3.2(react@18.3.1)
-      '@repo/design-system':
+      '@learnify/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
-      '@repo/email':
+      '@learnify/email':
         specifier: workspace:*
         version: link:../../packages/email
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../../packages/env
-      '@repo/next-config':
+      '@learnify/next-config':
         specifier: workspace:*
         version: link:../../packages/next-config
-      '@repo/observability':
+      '@learnify/observability':
         specifier: workspace:*
         version: link:../../packages/observability
-      '@repo/seo':
+      '@learnify/seo':
         specifier: workspace:*
         version: link:../../packages/seo
-      '@repo/tailwind-config':
+      '@learnify/tailwind-config':
         specifier: workspace:*
         version: link:../../packages/tailwind-config
       '@sentry/nextjs':
@@ -269,7 +269,7 @@ importers:
       '@content-collections/next':
         specifier: ^0.2.4
         version: 0.2.4(@content-collections/core@0.7.3(typescript@5.6.3))(next@15.0.3(@opentelemetry/api@1.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@types/node':
@@ -290,7 +290,7 @@ importers:
       '@next/third-parties':
         specifier: ^15.0.3
         version: 15.0.3(next@15.0.3(@opentelemetry/api@1.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../env
       '@vercel/analytics':
@@ -309,7 +309,7 @@ importers:
         specifier: ^0.0.1
         version: 0.0.1
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -324,11 +324,11 @@ importers:
 
   packages/constants:
     dependencies:
-      '@repo/types':
+      '@learnify/types':
         specifier: workspace:*
         version: link:../types
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       typescript:
@@ -346,7 +346,7 @@ importers:
       '@prisma/client':
         specifier: 5.22.0
         version: 5.22.0(prisma@5.22.0)
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../env
       server-only:
@@ -359,7 +359,7 @@ importers:
         specifier: ^8.18.0
         version: 8.18.0(bufferutil@4.0.8)
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -467,13 +467,13 @@ importers:
       '@radix-ui/react-tooltip':
         specifier: ^1.1.4
         version: 1.1.4(@types/react-dom@18.3.1)(@types/react@18.3.12)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@repo/analytics':
+      '@learnify/analytics':
         specifier: workspace:*
         version: link:../analytics
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../env
-      '@repo/observability':
+      '@learnify/observability':
         specifier: workspace:*
         version: link:../observability
       '@vercel/toolbar':
@@ -537,7 +537,7 @@ importers:
         specifier: ^3.23.8
         version: 3.23.8
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -564,7 +564,7 @@ importers:
       '@react-email/components':
         specifier: 0.0.28
         version: 0.0.28(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../env
       react:
@@ -577,7 +577,7 @@ importers:
         specifier: ^4.0.0
         version: 4.0.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -602,7 +602,7 @@ importers:
         specifier: ^3.23.8
         version: 3.23.8
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -633,10 +633,10 @@ importers:
         specifier: ^2.2.0
         version: 2.2.0
     devDependencies:
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../env
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       next:
@@ -648,7 +648,7 @@ importers:
       '@logtail/next':
         specifier: ^0.1.6
         version: 0.1.6(next@15.0.3(@opentelemetry/api@1.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../env
       '@sentry/nextjs':
@@ -658,7 +658,7 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
@@ -676,14 +676,14 @@ importers:
 
   packages/payments:
     dependencies:
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../env
       razorpay:
         specifier: ^2.9.5
         version: 2.9.5
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       typescript:
@@ -695,11 +695,11 @@ importers:
       '@arcjet/next':
         specifier: 1.0.0-alpha.28
         version: 1.0.0-alpha.28(@bufbuild/protobuf@1.10.0)(@connectrpc/connect@1.6.1(@bufbuild/protobuf@1.10.0))(next@15.0.3(@opentelemetry/api@1.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@repo/env':
+      '@learnify/env':
         specifier: workspace:*
         version: link:../env
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       typescript:
@@ -718,7 +718,7 @@ importers:
         specifier: ^1.1.2
         version: 1.1.2(typescript@5.6.3)
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/lodash.merge':
@@ -749,7 +749,7 @@ importers:
         specifier: ^1.0.7
         version: 1.0.7(tailwindcss@3.4.15(ts-node@10.9.2(@swc/core@1.3.101(@swc/helpers@0.5.13))(@types/node@22.9.0)(typescript@5.6.3)))
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       tailwindcss:
@@ -767,7 +767,7 @@ importers:
 
   packages/types:
     devDependencies:
-      '@repo/typescript-config':
+      '@learnify/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       eslint:

@@ -1,7 +1,7 @@
-import { cn } from '@repo/design-system/lib/utils';
-import type { Blog, WithContext } from '@repo/seo/json-ld';
-import { JsonLd } from '@repo/seo/json-ld';
-import { createMetadata } from '@repo/seo/metadata';
+import { cn } from '@learnify/design-system/lib/utils';
+import type { Blog, WithContext } from '@learnify/seo/json-ld';
+import { JsonLd } from '@learnify/seo/json-ld';
+import { createMetadata } from '@learnify/seo/metadata';
 import { allPosts } from 'content-collections';
 import type { Metadata } from 'next';
 import Image from 'next/image';

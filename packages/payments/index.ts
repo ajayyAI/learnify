@@ -1,5 +1,5 @@
 import 'server-only';
-import { env } from '@repo/env';
+import { env } from '@learnify/env';
 import Razorpay from 'razorpay';
 
 export const razorpay = new Razorpay({

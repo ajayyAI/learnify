@@ -1,15 +1,15 @@
 {
-  "name": "@repo/observability",
+  "name": "@learnify/observability",
   "version": "0.0.0",
   "private": true,
   "dependencies": {
     "@logtail/next": "^0.1.6",
-    "@repo/env": "workspace:*",
+    "@learnify/env": "workspace:*",
     "@sentry/nextjs": "^8.38.0",
     "react": "^18.3.1"
   },
   "devDependencies": {
-    "@repo/typescript-config": "workspace:*",
+    "@learnify/typescript-config": "workspace:*",
     "@types/node": "22.9.0",
     "@types/react": "18.3.12",
     "@types/react-dom": "^18.3.1",

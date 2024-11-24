@@ -1,4 +1,4 @@
-import { createMetadata } from '@repo/seo/metadata';
+import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
 import { Cases } from './components/cases';
 import { CTA } from './components/cta';

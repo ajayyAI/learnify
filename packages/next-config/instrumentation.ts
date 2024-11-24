@@ -1,4 +1,4 @@
-import { env } from '@repo/env';
+import { env } from '@learnify/env';
 import { init } from '@sentry/nextjs';
 
 const opts = {

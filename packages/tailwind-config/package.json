@@ -1,5 +1,5 @@
 {
-  "name": "@repo/tailwind-config",
+  "name": "@learnify/tailwind-config",
   "version": "0.0.0",
   "private": true,
   "dependencies": {
@@ -8,7 +8,7 @@
     "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
-    "@repo/typescript-config": "workspace:*",
+    "@learnify/typescript-config": "workspace:*",
     "tailwindcss": "^3.4.15"
   }
 }

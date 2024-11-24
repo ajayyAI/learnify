@@ -1,5 +1,5 @@
 import arcjet, { shield } from '@arcjet/next';
-import { env } from '@repo/env';
+import { env } from '@learnify/env';
 
 // Re-export the rules to simplify imports inside handlers
 export {

@@ -1,5 +1,5 @@
-import { env } from '@repo/env';
-import { Status } from '@repo/observability/status';
+import { env } from '@learnify/env';
+import { Status } from '@learnify/observability/status';
 import Image from 'next/image';
 import Link from 'next/link';
 

@@ -1,13 +1,13 @@
 {
-  "name": "@repo/security",
+  "name": "@learnify/security",
   "version": "0.0.0",
   "private": true,
   "dependencies": {
     "@arcjet/next": "1.0.0-alpha.28",
-    "@repo/env": "workspace:*"
+    "@learnify/env": "workspace:*"
   },
   "devDependencies": {
-    "@repo/typescript-config": "workspace:*",
+    "@learnify/typescript-config": "workspace:*",
     "typescript": "^5.6.3"
   }
 }

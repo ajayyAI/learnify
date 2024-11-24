@@ -1,13 +1,13 @@
 {
-  "name": "@repo/payments",
+  "name": "@learnify/payments",
   "version": "0.0.0",
   "private": true,
   "dependencies": {
-    "@repo/env": "workspace:*",
+    "@learnify/env": "workspace:*",
     "razorpay": "^2.9.5"
   },
   "devDependencies": {
-    "@repo/typescript-config": "workspace:*",
+    "@learnify/typescript-config": "workspace:*",
     "typescript": "^5.6.3"
   }
 }

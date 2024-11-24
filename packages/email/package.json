@@ -1,16 +1,16 @@
 {
-  "name": "@repo/email",
+  "name": "@learnify/email",
   "version": "0.0.0",
   "private": true,
   "dependencies": {
     "@react-email/components": "0.0.28",
-    "@repo/env": "workspace:*",
+    "@learnify/env": "workspace:*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "resend": "^4.0.0"
   },
   "devDependencies": {
-    "@repo/typescript-config": "workspace:*",
+    "@learnify/typescript-config": "workspace:*",
     "@types/node": "22.9.0",
     "@types/react": "18.3.12",
     "@types/react-dom": "^18.3.1",

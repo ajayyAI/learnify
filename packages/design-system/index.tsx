@@ -1,5 +1,5 @@
-import { AnalyticsProvider } from '@repo/analytics';
-import { env } from '@repo/env';
+import { AnalyticsProvider } from '@learnify/analytics';
+import { env } from '@learnify/env';
 import { VercelToolbar } from '@vercel/toolbar/next';
 import type { ThemeProviderProps } from 'next-themes';
 import { ThemeProvider } from 'next-themes';

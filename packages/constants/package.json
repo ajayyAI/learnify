@@ -1,5 +1,5 @@
 {
-  "name": "@repo/constants",
+  "name": "@learnify/constants",
   "version": "0.0.1",
   "private": true,
   "main": "./src/index.ts",
@@ -8,10 +8,10 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@repo/types": "workspace:*"
+    "@learnify/types": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.0.0",
-    "@repo/typescript-config": "workspace:*"
+    "@learnify/typescript-config": "workspace:*"
   }
 }

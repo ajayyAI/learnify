@@ -10,10 +10,10 @@
     "cssVariables": true
   },
   "aliases": {
-    "components": "@repo/design-system/components",
-    "utils": "@repo/design-system/lib/utils",
-    "hooks": "@repo/design-system/hooks",
-    "lib": "@repo/design-system/lib",
-    "ui": "@repo/design-system/components/ui"
+    "components": "@learnify/design-system/components",
+    "utils": "@learnify/design-system/lib/utils",
+    "hooks": "@learnify/design-system/hooks",
+    "lib": "@learnify/design-system/lib",
+    "ui": "@learnify/design-system/components/ui"
   }
 }
