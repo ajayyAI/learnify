@@ -5,7 +5,7 @@ import { json, urlencoded } from "express";
 import helmet from "helmet";
 import { validationSchema } from "./config/validation.schema";
 
-export const setupMiddleware = async (app: INestApplication) => {
+export const setupMiddleware = (app: INestApplication) => {
   const config = validationSchema.parse(process.env);
 
   // Body parsers

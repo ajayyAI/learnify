@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 export const Header = () => {
-  const routes = [
+  const _routes = [
     { name: "Home", path: "/" },
     { name: "Product", path: "/pricing" },
   ];

@@ -12,7 +12,8 @@
       "packages/design-system/components/ui/**",
       "packages/design-system/lib/**",
       "packages/design-system/hooks/**",
-      "apps/docs/**/*.json"
+      "apps/docs/**/*.json",
+      "**/*.spec.ts"
     ]
   },
   "formatter": {
@@ -20,23 +21,73 @@
     "formatWithErrors": false,
     "indentStyle": "space",
     "indentWidth": 2,
-    "lineWidth": 80
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true,
-      "style": {
-        "useImportType": "off"
-      }
-    }
+    "lineWidth": 80,
+    "lineEnding": "lf"
   },
   "organizeImports": {
     "enabled": true
   },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "all": true,
+      "correctness": {
+        "noUndeclaredDependencies": "off",
+        "useImportExtensions": "off",
+        "noNodejsModules": "off",
+        "useHookAtTopLevel": "off"
+      },
+      "performance": {
+        "all": true,
+        "noReExportAll": "off",
+        "noBarrelFile": "off"
+      },
+      "style": {
+        "noDefaultExport": "off",
+        "useImportType": "off",
+        "noImplicitBoolean": "off",
+        "noParameterProperties": "off",
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": {
+            "requireAscii": true,
+            "filenameCases": ["kebab-case"]
+          }
+        },
+        "useNamingConvention": "off"
+      },
+      "suspicious": {
+        "noReactSpecificProps": "off"
+      },
+      "nursery": {
+        "noProcessEnv": "off",
+        "useExplicitType": "off"
+      }
+    }
+  },
   "javascript": {
     "formatter": {
-      "quoteStyle": "double"
+      "bracketSpacing": true,
+      "semicolons": "always",
+      "trailingCommas": "all"
     }
+  },
+  "json": {
+    "formatter": {
+      "enabled": true,
+      "indentStyle": "space",
+      "indentWidth": 2,
+      "lineEnding": "lf",
+      "lineWidth": 80
+    },
+    "parser": {
+      "allowComments": false
+    }
+  },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "defaultBranch": "main"
   }
 }

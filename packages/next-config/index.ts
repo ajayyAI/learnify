@@ -19,6 +19,7 @@ export const config: NextConfig = withVercelToolbar()({
     ],
   },
 
+  // biome-ignore lint/suspicious/useAwait: <explanation>
   async rewrites() {
     return [
       {
@@ -36,6 +37,7 @@ export const config: NextConfig = withVercelToolbar()({
     ];
   },
 
+  // biome-ignore lint/suspicious/useAwait: <explanation>
   async headers() {
     return [
       {
@@ -56,6 +58,7 @@ export const config: NextConfig = withVercelToolbar()({
       config.plugins = [...config.plugins, new PrismaPlugin()];
     }
 
+    // biome-ignore lint/performance/useTopLevelRegex: <explanation>
     config.ignoreWarnings = [{ module: /@opentelemetry\/instrumentation/ }];
 
     return config;

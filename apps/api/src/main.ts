@@ -28,7 +28,7 @@ async function bootstrap() {
   app.useStaticAssets(join(__dirname, "..", "public"));
 
   // Setup middleware
-  await setupMiddleware(app);
+  setupMiddleware(app);
 
   // Setup Swagger documentation
   setupSwagger(app);

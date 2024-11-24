@@ -46,7 +46,8 @@ export const setupSwagger = (app: INestApplication) => {
 
   const document = SwaggerModule.createDocument(app, swaggerConfig, {
     deepScanRoutes: true,
-    operationIdFactory: (controllerKey: string, methodKey: string) => methodKey,
+    operationIdFactory: (_controllerKey: string, methodKey: string) =>
+      methodKey,
   });
 
   SwaggerModule.setup(`${config.API_PREFIX}/docs`, app, document, {
