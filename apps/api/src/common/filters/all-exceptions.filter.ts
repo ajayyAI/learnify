@@ -1,12 +1,12 @@
 import {
-  type ArgumentsHost,
+  ArgumentsHost,
   Catch,
-  type ExceptionFilter,
+  ExceptionFilter,
   HttpException,
   HttpStatus,
 } from "@nestjs/common";
-import type { HttpAdapterHost } from "@nestjs/core";
-import type { PinoLogger } from "nestjs-pino";
+import { HttpAdapterHost } from "@nestjs/core";
+import { PinoLogger } from "nestjs-pino";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 
