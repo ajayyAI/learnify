@@ -9,6 +9,7 @@ export const validationSchema = z.object({
   API_VERSION: z.string().default("v1"),
   ENABLE_SWAGGER: z.coerce.boolean().optional(),
   CORS_ORIGINS: z.string().optional(),
+  DATABASE_URL: z.string().url(),
 });
 
 export type Config = z.infer<typeof validationSchema>;
