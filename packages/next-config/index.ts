@@ -14,7 +14,7 @@ export const config: NextConfig = withVercelToolbar()({
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "img.clerk.com",
+        hostname: "", // TODO: Replace with your domain
       },
     ],
   },
