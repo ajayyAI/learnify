@@ -1,5 +1,5 @@
-import { capitalize } from "@learnify/design-system/lib/utils";
-import { getTableOfContents } from "fumadocs-core/server";
+import { capitalize } from '@learnify/design-system/lib/utils';
+import { getTableOfContents } from 'fumadocs-core/server';
 
 type SidebarProperties = {
   readonly date: Date;
@@ -21,11 +21,11 @@ export const Sidebar = async ({
       <div className="grid gap-2">
         <p className="text-muted-foreground text-sm">Published</p>
         <p className="rounded-sm text-foreground text-sm">
-          {new Intl.DateTimeFormat("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-            timeZone: "America/New_York",
+          {new Intl.DateTimeFormat('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'America/New_York',
           }).format(date)}
         </p>
       </div>
@@ -37,7 +37,7 @@ export const Sidebar = async ({
         <div className="grid gap-2">
           <p className="text-muted-foreground text-sm">Tags</p>
           <p className="rounded-sm text-foreground text-sm">
-            {tags.map(capitalize).join(", ")}
+            {tags.map(capitalize).join(', ')}
           </p>
         </div>
       )}

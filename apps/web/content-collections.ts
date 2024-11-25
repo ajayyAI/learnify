@@ -1,25 +1,25 @@
-import { defineCollection, defineConfig } from "@content-collections/core";
-import { compileMDX } from "@content-collections/mdx";
+import { defineCollection, defineConfig } from '@content-collections/core';
+import { compileMDX } from '@content-collections/mdx';
 import {
   type RehypeCodeOptions,
   rehypeCode,
   remarkGfm,
   remarkHeading,
-} from "fumadocs-core/mdx-plugins";
-import readingTime from "reading-time";
-import { sqip } from "sqip";
+} from 'fumadocs-core/mdx-plugins';
+import readingTime from 'reading-time';
+import { sqip } from 'sqip';
 
 const rehypeCodeOptions: RehypeCodeOptions = {
   themes: {
-    light: "catppuccin-mocha",
-    dark: "catppuccin-mocha",
+    light: 'catppuccin-mocha',
+    dark: 'catppuccin-mocha',
   },
 };
 
 const posts = defineCollection({
-  name: "posts",
-  directory: "content/blog",
-  include: "**/*.mdx",
+  name: 'posts',
+  directory: 'content/blog',
+  include: '**/*.mdx',
   schema: (z) => ({
     title: z.string(),
     description: z.string(),
@@ -33,18 +33,18 @@ const posts = defineCollection({
       compileMDX(context, page, {
         remarkPlugins: [remarkGfm, remarkHeading],
         rehypePlugins: [[rehypeCode, rehypeCodeOptions]],
-      }),
+      })
     );
 
     const blur = await context.cache(page._meta.path, async () =>
       sqip({
         input: `./public/${page.image}`,
         plugins: [
-          "sqip-plugin-primitive",
-          "sqip-plugin-svgo",
-          "sqip-plugin-data-uri",
+          'sqip-plugin-primitive',
+          'sqip-plugin-svgo',
+          'sqip-plugin-data-uri',
         ],
-      }),
+      })
     );
 
     const result = Array.isArray(blur) ? blur[0] : blur;
@@ -62,9 +62,9 @@ const posts = defineCollection({
 });
 
 const legals = defineCollection({
-  name: "legal",
-  directory: "content/legal",
-  include: "**/*.mdx",
+  name: 'legal',
+  directory: 'content/legal',
+  include: '**/*.mdx',
   schema: (z) => ({
     title: z.string(),
     description: z.string(),
@@ -75,7 +75,7 @@ const legals = defineCollection({
       compileMDX(context, page, {
         remarkPlugins: [remarkGfm, remarkHeading],
         rehypePlugins: [[rehypeCode, rehypeCodeOptions]],
-      }),
+      })
     );
 
     return {

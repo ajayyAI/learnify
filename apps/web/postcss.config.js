@@ -1,1 +1,1 @@
-module.exports = require("@learnify/design-system/postcss.config");
+module.exports = require('@learnify/design-system/postcss.config');

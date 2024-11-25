@@ -1,15 +1,15 @@
-import { withContentCollections } from "@content-collections/next";
-import { env } from "@learnify/env";
-import { config, withAnalyzer, withSentry } from "@learnify/next-config";
-import type { NextConfig } from "next";
+import { withContentCollections } from '@content-collections/next';
+import { env } from '@learnify/env';
+import { config, withAnalyzer, withSentry } from '@learnify/next-config';
+import type { NextConfig } from 'next';
 
 let nextConfig: NextConfig = { ...config };
 
-if (process.env.NODE_ENV === "production") {
-  const redirects: NextConfig["redirects"] = async () => [
+if (process.env.NODE_ENV === 'production') {
+  const redirects: NextConfig['redirects'] = async () => [
     {
-      source: "/legal",
-      destination: "/legal/privacy",
+      source: '/legal',
+      destination: '/legal/privacy',
       statusCode: 301,
     },
   ];
@@ -21,7 +21,7 @@ if (env.VERCEL) {
   nextConfig = withSentry(nextConfig);
 }
 
-if (env.ANALYZE === "true") {
+if (env.ANALYZE === 'true') {
   nextConfig = withAnalyzer(nextConfig);
 }
 

@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { captureException } from "@sentry/nextjs";
-import { Button } from "@learnify/design-system/components/ui/button";
-import { fonts } from "@learnify/design-system/lib/fonts";
-import type NextError from "next/error";
-import { useEffect } from "react";
+import { captureException } from '@sentry/nextjs';
+import { Button } from '@learnify/design-system/components/ui/button';
+import { fonts } from '@learnify/design-system/lib/fonts';
+import type NextError from 'next/error';
+import { useEffect } from 'react';
 
 type GlobalErrorProperties = {
   readonly error: NextError & { digest?: string };

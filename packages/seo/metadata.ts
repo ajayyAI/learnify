@@ -1,19 +1,19 @@
-import merge from "lodash.merge";
-import type { Metadata } from "next";
+import merge from 'lodash.merge';
+import type { Metadata } from 'next';
 
-type MetadataGenerator = Omit<Metadata, "description" | "title"> & {
+type MetadataGenerator = Omit<Metadata, 'description' | 'title'> & {
   title: string;
   description: string;
   image?: string;
 };
 
-const applicationName = "Learnify";
-const author: Metadata["authors"] = {
-  name: "Kasinath M S",
-  url: "https://kasinath.com/",
+const applicationName = 'Learnify';
+const author: Metadata['authors'] = {
+  name: 'Kasinath M S',
+  url: 'https://kasinath.com/',
 };
-const publisher = "Kasinath M S";
-const twitterHandle = "@kasi.biz";
+const publisher = 'Kasinath M S';
+const twitterHandle = '@kasi.biz';
 
 export const createMetadata = ({
   title,
@@ -33,19 +33,19 @@ export const createMetadata = ({
     },
     appleWebApp: {
       capable: true,
-      statusBarStyle: "default",
+      statusBarStyle: 'default',
       title: parsedTitle,
     },
     openGraph: {
       title: parsedTitle,
       description,
-      type: "website",
+      type: 'website',
       siteName: applicationName,
-      locale: "en_US",
+      locale: 'en_US',
     },
     publisher,
     twitter: {
-      card: "summary_large_image",
+      card: 'summary_large_image',
       creator: twitterHandle,
     },
   };

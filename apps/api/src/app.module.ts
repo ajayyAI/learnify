@@ -6,6 +6,8 @@ import { TransformInterceptor } from "./common/interceptors/transform.intercepto
 import { createLogger } from "./common/logger";
 import { validationSchema } from "./config/validation.schema";
 import { HealthModule } from "./health/health.module";
+import { AuthModule } from "./modules/auth/auth.module";
+import { PrismaService } from "./modules/prisma/prisma.service";
 
 @Module({
   imports: [
@@ -18,6 +20,7 @@ import { HealthModule } from "./health/health.module";
       environment: process.env.NODE_ENV || "development",
     }),
     HealthModule,
+    AuthModule,
   ],
   providers: [
     {
@@ -28,6 +31,8 @@ import { HealthModule } from "./health/health.module";
       provide: APP_INTERCEPTOR,
       useClass: TransformInterceptor,
     },
+    PrismaService,
   ],
+  controllers: [],
 })
 export class AppModule {}

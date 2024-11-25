@@ -1,11 +1,11 @@
 // API-related constants and enums
 
 export enum HttpMethod {
-  GET = "GET",
-  POST = "POST",
-  PUT = "PUT",
-  DELETE = "DELETE",
-  PATCH = "PATCH",
+  GET = 'GET',
+  POST = 'POST',
+  PUT = 'PUT',
+  DELETE = 'DELETE',
+  PATCH = 'PATCH',
 }
 
 export enum HttpStatus {
@@ -19,7 +19,7 @@ export enum HttpStatus {
 }
 
 export const API_CONSTANTS = {
-  DEFAULT_API_VERSION: "v1",
+  DEFAULT_API_VERSION: 'v1',
   DEFAULT_TIMEOUT: 30000, // 30 seconds
   MAX_RETRY_ATTEMPTS: 3,
   RATE_LIMIT: 100, // requests per minute

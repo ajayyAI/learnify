@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import Image from "next/image";
-import Link from "next/link";
+import Image from 'next/image';
+import Link from 'next/link';
 
 export const Header = () => {
   const _routes = [
-    { name: "Home", path: "/" },
-    { name: "Product", path: "/pricing" },
+    { name: 'Home', path: '/' },
+    { name: 'Product', path: '/pricing' },
   ];
 
   return (

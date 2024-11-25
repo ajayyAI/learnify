@@ -1,10 +1,10 @@
-import "server-only";
+import 'server-only';
 
-import { Pool, neonConfig } from "@neondatabase/serverless";
-import { PrismaNeon } from "@prisma/adapter-neon";
-import { PrismaClient } from "@prisma/client";
-import { env } from "@learnify/env";
-import ws from "ws";
+import { Pool, neonConfig } from '@neondatabase/serverless';
+import { PrismaNeon } from '@prisma/adapter-neon';
+import { PrismaClient } from '@prisma/client';
+import { env } from '@learnify/env';
+import ws from 'ws';
 
 neonConfig.webSocketConstructor = ws;
 
@@ -17,4 +17,4 @@ const adapter = new PrismaNeon(pool);
 
 export const database = new PrismaClient({ adapter });
 
-export * from "@prisma/client";
+export * from '@prisma/client';
