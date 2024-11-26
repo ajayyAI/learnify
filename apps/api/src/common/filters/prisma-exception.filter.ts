@@ -3,14 +3,14 @@ import {
   Catch,
   ExceptionFilter,
   HttpStatus,
-} from '@nestjs/common';
-import { HttpAdapterHost } from '@nestjs/core';
-import { PinoLogger } from 'nestjs-pino';
+} from "@nestjs/common";
+import { HttpAdapterHost } from "@nestjs/core";
 import {
+  PrismaClientInitializationError,
   PrismaClientKnownRequestError,
   PrismaClientValidationError,
-  PrismaClientInitializationError,
-} from '@prisma/client/runtime/library';
+} from "@prisma/client/runtime/library";
+import { PinoLogger } from "nestjs-pino";
 
 @Catch(
   PrismaClientKnownRequestError,
@@ -25,35 +25,49 @@ export class PrismaExceptionFilter implements ExceptionFilter {
     logger.setContext(PrismaExceptionFilter.name);
   }
 
-  catch(exception: any, host: ArgumentsHost): void {
+  catch(
+    exception:
+      | PrismaClientKnownRequestError
+      | PrismaClientValidationError
+      | PrismaClientInitializationError,
+    host: ArgumentsHost,
+  ): void {
     const { httpAdapter } = this.httpAdapterHost;
     const ctx = host.switchToHttp();
     const request = ctx.getRequest();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let message = 'Database error occurred';
+    let message = "Database error occurred";
 
     if (exception instanceof PrismaClientKnownRequestError) {
       switch (exception.code) {
-        case 'P2002':
+        case "P2002": {
           status = HttpStatus.CONFLICT;
-          message = 'Unique constraint violation';
+          message = "Unique constraint violation";
           break;
-        case 'P2025':
+        }
+        case "P2025": {
           status = HttpStatus.NOT_FOUND;
-          message = 'Record not found';
+          message = "Record not found";
           break;
-        case 'P2003':
+        }
+        case "P2003": {
           status = HttpStatus.BAD_REQUEST;
-          message = 'Foreign key constraint violation';
+          message = "Foreign key constraint violation";
           break;
+        }
+        default: {
+          status = HttpStatus.BAD_REQUEST;
+          message = "Database constraint violation";
+          break;
+        }
       }
     } else if (exception instanceof PrismaClientValidationError) {
       status = HttpStatus.BAD_REQUEST;
-      message = 'Invalid data provided';
+      message = "Invalid data provided";
     } else if (exception instanceof PrismaClientInitializationError) {
       status = HttpStatus.SERVICE_UNAVAILABLE;
-      message = 'Database connection error';
+      message = "Database connection error";
     }
 
     const responseBody = {

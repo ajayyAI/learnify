@@ -1,26 +1,15 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { v4 as uuidv4 } from 'uuid';
-
-export interface CreateUserData {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  ip: string;
-}
-
-export interface VerificationTokenResponse {
-  id: string;
-  token: string;
-  email: string;
-}
+import { Injectable } from "@nestjs/common";
+import { v4 as uuidv4 } from "uuid";
+import { PrismaService } from "../prisma/prisma.service";
+import { CreateUserData, VerificationTokenResponse } from "./user.types";
 
 @Injectable()
 export class UserRepository {
   constructor(private prisma: PrismaService) {}
 
-  async createUserWithVerification(data: CreateUserData): Promise<VerificationTokenResponse> {
+  async createUserWithVerification(
+    data: CreateUserData,
+  ): Promise<VerificationTokenResponse> {
     const token = uuidv4();
     const expiresIn = new Date(Date.now() + 3600 * 1000); // 1 hour
 
@@ -56,14 +45,14 @@ export class UserRepository {
   }
 
   async findUserByEmail(email: string) {
-    return this.prisma.user.findUnique({
+    return await this.prisma.user.findUnique({
       where: { email },
       select: { id: true },
     });
   }
 
   async countUsersByIp(hashedIp: string): Promise<number> {
-    return this.prisma.user.count({
+    return await this.prisma.user.count({
       where: { ip: hashedIp },
     });
   }

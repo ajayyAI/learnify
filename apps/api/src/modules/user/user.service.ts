@@ -1,17 +1,16 @@
-import { Injectable } from '@nestjs/common';
-import { UserRepository, CreateUserData, VerificationTokenResponse } from './user.repository';
-import * as argon2 from 'argon2';
+import { Injectable } from "@nestjs/common";
+import { hash } from "argon2";
+import { UserRepository } from "./user.repository";
+import { CreateUserData, VerificationTokenResponse } from "./user.types";
 
 @Injectable()
 export class UserService {
   constructor(private userRepository: UserRepository) {}
 
-  async createUser(data: Omit<CreateUserData, 'password'> & { password: string }): Promise<VerificationTokenResponse> {
-    // Hash the password
-    const hashedPassword = await argon2.hash(data.password);
+  async createUser(data: CreateUserData): Promise<VerificationTokenResponse> {
+    const hashedPassword = await hash(data.password);
 
-    // Create user with verification token
-    return this.userRepository.createUserWithVerification({
+    return await this.userRepository.createUserWithVerification({
       ...data,
       password: hashedPassword,
     });
@@ -22,7 +21,7 @@ export class UserService {
     return !!user;
   }
 
-  async countRegistrationsByIp(hashedIp:string ): Promise<number> {
-    return this.userRepository.countUsersByIp(hashedIp);
+  async countRegistrationsByIp(hashedIp: string): Promise<number> {
+    return await this.userRepository.countUsersByIp(hashedIp);
   }
 }
