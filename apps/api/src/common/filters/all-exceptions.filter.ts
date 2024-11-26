@@ -1,18 +1,25 @@
 import {
   ArgumentsHost,
+  BadRequestException,
   Catch,
   ExceptionFilter,
+  ForbiddenException,
   HttpException,
   HttpStatus,
-  UnauthorizedException,
-  ForbiddenException,
   NotFoundException,
-  BadRequestException,
+  UnauthorizedException,
 } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
+import { Request, Response } from "express";
 import { PinoLogger } from "nestjs-pino";
-import { ZodError } from "zod";
 import { ZodValidationException } from "nestjs-zod";
+import { ZodError } from "zod";
+
+interface ValidationError {
+  field: string;
+  message: string;
+  code: string;
+}
 
 interface ErrorResponse {
   statusCode: number;
@@ -20,7 +27,22 @@ interface ErrorResponse {
   path: string;
   message: string | object;
   code?: string;
-  errors?: any[];
+  errors?: ValidationError[];
+}
+
+interface ErrorDetails {
+  status: number;
+  message: string | object;
+  code: string;
+  errors?: ValidationError[];
+}
+
+interface HttpExceptionResponse {
+  message: string | string[];
+  error?: string;
+  statusCode?: number;
+  code?: string;
+  errors?: ValidationError[];
 }
 
 @Catch()
@@ -35,10 +57,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const { httpAdapter } = this.httpAdapterHost;
     const ctx = host.switchToHttp();
-    const request = ctx.getRequest();
-    const response = ctx.getResponse();
+    const request = ctx.getRequest<Request>();
+    const response = ctx.getResponse<Response>();
 
-    const responseBody = this.createResponseBody(exception, request, httpAdapter);
+    const responseBody = this.createResponseBody(
+      exception,
+      request,
+      httpAdapter,
+    );
 
     // Don't log 404s as errors
     if (responseBody.statusCode === HttpStatus.NOT_FOUND) {
@@ -64,68 +90,127 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   private createResponseBody(
     exception: unknown,
-    request: any,
-    httpAdapter: any,
+    request: Request,
+    httpAdapter: HttpAdapterHost["httpAdapter"],
   ): ErrorResponse {
-    let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let message: string | object = "Internal server error";
-    let code = "INTERNAL_SERVER_ERROR";
-    let errors: any[] | undefined;
+    const errorDetails = this.getErrorDetails(exception);
 
-    // Handle Zod Validation Errors
-    if (exception instanceof ZodValidationException || exception instanceof ZodError) {
-      status = HttpStatus.BAD_REQUEST;
-      code = "VALIDATION_ERROR";
-      const zodError = exception instanceof ZodValidationException
+    return {
+      statusCode: errorDetails.status,
+      timestamp: new Date().toISOString(),
+      path: httpAdapter.getRequestUrl(request),
+      message: errorDetails.message,
+      code: errorDetails.code,
+      ...(errorDetails.errors && { errors: errorDetails.errors }),
+    };
+  }
+
+  private getErrorDetails(exception: unknown): ErrorDetails {
+    if (this.isZodError(exception)) {
+      return this.handleZodError(exception);
+    }
+
+    if (exception instanceof HttpException) {
+      return this.handleHttpException(exception);
+    }
+
+    return this.handleUnknownError(exception);
+  }
+
+  private isZodError(
+    exception: unknown,
+  ): exception is ZodValidationException | ZodError {
+    return (
+      exception instanceof ZodValidationException ||
+      exception instanceof ZodError
+    );
+  }
+
+  private handleZodError(
+    exception: ZodValidationException | ZodError,
+  ): ErrorDetails {
+    const zodError =
+      exception instanceof ZodValidationException
         ? exception.getZodError()
         : exception;
-      
-      errors = zodError.errors.map(error => ({
-        field: error.path.join('.'),
-        message: error.message,
-        code: error.code,
-      }));
 
-      message = "Validation failed";
+    const errors = zodError.errors.map((error) => ({
+      field: error.path.join("."),
+      message: error.message,
+      code: error.code,
+    }));
+
+    return {
+      status: HttpStatus.BAD_REQUEST,
+      message: "Validation failed",
+      code: "VALIDATION_ERROR",
+      errors,
+    };
+  }
+
+  private handleHttpException(exception: HttpException): ErrorDetails {
+    const status = exception.getStatus();
+    const response = exception.getResponse() as HttpExceptionResponse;
+
+    if (exception instanceof UnauthorizedException) {
+      return {
+        status,
+        code: "UNAUTHORIZED",
+        message: this.getExceptionMessage(response, "Unauthorized access"),
+      };
     }
-    // Handle HTTP Exceptions
-    else if (exception instanceof HttpException) {
-      status = exception.getStatus();
-      const response = exception.getResponse() as any;
-      
-      if (exception instanceof UnauthorizedException) {
-        code = "UNAUTHORIZED";
-        message = response.message || "Unauthorized access";
-      } else if (exception instanceof ForbiddenException) {
-        code = "FORBIDDEN";
-        message = response.message || "Access forbidden";
-      } else if (exception instanceof NotFoundException) {
-        code = "NOT_FOUND";
-        message = response.message || "Resource not found";
-      } else if (exception instanceof BadRequestException) {
-        code = "BAD_REQUEST";
-        message = response.message || "Bad request";
-        errors = response.errors;
-      } else {
-        message = response.message || response;
-        code = response.code || this.getErrorCode(status);
-        errors = response.errors;
-      }
-    } else if (exception instanceof Error) {
-      message = "An unexpected error occurred";
-      // Don't expose error details in production
-      if (process.env.NODE_ENV !== "production") {
-        message = exception.message;
-      }
+
+    if (exception instanceof ForbiddenException) {
+      return {
+        status,
+        code: "FORBIDDEN",
+        message: this.getExceptionMessage(response, "Access forbidden"),
+      };
+    }
+
+    if (exception instanceof NotFoundException) {
+      return {
+        status,
+        code: "NOT_FOUND",
+        message: this.getExceptionMessage(response, "Resource not found"),
+      };
+    }
+
+    if (exception instanceof BadRequestException) {
+      return {
+        status,
+        code: "BAD_REQUEST",
+        message: this.getExceptionMessage(response, "Bad request"),
+        errors: response.errors,
+      };
     }
 
     return {
-      statusCode: status,
-      timestamp: new Date().toISOString(),
-      path: httpAdapter.getRequestUrl(request),
-      message,
-      code,
-      ...(errors && { errors }),
+      status,
+      message: this.getExceptionMessage(response),
+      code: response.code || this.getErrorCode(status),
+      errors: response.errors,
+    };
+  }
+
+  private getExceptionMessage(
+    response: HttpExceptionResponse,
+    defaultMessage?: string,
+  ): string {
+    if (Array.isArray(response.message)) {
+      return response.message[0] || defaultMessage || "An error occurred";
+    }
+    return response.message || defaultMessage || "An error occurred";
+  }
+
+  private handleUnknownError(exception: unknown): ErrorDetails {
+    return {
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      message:
+        process.env.NODE_ENV !== "production" && exception instanceof Error
+          ? exception.message
+          : "An unexpected error occurred",
+      code: "INTERNAL_SERVER_ERROR",
     };
   }
 
@@ -150,33 +235,41 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
   }
 
-  private sanitizeRequestBody(body: any): any {
-    if (!body) return body;
-    
-    const sensitiveFields = ['password', 'token', 'secret', 'authorization'];
+  private sanitizeRequestBody(
+    body: Record<string, unknown>,
+  ): Record<string, unknown> {
+    if (!body) {
+      return {};
+    }
+
+    const sensitiveFields = ["password", "token", "secret", "authorization"];
     const sanitized = { ...body };
-    
+
     for (const field of sensitiveFields) {
       if (field in sanitized) {
-        sanitized[field] = '[REDACTED]';
+        sanitized[field] = "[REDACTED]";
       }
     }
-    
+
     return sanitized;
   }
 
-  private sanitizeHeaders(headers: any): any {
-    if (!headers) return headers;
-    
-    const sensitiveHeaders = ['authorization', 'cookie', 'x-api-key'];
+  private sanitizeHeaders(
+    headers: Record<string, unknown>,
+  ): Record<string, unknown> {
+    if (!headers) {
+      return {};
+    }
+
+    const sensitiveHeaders = ["authorization", "cookie", "x-api-key"];
     const sanitized = { ...headers };
-    
+
     for (const header of sensitiveHeaders) {
       if (header in sanitized) {
-        sanitized[header] = '[REDACTED]';
+        sanitized[header] = "[REDACTED]";
       }
     }
-    
+
     return sanitized;
   }
 }

@@ -8,8 +8,8 @@ import { HttpAdapterHost } from "@nestjs/core";
 import {
   PrismaClientInitializationError,
   PrismaClientKnownRequestError,
-  PrismaClientValidationError,
   PrismaClientRustPanicError,
+  PrismaClientValidationError,
 } from "@prisma/client/runtime/library";
 import { PinoLogger } from "nestjs-pino";
 
@@ -90,7 +90,7 @@ export class PrismaExceptionFilter implements ExceptionFilter {
       case "P2002": {
         return {
           status: HttpStatus.CONFLICT,
-          message: "A unique constraint would be violated on " + error.meta?.target,
+          message: `A unique constraint would be violated on ${error.meta?.target}`,
           code: "UNIQUE_CONSTRAINT_VIOLATION",
         };
       }
@@ -111,7 +111,8 @@ export class PrismaExceptionFilter implements ExceptionFilter {
       case "P2014": {
         return {
           status: HttpStatus.CONFLICT,
-          message: "The change you are trying to make would violate the required relation",
+          message:
+            "The change you are trying to make would violate the required relation",
           code: "REQUIRED_RELATION_VIOLATION",
         };
       }
