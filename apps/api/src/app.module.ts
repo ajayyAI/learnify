@@ -1,13 +1,14 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
+import { ZodValidationPipe } from "nestjs-zod";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { PrismaExceptionFilter } from "./common/filters/prisma-exception.filter";
 import { TransformInterceptor } from "./common/interceptors/transform.interceptor";
 import { createLogger } from "./common/logger";
 import { validationSchema } from "./config/validation.schema";
-import { HealthModule } from "./health/health.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { HealthModule } from "./modules/health/health.module";
 import { PrismaModule } from "./modules/prisma/prisma.module";
 
 @Module({
@@ -32,6 +33,10 @@ import { PrismaModule } from "./modules/prisma/prisma.module";
     {
       provide: APP_FILTER,
       useClass: PrismaExceptionFilter,
+    },
+    {
+      provide: APP_PIPE,
+      useClass: ZodValidationPipe,
     },
     {
       provide: APP_INTERCEPTOR,

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { ValidationPipe, VersioningType } from "@nestjs/common";
+import { VersioningType } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -34,15 +34,6 @@ async function bootstrap() {
 
   // Setup Swagger documentation
   setupSwagger(app);
-
-  // Validation
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
 
   const port = configService.get("PORT");
   await app.listen(port);

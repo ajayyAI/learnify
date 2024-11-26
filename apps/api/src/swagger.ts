@@ -1,8 +1,12 @@
-import type { INestApplication } from "@nestjs/common";
+import { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { patchNestJsSwagger } from "nestjs-zod";
 import { validationSchema } from "./config/validation.schema";
 
-export const setupSwagger = (app: INestApplication) => {
+export function setupSwagger(app: INestApplication) {
+  // Apply zodOpenApi patch
+  patchNestJsSwagger();
+
   const config = validationSchema.parse(process.env);
   const isProduction = process.env.NODE_ENV === "production";
 
@@ -39,9 +43,6 @@ export const setupSwagger = (app: INestApplication) => {
       `http://localhost:${config.PORT}/${config.API_PREFIX}`,
       "Local environment",
     )
-    .addTag("Health", "Health check endpoints")
-    .addTag("Auth", "Authentication endpoints")
-    .addTag("Users", "User management endpoints")
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig, {
@@ -69,4 +70,4 @@ export const setupSwagger = (app: INestApplication) => {
       : undefined,
     customfavIcon: "/favicon.ico",
   });
-};
+}
