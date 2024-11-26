@@ -84,7 +84,6 @@ export class RegisterService {
         verificationToken.token,
         dto.name,
       );
-
       if (!emailResult.success) {
         this.logger.error(`Failed to send verification email to: ${dto.email}`);
         // Cleanup the token if email sending fails
