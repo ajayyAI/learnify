@@ -20,6 +20,8 @@ export const messages = {
   },
   register: {
     errors: {
+      EMAIL_VERIFICATION_FAILED:
+        "Failed to verify email address. Please check if the email is valid.",
       EMAIL_EXISTS: "Email already registered!",
       ACCOUNT_LIMIT:
         "You are not allowed to register more accounts on this app preview",

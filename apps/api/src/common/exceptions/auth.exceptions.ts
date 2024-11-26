@@ -26,3 +26,12 @@ export class EmailSendFailedException extends HttpException {
     );
   }
 }
+
+export class EmailVerificationFailedException extends HttpException {
+  constructor() {
+    super(
+      "Failed to verify email address. Please check if the email is valid.",
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}

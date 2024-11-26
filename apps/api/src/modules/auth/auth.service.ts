@@ -1,13 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PinoLogger } from "nestjs-pino";
-import { getHashedUserIp } from "src/common/utils/get-hased-ip";
 import {
   AccountLimitException,
   EmailExistsException,
   EmailSendFailedException,
+  EmailVerificationFailedException,
   IpValidationException,
-} from "../../common/exceptions/auth.exceptions";
+} from "src/common/exceptions/auth.exceptions";
+import { getHashedUserIp } from "src/common/utils/get-hased-ip";
 import { messages } from "../../common/helpers/messages";
 import { EmailService } from "../email/email.service";
 import { TokenService } from "../token/token.service";
@@ -45,6 +46,18 @@ export class AuthService {
     const userExists = await this.userService.checkUserExists(dto.email);
     if (userExists) {
       throw new EmailExistsException();
+    }
+
+    // Verify email with AWS SES before proceeding
+    const verificationResult = await this.emailService.verifyEmailAddress(
+      dto.email,
+    );
+    if (!verificationResult.success) {
+      this.logger.error(
+        { error: verificationResult.error },
+        `Failed to verify email: ${dto.email}`,
+      );
+      throw new EmailVerificationFailedException();
     }
 
     // Create user with verification token
