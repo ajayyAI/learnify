@@ -2,6 +2,7 @@
   "extends": "@learnify/typescript-config/nestjs.json",
   "compilerOptions": {
     "outDir": "./dist",
-    "baseUrl": "./"
+    "baseUrl": "./",
+    "jsx": "react"
   }
 }

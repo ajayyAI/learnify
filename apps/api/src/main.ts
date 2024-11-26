@@ -3,9 +3,9 @@ import { ValidationPipe, VersioningType } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Logger } from "nestjs-pino";
+import { ConfigService } from "@nestjs/config";
 import { setupMiddleware } from "./app.middleware";
 import { AppModule } from "./app.module";
-import { validationSchema } from "./config/validation.schema";
 import { setupSwagger } from "./swagger";
 
 async function bootstrap() {
@@ -13,15 +13,17 @@ async function bootstrap() {
     bufferLogs: true,
   });
 
+  app.set('trust proxy', true); 
+  
   // Use Pino Logger
   app.useLogger(app.get(Logger));
 
   // Global prefix and versioning
-  const config = validationSchema.parse(process.env);
-  app.setGlobalPrefix(config.API_PREFIX);
+  const configService = app.get(ConfigService);
+  app.setGlobalPrefix(configService.get('API_PREFIX'));
   app.enableVersioning({
     type: VersioningType.URI,
-    defaultVersion: config.API_VERSION,
+    defaultVersion: configService.get('API_VERSION'),
   });
 
   // Serve static files
@@ -42,7 +44,7 @@ async function bootstrap() {
     }),
   );
 
-  const port = config.PORT;
+  const port = configService.get('PORT');
   await app.listen(port);
 
   app.get(Logger).log(`Application is running on: http://localhost:${port}`);
@@ -52,7 +54,7 @@ async function bootstrap() {
   app
     .get(Logger)
     .log(
-      `API documentation: http://localhost:${port}/${config.API_PREFIX}/docs`,
+      `API documentation: http://localhost:${port}/${configService.get('API_PREFIX')}/docs`,
     );
 }
 

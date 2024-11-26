@@ -7,8 +7,6 @@ import {
 } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { PinoLogger } from "nestjs-pino";
-import { ZodError } from "zod";
-import { fromZodError } from "zod-validation-error";
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -30,9 +28,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       message = exception.getResponse();
-    } else if (exception instanceof ZodError) {
-      status = HttpStatus.BAD_REQUEST;
-      message = fromZodError(exception).message;
     } else if (exception instanceof Error) {
       message = exception.message;
     }

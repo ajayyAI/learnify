@@ -10,7 +10,11 @@
     },
     "build": {
       "dependsOn": ["^build", "test"],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "dist/**"
+      ],
       "env": [
         "ARCJET_KEY",
         "BETTERSTACK_API_KEY",

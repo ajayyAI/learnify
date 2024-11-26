@@ -1,6 +1,5 @@
 import {
   type INestApplication,
-  ValidationPipe,
   VersioningType,
 } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
