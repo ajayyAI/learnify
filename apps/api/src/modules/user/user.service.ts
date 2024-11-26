@@ -7,7 +7,9 @@ import { CreateUserData, VerificationTokenResponse } from "./user.types";
 export class UserService {
   constructor(private userRepository: UserRepository) {}
 
-  async createUser(data: CreateUserData): Promise<VerificationTokenResponse> {
+  async createUserWithVerificationToken(
+    data: CreateUserData,
+  ): Promise<VerificationTokenResponse> {
     const hashedPassword = await hash(data.password);
 
     return await this.userRepository.createUserWithVerification({
@@ -16,12 +18,12 @@ export class UserService {
     });
   }
 
-  async checkUserExists(email: string): Promise<boolean> {
+  async findByEmail(email: string): Promise<boolean> {
     const user = await this.userRepository.findUserByEmail(email);
     return !!user;
   }
 
-  async countRegistrationsByIp(hashedIp: string): Promise<number> {
+  async countUsersByIp(hashedIp: string): Promise<number> {
     return await this.userRepository.countUsersByIp(hashedIp);
   }
 }

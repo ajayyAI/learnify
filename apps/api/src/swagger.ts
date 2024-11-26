@@ -39,10 +39,7 @@ export function setupSwagger(app: INestApplication) {
       },
       "api-key",
     )
-    .addServer(
-      `http://localhost:${config.PORT}/${config.API_PREFIX}`,
-      "Local environment",
-    )
+    .addServer(`http://localhost:${config.PORT}`, "Local environment")
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig, {
