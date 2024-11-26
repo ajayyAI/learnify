@@ -3,6 +3,7 @@ import {
   Catch,
   ExceptionFilter,
   HttpStatus,
+  Logger,
 } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import {
@@ -11,7 +12,6 @@ import {
   PrismaClientRustPanicError,
   PrismaClientValidationError,
 } from "@prisma/client/runtime/library";
-import { PinoLogger } from "nestjs-pino";
 
 type PrismaError =
   | PrismaClientKnownRequestError
@@ -26,12 +26,9 @@ type PrismaError =
   PrismaClientRustPanicError,
 )
 export class PrismaExceptionFilter implements ExceptionFilter {
-  constructor(
-    private readonly httpAdapterHost: HttpAdapterHost,
-    private readonly logger: PinoLogger,
-  ) {
-    logger.setContext(PrismaExceptionFilter.name);
-  }
+  private readonly logger = new Logger(PrismaExceptionFilter.name);
+
+  constructor(private readonly httpAdapterHost: HttpAdapterHost) {}
 
   catch(exception: PrismaError, host: ArgumentsHost): void {
     const { httpAdapter } = this.httpAdapterHost;

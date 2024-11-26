@@ -1,21 +1,22 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
-import { PinoLogger } from "nestjs-pino";
 
 @Injectable()
 export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
-  constructor(private readonly logger: PinoLogger) {
-    super();
-    this.logger.setContext(PrismaService.name);
-  }
+  private readonly logger = new Logger(PrismaService.name);
 
   async onModuleInit() {
     try {
       await this.$connect();
-      this.logger.info("✅ Successfully connected to database");
+      this.logger.log("✅ Successfully connected to database");
     } catch (error) {
       this.logger.error({ error }, "❌ Database connection error");
       throw error;
@@ -25,7 +26,7 @@ export class PrismaService
   async onModuleDestroy() {
     try {
       await this.$disconnect();
-      this.logger.info("🔌 Successfully disconnected from database");
+      this.logger.log("🔌 Successfully disconnected from database");
     } catch (error) {
       this.logger.error({ error }, "❌ Database disconnection error");
       throw error;

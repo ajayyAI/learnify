@@ -3,10 +3,9 @@ import {
   SendEmailCommand,
   VerifyEmailIdentityCommand,
 } from "@aws-sdk/client-ses";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { render } from "@react-email/render";
-import { PinoLogger } from "nestjs-pino";
 import {
   VerificationEmail,
   VerificationEmailProps,
@@ -16,11 +15,9 @@ import {
 export class EmailService {
   private readonly sesClient: SESClient;
   private readonly fromEmail: string;
+  private readonly logger = new Logger(EmailService.name);
 
-  constructor(
-    private readonly configService: ConfigService,
-    private readonly logger: PinoLogger,
-  ) {
+  constructor(private readonly configService: ConfigService) {
     this.sesClient = new SESClient({
       region: this.configService.get("AWS_REGION"),
       credentials: {
@@ -29,7 +26,6 @@ export class EmailService {
       },
     });
     this.fromEmail = this.configService.get("AWS_SES_FROM_EMAIL");
-    this.logger.setContext(EmailService.name);
   }
 
   async verifyEmailAddress(
@@ -40,7 +36,7 @@ export class EmailService {
         EmailAddress: email,
       });
       await this.sesClient.send(command);
-      this.logger.info(`Verification email sent to ${email}`);
+      this.logger.log(`Verification email sent to ${email}`);
       return { success: true };
     } catch (error) {
       this.logger.error({ error }, `Failed to verify email address: ${email}`);
@@ -70,7 +66,7 @@ export class EmailService {
 
     try {
       const result = await this.sesClient.send(command);
-      this.logger.info(`Email sent successfully to ${to}`);
+      this.logger.log(`Email sent successfully to ${to}`);
       return { success: true, messageId: result.MessageId };
     } catch (error) {
       this.logger.error({ error }, `Failed to send email to ${to}`);
