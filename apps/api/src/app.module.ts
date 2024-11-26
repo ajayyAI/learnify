@@ -8,6 +8,7 @@ import { validationSchema } from "./config/validation.schema";
 import { HealthModule } from "./health/health.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { PrismaModule } from "./modules/prisma/prisma.module";
+import { PrismaExceptionFilter } from "./common/filters/prisma-exception.filter";
 
 @Module({
   imports: [
@@ -27,6 +28,10 @@ import { PrismaModule } from "./modules/prisma/prisma.module";
     {
       provide: APP_FILTER,
       useClass: AllExceptionsFilter,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: PrismaExceptionFilter,
     },
     {
       provide: APP_INTERCEPTOR,
