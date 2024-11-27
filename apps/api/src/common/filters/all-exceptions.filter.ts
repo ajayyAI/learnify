@@ -12,14 +12,8 @@ import {
 } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { Request, Response } from "express";
-import { ZodValidationException } from "nestjs-zod";
 import { v4 as uuidv4 } from "uuid";
-import { ZodError } from "zod";
-import {
-  ApiResponse,
-  ErrorCode,
-  ValidationError,
-} from "../interfaces/api-response.interface";
+import { ApiResponse, ErrorCode, ValidationError } from "../interfaces/api-response.interface";
 
 interface HttpExceptionResponse {
   message: string | string[];
@@ -93,58 +87,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
     details?: string;
     errors?: ValidationError[];
   } {
-    if (this.isZodError(exception)) {
-      return this.handleZodError(exception);
-    }
-
     if (exception instanceof HttpException) {
       return this.handleHttpException(exception);
     }
 
     return this.handleUnknownError(exception);
-  }
-
-  private isZodError(
-    exception: unknown,
-  ): exception is ZodValidationException | ZodError {
-    return (
-      exception instanceof ZodValidationException ||
-      exception instanceof ZodError
-    );
-  }
-
-  private handleZodError(exception: ZodValidationException | ZodError): {
-    status: HttpStatus;
-    message: string;
-    code: ErrorCode;
-    errors: ValidationError[];
-  } {
-    const zodError =
-      exception instanceof ZodValidationException
-        ? exception.getZodError()
-        : exception;
-
-    const errors = zodError.errors.map((error) => ({
-      field: error.path.join("."),
-      message: this.formatZodErrorMessage(error.message),
-      code: error.code.toLowerCase(),
-    }));
-
-    return {
-      status: HttpStatus.BAD_REQUEST,
-      message: "The provided data is invalid",
-      code: ErrorCode.VALIDATION_ERROR,
-      errors,
-    };
-  }
-
-  private formatZodErrorMessage(message: string): string {
-    // Convert Zod's default messages to more user-friendly ones
-    return message
-      .replace(/String/g, "Value")
-      .replace(/Number/g, "Value")
-      .replace(/must be/g, "should be")
-      .replace(/Invalid/g, "Invalid value");
   }
 
   private handleHttpException(exception: HttpException): {

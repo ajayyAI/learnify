@@ -10,6 +10,7 @@ import { validationSchema } from "./config/validation.schema";
 import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
 import { PrismaModule } from "./modules/prisma/prisma.module";
+import { ZodValidationExceptionFilter } from "./common/filters/zod-validation.filter";
 
 @Module({
   imports: [
@@ -33,6 +34,10 @@ import { PrismaModule } from "./modules/prisma/prisma.module";
     {
       provide: APP_FILTER,
       useClass: PrismaExceptionFilter,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: ZodValidationExceptionFilter,
     },
     {
       provide: APP_PIPE,
