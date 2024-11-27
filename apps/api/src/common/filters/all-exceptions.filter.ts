@@ -162,7 +162,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         status,
         code: ErrorCode.UNAUTHORIZED,
         message: "Authentication is required to access this resource",
-        details: this.getExceptionMessage(response, "Please sign in to continue"),
+        details: this.getExceptionMessage(
+          response,
+          "Please sign in to continue",
+        ),
       };
     }
 
@@ -214,7 +217,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (Array.isArray(response.message)) {
       return response.message[0] || defaultMessage || "An error occurred";
     }
-    return (response.message as string) || defaultMessage || "An error occurred";
+    return (
+      (response.message as string) || defaultMessage || "An error occurred"
+    );
   }
 
   private handleUnknownError(exception: unknown): {
@@ -224,7 +229,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     details?: string;
   } {
     const isProduction = process.env.NODE_ENV === "production";
-    const errorMessage = exception instanceof Error ? exception.message : String(exception);
+    const errorMessage =
+      exception instanceof Error ? exception.message : String(exception);
 
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,

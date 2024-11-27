@@ -109,6 +109,7 @@ export class TransformInterceptor<T>
     );
   }
 
+  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
   private extractPaginationMeta(data: any) {
     if (!this.isPaginatedResponse(data)) {
       return null;
@@ -128,6 +129,7 @@ export class TransformInterceptor<T>
     };
   }
 
+  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
   private isPaginatedResponse(data: any): data is PaginatedResponse<T> {
     return (
       data &&

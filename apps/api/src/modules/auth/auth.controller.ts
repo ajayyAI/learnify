@@ -7,14 +7,14 @@ import {
   Post,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import { RegisterDto } from "./dto/register.dto";
-import { VerifyTokenDto } from "./dto/verify-token.dto";
-import { RegisterService } from "./services/register.service";
-import { VerificationService } from "./services/verification.service";
 import {
   ApiRegisterResponses,
   ApiVerifyEmailResponses,
 } from "../../common/decorators/api-responses.decorator";
+import { RegisterDto } from "./dto/register.dto";
+import { VerifyTokenDto } from "./dto/verify-token.dto";
+import { RegisterService } from "./services/register.service";
+import { VerificationService } from "./services/verification.service";
 
 @ApiTags("Authentication")
 @Controller({

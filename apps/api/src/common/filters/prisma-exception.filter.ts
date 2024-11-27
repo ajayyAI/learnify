@@ -119,19 +119,24 @@ export class PrismaExceptionFilter implements ExceptionFilter {
         message: "An unexpected database error occurred",
         details: "Unknown database error",
       };
-
     } catch (unexpectedError) {
       // Handle any unexpected errors during error processing
       return {
         status: HttpStatus.INTERNAL_SERVER_ERROR,
         code: ErrorCode.INTERNAL_ERROR,
-        message: "An unexpected error occurred while processing the database error",
-        details: unexpectedError instanceof Error ? unexpectedError.message : "Unknown error",
+        message:
+          "An unexpected error occurred while processing the database error",
+        details:
+          unexpectedError instanceof Error
+            ? unexpectedError.message
+            : "Unknown error",
       };
     }
   }
 
-  private handleKnownRequestError(error: PrismaClientKnownRequestError): ErrorDetail {
+  private handleKnownRequestError(
+    error: PrismaClientKnownRequestError,
+  ): ErrorDetail {
     const target = error.meta?.target as string[] | undefined;
     const targetField = target ? target.join(", ") : "field";
 
@@ -173,9 +178,10 @@ export class PrismaExceptionFilter implements ExceptionFilter {
           status: HttpStatus.INTERNAL_SERVER_ERROR,
           code: ErrorCode.INTERNAL_ERROR,
           message: "An unexpected error occurred",
-          details: process.env.NODE_ENV === "production"
-            ? "Database schema error"
-            : `Table ${error.meta?.table} does not exist`,
+          details:
+            process.env.NODE_ENV === "production"
+              ? "Database schema error"
+              : `Table ${error.meta?.table} does not exist`,
         };
       }
       default:
@@ -183,9 +189,10 @@ export class PrismaExceptionFilter implements ExceptionFilter {
           status: HttpStatus.INTERNAL_SERVER_ERROR,
           code: ErrorCode.DATABASE_ERROR,
           message: "An unexpected database error occurred",
-          details: process.env.NODE_ENV === "production"
-            ? "Database operation failed"
-            : error.message,
+          details:
+            process.env.NODE_ENV === "production"
+              ? "Database operation failed"
+              : error.message,
         };
     }
   }

@@ -39,7 +39,8 @@ export const ApiResponseSchemas = {
             properties: {
               message: {
                 type: "string",
-                example: "Registration successful. Please check your email for verification.",
+                example:
+                  "Registration successful. Please check your email for verification.",
               },
             },
           },
@@ -61,8 +62,15 @@ export const ApiResponseSchemas = {
             type: "object",
             properties: {
               code: { type: "string", example: ErrorCode.UNAUTHORIZED },
-              message: { type: "string", example: "Account limit reached for this IP" },
-              details: { type: "string", example: "Maximum number of accounts reached from this IP address" },
+              message: {
+                type: "string",
+                example: "Account limit reached for this IP",
+              },
+              details: {
+                type: "string",
+                example:
+                  "Maximum number of accounts reached from this IP address",
+              },
             },
           },
           meta: {
@@ -84,7 +92,10 @@ export const ApiResponseSchemas = {
             properties: {
               code: { type: "string", example: ErrorCode.DUPLICATE_ENTRY },
               message: { type: "string", example: "Email already exists" },
-              details: { type: "string", example: "The provided email address is already registered" },
+              details: {
+                type: "string",
+                example: "The provided email address is already registered",
+              },
             },
           },
           meta: {
@@ -105,8 +116,14 @@ export const ApiResponseSchemas = {
             type: "object",
             properties: {
               code: { type: "string", example: ErrorCode.INTERNAL_ERROR },
-              message: { type: "string", example: "Failed to send verification email" },
-              details: { type: "string", example: "Email service is temporarily unavailable" },
+              message: {
+                type: "string",
+                example: "Failed to send verification email",
+              },
+              details: {
+                type: "string",
+                example: "Email service is temporarily unavailable",
+              },
             },
           },
           meta: {
@@ -114,7 +131,10 @@ export const ApiResponseSchemas = {
             properties: {
               ...baseMetaSchema.properties,
               path: { type: "string", example: "/api/v1/auth/register" },
-              statusCode: { type: "number", example: HttpStatus.INTERNAL_SERVER_ERROR },
+              statusCode: {
+                type: "number",
+                example: HttpStatus.INTERNAL_SERVER_ERROR,
+              },
             },
           },
         },
@@ -128,7 +148,10 @@ export const ApiResponseSchemas = {
           data: {
             type: "object",
             properties: {
-              message: { type: "string", example: "Email verified successfully" },
+              message: {
+                type: "string",
+                example: "Email verified successfully",
+              },
             },
           },
           meta: {
@@ -149,8 +172,14 @@ export const ApiResponseSchemas = {
             type: "object",
             properties: {
               code: { type: "string", example: ErrorCode.VALIDATION_ERROR },
-              message: { type: "string", example: "Invalid verification token" },
-              details: { type: "string", example: "The verification token is invalid or has expired" },
+              message: {
+                type: "string",
+                example: "Invalid verification token",
+              },
+              details: {
+                type: "string",
+                example: "The verification token is invalid or has expired",
+              },
             },
           },
           meta: {
@@ -172,7 +201,11 @@ export const ApiResponseSchemas = {
             properties: {
               code: { type: "string", example: ErrorCode.RESOURCE_NOT_FOUND },
               message: { type: "string", example: "Email address not found" },
-              details: { type: "string", example: "The provided email address is not registered in our system" },
+              details: {
+                type: "string",
+                example:
+                  "The provided email address is not registered in our system",
+              },
             },
           },
           meta: {
@@ -193,8 +226,14 @@ export const ApiResponseSchemas = {
             type: "object",
             properties: {
               code: { type: "string", example: ErrorCode.INTERNAL_ERROR },
-              message: { type: "string", example: "Failed to send new verification email" },
-              details: { type: "string", example: "Email service is temporarily unavailable" },
+              message: {
+                type: "string",
+                example: "Failed to send new verification email",
+              },
+              details: {
+                type: "string",
+                example: "Email service is temporarily unavailable",
+              },
             },
           },
           meta: {
@@ -202,7 +241,10 @@ export const ApiResponseSchemas = {
             properties: {
               ...baseMetaSchema.properties,
               path: { type: "string", example: "/api/v1/auth/verify-email" },
-              statusCode: { type: "number", example: HttpStatus.INTERNAL_SERVER_ERROR },
+              statusCode: {
+                type: "number",
+                example: HttpStatus.INTERNAL_SERVER_ERROR,
+              },
             },
           },
         },
