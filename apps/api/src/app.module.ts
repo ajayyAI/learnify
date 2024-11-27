@@ -4,13 +4,13 @@ import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ZodValidationPipe } from "nestjs-zod";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { PrismaExceptionFilter } from "./common/filters/prisma-exception.filter";
+import { ZodValidationExceptionFilter } from "./common/filters/zod-validation.filter";
 import { TransformInterceptor } from "./common/interceptors/transform.interceptor";
 import { createLogger } from "./common/logger";
 import { validationSchema } from "./config/validation.schema";
 import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
 import { PrismaModule } from "./modules/prisma/prisma.module";
-import { ZodValidationExceptionFilter } from "./common/filters/zod-validation.filter";
 
 @Module({
   imports: [

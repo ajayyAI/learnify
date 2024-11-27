@@ -4,17 +4,17 @@ import {
   ExceptionFilter,
   HttpStatus,
   Logger,
-} from '@nestjs/common';
-import { HttpAdapterHost } from '@nestjs/core';
-import { ZodValidationException } from 'nestjs-zod';
-import { ZodError } from 'zod';
-import { v4 as uuidv4 } from 'uuid';
+} from "@nestjs/common";
+import { HttpAdapterHost } from "@nestjs/core";
+import { Request, Response } from "express";
+import { ZodValidationException } from "nestjs-zod";
+import { v4 as uuidv4 } from "uuid";
+import { ZodError } from "zod";
 import {
   ApiResponse,
   ErrorCode,
   ValidationError,
-} from '../interfaces/api-response.interface';
-import { Request, Response } from 'express';
+} from "../interfaces/api-response.interface";
 
 @Catch(ZodValidationException, ZodError)
 export class ZodValidationExceptionFilter implements ExceptionFilter {
@@ -22,13 +22,16 @@ export class ZodValidationExceptionFilter implements ExceptionFilter {
 
   constructor(private readonly httpAdapterHost: HttpAdapterHost) {}
 
-  catch(exception: ZodValidationException | ZodError, host: ArgumentsHost): void {
+  catch(
+    exception: ZodValidationException | ZodError,
+    host: ArgumentsHost,
+  ): void {
     const { httpAdapter } = this.httpAdapterHost;
     const ctx = host.switchToHttp();
     const request = ctx.getRequest<Request>();
     const response = ctx.getResponse<Response>();
     const requestStartTime = Date.now();
-    const requestId = (request.headers['x-request-id'] as string) || uuidv4();
+    const requestId = (request.headers["x-request-id"] as string) || uuidv4();
 
     const zodError =
       exception instanceof ZodValidationException
@@ -36,7 +39,7 @@ export class ZodValidationExceptionFilter implements ExceptionFilter {
         : exception;
 
     const errors: ValidationError[] = zodError.errors.map((error) => ({
-      field: error.path.join('.'),
+      field: error.path.join("."),
       message: this.formatZodErrorMessage(error.message),
       code: error.code.toLowerCase(),
     }));
@@ -47,7 +50,7 @@ export class ZodValidationExceptionFilter implements ExceptionFilter {
       success: false,
       error: {
         code: ErrorCode.VALIDATION_ERROR,
-        message: 'The provided data is invalid',
+        message: "The provided data is invalid",
         errors,
       },
       meta: {
@@ -73,42 +76,46 @@ export class ZodValidationExceptionFilter implements ExceptionFilter {
 
   private formatZodErrorMessage(message: string): string {
     return message
-      .replace(/String/g, 'Value')
-      .replace(/Number/g, 'Value')
-      .replace(/must be/g, 'should be')
-      .replace(/Invalid/g, 'Invalid value');
+      .replace(/String/g, "Value")
+      .replace(/Number/g, "Value")
+      .replace(/must be/g, "should be")
+      .replace(/Invalid/g, "Invalid value");
   }
 
   private sanitizeRequestBody(
     body: Record<string, unknown>,
   ): Record<string, unknown> {
-    if (!body) return {};
+    if (!body) {
+      return {};
+    }
     const sanitized = { ...body };
-    const sensitiveFields = ['password', 'token', 'secret', 'key'];
-    sensitiveFields.forEach((field) => {
+    const sensitiveFields = ["password", "token", "secret", "key"];
+    for (const field of sensitiveFields) {
       if (field in sanitized) {
-        sanitized[field] = '***';
+        sanitized[field] = "***";
       }
-    });
+    }
     return sanitized;
   }
 
   private sanitizeHeaders(
     headers: Record<string, unknown>,
   ): Record<string, unknown> {
-    if (!headers) return {};
+    if (!headers) {
+      return {};
+    }
     const sanitized = { ...headers };
     const sensitiveHeaders = [
-      'authorization',
-      'cookie',
-      'x-api-key',
-      'x-auth-token',
+      "authorization",
+      "cookie",
+      "x-api-key",
+      "x-auth-token",
     ];
-    sensitiveHeaders.forEach((header) => {
+    for (const header of sensitiveHeaders) {
       if (header in sanitized) {
-        sanitized[header] = '***';
+        sanitized[header] = "***";
       }
-    });
+    }
     return sanitized;
   }
 }

@@ -6,6 +6,7 @@ import {
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { render } from "@react-email/render";
+import { TwoFactorEmail } from "./templates/two-factor";
 import {
   VerificationEmail,
   VerificationEmailProps,
@@ -85,5 +86,25 @@ export class EmailService {
     const emailHtml = await render(VerificationEmail(props));
 
     return this.sendEmail(email, "Verify your email address", emailHtml);
+  }
+
+  async sendTwoFactorTokenEmail(
+    email: string,
+    token: string,
+    userName?: string,
+  ) {
+    const emailHtml = await render(
+      TwoFactorEmail({
+        token,
+        userName,
+        expirationInMinutes: 60,
+      }),
+    );
+
+    return this.sendEmail(
+      email,
+      "Your Two-Factor Authentication Code",
+      emailHtml,
+    );
   }
 }

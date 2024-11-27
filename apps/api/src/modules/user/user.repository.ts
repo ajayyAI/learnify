@@ -1,17 +1,24 @@
 import { Injectable } from "@nestjs/common";
-import { v4 as uuidv4 } from "uuid";
 import { PrismaService } from "../prisma/prisma.service";
-import { CreateUserData, VerificationTokenResponse } from "./user.types";
+import { TokenService } from "../token/token.service";
+import {
+  CreateUserData,
+  UserLoginAuthData,
+  VerificationTokenResponse,
+} from "./user.types";
 
 @Injectable()
 export class UserRepository {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private tokenService: TokenService,
+  ) {}
 
   async createUserWithVerification(
     data: CreateUserData,
   ): Promise<VerificationTokenResponse> {
-    const token = uuidv4();
-    const expiresIn = new Date(Date.now() + 3600 * 1000); // 1 hour
+    const { expires, token } =
+      this.tokenService.generateUUIDTokenWithExpiration();
 
     const newUser = await this.prisma.user.create({
       data: {
@@ -24,7 +31,7 @@ export class UserRepository {
           create: {
             email: data.email,
             token: token,
-            expires: expiresIn,
+            expires: expires,
           },
         },
       },
@@ -55,5 +62,62 @@ export class UserRepository {
     return await this.prisma.user.count({
       where: { ip: hashedIp },
     });
+  }
+
+  async getUserLoginAuthData(email: string): Promise<UserLoginAuthData> {
+    const now = new Date();
+    const userData = await this.prisma.user.findUnique({
+      where: { email },
+      include: {
+        customVerificationTokens: {
+          where: {
+            expires: { gt: now },
+          },
+          orderBy: {
+            expires: "desc",
+          },
+          select: {
+            id: true,
+            token: true,
+            expires: true,
+          },
+        },
+        twoFactorTokens: {
+          where: {
+            expires: { gt: now },
+          },
+          orderBy: {
+            expires: "desc",
+          },
+          select: {
+            id: true,
+            token: true,
+            expires: true,
+          },
+        },
+        twoFactorConfirmation: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!userData) {
+      return {
+        user: null,
+        activeCustomVerificationToken: null,
+        activeTwoFactorToken: null,
+      };
+    }
+
+    const [customVerificationToken] = userData.customVerificationTokens;
+    const [twoFactorToken] = userData.twoFactorTokens;
+
+    return {
+      user: userData,
+      activeCustomVerificationToken: customVerificationToken || null,
+      activeTwoFactorToken: twoFactorToken || null,
+    };
   }
 }

@@ -1,7 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { hash } from "argon2";
 import { UserRepository } from "./user.repository";
-import { CreateUserData, VerificationTokenResponse } from "./user.types";
+import {
+  CreateUserData,
+  UserLoginAuthData,
+  VerificationTokenResponse,
+} from "./user.types";
 
 @Injectable()
 export class UserService {
@@ -25,5 +29,9 @@ export class UserService {
 
   async countUsersByIp(hashedIp: string): Promise<number> {
     return await this.userRepository.countUsersByIp(hashedIp);
+  }
+
+  async getUserLoginAuthData(email: string): Promise<UserLoginAuthData> {
+    return await this.userRepository.getUserLoginAuthData(email);
   }
 }

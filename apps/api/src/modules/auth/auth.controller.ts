@@ -11,8 +11,10 @@ import {
   ApiRegisterResponses,
   ApiVerifyEmailResponses,
 } from "../../common/decorators/api-responses.decorator";
+import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { VerifyTokenDto } from "./dto/verify-token.dto";
+import { LoginService } from "./services/login.service";
 import { RegisterService } from "./services/register.service";
 import { VerificationService } from "./services/verification.service";
 
@@ -25,6 +27,7 @@ export class AuthController {
   constructor(
     private readonly registerService: RegisterService,
     private readonly verificationService: VerificationService,
+    private readonly loginService: LoginService,
   ) {}
 
   @Post("register")
@@ -48,5 +51,11 @@ export class AuthController {
   @ApiVerifyEmailResponses()
   async verifyEmail(@Body() dto: VerifyTokenDto) {
     return await this.verificationService.verifyEmail(dto.token);
+  }
+
+  @Post("login")
+  @HttpCode(HttpStatus.OK)
+  async login(@Body() dto: LoginDto) {
+    return await this.loginService.login(dto);
   }
 }
