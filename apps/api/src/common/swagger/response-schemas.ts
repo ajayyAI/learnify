@@ -250,5 +250,125 @@ export const ApiResponseSchemas = {
         },
       },
     },
+    Login: {
+      Success: {
+        type: "object",
+        properties: {
+          success: { type: "boolean", example: true },
+          data: {
+            type: "object",
+            properties: {
+              user: {
+                type: "object",
+                properties: {
+                  id: { type: "string", example: "uuid-v4" },
+                  email: { type: "string", example: "user@example.com" },
+                  firstName: { type: "string", example: "John" },
+                  lastName: { type: "string", example: "Doe" },
+                  emailVerified: { type: "boolean", example: true },
+                  role: { type: "string", example: "user" },
+                  image: { type: "string", example: "https://example.com/image.jpg" },
+                  isOauth: { type: "boolean", example: false },
+                  isTwoFactorEnabled: { type: "boolean", example: false },
+                },
+              },
+            },
+          },
+          meta: baseMetaSchema,
+        },
+      },
+      TwoFactorRequired: {
+        type: "object",
+        properties: {
+          success: { type: "boolean", example: true },
+          data: {
+            type: "object",
+            properties: {
+              twoFactor: { type: "boolean", example: true },
+              message: {
+                type: "string",
+                example: "Two-factor authentication code has been sent to your email",
+              },
+            },
+          },
+          meta: baseMetaSchema,
+        },
+      },
+      InvalidTwoFactorCode: {
+        ...baseErrorSchema,
+        properties: {
+          ...baseErrorSchema.properties,
+          error: {
+            type: "object",
+            properties: {
+              code: { type: "string", example: ErrorCode.UNAUTHORIZED },
+              message: { type: "string", example: "Invalid two-factor code" },
+              details: {
+                type: "string",
+                example: "The provided two-factor authentication code is invalid or expired",
+              },
+            },
+          },
+          meta: {
+            ...baseMetaSchema,
+            properties: {
+              ...baseMetaSchema.properties,
+              path: { type: "string", example: "/api/v1/auth/login" },
+              statusCode: { type: "number", example: HttpStatus.UNAUTHORIZED },
+            },
+          },
+        },
+      },
+      InvalidCredentials: {
+        ...baseErrorSchema,
+        properties: {
+          ...baseErrorSchema.properties,
+          error: {
+            type: "object",
+            properties: {
+              code: { type: "string", example: ErrorCode.UNAUTHORIZED },
+              message: { type: "string", example: "Invalid credentials" },
+              details: {
+                type: "string",
+                example: "The provided email or password is incorrect",
+              },
+            },
+          },
+          meta: {
+            ...baseMetaSchema,
+            properties: {
+              ...baseMetaSchema.properties,
+              path: { type: "string", example: "/api/v1/auth/login" },
+              statusCode: { type: "number", example: HttpStatus.UNAUTHORIZED },
+            },
+          },
+        },
+      },
+      EmailNotVerified: {
+        ...baseErrorSchema,
+        properties: {
+          ...baseErrorSchema.properties,
+          error: {
+            type: "object",
+            properties: {
+              code: { type: "string", example: ErrorCode.UNAUTHORIZED },
+              message: { type: "string", example: "Email not verified" },
+              details: {
+                type: "string",
+                example: "Please verify your email before logging in",
+              },
+            },
+          },
+          meta: {
+            ...baseMetaSchema,
+            properties: {
+              ...baseMetaSchema.properties,
+              path: { type: "string", example: "/api/v1/auth/login" },
+              statusCode: { type: "number", example: HttpStatus.UNAUTHORIZED },
+            },
+          },
+        },
+      },
+    },
   },
 };

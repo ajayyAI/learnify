@@ -51,3 +51,33 @@ export const ApiVerifyEmailResponses = () => {
     }),
   );
 };
+
+export const ApiLoginResponses = () => {
+  return applyDecorators(
+    ApiResponse({
+      status: 200,
+      description: "User successfully logged in",
+      schema: ApiResponseSchemas.Auth.Login.Success,
+    }),
+    ApiResponse({
+      status: 202,
+      description: "Two-factor authentication required - code sent to email",
+      schema: ApiResponseSchemas.Auth.Login.TwoFactorRequired,
+    }),
+    ApiResponse({
+      status: 401,
+      description: "Invalid credentials provided",
+      schema: ApiResponseSchemas.Auth.Login.InvalidCredentials,
+    }),
+    ApiResponse({
+      status: 401,
+      description: "Invalid or expired two-factor code",
+      schema: ApiResponseSchemas.Auth.Login.InvalidTwoFactorCode,
+    }),
+    ApiResponse({
+      status: 401,
+      description: "Email not verified",
+      schema: ApiResponseSchemas.Auth.Login.EmailNotVerified,
+    }),
+  );
+};

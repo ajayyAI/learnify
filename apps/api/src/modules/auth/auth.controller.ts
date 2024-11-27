@@ -10,6 +10,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
   ApiRegisterResponses,
   ApiVerifyEmailResponses,
+  ApiLoginResponses,
 } from "../../common/decorators/api-responses.decorator";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
@@ -55,6 +56,16 @@ export class AuthController {
 
   @Post("login")
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Login user",
+    description: `Authenticates user credentials and handles two-factor authentication flow.
+      Flow:
+      1. Initial request: Send email and password
+      2. If 2FA is enabled: System sends code to email and returns status
+      3. Second request: Send email, password, and twoFactorCode
+    `,
+  })
+  @ApiLoginResponses()
   async login(@Body() dto: LoginDto) {
     return await this.loginService.login(dto);
   }
