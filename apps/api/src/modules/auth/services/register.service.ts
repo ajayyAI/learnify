@@ -56,7 +56,7 @@ export class RegisterService {
         throw new EmailExistsException();
       }
 
-      // Verify email with AWS SES before proceeding
+      // Verify email with AWS SES before proceeding // TODO: make sure this is needed or can be removed
       const verificationResult = await this.emailService.verifyEmailAddress(
         dto.email,
       );
