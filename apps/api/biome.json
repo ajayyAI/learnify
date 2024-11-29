@@ -28,6 +28,9 @@
     "enabled": true,
     "rules": {
       "all": true,
+      "complexity": {
+        "noUselessCatch": "off"
+      },
       "correctness": {
         "noUndeclaredDependencies": "off",
         "useImportExtensions": "off",

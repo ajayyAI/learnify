@@ -52,7 +52,6 @@ export class NewVerificationEmailSent extends HttpException {
   }
 }
 
-
 export class VerificationTokenExists extends HttpException {
   constructor() {
     super(
@@ -112,22 +111,23 @@ export class EmailNotVerifiedResendVerificationEmailFailed extends HttpException
   }
 }
 
-
 export class FailedToStoreVerificationToken extends HttpException {
   constructor() {
-    super("Failed to store verification token", HttpStatus.INTERNAL_SERVER_ERROR);
+    super(
+      "Failed to store verification token",
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    );
   }
 }
 
-
 export class RegistrationFailedException extends HttpException {
-  constructor(message: string = "Registration failed") {
+  constructor(message = "Registration failed") {
     super(message, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 }
 
 export class EmailVerificationFailed extends HttpException {
-  constructor(message: string = "Email verification failed") {
+  constructor(message = "Email verification failed") {
     super(message, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 }

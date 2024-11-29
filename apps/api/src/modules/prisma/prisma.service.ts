@@ -33,9 +33,9 @@ export class PrismaService
     }
   }
 
-    async transaction<T>(
-    fn: (prisma: Prisma.TransactionClient) => Promise<T>
+  async transaction<T>(
+    fn: (prisma: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
-    return this.$transaction(fn);
+    return await this.$transaction(fn);
   }
 }

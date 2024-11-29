@@ -8,4 +8,6 @@ const ResendTokenVerificationSchema = z.object({
     .describe("User's email address"),
 });
 
-export class ResendVerificationDto extends createZodDto(ResendTokenVerificationSchema) {}
+export class ResendVerificationDto extends createZodDto(
+  ResendTokenVerificationSchema,
+) {}

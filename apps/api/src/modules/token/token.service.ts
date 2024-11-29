@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { v4 as uuidv4 } from "uuid";
 import { TokenRepository } from "./token.repository";
 import { TVerificationToken } from "./token.types";
-import { Prisma } from "@prisma/client";
 
 @Injectable()
 export class TokenService {
@@ -20,7 +20,7 @@ export class TokenService {
 
   async storeVerificationToken(
     data: TVerificationToken,
-    tx?: Prisma.TransactionClient
+    tx?: Prisma.TransactionClient,
   ) {
     return await this.tokenRepository.storeVerificationToken(data, tx);
   }

@@ -1,16 +1,13 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common";
-import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import {
-  ApiLoginResponses,
-  ApiVerifyEmailResponses,
-} from "../../common/decorators/api-responses.decorator";
+import { ApiTags } from "@nestjs/swagger";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
-import { VerifyTokenDto } from "./dto/verify-token.dto";
 import { ResendVerificationDto } from "./dto/resend-verification.dto";
+import { VerifyTokenDto } from "./dto/verify-token.dto";
+import { LoginService } from "./services/login.service";
 import { RegisterService } from "./services/register.service";
-import { VerifyEmailService } from "./services/verify-email.service";
 import { ResendVerificationService } from "./services/resend-verification.service";
+import { VerifyEmailService } from "./services/verify-email.service";
 
 @ApiTags("Authentication")
 @Controller({
@@ -22,6 +19,7 @@ export class AuthController {
     private readonly registerService: RegisterService,
     private readonly verifyEmailService: VerifyEmailService,
     private readonly resendVerificationService: ResendVerificationService,
+    private readonly loginService: LoginService,
   ) {}
 
   @Post("register")
@@ -39,10 +37,14 @@ export class AuthController {
   @Post("resend-verification-token")
   @HttpCode(HttpStatus.OK)
   async resendVerification(@Body() dto: ResendVerificationDto) {
-    return await this.resendVerificationService.resendVerificationEmail(dto.email);
+    return await this.resendVerificationService.resendVerificationEmail(
+      dto.email,
+    );
   }
 
   @Post("login")
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LoginDto) {}
+  async login(@Body() dto: LoginDto) {
+    return await this.loginService.login(dto);
+  }
 }

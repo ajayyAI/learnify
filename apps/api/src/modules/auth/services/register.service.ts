@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { EmailService } from "src/modules/email/email.service";
 import { PrismaService } from "src/modules/prisma/prisma.service";
 import { TokenService } from "src/modules/token/token.service";
@@ -6,12 +7,11 @@ import { UserService } from "src/modules/user/user.service";
 import { RegisterDto } from "../dto/register.dto";
 import {
   EmailExistsException,
-  EmailVerificationFailedException,
   EmailSendFailedException,
+  EmailVerificationFailedException,
   FailedToStoreVerificationToken,
   VerificationTokenExists,
 } from "../exceptions/auth.exceptions";
-import { Prisma } from "@prisma/client";
 
 @Injectable()
 export class RegisterService {
@@ -46,7 +46,7 @@ export class RegisterService {
         return this.createSuccessResponse(user);
       });
     } catch (error) {
-      throw error
+      throw error;
     }
   }
 
@@ -60,7 +60,9 @@ export class RegisterService {
     }
 
     if (existingUser.emailVerified) {
-      this.logger.warn(`Registration attempted with verified email: ${dto.email}`);
+      this.logger.warn(
+        `Registration attempted with verified email: ${dto.email}`,
+      );
       throw new EmailExistsException();
     }
 
@@ -74,8 +76,9 @@ export class RegisterService {
   private async handleUnverifiedUser(user: { email: string; name: string }) {
     return await this.prismaService.transaction(async (prisma) => {
       // Check for existing token
-      const existingToken = await this.tokenService.findVerificationTokenByEmail(user.email);
-      
+      const existingToken =
+        await this.tokenService.findVerificationTokenByEmail(user.email);
+
       if (existingToken && existingToken.expires > new Date()) {
         // Token exists and is still valid
         this.logger.log(`Valid verification token exists for: ${user.email}`);
@@ -86,7 +89,8 @@ export class RegisterService {
       await this.createAndSendVerificationToken(user, prisma);
 
       return {
-        message: "New verification email has been sent. Please check your inbox.",
+        message:
+          "New verification email has been sent. Please check your inbox.",
         email: user.email,
       };
     });
@@ -95,10 +99,7 @@ export class RegisterService {
   /**
    * Create new user
    */
-  private async createUser(
-    dto: RegisterDto,
-    prisma: Prisma.TransactionClient,
-  ) {
+  private async createUser(dto: RegisterDto, prisma: Prisma.TransactionClient) {
     return await this.userService.create(
       {
         email: dto.email,
@@ -113,7 +114,8 @@ export class RegisterService {
    * Verify email with AWS SES
    */
   private async verifyEmailWithSES(email: string): Promise<void> {
-    const verificationResult = await this.emailService.verifyEmailAddress(email);
+    const verificationResult =
+      await this.emailService.verifyEmailAddress(email);
     if (!verificationResult.success) {
       throw new EmailVerificationFailedException();
     }
@@ -140,7 +142,9 @@ export class RegisterService {
     );
 
     if (!tokenResult) {
-      this.logger.error(`Failed to store verification token for: ${user.email}`);
+      this.logger.error(
+        `Failed to store verification token for: ${user.email}`,
+      );
       throw new FailedToStoreVerificationToken();
     }
 
@@ -168,7 +172,8 @@ export class RegisterService {
     email: string;
   }) {
     return {
-      message: "Registration successful. Please check your email for verification.",
+      message:
+        "Registration successful. Please check your email for verification.",
       userId: user.id,
       email: user.email,
     };

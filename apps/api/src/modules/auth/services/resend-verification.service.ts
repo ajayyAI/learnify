@@ -1,14 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { TokenService } from 'src/modules/token/token.service';
-import { EmailService } from 'src/modules/email/email.service';
-import { UserService } from 'src/modules/user/user.service';
-import { PrismaService } from 'src/modules/prisma/prisma.service';
+import { Injectable, Logger } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { EmailService } from "src/modules/email/email.service";
+import { PrismaService } from "src/modules/prisma/prisma.service";
+import { TokenService } from "src/modules/token/token.service";
+import { UserService } from "src/modules/user/user.service";
 import {
-  EmailNotFound,
   EmailAlreadyVerified,
+  EmailNotFound,
   ResendVerificationEmailFailed,
-} from '../exceptions/auth.exceptions';
-import { Prisma } from '@prisma/client';
+} from "../exceptions/auth.exceptions";
 
 @Injectable()
 export class ResendVerificationService {
@@ -45,7 +45,7 @@ export class ResendVerificationService {
    */
   private async validateUser(email: string) {
     const user = await this.userService.findByEmail(email);
-    
+
     if (!user) {
       this.logger.warn(`Resend attempted for non-existent email: ${email}`);
       throw new EmailNotFound();
@@ -72,7 +72,10 @@ export class ResendVerificationService {
       });
       this.logger.log(`Cleaned up existing tokens for: ${email}`);
     } catch (error) {
-      this.logger.warn(`Failed to cleanup existing tokens for: ${email}`, error);
+      this.logger.warn(
+        `Failed to cleanup existing tokens for: ${email}`,
+        error,
+      );
       // Continue execution - non-critical error
     }
   }
@@ -108,7 +111,9 @@ export class ResendVerificationService {
       throw new ResendVerificationEmailFailed();
     }
 
-    this.logger.log(`Successfully sent new verification email to: ${user.email}`);
+    this.logger.log(
+      `Successfully sent new verification email to: ${user.email}`,
+    );
   }
 
   /**
@@ -116,7 +121,7 @@ export class ResendVerificationService {
    */
   private createSuccessResponse(email: string) {
     return {
-      message: 'New verification email has been sent. Please check your inbox.',
+      message: "New verification email has been sent. Please check your inbox.",
       email,
     };
   }

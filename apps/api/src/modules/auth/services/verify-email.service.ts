@@ -1,8 +1,12 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { TokenService } from "src/modules/token/token.service";
-import { PrismaService } from "src/modules/prisma/prisma.service";
 import { Prisma } from "@prisma/client";
-import { EmailVerificationFailed, EmailVerificationFailedException, InvalidVerificationToken, VerificationTokenExpired } from "../exceptions/auth.exceptions";
+import { PrismaService } from "src/modules/prisma/prisma.service";
+import { TokenService } from "src/modules/token/token.service";
+import {
+  EmailVerificationFailed,
+  InvalidVerificationToken,
+  VerificationTokenExpired,
+} from "../exceptions/auth.exceptions";
 
 @Injectable()
 export class VerifyEmailService {
@@ -36,7 +40,8 @@ export class VerifyEmailService {
    * Validate the verification token
    */
   private async validateToken(token: string) {
-    const verificationToken = await this.tokenService.findVerificationTokenByToken(token);
+    const verificationToken =
+      await this.tokenService.findVerificationTokenByToken(token);
 
     if (!verificationToken) {
       this.logger.warn(`Invalid or expired token: ${token}`);
@@ -67,7 +72,10 @@ export class VerifyEmailService {
 
       this.logger.log(`Successfully verified email for user: ${email}`);
     } catch (error) {
-      this.logger.error(`Failed to update email verification status: ${email}`, error);
+      this.logger.error(
+        `Failed to update email verification status: ${email}`,
+        error,
+      );
       throw new EmailVerificationFailed();
     }
   }
@@ -93,22 +101,5 @@ export class VerifyEmailService {
       message: "Email verification successful.",
       email,
     };
-  }
-
-  /**
-   * Handle verification errors
-   */
-  private handleVerificationError(error: Error, token: string): never {
-    this.logger.error(`Email verification failed for token ${token}:`, error);
-
-    if (
-      error instanceof InvalidVerificationToken ||
-      error instanceof VerificationTokenExpired || 
-      error instanceof EmailVerificationFailed
-    ) {
-      throw error;
-    }
-
-    throw new EmailVerificationFailedException();
   }
 }

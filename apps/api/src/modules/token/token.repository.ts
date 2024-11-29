@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { TVerificationToken } from "./token.types";
-import { Prisma } from "@prisma/client";
 
 @Injectable()
 export class TokenRepository {
@@ -9,10 +9,10 @@ export class TokenRepository {
 
   async storeVerificationToken(
     data: TVerificationToken,
-    tx?: Prisma.TransactionClient
+    tx?: Prisma.TransactionClient,
   ) {
     const prisma = tx || this.prisma;
-    
+
     // First delete any existing verification tokens for this email
     await prisma.verificationToken.deleteMany({
       where: {
@@ -38,7 +38,7 @@ export class TokenRepository {
     });
   }
 
-  async findVerificationTokenWithEmail(email: string) {    
+  async findVerificationTokenWithEmail(email: string) {
     return await this.prisma.verificationToken.findUnique({
       where: {
         email,
