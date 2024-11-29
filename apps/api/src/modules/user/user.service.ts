@@ -7,8 +7,8 @@ import { UserRepository } from "./user.repository";
 export class UserService {
   constructor(private userRepository: UserRepository) {}
 
-  async findByEmail(email: string) {
-    return await this.userRepository.findByEmail(email);
+  async findByEmail(email: string, returnPassword = false) {
+    return await this.userRepository.findByEmail(email, returnPassword);
   }
 
   async create(

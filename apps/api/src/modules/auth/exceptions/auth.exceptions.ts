@@ -138,3 +138,21 @@ export enum LoginErrorType {
   EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED",
   UNKNOWN_ERROR = "UNKNOWN_ERROR",
 }
+
+export class InvalidCredentials extends HttpException {
+  constructor() {
+    super(
+      "Invalid email or password",
+      HttpStatus.UNAUTHORIZED,
+    );
+  }
+}
+
+export class EmailNotVerified extends HttpException {
+  constructor() {
+    super(
+      "Please verify your email before logging in",
+      HttpStatus.UNAUTHORIZED,
+    );
+  }
+}

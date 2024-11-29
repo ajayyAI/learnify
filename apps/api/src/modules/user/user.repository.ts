@@ -7,7 +7,7 @@ import { AuthProvider } from "./user.types";
 export class UserRepository {
   constructor(private prisma: PrismaService) {}
 
-  async findByEmail(email: string) {
+  async findByEmail(email: string, returnPassword = false) {
     return await this.prisma.user.findUnique({
       where: {
         email: email.toLowerCase(),
@@ -20,6 +20,7 @@ export class UserRepository {
         emailVerified: true,
         role: true,
         createdAt: true,
+        password: returnPassword
       },
     });
   }
