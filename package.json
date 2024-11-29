@@ -11,7 +11,7 @@
     "test": "turbo test",
     "analyze": "turbo analyze",
     "bump-deps": "npx npm-check-updates --deep -u -x react-day-picker && pnpm install",
-    "migrate": "cd packages/database && npx prisma format && npx prisma generate && npx prisma db push"
+    "migrate": "cd apps/api && npx prisma format && npx prisma generate && npx prisma db push"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",

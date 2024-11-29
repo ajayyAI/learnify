@@ -2,31 +2,6 @@ import { applyDecorators } from "@nestjs/common";
 import { ApiResponse } from "@nestjs/swagger";
 import { ApiResponseSchemas } from "../swagger/response-schemas";
 
-export const ApiRegisterResponses = () => {
-  return applyDecorators(
-    ApiResponse({
-      status: 201,
-      description: "User successfully registered",
-      schema: ApiResponseSchemas.Auth.Register.Success,
-    }),
-    ApiResponse({
-      status: 401,
-      description: "IP validation failed or account limit reached",
-      schema: ApiResponseSchemas.Auth.Register.IpValidationError,
-    }),
-    ApiResponse({
-      status: 409,
-      description: "Email already exists",
-      schema: ApiResponseSchemas.Auth.Register.EmailExistsError,
-    }),
-    ApiResponse({
-      status: 500,
-      description: "Failed to send verification email",
-      schema: ApiResponseSchemas.Auth.Register.EmailSendError,
-    }),
-  );
-};
-
 export const ApiVerifyEmailResponses = () => {
   return applyDecorators(
     ApiResponse({
