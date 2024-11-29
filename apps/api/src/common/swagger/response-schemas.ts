@@ -156,7 +156,10 @@ export const ApiResponseSchemas = {
                   lastName: { type: "string", example: "Doe" },
                   emailVerified: { type: "boolean", example: true },
                   role: { type: "string", example: "user" },
-                  image: { type: "string", example: "https://example.com/image.jpg" },
+                  image: {
+                    type: "string",
+                    example: "https://example.com/image.jpg",
+                  },
                   isOauth: { type: "boolean", example: false },
                   isTwoFactorEnabled: { type: "boolean", example: false },
                 },
@@ -176,7 +179,8 @@ export const ApiResponseSchemas = {
               twoFactor: { type: "boolean", example: true },
               message: {
                 type: "string",
-                example: "Two-factor authentication code has been sent to your email",
+                example:
+                  "Two-factor authentication code has been sent to your email",
               },
             },
           },
@@ -194,7 +198,8 @@ export const ApiResponseSchemas = {
               message: { type: "string", example: "Invalid two-factor code" },
               details: {
                 type: "string",
-                example: "The provided two-factor authentication code is invalid or expired",
+                example:
+                  "The provided two-factor authentication code is invalid or expired",
               },
             },
           },

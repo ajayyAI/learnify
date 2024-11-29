@@ -1,17 +1,5 @@
 import { HttpException, HttpStatus } from "@nestjs/common";
 
-export class IpValidationException extends HttpException {
-  constructor() {
-    super("IP validation failed", HttpStatus.UNAUTHORIZED);
-  }
-}
-
-export class AccountLimitException extends HttpException {
-  constructor() {
-    super("Account limit reached for this IP", HttpStatus.UNAUTHORIZED);
-  }
-}
-
 export class EmailExistsException extends HttpException {
   constructor() {
     super("Email already exists", HttpStatus.CONFLICT);
@@ -114,33 +102,9 @@ export class EmailNotVerifiedResendVerificationEmailFailed extends HttpException
   }
 }
 
-export class TwoFactorRequiredException extends HttpException {
-  constructor() {
-    super("Two factor authentication code required", HttpStatus.UNAUTHORIZED);
-  }
-}
-
-export class InvalidTwoFactorCodeException extends HttpException {
-  constructor() {
-    super("Invalid two factor authentication code", HttpStatus.UNAUTHORIZED);
-  }
-}
-
-export class TwoFactorTokenExpiredException extends HttpException {
-  constructor() {
-    super(
-      "Two factor authentication code has expired",
-      HttpStatus.UNAUTHORIZED,
-    );
-  }
-}
-
-export class TwoFactorCodeSendFailedException extends HttpException {
-  constructor() {
-    super(
-      "Failed to send two-factor authentication code. Please try again later.",
-      HttpStatus.INTERNAL_SERVER_ERROR,
-    );
+export class RegistrationFailedException extends HttpException {
+  constructor(message: string = "Registration failed") {
+    super(message, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 }
 
@@ -148,8 +112,5 @@ export class TwoFactorCodeSendFailedException extends HttpException {
 export enum LoginErrorType {
   INVALID_CREDENTIALS = "INVALID_CREDENTIALS",
   EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED",
-  TWO_FACTOR_REQUIRED = "TWO_FACTOR_REQUIRED",
-  INVALID_TWO_FACTOR_CODE = "INVALID_TWO_FACTOR_CODE",
-  TWO_FACTOR_TOKEN_EXPIRED = "TWO_FACTOR_TOKEN_EXPIRED",
   UNKNOWN_ERROR = "UNKNOWN_ERROR",
 }

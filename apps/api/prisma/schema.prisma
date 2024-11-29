@@ -56,8 +56,7 @@ model Account {
   expiresAt    DateTime?
 
   // Audit Trails
-  createdAt  DateTime  @default(now())
-  lastUsedAt DateTime?
+  createdAt DateTime @default(now())
 
   // Relationships
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

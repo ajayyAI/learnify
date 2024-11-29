@@ -1,16 +1,10 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  HttpStatus,
-  Ip,
-  Post,
-} from "@nestjs/common";
+import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
-  ApiVerifyEmailResponses,
   ApiLoginResponses,
+  ApiVerifyEmailResponses,
 } from "../../common/decorators/api-responses.decorator";
+import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { VerifyTokenDto } from "./dto/verify-token.dto";
@@ -21,12 +15,12 @@ import { VerifyTokenDto } from "./dto/verify-token.dto";
   version: "1",
 })
 export class AuthController {
-  constructor(
-  ) {}
+  constructor(private readonly authService: AuthService) {}
 
   @Post("register")
   @HttpCode(HttpStatus.CREATED)
-  async register(@Body() dto: RegisterDto, @Ip() ip: string) {
+  async register(@Body() dto: RegisterDto) {
+    return await this.authService.register(dto);
   }
 
   @Post("verify-email")
@@ -37,8 +31,7 @@ export class AuthController {
       "Verifies user's email address using the token sent via email during registration.",
   })
   @ApiVerifyEmailResponses()
-  async verifyEmail(@Body() dto: VerifyTokenDto) {
-  }
+  async verifyEmail(@Body() dto: VerifyTokenDto) {}
 
   @Post("login")
   @HttpCode(HttpStatus.OK)
@@ -52,6 +45,5 @@ export class AuthController {
     `,
   })
   @ApiLoginResponses()
-  async login(@Body() dto: LoginDto) {
-  }
+  async login(@Body() dto: LoginDto) {}
 }

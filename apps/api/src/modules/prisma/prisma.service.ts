@@ -4,7 +4,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 
 @Injectable()
 export class PrismaService
@@ -31,5 +31,11 @@ export class PrismaService
       this.logger.error({ error }, "❌ Database disconnection error");
       throw error;
     }
+  }
+
+    async transaction<T>(
+    fn: (prisma: Prisma.TransactionClient) => Promise<T>
+  ): Promise<T> {
+    return this.$transaction(fn);
   }
 }
