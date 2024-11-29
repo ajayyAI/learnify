@@ -4,10 +4,13 @@ import {
   ApiLoginResponses,
   ApiVerifyEmailResponses,
 } from "../../common/decorators/api-responses.decorator";
-import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { VerifyTokenDto } from "./dto/verify-token.dto";
+import { ResendVerificationDto } from "./dto/resend-verification.dto";
+import { RegisterService } from "./services/register.service";
+import { VerifyEmailService } from "./services/verify-email.service";
+import { ResendVerificationService } from "./services/resend-verification.service";
 
 @ApiTags("Authentication")
 @Controller({
@@ -15,35 +18,31 @@ import { VerifyTokenDto } from "./dto/verify-token.dto";
   version: "1",
 })
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly registerService: RegisterService,
+    private readonly verifyEmailService: VerifyEmailService,
+    private readonly resendVerificationService: ResendVerificationService,
+  ) {}
 
   @Post("register")
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() dto: RegisterDto) {
-    return await this.authService.register(dto);
+    return await this.registerService.register(dto);
   }
 
   @Post("verify-email")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Verify email address",
-    description:
-      "Verifies user's email address using the token sent via email during registration.",
-  })
-  @ApiVerifyEmailResponses()
-  async verifyEmail(@Body() dto: VerifyTokenDto) {}
+  async verifyEmail(@Body() dto: VerifyTokenDto) {
+    return await this.verifyEmailService.verifyEmailToken(dto.token);
+  }
+
+  @Post("resend-verification-token")
+  @HttpCode(HttpStatus.OK)
+  async resendVerification(@Body() dto: ResendVerificationDto) {
+    return await this.resendVerificationService.resendVerificationEmail(dto.email);
+  }
 
   @Post("login")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Login user",
-    description: `Authenticates user credentials and handles two-factor authentication flow.
-      Flow:
-      1. Initial request: Send email and password
-      2. If 2FA is enabled: System sends code to email and returns status
-      3. Second request: Send email, password, and twoFactorCode
-    `,
-  })
-  @ApiLoginResponses()
   async login(@Body() dto: LoginDto) {}
 }

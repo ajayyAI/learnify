@@ -9,8 +9,8 @@ export class EmailExistsException extends HttpException {
 export class EmailSendFailedException extends HttpException {
   constructor() {
     super(
-      "Failed to send verification email",
-      HttpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to send email. Please check your email is valid.",
+      HttpStatus.BAD_REQUEST,
     );
   }
 }
@@ -25,25 +25,25 @@ export class EmailVerificationFailedException extends HttpException {
 }
 
 // Verification specific exceptions
-export class InvalidVerificationTokenException extends HttpException {
+export class InvalidVerificationToken extends HttpException {
   constructor() {
     super("Invalid verification token", HttpStatus.BAD_REQUEST);
   }
 }
 
-export class EmailAlreadyVerifiedException extends HttpException {
+export class EmailAlreadyVerified extends HttpException {
   constructor() {
     super("Email is already verified", HttpStatus.BAD_REQUEST);
   }
 }
 
-export class VerificationTokenExpiredException extends HttpException {
+export class VerificationTokenExpired extends HttpException {
   constructor() {
     super("Verification token has expired", HttpStatus.BAD_REQUEST);
   }
 }
 
-export class NewVerificationEmailSentException extends HttpException {
+export class NewVerificationEmailSent extends HttpException {
   constructor() {
     super(
       "Previous token expired. A new verification email has been sent.",
@@ -52,7 +52,17 @@ export class NewVerificationEmailSentException extends HttpException {
   }
 }
 
-export class ResendVerificationEmailFailedException extends HttpException {
+
+export class VerificationTokenExists extends HttpException {
+  constructor() {
+    super(
+      "Verification token already exists. Please check your inbox for the verification email.",
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
+export class ResendVerificationEmailFailed extends HttpException {
   constructor() {
     super(
       "Failed to send new verification email. Please try again later.",
@@ -61,7 +71,7 @@ export class ResendVerificationEmailFailedException extends HttpException {
   }
 }
 
-export class EmailNotFoundException extends HttpException {
+export class EmailNotFound extends HttpException {
   constructor() {
     super("Email address not found", HttpStatus.NOT_FOUND);
   }
@@ -102,8 +112,22 @@ export class EmailNotVerifiedResendVerificationEmailFailed extends HttpException
   }
 }
 
+
+export class FailedToStoreVerificationToken extends HttpException {
+  constructor() {
+    super("Failed to store verification token", HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+}
+
+
 export class RegistrationFailedException extends HttpException {
   constructor(message: string = "Registration failed") {
+    super(message, HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+}
+
+export class EmailVerificationFailed extends HttpException {
+  constructor(message: string = "Email verification failed") {
     super(message, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 }

@@ -25,27 +25,15 @@ export class TokenService {
     return await this.tokenRepository.storeVerificationToken(data, tx);
   }
 
-  async validateVerificationToken(token: string) {
-    const verificationToken =
-      await this.tokenRepository.findVerificationToken(token);
-
-    if (!verificationToken) {
-      return null;
-    }
-
-    if (verificationToken.expires < new Date()) {
-      await this.tokenRepository.deleteVerificationToken(token);
-      return null;
-    }
-
-    return verificationToken;
-  }
-
   async deleteVerificationToken(token: string) {
     return await this.tokenRepository.deleteVerificationToken(token);
   }
 
-  async findVerificationToken(token: string) {
-    return await this.tokenRepository.findVerificationToken(token);
+  async findVerificationTokenByToken(token: string) {
+    return await this.tokenRepository.findVerificationTokenByToken(token);
+  }
+
+  async findVerificationTokenByEmail(email: string) {
+    return await this.tokenRepository.findVerificationTokenWithEmail(email);
   }
 }

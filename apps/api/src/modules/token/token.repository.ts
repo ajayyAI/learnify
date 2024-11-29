@@ -30,10 +30,18 @@ export class TokenRepository {
     });
   }
 
-  async findVerificationToken(token: string) {
+  async findVerificationTokenByToken(token: string) {
     return await this.prisma.verificationToken.findUnique({
       where: {
         token,
+      },
+    });
+  }
+
+  async findVerificationTokenWithEmail(email: string) {    
+    return await this.prisma.verificationToken.findUnique({
+      where: {
+        email,
       },
     });
   }
