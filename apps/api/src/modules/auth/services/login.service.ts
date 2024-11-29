@@ -8,6 +8,7 @@ import {
   EmailNotVerified,
 } from "../exceptions/auth.exceptions";
 import { verify } from "argon2";
+import { JwtService } from "../jwt/jwt.service";
 
 @Injectable()
 export class LoginService {
@@ -16,6 +17,7 @@ export class LoginService {
   constructor(
     private readonly userService: UserService,
     private readonly prismaService: PrismaService,
+    private readonly jwtService: JwtService,
   ) {}
 
   /**
@@ -38,9 +40,9 @@ export class LoginService {
       const updatedUser = await this.updateLastLogin(user.id);
 
       // Generate session token
-      const sessionToken = await this.generateSessionToken(updatedUser);
+      const tokens = await this.generateSessionToken(updatedUser);
 
-      return this.createSuccessResponse(updatedUser, sessionToken);
+      return this.createSuccessResponse(updatedUser, tokens);
     } catch (error) {
       throw error;
     }
@@ -120,15 +122,12 @@ export class LoginService {
   /**
    * Generate session token
    */
-  private async generateSessionToken(user: { id: string; role: string }) {
-    // TODO: Implement your token generation strategy
-    // For example, using JWT:
-    // return this.jwtService.sign({ 
-    //   userId: user.id,
-    //   role: user.role
-    // });
-    
-    return `session_${user.id}_${user.role}_${Date.now()}`;
+  private async generateSessionToken(user: { id: string; role: string; email?: string }) {
+    return this.jwtService.generateTokens({
+      sub: user.id,
+      role: user.role,
+      email: user.email,
+    });
   }
 
   /**
@@ -142,7 +141,7 @@ export class LoginService {
       role: string;
       lastLoginAt?: Date;
     },
-    sessionToken: string,
+    tokens: { accessToken: string; refreshToken: string; expiresIn: number },
   ) {
     return {
       message: "Login successful",
@@ -151,7 +150,9 @@ export class LoginService {
       name: user.name,
       role: user.role,
       lastLoginAt: user.lastLoginAt,
-      accessToken: sessionToken,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      expiresIn: tokens.expiresIn,
     };
   }
 }
