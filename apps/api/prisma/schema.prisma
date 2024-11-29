@@ -22,16 +22,16 @@ enum AuthProvider {
 }
 
 model User {
-  id            String     @id @default(cuid())
-  name          String?    @db.VarChar(100)
-  email         String     @unique @db.VarChar(255)
+  id            String    @id @default(cuid())
+  name          String?   @db.VarChar(100)
+  email         String    @unique @db.VarChar(255)
   emailVerified DateTime?
-  password      String?    @db.Text
-  image         String?    @db.Text
+  password      String?   @db.Text
+  image         String?   @db.Text
 
   // Access Control
-  role      UserRole    @default(STUDENT)
-  isActive  Boolean     @default(true)
+  role     UserRole @default(STUDENT)
+  isActive Boolean  @default(true)
 
   // Relationships
   accounts Account[]
@@ -56,16 +56,16 @@ model Account {
   providerAccountId String       @db.VarChar(255)
 
   // OAuth Data
-  accessToken       String?      @db.Text
-  refreshToken      String?      @db.Text
-  idToken          String?      @db.Text
-  tokenType        String?      @db.VarChar(50)
-  scope            String?      @db.Text
-  expiresAt        DateTime?    @db.Timestamp(6)
-  
+  accessToken  String?   @db.Text
+  refreshToken String?   @db.Text
+  idToken      String?   @db.Text
+  tokenType    String?   @db.VarChar(50)
+  scope        String?   @db.Text
+  expiresAt    DateTime? @db.Timestamp(6)
+
   // Audit Trails
-  createdAt        DateTime     @default(now()) @db.Timestamp(6)
-  updatedAt        DateTime     @updatedAt @db.Timestamp(6)
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  updatedAt DateTime @updatedAt @db.Timestamp(6)
 
   // Relationships
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -76,15 +76,15 @@ model Account {
 }
 
 model Session {
-  id           BigInt    @id @default(autoincrement())
-  userId       String
-  token        String    @unique @db.Text
-  expires      DateTime  @db.Timestamp(6)
-  
+  id      BigInt   @id @default(autoincrement())
+  userId  String
+  token   String   @unique @db.Text
+  expires DateTime @db.Timestamp(6)
+
   // Device Info
-  userAgent    String?   @db.Text
-  ipAddress    String?   @db.VarChar(45)
-  
+  userAgent String? @db.Text
+  ipAddress String? @db.VarChar(45)
+
   // Audit Trails
   createdAt    DateTime  @default(now()) @db.Timestamp(6)
   updatedAt    DateTime  @updatedAt @db.Timestamp(6)
