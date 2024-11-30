@@ -1,6 +1,9 @@
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
+const NO_WHITESPACE_REGEX = /\s/;
+const NO_REPEATED_CHARS_REGEX = /(.)\1{2,}/;
+
 export const passwordSchema = z
   .string()
   .min(6, "Password must be at least 6 characters")
@@ -9,9 +12,12 @@ export const passwordSchema = z
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
     "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character",
   )
-  .refine((value) => !/\s/.test(value), "Password cannot contain whitespace")
   .refine(
-    (value) => !/(.)\1{2,}/.test(value),
+    (value) => !NO_WHITESPACE_REGEX.test(value),
+    "Password cannot contain whitespace",
+  )
+  .refine(
+    (value) => !NO_REPEATED_CHARS_REGEX.test(value),
     "Password cannot contain repeated characters more than twice in a row",
   );
 

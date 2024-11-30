@@ -1,17 +1,18 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'src/modules/prisma/prisma.service';
-import { TokenService } from 'src/modules/token/token.service';
-import { EmailService } from 'src/modules/email/email.service';
-import { UserService } from 'src/modules/user/user.service';
-import { hash } from 'argon2';
+import { Injectable } from "@nestjs/common";
+import { hash } from "argon2";
+import { EmailService } from "src/modules/email/email.service";
+import { PrismaService } from "src/modules/prisma/prisma.service";
+import { TokenService } from "src/modules/token/token.service";
+import { UserService } from "src/modules/user/user.service";
+import { AuthProvider } from "src/modules/user/user.types";
 import {
+  EmailNotVerifiedException,
   InvalidResetToken,
-  ResetTokenExpired,
   PasswordResetFailed,
-} from '../exceptions/auth.exceptions';
-import { BaseAuthService } from './base-auth.service';
-import { JwtService } from '../jwt/jwt.service';
-import { AuthProvider } from 'src/modules/user/user.types';
+  ResetTokenExpired,
+} from "../exceptions/auth.exceptions";
+import { JwtService } from "../jwt/jwt.service";
+import { BaseAuthService } from "./base-auth.service";
 
 @Injectable()
 export class PasswordResetService extends BaseAuthService {
@@ -33,13 +34,18 @@ export class PasswordResetService extends BaseAuthService {
       const user = await this.userService.findByEmail(email);
       if (!user) {
         // For security, don't reveal if email exists
-        return { message: 'Check your email for password reset instructions.' };
+        return { message: "Check your email for password reset instructions." };
+      }
+
+      if (!user.emailVerified) {
+        throw new EmailNotVerifiedException();
       }
 
       await this.prismaService.$transaction(async (tx) => {
-        const { token, expires } = this.tokenService.generateUUIDTokenAndExpiration(
-          3600 * 1000, // 1 hour
-        );
+        const { token, expires } =
+          this.tokenService.generateUUIDTokenAndExpiration(
+            3600 * 1000, // 1 hour
+          );
 
         // Store reset token
         await tx.passwordResetToken.upsert({
@@ -59,16 +65,16 @@ export class PasswordResetService extends BaseAuthService {
         await this.emailService.sendPasswordResetEmail(
           email,
           token,
-          user.name || '',
+          user.name || "",
         );
       });
 
       this.logger.log(`Password reset initiated for: ${email}`);
-      return { message: 'Check your email for password reset instructions.' };
+      return { message: "Check your email for password reset instructions." };
     } catch (error) {
-      this.logger.error('Failed to initiate password reset:', error);
+      this.logger.error("Failed to initiate password reset:", error);
       // For security, don't reveal specific errors
-      return { message: 'Check your email for password reset instructions.' };
+      return { message: "Check your email for password reset instructions." };
     }
   }
 
@@ -80,7 +86,7 @@ export class PasswordResetService extends BaseAuthService {
       return await this.prismaService.$transaction(async (tx) => {
         // Validate token
         const resetToken = await this.validateResetToken(token);
-        
+
         // Hash new password
         const hashedPassword = await hash(newPassword);
 
@@ -99,6 +105,7 @@ export class PasswordResetService extends BaseAuthService {
         }
 
         // Prepare update data with potential nested account creation
+        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
         const updateData: any = {
           password: hashedPassword,
         };
@@ -116,7 +123,9 @@ export class PasswordResetService extends BaseAuthService {
               providerAccountId: existingUser.email,
             },
           };
-          this.logger.log(`Adding CREDENTIALS provider for user: ${existingUser.email}`);
+          this.logger.log(
+            `Adding CREDENTIALS provider for user: ${existingUser.email}`,
+          );
         }
 
         // Update user and potentially create account in one operation
@@ -145,11 +154,12 @@ export class PasswordResetService extends BaseAuthService {
         });
 
         return {
-          message: 'Password reset successful. Please login with your new password.',
+          message:
+            "Password reset successful. Please login with your new password.",
         };
       });
     } catch (error) {
-      this.logger.error('Password reset failed:', error);
+      this.logger.error("Password reset failed:", error);
       throw error;
     }
   }

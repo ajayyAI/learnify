@@ -117,11 +117,11 @@ export class EmailService {
     name: string,
   ): Promise<{ success: boolean }> {
     try {
-      const resetUrl = `${this.configService.get('CLIENT_URL')}/auth/reset-password?token=${token}`;
-      
+      const resetUrl = `${this.configService.get("CLIENT_URL")}/auth/reset-password?token=${token}`;
+
       const emailContent = `
         <h2>Reset Your Password</h2>
-        <p>Hello ${name || 'there'},</p>
+        <p>Hello ${name || "there"},</p>
         <p>You recently requested to reset your password. Click the button below to proceed:</p>
         <a href="${resetUrl}" style="display: inline-block; background-color: #4CAF50; color: white; padding: 14px 25px; text-align: center; text-decoration: none; font-size: 16px; margin: 4px 2px; cursor: pointer; border-radius: 4px;">Reset Password</a>
         <p>This link will expire in 1 hour for security reasons.</p>
@@ -129,11 +129,11 @@ export class EmailService {
         <p style="color: #666; font-size: 14px;">Note: If you use social login (Google, etc.), setting a password will allow you to also login with email/password.</p>
       `;
 
-      await this.sendEmail(email, 'Reset Your Password', emailContent);
+      await this.sendEmail(email, "Reset Your Password", emailContent);
 
       return { success: true };
     } catch (error) {
-      this.logger.error('Failed to send password reset email:', error);
+      this.logger.error("Failed to send password reset email:", error);
       return { success: false };
     }
   }

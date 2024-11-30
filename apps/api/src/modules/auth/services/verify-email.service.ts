@@ -2,13 +2,13 @@ import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "src/modules/prisma/prisma.service";
 import { TokenService } from "src/modules/token/token.service";
+import { UserService } from "src/modules/user/user.service";
 import {
   EmailVerificationFailed,
   InvalidVerificationToken,
   UserAlreadyVerified,
   VerificationTokenExpired,
 } from "../exceptions/auth.exceptions";
-import { UserService } from "src/modules/user/user.service";
 
 @Injectable()
 export class VerifyEmailService {
@@ -17,7 +17,7 @@ export class VerifyEmailService {
   constructor(
     private readonly tokenService: TokenService,
     private readonly prismaService: PrismaService,
-    private readonly userService: UserService
+    private readonly userService: UserService,
   ) {}
 
   /**
@@ -29,7 +29,7 @@ export class VerifyEmailService {
     try {
       return await this.prismaService.transaction(async (prisma) => {
         const verificationToken = await this.validateToken(token);
-        
+
         await this.validateUserVerification(verificationToken.email);
 
         await this.updateUserEmailVerification(verificationToken.email, prisma);
@@ -69,7 +69,7 @@ export class VerifyEmailService {
   private async validateUserVerification(email: string) {
     const user = await this.userService.findByEmail(email);
 
-    if (user && user.emailVerified) {
+    if (user?.emailVerified) {
       throw new UserAlreadyVerified();
     }
   }

@@ -4,6 +4,7 @@ import { EmailService } from "src/modules/email/email.service";
 import { PrismaService } from "src/modules/prisma/prisma.service";
 import { TokenService } from "src/modules/token/token.service";
 import { UserService } from "src/modules/user/user.service";
+import { AuthProvider } from "src/modules/user/user.types";
 import { RegisterDto } from "../dto/register.dto";
 import {
   EmailExistsException,
@@ -12,7 +13,6 @@ import {
   FailedToStoreVerificationToken,
   VerificationTokenExists,
 } from "../exceptions/auth.exceptions";
-import { AuthProvider } from "src/modules/user/user.types";
 
 @Injectable()
 export class RegisterService {

@@ -1,14 +1,13 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { UserService } from "src/modules/user/user.service";
-import { PrismaService } from "src/modules/prisma/prisma.service";
-import { JwtService } from "../jwt/jwt.service";
+import { Injectable } from "@nestjs/common";
 import { AuthProvider } from "@prisma/client";
+import { PrismaService } from "src/modules/prisma/prisma.service";
+import { UserService } from "src/modules/user/user.service";
 import { UserRole } from "src/modules/user/user.types";
+import { JwtService } from "../jwt/jwt.service";
 import { BaseAuthService } from "./base-auth.service";
 
 @Injectable()
 export class OAuthService extends BaseAuthService {
-
   constructor(
     private readonly userService: UserService,
     prismaService: PrismaService,
@@ -52,7 +51,7 @@ export class OAuthService extends BaseAuthService {
               user.id,
               provider,
               profile.providerAccountId,
-              tx
+              tx,
             );
 
             if (!user.emailVerified) {
@@ -106,7 +105,7 @@ export class OAuthService extends BaseAuthService {
         return this.createAuthResponse(user, tokens);
       });
     } catch (error) {
-      this.logger.error('OAuth login failed:', error);
+      this.logger.error("OAuth login failed:", error);
       throw error;
     }
   }
@@ -135,7 +134,7 @@ export class OAuthService extends BaseAuthService {
         lastLoginAt: user.lastLoginAt,
         image: user.image,
       },
-      tokens
+      tokens,
     };
   }
 }

@@ -11,6 +11,4 @@ const PasswordResetSchema = z.object({
     .describe("The verification token sent to the user's email"),
 });
 
-export class PasswordResetDto extends createZodDto(
-  PasswordResetSchema,
-) {}
+export class PasswordResetDto extends createZodDto(PasswordResetSchema) {}

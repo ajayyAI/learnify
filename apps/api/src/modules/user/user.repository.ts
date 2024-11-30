@@ -19,7 +19,7 @@ export class UserRepository {
         emailVerified: true,
         role: true,
         createdAt: true,
-        password: returnPassword
+        password: returnPassword,
       },
     });
   }
@@ -40,7 +40,6 @@ export class UserRepository {
       },
     });
   }
-
 
   // don't provide emailVerified - This function using before email verification
   async create(

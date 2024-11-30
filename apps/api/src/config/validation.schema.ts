@@ -15,12 +15,28 @@ export const validationSchema = z.object({
   AWS_SECRET_ACCESS_KEY: z.string(),
   AWS_SES_FROM_EMAIL: z.string(),
   APP_URL: z.string(),
-  
+
   // JWT Configuration
-  JWT_ACCESS_SECRET: z.string().min(32, "Access token secret should be at least 32 characters"),
-  JWT_REFRESH_SECRET: z.string().min(32, "Refresh token secret should be at least 32 characters"),
-  JWT_ACCESS_EXPIRY: z.string().regex(/^\d+[mhd]$/, "Access token expiry must be in format: 15m, 24h, or 7d").default("15m"),
-  JWT_REFRESH_EXPIRY: z.string().regex(/^\d+[mhd]$/, "Refresh token expiry must be in format: 15m, 24h, or 7d").default("7d"),
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(32, "Access token secret should be at least 32 characters"),
+  JWT_REFRESH_SECRET: z
+    .string()
+    .min(32, "Refresh token secret should be at least 32 characters"),
+  JWT_ACCESS_EXPIRY: z
+    .string()
+    .regex(
+      /^\d+[mhd]$/,
+      "Access token expiry must be in format: 15m, 24h, or 7d",
+    )
+    .default("15m"),
+  JWT_REFRESH_EXPIRY: z
+    .string()
+    .regex(
+      /^\d+[mhd]$/,
+      "Refresh token expiry must be in format: 15m, 24h, or 7d",
+    )
+    .default("7d"),
 
   // OAuth Configuration
   GOOGLE_CLIENT_ID: z.string(),

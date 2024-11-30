@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from 'src/modules/prisma/prisma.service';
-import { AuthProvider } from '@prisma/client';
+import { Injectable, Logger } from "@nestjs/common";
+import { AuthProvider } from "@prisma/client";
+import { PrismaService } from "src/modules/prisma/prisma.service";
 
 export type TSession = {
   userId: string;
@@ -9,7 +9,6 @@ export type TSession = {
   userAgent?: string;
   ipAddress?: string;
 };
-
 
 @Injectable()
 export class SessionService {
@@ -23,7 +22,8 @@ export class SessionService {
         data: {
           userId: data.userId,
           token: data.token,
-          expires: data.expires || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          expires:
+            data.expires || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
           userAgent: data.userAgent,
           ipAddress: data.ipAddress,
         },
@@ -31,7 +31,10 @@ export class SessionService {
 
       return session;
     } catch (error) {
-      this.logger.error(`Failed to create session for user ${data.userId}:`, error);
+      this.logger.error(
+        `Failed to create session for user ${data.userId}:`,
+        error,
+      );
       throw error;
     }
   }
@@ -73,7 +76,10 @@ export class SessionService {
         where: { userId },
       });
     } catch (error) {
-      this.logger.error(`Failed to invalidate sessions for user ${userId}:`, error);
+      this.logger.error(
+        `Failed to invalidate sessions for user ${userId}:`,
+        error,
+      );
       throw error;
     }
   }

@@ -1,18 +1,29 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Post, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Ip,
+  Post,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
+import type { Request } from "express";
 import { LoginDto } from "./dto/login.dto";
+import { PasswordResetDto } from "./dto/password-reset.dto";
+import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { VerificationDto } from "./dto/resend-verification.dto";
 import { VerifyTokenDto } from "./dto/verify-token.dto";
+import { GoogleOauthGuard } from "./guards/google-oauth.guard";
 import { LoginService } from "./services/login.service";
+import { PasswordResetService } from "./services/password-reset.service";
+import { RefreshTokenService } from "./services/refresh-token.service";
 import { RegisterService } from "./services/register.service";
 import { ResendVerificationService } from "./services/resend-verification.service";
 import { VerifyEmailService } from "./services/verify-email.service";
-import { RefreshTokenService } from "./services/refresh-token.service";
-import { GoogleOauthGuard } from "./guards/google-oauth.guard";
-import type { Request } from "express";
-import { PasswordResetService } from "./services/password-reset.service";
-import { PasswordResetDto } from "./dto/password-reset.dto";
 
 @ApiTags("Authentication")
 @Controller({
@@ -58,30 +69,29 @@ export class AuthController {
 
   @Post("refresh")
   @HttpCode(HttpStatus.OK)
-  async refreshTokens(@Req() req: Request) {
-    const refreshToken = req.user?.['refreshToken'];
-    return await this.refreshTokenService.refresh(refreshToken);
+  async refreshTokens(@Body() dto: RefreshTokenDto) {
+    return await this.refreshTokenService.refresh(dto.refreshToken);
   }
 
-  @Get('google')
+  @Get("google")
   @UseGuards(GoogleOauthGuard)
   async googleAuth() {
     // Guard will handle the authentication
   }
 
-  @Get('google/callback')
+  @Get("google/callback")
   @UseGuards(GoogleOauthGuard)
-  async googleAuthCallback(@Req() req: Request) {
-   return req.user;
+  googleAuthCallback(@Req() req: Request) {
+    return req.user;
   }
 
-  @Post('password/reset/initiate')
+  @Post("password/reset/initiate")
   @HttpCode(HttpStatus.OK)
   async initiateReset(@Body() dto: VerificationDto) {
     return await this.passwordResetService.initiateReset(dto.email);
   }
 
-  @Post('password/reset/complete')
+  @Post("password/reset/complete")
   @HttpCode(HttpStatus.OK)
   async resetPassword(@Body() dto: PasswordResetDto) {
     return await this.passwordResetService.resetPassword(

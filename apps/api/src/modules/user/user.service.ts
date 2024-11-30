@@ -8,7 +8,10 @@ import { AuthProvider, TUser } from "./user.types";
 export class UserService {
   constructor(private userRepository: UserRepository) {}
 
-  async findByEmail(email: string, returnPassword = false): Promise<TUser | null> {
+  async findByEmail(
+    email: string,
+    returnPassword = false,
+  ): Promise<TUser | null> {
     return await this.userRepository.findByEmail(email, returnPassword);
   }
 
@@ -17,7 +20,12 @@ export class UserService {
   }
 
   async create(
-    data: { email: string; password: string; name?: string, provider: AuthProvider },
+    data: {
+      email: string;
+      password: string;
+      name?: string;
+      provider: AuthProvider;
+    },
     tx?: Prisma.TransactionClient,
   ) {
     const hashedPassword = await hash(data.password);

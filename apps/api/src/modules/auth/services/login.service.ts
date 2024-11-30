@@ -1,13 +1,13 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { UserService } from "src/modules/user/user.service";
+import { Injectable } from "@nestjs/common";
+import { verify } from "argon2";
 import { PrismaService } from "src/modules/prisma/prisma.service";
+import { UserService } from "src/modules/user/user.service";
 import { LoginDto } from "../dto/login.dto";
 import {
   EmailNotFound,
-  InvalidCredentials,
   EmailNotVerified,
+  InvalidCredentials,
 } from "../exceptions/auth.exceptions";
-import { verify } from "argon2";
 import { JwtService } from "../jwt/jwt.service";
 import { BaseAuthService } from "./base-auth.service";
 
@@ -39,14 +39,14 @@ export class LoginService extends BaseAuthService {
 
       const tokens = await this.createAuthSession(
         user,
-        ip || '',
-        userAgent || '',
+        ip || "",
+        userAgent || "",
         this.prismaService,
       );
 
       return this.createAuthResponse(user, tokens);
     } catch (error) {
-      this.logger.error('Login failed:', error);
+      this.logger.error("Login failed:", error);
       throw error;
     }
   }

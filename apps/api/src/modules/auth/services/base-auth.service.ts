@@ -1,9 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from 'src/modules/prisma/prisma.service';
-import { JwtService } from '../jwt/jwt.service';
-import { AuthProvider } from '@prisma/client';
-import { TUser } from 'src/modules/user/user.types';
-import { Prisma } from '@prisma/client';
+import { Injectable, Logger } from "@nestjs/common";
+import { AuthProvider } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import { PrismaService } from "src/modules/prisma/prisma.service";
+import { TUser } from "src/modules/user/user.types";
+import { JwtService } from "../jwt/jwt.service";
 
 @Injectable()
 export class BaseAuthService {
@@ -75,7 +75,7 @@ export class BaseAuthService {
   protected createAuthResponse(
     user: TUser,
     tokens: { accessToken: string; refreshToken: string; expiresIn: number },
-    message = 'Login successful',
+    message = "Login successful",
   ) {
     return {
       message,

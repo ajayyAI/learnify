@@ -37,7 +37,6 @@ export class UserAlreadyVerified extends HttpException {
   }
 }
 
-
 export class EmailAlreadyVerified extends HttpException {
   constructor() {
     super("Email is already verified", HttpStatus.BAD_REQUEST);
@@ -148,23 +147,15 @@ export enum LoginErrorType {
 
 export class InvalidCredentials extends HttpException {
   constructor() {
-    super(
-      "Invalid email or password",
-      HttpStatus.UNAUTHORIZED,
-    );
+    super("Invalid email or password", HttpStatus.UNAUTHORIZED);
   }
 }
-
 
 export class InvalidLoginMethod extends HttpException {
   constructor() {
-    super(
-      "This account has different login method",
-      HttpStatus.UNAUTHORIZED,
-    );
+    super("This account has different login method", HttpStatus.UNAUTHORIZED);
   }
 }
-
 
 export class EmailNotVerified extends HttpException {
   constructor() {
@@ -184,12 +175,18 @@ export class InvalidResetToken extends HttpException {
 
 export class ResetTokenExpired extends HttpException {
   constructor() {
-    super("Reset token has expired. Please request a new one", HttpStatus.BAD_REQUEST);
+    super(
+      "Reset token has expired. Please request a new one",
+      HttpStatus.BAD_REQUEST,
+    );
   }
 }
 
 export class PasswordResetFailed extends HttpException {
   constructor() {
-    super("Failed to reset password. Please try again", HttpStatus.INTERNAL_SERVER_ERROR);
+    super(
+      "Failed to reset password. Please try again",
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    );
   }
 }

@@ -8,6 +8,4 @@ const TokenVerificationSchema = z.object({
     .describe("User's email address"),
 });
 
-export class VerificationDto extends createZodDto(
-  TokenVerificationSchema,
-) {}
+export class VerificationDto extends createZodDto(TokenVerificationSchema) {}
