@@ -15,6 +15,7 @@ import { GoogleStrategy } from "./strategies/google.strategy";
 import { OAuthService } from "./services/oAuth.service";
 import { JwtStrategy } from "./strategies/jwt-strategy";
 import { JwtRefreshStrategy } from "./strategies/jwt-refresh.strategy";
+import { PasswordResetService } from "./services/password-reset.service";
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { JwtRefreshStrategy } from "./strategies/jwt-refresh.strategy";
     RefreshTokenService,
     OAuthService,
     SessionService,
+    PasswordResetService,
     GoogleStrategy,
     JwtStrategy,
     JwtRefreshStrategy

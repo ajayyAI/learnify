@@ -88,7 +88,7 @@ model Session {
   @@index([expires])
 }
 
-model ResetToken {
+model VerificationToken {
   id        BigInt   @id @default(autoincrement())
   email     String   @unique @db.VarChar(255)
   token     String   @unique @db.Text
@@ -99,7 +99,7 @@ model ResetToken {
   @@index([expires])
 }
 
-model VerificationToken {
+model PasswordResetToken {
   id        BigInt   @id @default(autoincrement())
   email     String   @unique @db.VarChar(255)
   token     String   @unique @db.Text

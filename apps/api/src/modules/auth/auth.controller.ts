@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Post, Req, UseGuards }
 import { ApiTags } from "@nestjs/swagger";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
-import { ResendVerificationDto } from "./dto/resend-verification.dto";
+import { VerificationDto } from "./dto/resend-verification.dto";
 import { VerifyTokenDto } from "./dto/verify-token.dto";
 import { LoginService } from "./services/login.service";
 import { RegisterService } from "./services/register.service";
@@ -11,6 +11,8 @@ import { VerifyEmailService } from "./services/verify-email.service";
 import { RefreshTokenService } from "./services/refresh-token.service";
 import { GoogleOauthGuard } from "./guards/google-oauth.guard";
 import type { Request } from "express";
+import { PasswordResetService } from "./services/password-reset.service";
+import { PasswordResetDto } from "./dto/password-reset.dto";
 
 @ApiTags("Authentication")
 @Controller({
@@ -24,6 +26,7 @@ export class AuthController {
     private readonly resendVerificationService: ResendVerificationService,
     private readonly loginService: LoginService,
     private readonly refreshTokenService: RefreshTokenService,
+    private readonly passwordResetService: PasswordResetService,
   ) {}
 
   @Post("register")
@@ -40,7 +43,7 @@ export class AuthController {
 
   @Post("resend-verification-token")
   @HttpCode(HttpStatus.OK)
-  async resendVerification(@Body() dto: ResendVerificationDto) {
+  async resendVerification(@Body() dto: VerificationDto) {
     return await this.resendVerificationService.resendVerificationEmail(
       dto.email,
     );
@@ -70,5 +73,20 @@ export class AuthController {
   @UseGuards(GoogleOauthGuard)
   async googleAuthCallback(@Req() req: Request) {
    return req.user;
+  }
+
+  @Post('password/reset/initiate')
+  @HttpCode(HttpStatus.OK)
+  async initiateReset(@Body() dto: VerificationDto) {
+    return await this.passwordResetService.initiateReset(dto.email);
+  }
+
+  @Post('password/reset/complete')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(@Body() dto: PasswordResetDto) {
+    return await this.passwordResetService.resetPassword(
+      dto.token,
+      dto.newPassword,
+    );
   }
 }

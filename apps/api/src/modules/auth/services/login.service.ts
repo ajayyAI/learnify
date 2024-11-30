@@ -6,22 +6,20 @@ import {
   EmailNotFound,
   InvalidCredentials,
   EmailNotVerified,
-  InvalidLoginMethod,
 } from "../exceptions/auth.exceptions";
 import { verify } from "argon2";
 import { JwtService } from "../jwt/jwt.service";
-import { SessionService } from "./session.service";
+import { BaseAuthService } from "./base-auth.service";
 
 @Injectable()
-export class LoginService {
-  private readonly logger = new Logger(LoginService.name);
-
+export class LoginService extends BaseAuthService {
   constructor(
     private readonly userService: UserService,
-    private readonly prismaService: PrismaService,
-    private readonly jwtService: JwtService,
-    private readonly sessionService: SessionService,
-  ) {}
+    prismaService: PrismaService,
+    jwtService: JwtService,
+  ) {
+    super(prismaService, jwtService);
+  }
 
   /**
    * Main login flow for credentials
@@ -39,35 +37,19 @@ export class LoginService {
         throw new EmailNotVerified();
       }
 
-      // Generate JWT tokens
-      const tokens = await this.jwtService.generateTokens({
-        sub: user.id,
-        role: user.role,
-        email: user.email,
-        id: user.id,
-      });
+      const tokens = await this.createAuthSession(
+        user,
+        ip || '',
+        userAgent || '',
+        this.prismaService,
+      );
 
-      // Create session and account records
-      await Promise.all([
-        this.sessionService.createSession(
-          {
-            userId: user.id,
-            token: tokens.refreshToken,
-            expires: new Date(Date.now() + tokens.expiresIn),
-            userAgent: userAgent,
-            ipAddress: ip,
-          },
-        ),
-        this.updateLastLogin(user.id),
-      ]);
-
-      return this.createSuccessResponse(user, tokens);
+      return this.createAuthResponse(user, tokens);
     } catch (error) {
       this.logger.error('Login failed:', error);
       throw error;
     }
   }
-
 
   /**
    * Validate user credentials
@@ -78,11 +60,6 @@ export class LoginService {
     if (!user) {
       this.logger.warn(`Login attempted with non-existent email: ${dto.email}`);
       throw new EmailNotFound();
-    }
-
-    if (!user.password) {
-      this.logger.warn(`Password login attempted for OAuth account: ${dto.email}`);
-      throw new InvalidLoginMethod();
     }
 
     const isPasswordValid = await this.verifyPassword(
@@ -99,30 +76,6 @@ export class LoginService {
   }
 
   /**
-   * Update user's last login timestamp
-   */
-  private async updateLastLogin(userId: string) {
-    try {
-      return await this.prismaService.user.update({
-        where: { id: userId },
-        data: { lastLoginAt: new Date() },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          role: true,
-          lastLoginAt: true,
-          emailVerified: true,
-          image: true,
-        },
-      });
-    } catch (error) {
-      this.logger.error(`Failed to update last login for user ${userId}:`, error);
-      throw error;
-    }
-  }
-
-  /**
    * Verify password using Argon2
    */
   private async verifyPassword(
@@ -136,33 +89,4 @@ export class LoginService {
       return false;
     }
   }
-
-  /**
-   * Create success response
-   */
-  private createSuccessResponse(
-    user: {
-      id: string;
-      email: string;
-      name?: string;
-      role: string;
-      lastLoginAt?: Date;
-      image?: string;
-    },
-    tokens: { accessToken: string; refreshToken: string; expiresIn: number },
-  ) {
-    return {
-      message: "Login successful",
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        lastLoginAt: user.lastLoginAt,
-        image: user.image,
-      },
-      tokens
-    };
-  }
-
 }

@@ -1,0 +1,179 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from 'src/modules/prisma/prisma.service';
+import { TokenService } from 'src/modules/token/token.service';
+import { EmailService } from 'src/modules/email/email.service';
+import { UserService } from 'src/modules/user/user.service';
+import { hash } from 'argon2';
+import {
+  InvalidResetToken,
+  ResetTokenExpired,
+  PasswordResetFailed,
+} from '../exceptions/auth.exceptions';
+import { BaseAuthService } from './base-auth.service';
+import { JwtService } from '../jwt/jwt.service';
+import { AuthProvider } from 'src/modules/user/user.types';
+
+@Injectable()
+export class PasswordResetService extends BaseAuthService {
+  constructor(
+    private readonly userService: UserService,
+    private readonly tokenService: TokenService,
+    private readonly emailService: EmailService,
+    prismaService: PrismaService,
+    jwtService: JwtService,
+  ) {
+    super(prismaService, jwtService);
+  }
+
+  /**
+   * Initiate password reset flow
+   */
+  async initiateReset(email: string) {
+    try {
+      const user = await this.userService.findByEmail(email);
+      if (!user) {
+        // For security, don't reveal if email exists
+        return { message: 'Check your email for password reset instructions.' };
+      }
+
+      await this.prismaService.$transaction(async (tx) => {
+        const { token, expires } = this.tokenService.generateUUIDTokenAndExpiration(
+          3600 * 1000, // 1 hour
+        );
+
+        // Store reset token
+        await tx.passwordResetToken.upsert({
+          where: { email },
+          create: {
+            email,
+            token,
+            expires,
+          },
+          update: {
+            token,
+            expires,
+          },
+        });
+
+        // Send reset email
+        await this.emailService.sendPasswordResetEmail(
+          email,
+          token,
+          user.name || '',
+        );
+      });
+
+      this.logger.log(`Password reset initiated for: ${email}`);
+      return { message: 'Check your email for password reset instructions.' };
+    } catch (error) {
+      this.logger.error('Failed to initiate password reset:', error);
+      // For security, don't reveal specific errors
+      return { message: 'Check your email for password reset instructions.' };
+    }
+  }
+
+  /**
+   * Complete password reset with token
+   */
+  async resetPassword(token: string, newPassword: string) {
+    try {
+      return await this.prismaService.$transaction(async (tx) => {
+        // Validate token
+        const resetToken = await this.validateResetToken(token);
+        
+        // Hash new password
+        const hashedPassword = await hash(newPassword);
+
+        // Get user before update to check current state
+        const existingUser = await tx.user.findUnique({
+          where: { email: resetToken.email },
+          include: {
+            accounts: {
+              where: { provider: AuthProvider.CREDENTIALS },
+            },
+          },
+        });
+
+        if (!existingUser) {
+          throw new PasswordResetFailed();
+        }
+
+        // Prepare update data with potential nested account creation
+        const updateData: any = {
+          password: hashedPassword,
+        };
+
+        // Only update emailVerified if not already verified
+        if (!existingUser.emailVerified) {
+          updateData.emailVerified = new Date();
+        }
+
+        // If user doesn't have CREDENTIALS provider, include account creation in update
+        if (existingUser.accounts.length === 0) {
+          updateData.accounts = {
+            create: {
+              provider: AuthProvider.CREDENTIALS,
+              providerAccountId: existingUser.email,
+            },
+          };
+          this.logger.log(`Adding CREDENTIALS provider for user: ${existingUser.email}`);
+        }
+
+        // Update user and potentially create account in one operation
+        const user = await tx.user.update({
+          where: { email: resetToken.email },
+          data: updateData,
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            role: true,
+            image: true,
+            emailVerified: true,
+            createdAt: true,
+          },
+        });
+
+        // Invalidate all existing sessions for security
+        await tx.session.deleteMany({
+          where: { userId: user.id },
+        });
+
+        // Remove used token
+        await tx.passwordResetToken.delete({
+          where: { token },
+        });
+
+        return {
+          message: 'Password reset successful. Please login with your new password.',
+        };
+      });
+    } catch (error) {
+      this.logger.error('Password reset failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Validate reset token
+   */
+  private async validateResetToken(token: string) {
+    const resetToken = await this.prismaService.passwordResetToken.findUnique({
+      where: { token },
+    });
+
+    if (!resetToken) {
+      throw new InvalidResetToken();
+    }
+
+    if (resetToken.expires < new Date()) {
+      // Clean up expired token
+      await this.prismaService.passwordResetToken.delete({
+        where: { token },
+      });
+      throw new ResetTokenExpired();
+    }
+
+    return resetToken;
+  }
+}

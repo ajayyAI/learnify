@@ -2,20 +2,20 @@ import { Injectable, Logger } from "@nestjs/common";
 import { UserService } from "src/modules/user/user.service";
 import { PrismaService } from "src/modules/prisma/prisma.service";
 import { JwtService } from "../jwt/jwt.service";
-import { SessionService } from "./session.service";
 import { AuthProvider } from "@prisma/client";
 import { UserRole } from "src/modules/user/user.types";
+import { BaseAuthService } from "./base-auth.service";
 
 @Injectable()
-export class OAuthService {
-  private readonly logger = new Logger(OAuthService.name);
+export class OAuthService extends BaseAuthService {
 
   constructor(
     private readonly userService: UserService,
-    private readonly prismaService: PrismaService,
-    private readonly jwtService: JwtService,
-    private readonly sessionService: SessionService,
-  ) {}
+    prismaService: PrismaService,
+    jwtService: JwtService,
+  ) {
+    super(prismaService, jwtService);
+  }
 
   /**
    * Main OAuth login/signup flow
@@ -32,50 +32,79 @@ export class OAuthService {
     userAgent: string,
   ) {
     try {
-      // Find or create user
-      let user = await this.userService.findByEmail(profile.email);
+      // Start a transaction to ensure data consistency
+      return await this.prismaService.$transaction(async (tx) => {
+        // Find user by email
+        let user = await this.userService.findByEmail(profile.email);
 
-      if (!user) {
-        // Create new user for OAuth
-        user = await this.prismaService.user.create({
-          data: {
-            email: profile.email,
-            name: profile.name,
-            image: profile.image,
-            emailVerified: new Date(), // OAuth emails are pre-verified
-            role: UserRole.STUDENT,
-          },
-        });
-      }
+        if (user) {
+          // Check if this provider is already linked
+          const existingAccount = await tx.account.findFirst({
+            where: {
+              userId: user.id,
+              provider: provider,
+            },
+          });
 
-      // Generate JWT tokens
-      const tokens = await this.jwtService.generateTokens({
-        sub: user.id,
-        role: user.role,
-        email: user.email,
-        id: user.id,
+          if (!existingAccount) {
+            // Link new provider to existing account
+            await this.linkProviderAccount(
+              user.id,
+              provider,
+              profile.providerAccountId,
+              tx
+            );
+
+            if (!user.emailVerified) {
+              user = await tx.user.update({
+                where: { id: user.id },
+                data: {
+                  emailVerified: new Date(),
+                  image: profile.image,
+                },
+                select: {
+                  id: true,
+                  email: true,
+                  name: true,
+                  image: true,
+                  emailVerified: true,
+                  role: true,
+                  createdAt: true,
+                },
+              });
+            }
+          }
+        } else {
+          // Create new user for OAuth
+          user = await tx.user.create({
+            data: {
+              email: profile.email,
+              name: profile.name,
+              image: profile.image,
+              emailVerified: new Date(), // OAuth emails are pre-verified
+              role: UserRole.STUDENT,
+              accounts: {
+                create: {
+                  provider: provider,
+                  providerAccountId: profile.providerAccountId,
+                },
+              },
+            },
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              image: true,
+              emailVerified: true,
+              role: true,
+              createdAt: true,
+            },
+          });
+        }
+
+        const tokens = await this.createAuthSession(user, ip, userAgent, tx);
+        return this.createAuthResponse(user, tokens);
       });
-
-      // Create session and account records
-      await Promise.all([
-        this.sessionService.createSession(
-          {
-            userId: user.id,
-            token: tokens.refreshToken,
-            expires: new Date(Date.now() + tokens.expiresIn),
-            userAgent: userAgent,
-            ipAddress: ip,
-          },
-        ),
-        this.sessionService.createOrUpdateAccount(
-          user.id,
-          provider,
-          profile.providerAccountId,
-        ),
-        this.updateLastLogin(user.id),
-      ]);
-
-      return this.createSuccessResponse(user, tokens);
     } catch (error) {
       this.logger.error('OAuth login failed:', error);
       throw error;
@@ -83,33 +112,9 @@ export class OAuthService {
   }
 
   /**
-   * Update user's last login timestamp
-   */
-  private async updateLastLogin(userId: string) {
-    try {
-      return await this.prismaService.user.update({
-        where: { id: userId },
-        data: { lastLoginAt: new Date() },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          role: true,
-          lastLoginAt: true,
-          emailVerified: true,
-          image: true,
-        },
-      });
-    } catch (error) {
-      this.logger.error(`Failed to update last login for user ${userId}:`, error);
-      throw error;
-    }
-  }
-
-  /**
    * Create success response
    */
-  private createSuccessResponse(
+  createAuthResponse(
     user: {
       id: string;
       email: string;
@@ -133,6 +138,4 @@ export class OAuthService {
       tokens
     };
   }
-
-
 }

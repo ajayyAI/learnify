@@ -31,6 +31,13 @@ export class InvalidVerificationToken extends HttpException {
   }
 }
 
+export class UserAlreadyVerified extends HttpException {
+  constructor() {
+    super("User is already verified", HttpStatus.BAD_REQUEST);
+  }
+}
+
+
 export class EmailAlreadyVerified extends HttpException {
   constructor() {
     super("Email is already verified", HttpStatus.BAD_REQUEST);
@@ -165,5 +172,24 @@ export class EmailNotVerified extends HttpException {
       "Please verify your email before logging in",
       HttpStatus.UNAUTHORIZED,
     );
+  }
+}
+
+// Password reset related exceptions
+export class InvalidResetToken extends HttpException {
+  constructor() {
+    super("Invalid or expired reset token", HttpStatus.BAD_REQUEST);
+  }
+}
+
+export class ResetTokenExpired extends HttpException {
+  constructor() {
+    super("Reset token has expired. Please request a new one", HttpStatus.BAD_REQUEST);
+  }
+}
+
+export class PasswordResetFailed extends HttpException {
+  constructor() {
+    super("Failed to reset password. Please try again", HttpStatus.INTERNAL_SERVER_ERROR);
   }
 }

@@ -41,6 +41,8 @@ export class UserRepository {
     });
   }
 
+
+  // don't provide emailVerified - This function using before email verification
   async create(
     data: {
       email: string;

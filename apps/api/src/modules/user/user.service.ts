@@ -2,17 +2,17 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { hash } from "argon2";
 import { UserRepository } from "./user.repository";
-import { AuthProvider } from "./user.types";
+import { AuthProvider, TUser } from "./user.types";
 
 @Injectable()
 export class UserService {
   constructor(private userRepository: UserRepository) {}
 
-  async findByEmail(email: string, returnPassword = false) {
+  async findByEmail(email: string, returnPassword = false): Promise<TUser | null> {
     return await this.userRepository.findByEmail(email, returnPassword);
   }
 
-  async findById(id: string) {
+  async findById(id: string): Promise<TUser | null> {
     return await this.userRepository.findById(id);
   }
 
