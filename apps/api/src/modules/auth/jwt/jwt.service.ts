@@ -6,6 +6,7 @@ export interface JwtPayload {
   sub: string;
   role: string;
   email?: string;
+  id: string;
   tokenType?: 'access' | 'refresh';
 }
 
@@ -95,9 +96,9 @@ export class JwtService {
 
   async refreshTokens(refreshToken: string): Promise<TokenResponse> {
     const payload = await this.verifyRefreshToken(refreshToken);
-    const { sub, role, email } = payload;
+    const { sub, role, email, id } = payload;
     
-    return this.generateTokens({ sub, role, email });
+    return this.generateTokens({ sub, role, email, id });
   }
 
   private getAccessTokenExpiryTime(): number {

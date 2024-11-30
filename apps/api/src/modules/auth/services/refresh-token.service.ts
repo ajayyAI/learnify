@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '../jwt/jwt.service';
-import { RefreshTokenDto } from '../dto/refresh-token.dto';
 
 @Injectable()
 export class RefreshTokenService {
@@ -8,11 +7,11 @@ export class RefreshTokenService {
 
   constructor(private readonly jwtService: JwtService) {}
 
-  async refresh(dto: RefreshTokenDto) {
+  async refresh(refreshToken: string) {
     this.logger.log('Refreshing tokens');
     
     try {
-      const tokens = await this.jwtService.refreshTokens(dto.refreshToken);
+      const tokens = await this.jwtService.refreshTokens(refreshToken);
       
       return {
         message: 'Tokens refreshed successfully',

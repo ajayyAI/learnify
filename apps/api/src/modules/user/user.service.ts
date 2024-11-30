@@ -12,6 +12,10 @@ export class UserService {
     return await this.userRepository.findByEmail(email, returnPassword);
   }
 
+  async findById(id: string) {
+    return await this.userRepository.findById(id);
+  }
+
   async create(
     data: { email: string; password: string; name?: string, provider: AuthProvider },
     tx?: Prisma.TransactionClient,

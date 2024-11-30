@@ -44,6 +44,7 @@ export class LoginService {
         sub: user.id,
         role: user.role,
         email: user.email,
+        id: user.id,
       });
 
       // Create session and account records

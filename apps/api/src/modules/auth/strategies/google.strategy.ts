@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { AuthProvider } from '@prisma/client';
 import { GOOGLE_OAUTH } from './strategy.token';
 import { OAuthService } from '../services/oAuth.service';
+import { Request } from 'express';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, GOOGLE_OAUTH) {
@@ -33,6 +34,12 @@ export class GoogleStrategy extends PassportStrategy(Strategy, GOOGLE_OAUTH) {
       name.familyName = '';
     }
 
+    const ipAddress = req.headers['x-forwarded-for']
+      ? (req.headers['x-forwarded-for'] as string).split(',')[0].trim()
+      : req.ip;
+
+    const userAgent = req.headers['user-agent'] as string;
+
     const user = await this.oAuthService.oauthLogin(
       AuthProvider.GOOGLE,
       {
@@ -41,8 +48,8 @@ export class GoogleStrategy extends PassportStrategy(Strategy, GOOGLE_OAUTH) {
         image: photos[0]?.value,
         providerAccountId: id,
       },
-      req.headers['x-forwarded-for'] as string,
-      req.headers['user-agent'] as string,
+      ipAddress,
+      userAgent,
     );
 
     return user;

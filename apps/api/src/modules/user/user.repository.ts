@@ -24,6 +24,23 @@ export class UserRepository {
     });
   }
 
+  async findById(id: string) {
+    return await this.prisma.user.findUnique({
+      where: {
+        id: id,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        image: true,
+        emailVerified: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+  }
+
   async create(
     data: {
       email: string;

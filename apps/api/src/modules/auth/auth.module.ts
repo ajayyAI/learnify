@@ -13,6 +13,8 @@ import { SessionService } from "./services/session.service";
 import { PassportModule } from "@nestjs/passport";
 import { GoogleStrategy } from "./strategies/google.strategy";
 import { OAuthService } from "./services/oAuth.service";
+import { JwtStrategy } from "./strategies/jwt-strategy";
+import { JwtRefreshStrategy } from "./strategies/jwt-refresh.strategy";
 
 @Module({
   imports: [
@@ -32,6 +34,8 @@ import { OAuthService } from "./services/oAuth.service";
     OAuthService,
     SessionService,
     GoogleStrategy,
+    JwtStrategy,
+    JwtRefreshStrategy
   ],
   exports: [],
 })

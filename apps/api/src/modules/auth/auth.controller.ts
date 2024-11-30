@@ -9,7 +9,6 @@ import { RegisterService } from "./services/register.service";
 import { ResendVerificationService } from "./services/resend-verification.service";
 import { VerifyEmailService } from "./services/verify-email.service";
 import { RefreshTokenService } from "./services/refresh-token.service";
-import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { GoogleOauthGuard } from "./guards/google-oauth.guard";
 import type { Request } from "express";
 
@@ -56,8 +55,9 @@ export class AuthController {
 
   @Post("refresh")
   @HttpCode(HttpStatus.OK)
-  async refreshTokens(@Body() refreshTokenDto: RefreshTokenDto) {
-    return await this.refreshTokenService.refresh(refreshTokenDto);
+  async refreshTokens(@Req() req: Request) {
+    const refreshToken = req.user?.['refreshToken'];
+    return await this.refreshTokenService.refresh(refreshToken);
   }
 
   @Get('google')
