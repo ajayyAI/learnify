@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { AuthProvider, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { AuthProvider } from "./user.types";
 
 @Injectable()
 export class UserRepository {
@@ -30,18 +29,20 @@ export class UserRepository {
       email: string;
       password: string;
       name?: string;
+      provider: AuthProvider;
     },
     tx?: Prisma.TransactionClient,
   ) {
     const prisma = tx || this.prisma;
     return await prisma.user.create({
       data: {
-        ...data,
-        email: data.email.toLowerCase(),
+        email: data.email,
+        password: data.password,
+        name: data.name,
         accounts: {
           create: {
-            provider: AuthProvider.CREDENTIALS,
-            providerAccountId: data.email.toLowerCase(),
+            provider: data.provider,
+            providerAccountId: data.email,
           },
         },
       },

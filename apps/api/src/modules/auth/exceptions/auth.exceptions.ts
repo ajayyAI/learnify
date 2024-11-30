@@ -148,6 +148,17 @@ export class InvalidCredentials extends HttpException {
   }
 }
 
+
+export class InvalidLoginMethod extends HttpException {
+  constructor() {
+    super(
+      "This account has different login method",
+      HttpStatus.UNAUTHORIZED,
+    );
+  }
+}
+
+
 export class EmailNotVerified extends HttpException {
   constructor() {
     super(

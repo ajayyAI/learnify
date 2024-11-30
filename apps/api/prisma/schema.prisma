@@ -55,14 +55,6 @@ model Account {
   provider          AuthProvider @default(CREDENTIALS)
   providerAccountId String       @db.VarChar(255)
 
-  // OAuth Data
-  accessToken  String?   @db.Text
-  refreshToken String?   @db.Text
-  idToken      String?   @db.Text
-  tokenType    String?   @db.VarChar(50)
-  scope        String?   @db.Text
-  expiresAt    DateTime? @db.Timestamp(6)
-
   // Audit Trails
   createdAt DateTime @default(now()) @db.Timestamp(6)
   updatedAt DateTime @updatedAt @db.Timestamp(6)
@@ -86,16 +78,14 @@ model Session {
   ipAddress String? @db.VarChar(45)
 
   // Audit Trails
-  createdAt    DateTime  @default(now()) @db.Timestamp(6)
-  updatedAt    DateTime  @updatedAt @db.Timestamp(6)
-  lastActiveAt DateTime? @db.Timestamp(6)
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  updatedAt DateTime @updatedAt @db.Timestamp(6)
 
   // Relationships
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expires])
-  @@index([lastActiveAt])
 }
 
 model ResetToken {

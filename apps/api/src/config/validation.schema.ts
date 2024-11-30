@@ -21,6 +21,11 @@ export const validationSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, "Refresh token secret should be at least 32 characters"),
   JWT_ACCESS_EXPIRY: z.string().regex(/^\d+[mhd]$/, "Access token expiry must be in format: 15m, 24h, or 7d").default("15m"),
   JWT_REFRESH_EXPIRY: z.string().regex(/^\d+[mhd]$/, "Refresh token expiry must be in format: 15m, 24h, or 7d").default("7d"),
+
+  // OAuth Configuration
+  GOOGLE_CLIENT_ID: z.string(),
+  GOOGLE_CLIENT_SECRET: z.string(),
+  FRONTEND_URL: z.string().url("Frontend URL must be a valid URL"),
 });
 
 export type Config = z.infer<typeof validationSchema>;

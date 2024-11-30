@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
@@ -10,6 +10,8 @@ import { ResendVerificationService } from "./services/resend-verification.servic
 import { VerifyEmailService } from "./services/verify-email.service";
 import { RefreshTokenService } from "./services/refresh-token.service";
 import { RefreshTokenDto } from "./dto/refresh-token.dto";
+import { GoogleOauthGuard } from "./guards/google-oauth.guard";
+import type { Request } from "express";
 
 @ApiTags("Authentication")
 @Controller({
@@ -47,13 +49,26 @@ export class AuthController {
 
   @Post("login")
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LoginDto) {
-    return await this.loginService.login(dto);
+  async login(@Body() dto: LoginDto, @Ip() ip: string, @Req() req: Request) {
+    const userAgent = req.headers["user-agent"];
+    return await this.loginService.login(dto, ip, userAgent);
   }
 
   @Post("refresh")
   @HttpCode(HttpStatus.OK)
   async refreshTokens(@Body() refreshTokenDto: RefreshTokenDto) {
-    return this.refreshTokenService.refresh(refreshTokenDto);
+    return await this.refreshTokenService.refresh(refreshTokenDto);
+  }
+
+  @Get('google')
+  @UseGuards(GoogleOauthGuard)
+  async googleAuth() {
+    // Guard will handle the authentication
+  }
+
+  @Get('google/callback')
+  @UseGuards(GoogleOauthGuard)
+  async googleAuthCallback(@Req() req: Request) {
+   return req.user;
   }
 }

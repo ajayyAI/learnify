@@ -9,9 +9,19 @@ import { VerifyEmailService } from "./services/verify-email.service";
 import { LoginService } from "./services/login.service";
 import { JwtModule } from "./jwt/jwt.module";
 import { RefreshTokenService } from "./services/refresh-token.service";
+import { SessionService } from "./services/session.service";
+import { PassportModule } from "@nestjs/passport";
+import { GoogleStrategy } from "./strategies/google.strategy";
+import { OAuthService } from "./services/oAuth.service";
 
 @Module({
-  imports: [TokenModule, UserModule, EmailModule, JwtModule],
+  imports: [
+    TokenModule,
+    UserModule,
+    EmailModule,
+    JwtModule,
+    PassportModule.register({ session: false }),
+  ],
   controllers: [AuthController],
   providers: [
     RegisterService,
@@ -19,6 +29,9 @@ import { RefreshTokenService } from "./services/refresh-token.service";
     ResendVerificationService,
     LoginService,
     RefreshTokenService,
+    OAuthService,
+    SessionService,
+    GoogleStrategy,
   ],
   exports: [],
 })

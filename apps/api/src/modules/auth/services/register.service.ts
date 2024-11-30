@@ -12,6 +12,7 @@ import {
   FailedToStoreVerificationToken,
   VerificationTokenExists,
 } from "../exceptions/auth.exceptions";
+import { AuthProvider } from "src/modules/user/user.types";
 
 @Injectable()
 export class RegisterService {
@@ -105,6 +106,7 @@ export class RegisterService {
         email: dto.email,
         password: dto.password,
         name: dto.name,
+        provider: AuthProvider.CREDENTIALS,
       },
       prisma,
     );

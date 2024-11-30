@@ -16,7 +16,9 @@ export class RefreshTokenService {
       
       return {
         message: 'Tokens refreshed successfully',
-        ...tokens,
+        tokens: {
+          ...tokens,
+        }
       };
     } catch (error) {
       this.logger.error('Token refresh failed:', error);

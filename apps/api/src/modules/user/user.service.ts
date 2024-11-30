@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { hash } from "argon2";
 import { UserRepository } from "./user.repository";
+import { AuthProvider } from "./user.types";
 
 @Injectable()
 export class UserService {
@@ -12,7 +13,7 @@ export class UserService {
   }
 
   async create(
-    data: { email: string; password: string; name?: string },
+    data: { email: string; password: string; name?: string, provider: AuthProvider },
     tx?: Prisma.TransactionClient,
   ) {
     const hashedPassword = await hash(data.password);

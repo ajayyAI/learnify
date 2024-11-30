@@ -6,9 +6,11 @@ import {
   EmailNotFound,
   InvalidCredentials,
   EmailNotVerified,
+  InvalidLoginMethod,
 } from "../exceptions/auth.exceptions";
 import { verify } from "argon2";
 import { JwtService } from "../jwt/jwt.service";
+import { SessionService } from "./session.service";
 
 @Injectable()
 export class LoginService {
@@ -18,12 +20,13 @@ export class LoginService {
     private readonly userService: UserService,
     private readonly prismaService: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly sessionService: SessionService,
   ) {}
 
   /**
-   * Main login flow
+   * Main login flow for credentials
    */
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, ip?: string, userAgent?: string) {
     this.logger.log(`Login attempt for email: ${dto.email}`);
 
     try {
@@ -36,17 +39,34 @@ export class LoginService {
         throw new EmailNotVerified();
       }
 
-      // Update last login timestamp
-      const updatedUser = await this.updateLastLogin(user.id);
+      // Generate JWT tokens
+      const tokens = await this.jwtService.generateTokens({
+        sub: user.id,
+        role: user.role,
+        email: user.email,
+      });
 
-      // Generate session token
-      const tokens = await this.generateSessionToken(updatedUser);
+      // Create session and account records
+      await Promise.all([
+        this.sessionService.createSession(
+          {
+            userId: user.id,
+            token: tokens.refreshToken,
+            expires: new Date(Date.now() + tokens.expiresIn),
+            userAgent: userAgent,
+            ipAddress: ip,
+          },
+        ),
+        this.updateLastLogin(user.id),
+      ]);
 
-      return this.createSuccessResponse(updatedUser, tokens);
+      return this.createSuccessResponse(user, tokens);
     } catch (error) {
+      this.logger.error('Login failed:', error);
       throw error;
     }
   }
+
 
   /**
    * Validate user credentials
@@ -57,6 +77,11 @@ export class LoginService {
     if (!user) {
       this.logger.warn(`Login attempted with non-existent email: ${dto.email}`);
       throw new EmailNotFound();
+    }
+
+    if (!user.password) {
+      this.logger.warn(`Password login attempted for OAuth account: ${dto.email}`);
+      throw new InvalidLoginMethod();
     }
 
     const isPasswordValid = await this.verifyPassword(
@@ -86,21 +111,13 @@ export class LoginService {
           name: true,
           role: true,
           lastLoginAt: true,
+          emailVerified: true,
+          image: true,
         },
       });
     } catch (error) {
       this.logger.error(`Failed to update last login for user ${userId}:`, error);
-      // Continue with login flow even if update fails
-      return await this.prismaService.user.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          role: true,
-          lastLoginAt: true,
-        },
-      });
+      throw error;
     }
   }
 
@@ -120,17 +137,6 @@ export class LoginService {
   }
 
   /**
-   * Generate session token
-   */
-  private async generateSessionToken(user: { id: string; role: string; email?: string }) {
-    return this.jwtService.generateTokens({
-      sub: user.id,
-      role: user.role,
-      email: user.email,
-    });
-  }
-
-  /**
    * Create success response
    */
   private createSuccessResponse(
@@ -140,19 +146,22 @@ export class LoginService {
       name?: string;
       role: string;
       lastLoginAt?: Date;
+      image?: string;
     },
     tokens: { accessToken: string; refreshToken: string; expiresIn: number },
   ) {
     return {
       message: "Login successful",
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      lastLoginAt: user.lastLoginAt,
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      expiresIn: tokens.expiresIn,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        lastLoginAt: user.lastLoginAt,
+        image: user.image,
+      },
+      tokens
     };
   }
+
 }
