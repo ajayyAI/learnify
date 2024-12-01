@@ -1,8 +1,9 @@
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { TokenRepository } from "./token.repository";
 import { TVerificationToken } from "./token.types";
+import { hashValue } from "../../common/utils/hash";
 
 // Regex pattern for token validation
 const BASE32_PATTERN = /^[a-v0-9]{24}$/;
@@ -12,15 +13,6 @@ export class TokenService {
   private readonly BASE32_ALPHABET = "abcdefghijklmnopqrstuv0123456789";
 
   constructor(private tokenRepository: TokenRepository) {}
-
-  /**
-   * Hash a token using SHA-256
-   * @param token - Plain token to hash
-   * @returns Hashed token
-   */
-  private hashToken(token: string): string {
-    return createHash('sha256').update(token).digest('hex');
-  }
 
   /**
    * Generate a secure base32 encoded token
@@ -75,7 +67,7 @@ export class TokenService {
 
     // Generate token
     const plainToken = this.base32Encode(randomBuffer);
-    const hashedToken = this.hashToken(plainToken);
+    const hashedToken = hashValue(plainToken);
 
     return {
       token: plainToken, // Send to user via email
@@ -103,7 +95,7 @@ export class TokenService {
     data: TVerificationToken,
     tx?: Prisma.TransactionClient,
   ) {
-    const hashedToken = this.hashToken(data.token);
+    const hashedToken = hashValue(data.token);
     return await this.tokenRepository.storeVerificationToken(
       { ...data, token: hashedToken },
       tx,
@@ -116,12 +108,12 @@ export class TokenService {
    * @returns Found token or null
    */
   async findVerificationTokenByToken(token: string) {
-    const hashedToken = this.hashToken(token);
+    const hashedToken = hashValue(token);
     return await this.tokenRepository.findVerificationTokenByToken(hashedToken);
   }
 
   async deleteVerificationToken(token: string) {
-    const hashedToken = this.hashToken(token);
+    const hashedToken = hashValue(token);
     return await this.tokenRepository.deleteVerificationToken(hashedToken);
   }
 
@@ -130,12 +122,12 @@ export class TokenService {
   }
 
   async deletePasswordResetToken(token: string) {
-    const hashedToken = this.hashToken(token);
+    const hashedToken = hashValue(token);
     return await this.tokenRepository.deletePasswordResetToken(hashedToken);
   }
 
   async findPasswordResetToken(token: string) {
-    const hashedToken = this.hashToken(token);
+    const hashedToken = hashValue(token);
     return await this.tokenRepository.findPasswordResetToken(hashedToken);
   }
 }

@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "src/modules/prisma/prisma.service";
 import { TUser } from "src/modules/user/user.types";
 import { JwtService } from "../jwt/jwt.service";
+import { hashValue } from "src/common/utils/hash";
 
 @Injectable()
 export class BaseAuthService {
@@ -35,7 +36,7 @@ export class BaseAuthService {
     await tx.session.create({
       data: {
         userId: user.id,
-        token: tokens.refreshToken,
+        token: hashValue(tokens.refreshToken),
         expires: new Date(Date.now() + tokens.expiresIn),
         userAgent: userAgent,
         ipAddress: ip,

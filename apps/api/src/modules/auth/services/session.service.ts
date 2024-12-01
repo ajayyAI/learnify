@@ -1,5 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "src/modules/prisma/prisma.service";
+import { createHash } from "node:crypto";
+import { hashValue } from "src/common/utils/hash";
 
 export type TSession = {
   userId: string;
@@ -17,9 +19,10 @@ export class SessionService {
 
   async getSession(sessionToken: string) {
     try {
+      const hashedToken = hashValue(sessionToken);
       const session = await this.prismaService.session.findUnique({
         where: {
-          token: sessionToken,
+          token: hashedToken,
         },
       });
 
@@ -32,10 +35,11 @@ export class SessionService {
 
   async createSession(data: TSession) {
     try {
+      const hashedToken = hashValue(data.token);
       const session = await this.prismaService.session.create({
         data: {
           userId: data.userId,
-          token: data.token,
+          token: hashedToken, // Store hashed token
           expires:
             data.expires || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
           userAgent: data.userAgent,
@@ -55,9 +59,10 @@ export class SessionService {
 
   async deleteSession(sessionToken: string) {
     try {
+      const hashedToken = hashValue(sessionToken);
       const session = await this.prismaService.session.delete({
         where: {
-          token: sessionToken,
+          token: hashedToken,
         },
       });
 
@@ -74,16 +79,18 @@ export class SessionService {
     expires?: number,
   ) {
     try {
+      const hashedCurrentToken = hashValue(currentToken);
+      const hashedNewToken = hashValue(newToken);
       const expiryDate = expires
         ? new Date(Date.now() + expires * 1000) // Convert seconds to milliseconds
         : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
       const session = await this.prismaService.session.update({
         where: {
-          token: currentToken,
+          token: hashedCurrentToken,
         },
         data: {
-          token: newToken,
+          token: hashedNewToken,
           expires: expiryDate,
         },
       });

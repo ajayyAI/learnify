@@ -74,6 +74,7 @@ export class AuthController {
     return await this.loginService.login(dto, ip, userAgent);
   }
 
+  @Public()
   @Post("refresh")
   @UseGuards(JwtRefreshAuthGuard)
   @HttpCode(HttpStatus.OK)
