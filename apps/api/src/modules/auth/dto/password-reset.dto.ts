@@ -6,9 +6,9 @@ const PasswordResetSchema = z.object({
   newPassword: passwordSchema.describe("User's new password"),
   token: z
     .string()
-    .uuid("Invalid token format")
     .min(1, "Token is required")
-    .describe("The verification token sent to the user's email"),
+    .regex(/^[a-v0-9]{24}$/, "Invalid token format")
+    .describe("The reset token sent to the user's email"),
 });
 
 export class PasswordResetDto extends createZodDto(PasswordResetSchema) {}

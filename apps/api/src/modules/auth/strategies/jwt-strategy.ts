@@ -27,6 +27,10 @@ export class JwtStrategy extends PassportStrategy(Strategy, JWT_ACCESS) {
       throw new UnauthorizedException();
     }
 
+    if (!user?.emailVerified) {
+      throw new UnauthorizedException("Please verify your email");
+    }
+
     return user;
   }
 }

@@ -130,8 +130,8 @@ export class RegisterService {
     user: { email: string; name: string },
     prisma: Prisma.TransactionClient,
   ): Promise<void> {
-    const { token, expires } = this.tokenService.generateUUIDTokenAndExpiration(
-      3600 * 1000, // 1 hour
+    const { token, expires } = this.tokenService.generateSecureToken(
+      { durationMs: 3600 * 1000 }, // 1 hour
     );
 
     const tokenResult = await this.tokenService.storeVerificationToken(

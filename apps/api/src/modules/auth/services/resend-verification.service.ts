@@ -87,8 +87,8 @@ export class ResendVerificationService {
     user: { email: string; name: string },
     prisma: Prisma.TransactionClient,
   ) {
-    const { token, expires } = this.tokenService.generateUUIDTokenAndExpiration(
-      3600 * 1000, // 1 hour
+    const { token, expires } = this.tokenService.generateSecureToken(
+      { durationMs: 3600 * 1000 }, // 1 hour
     );
 
     await this.tokenService.storeVerificationToken(

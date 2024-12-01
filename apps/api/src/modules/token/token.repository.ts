@@ -53,4 +53,20 @@ export class TokenRepository {
       },
     });
   }
+
+  async deletePasswordResetToken(token: string) {
+    return await this.prisma.passwordResetToken.delete({
+      where: {
+        token,
+      },
+    });
+  }
+
+  async findPasswordResetToken(token: string) {
+    return await this.prisma.passwordResetToken.findUnique({
+      where: {
+        token,
+      },
+    });
+  }
 }

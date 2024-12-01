@@ -42,21 +42,20 @@ export class PasswordResetService extends BaseAuthService {
       }
 
       await this.prismaService.$transaction(async (tx) => {
-        const { token, expires } =
-          this.tokenService.generateUUIDTokenAndExpiration(
-            3600 * 1000, // 1 hour
-          );
+        const { token, expires, hashedToken } = this.tokenService.generateSecureToken(
+          { durationMs: 3600 * 1000 }, // 1 hour
+        );
 
         // Store reset token
         await tx.passwordResetToken.upsert({
           where: { email },
           create: {
             email,
-            token,
+            token: hashedToken, // store hashed token
             expires,
           },
           update: {
-            token,
+            token: hashedToken,
             expires,
           },
         });
@@ -64,7 +63,7 @@ export class PasswordResetService extends BaseAuthService {
         // Send reset email
         await this.emailService.sendPasswordResetEmail(
           email,
-          token,
+          token, // send plain token to user
           user.name || "",
         );
       });
@@ -149,9 +148,7 @@ export class PasswordResetService extends BaseAuthService {
         });
 
         // Remove used token
-        await tx.passwordResetToken.delete({
-          where: { token },
-        });
+        await this.tokenService.deletePasswordResetToken(token);
 
         return {
           message:
@@ -168,9 +165,7 @@ export class PasswordResetService extends BaseAuthService {
    * Validate reset token
    */
   private async validateResetToken(token: string) {
-    const resetToken = await this.prismaService.passwordResetToken.findUnique({
-      where: { token },
-    });
+    const resetToken = await this.tokenService.findPasswordResetToken(token);
 
     if (!resetToken) {
       throw new InvalidResetToken();
@@ -178,9 +173,7 @@ export class PasswordResetService extends BaseAuthService {
 
     if (resetToken.expires < new Date()) {
       // Clean up expired token
-      await this.prismaService.passwordResetToken.delete({
-        where: { token },
-      });
+      await this.tokenService.deletePasswordResetToken(token);
       throw new ResetTokenExpired();
     }
 

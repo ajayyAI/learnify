@@ -4,8 +4,8 @@ import { z } from "zod";
 const VerifyTokenSchema = z.object({
   token: z
     .string()
-    .uuid("Invalid token format")
     .min(1, "Token is required")
+    .regex(/^[a-v0-9]{24}$/, "Invalid token format")
     .describe("The verification token sent to the user's email"),
 });
 

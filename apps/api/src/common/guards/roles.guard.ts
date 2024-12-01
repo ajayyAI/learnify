@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, Injectable, ForbiddenException } from "@nestjs/common";
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { UserRole } from "@prisma/client";
 import { ROLES_KEY } from "../decorators/roles.decorator";
@@ -21,12 +26,12 @@ export class RolesGuard implements CanActivate {
     const { user } = context.switchToHttp().getRequest();
     // For role-protected routes, user must be authenticated
     if (!user) {
-      throw new ForbiddenException('Authentication required for this route');
+      throw new ForbiddenException("Authentication required for this route");
     }
 
     // For role-protected routes, user must have a role
     if (!user.role) {
-      throw new ForbiddenException('User role required for this route');
+      throw new ForbiddenException("User role required for this route");
     }
 
     // Special case: ADMIN role has access to everything
@@ -37,7 +42,7 @@ export class RolesGuard implements CanActivate {
     // Check if user has one of the required roles
     if (!requiredRoles.includes(user.role)) {
       throw new ForbiddenException(
-        `Access denied. Required roles: ${requiredRoles.join(', ')}`
+        `Access denied. Required roles: ${requiredRoles.join(", ")}`,
       );
     }
 
