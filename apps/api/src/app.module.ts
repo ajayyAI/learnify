@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ZodValidationPipe } from "nestjs-zod";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { PrismaExceptionFilter } from "./common/filters/prisma-exception.filter";
@@ -9,6 +9,7 @@ import { TransformInterceptor } from "./common/interceptors/transform.intercepto
 import { createLogger } from "./common/logger";
 import { validationSchema } from "./config/validation.schema";
 import { AuthModule } from "./modules/auth/auth.module";
+import { GlobalAuthGuard } from "./modules/auth/guards/global-auth.guard";
 import { HealthModule } from "./modules/health/health.module";
 import { PrismaModule } from "./modules/prisma/prisma.module";
 
@@ -46,6 +47,10 @@ import { PrismaModule } from "./modules/prisma/prisma.module";
     {
       provide: APP_INTERCEPTOR,
       useClass: TransformInterceptor,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: GlobalAuthGuard,
     },
   ],
   controllers: [],

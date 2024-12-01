@@ -1,5 +1,6 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { Public } from "../auth/decorators/public.decorator";
 
 @ApiTags("Health")
 @Controller({
@@ -8,6 +9,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 })
 export class HealthController {
   @Get()
+  @Public()
   @ApiOperation({ summary: "Check API health" })
   @ApiResponse({
     status: 200,

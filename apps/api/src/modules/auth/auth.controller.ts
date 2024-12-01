@@ -1,3 +1,4 @@
+import { ApiTags } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -8,8 +9,8 @@ import {
   Post,
   Req,
   UseGuards,
-} from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
+} from '@nestjs/common';
+import { Public } from './decorators/public.decorator';
 import type { Request } from "express";
 import { LoginDto } from "./dto/login.dto";
 import { PasswordResetDto } from "./dto/password-reset.dto";
@@ -42,18 +43,21 @@ export class AuthController {
     private readonly sessionService: SessionService,
   ) {}
 
+  @Public()
   @Post("register")
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() dto: RegisterDto) {
     return await this.registerService.register(dto);
   }
 
+  @Public()
   @Post("verify-email")
   @HttpCode(HttpStatus.OK)
   async verifyEmail(@Body() dto: VerifyTokenDto) {
     return await this.verifyEmailService.verifyEmailToken(dto.token);
   }
 
+  @Public()
   @Post("resend-verification-token")
   @HttpCode(HttpStatus.OK)
   async resendVerification(@Body() dto: VerificationDto) {
@@ -62,6 +66,7 @@ export class AuthController {
     );
   }
 
+  @Public()
   @Post("login")
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto, @Ip() ip: string, @Req() req: Request) {
@@ -90,24 +95,28 @@ export class AuthController {
     };
   }
 
+  @Public()
   @Get("google")
   @UseGuards(GoogleOauthGuard)
   async googleAuth() {
     // Guard will handle the authentication
   }
 
+  @Public()
   @Get("google/callback")
   @UseGuards(GoogleOauthGuard)
   googleAuthCallback(@Req() req: Request) {
     return req.user;
   }
 
+  @Public()
   @Post("password/reset/initiate")
   @HttpCode(HttpStatus.OK)
   async initiateReset(@Body() dto: VerificationDto) {
     return await this.passwordResetService.initiateReset(dto.email);
   }
 
+  @Public()
   @Post("password/reset/complete")
   @HttpCode(HttpStatus.OK)
   async resetPassword(@Body() dto: PasswordResetDto) {
