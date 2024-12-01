@@ -13,16 +13,17 @@ import { ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { LoginDto } from "./dto/login.dto";
 import { PasswordResetDto } from "./dto/password-reset.dto";
-import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { VerificationDto } from "./dto/resend-verification.dto";
 import { VerifyTokenDto } from "./dto/verify-token.dto";
 import { GoogleOauthGuard } from "./guards/google-oauth.guard";
+import { JwtRefreshAuthGuard } from "./guards/jwt-refresh.auth.guard";
 import { LoginService } from "./services/login.service";
 import { PasswordResetService } from "./services/password-reset.service";
 import { RefreshTokenService } from "./services/refresh-token.service";
 import { RegisterService } from "./services/register.service";
 import { ResendVerificationService } from "./services/resend-verification.service";
+import { SessionService } from "./services/session.service";
 import { VerifyEmailService } from "./services/verify-email.service";
 
 @ApiTags("Authentication")
@@ -38,6 +39,7 @@ export class AuthController {
     private readonly loginService: LoginService,
     private readonly refreshTokenService: RefreshTokenService,
     private readonly passwordResetService: PasswordResetService,
+    private readonly sessionService: SessionService,
   ) {}
 
   @Post("register")
@@ -68,9 +70,24 @@ export class AuthController {
   }
 
   @Post("refresh")
+  @UseGuards(JwtRefreshAuthGuard)
   @HttpCode(HttpStatus.OK)
-  async refreshTokens(@Body() dto: RefreshTokenDto) {
-    return await this.refreshTokenService.refresh(dto.refreshToken);
+  async refreshTokens(@Req() req: Request) {
+    // biome-ignore lint/complexity/useLiteralKeys: <explanation>
+    const refreshToken = req.user["refreshToken"];
+    return await this.refreshTokenService.refresh(refreshToken);
+  }
+
+  @Post("logout")
+  @UseGuards(JwtRefreshAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async logout(@Req() req: Request) {
+    // biome-ignore lint/complexity/useLiteralKeys: <explanation>
+    const refreshToken = req.user["refreshToken"];
+    await this.sessionService.deleteSession(refreshToken);
+    return {
+      message: "Logged out successfully",
+    };
   }
 
   @Get("google")

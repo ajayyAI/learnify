@@ -190,3 +190,9 @@ export class PasswordResetFailed extends HttpException {
     );
   }
 }
+
+export class InvalidSessionToken extends HttpException {
+  constructor() {
+    super("Invalid session token", HttpStatus.BAD_REQUEST);
+  }
+}

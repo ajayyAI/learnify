@@ -30,14 +30,16 @@ export function setupSwagger(app: INestApplication) {
       },
       "JWT-auth",
     )
-    .addApiKey(
+    .addBearerAuth(
       {
-        type: "apiKey",
-        name: "x-api-key",
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+        name: "Refresh JWT",
+        description: "Enter refresh JWT token",
         in: "header",
-        description: "API key authentication",
       },
-      "api-key",
+      "Refresh-auth",
     )
     .addServer(`http://localhost:${config.PORT}`, "Local environment")
     .build();

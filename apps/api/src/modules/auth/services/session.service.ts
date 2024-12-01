@@ -1,5 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { AuthProvider } from "@prisma/client";
 import { PrismaService } from "src/modules/prisma/prisma.service";
 
 export type TSession = {
@@ -15,6 +14,21 @@ export class SessionService {
   private readonly logger = new Logger(SessionService.name);
 
   constructor(private readonly prismaService: PrismaService) {}
+
+  async getSession(sessionToken: string) {
+    try {
+      const session = await this.prismaService.session.findUnique({
+        where: {
+          token: sessionToken,
+        },
+      });
+
+      return session;
+    } catch (error) {
+      this.logger.error("Error getting session:", error);
+      throw error;
+    }
+  }
 
   async createSession(data: TSession) {
     try {
@@ -39,45 +53,45 @@ export class SessionService {
     }
   }
 
-  async createOrUpdateAccount(
-    userId: string,
-    provider: AuthProvider,
-    providerAccountId: string,
-  ) {
+  async deleteSession(sessionToken: string) {
     try {
-      return await this.prismaService.account.upsert({
+      const session = await this.prismaService.session.delete({
         where: {
-          provider_providerAccountId: {
-            provider,
-            providerAccountId,
-          },
-        },
-        update: {
-          updatedAt: new Date(),
-        },
-        create: {
-          userId,
-          provider,
-          providerAccountId,
+          token: sessionToken,
         },
       });
+
+      return session;
     } catch (error) {
-      this.logger.error(
-        `Failed to create/update account for user ${userId} with provider ${provider}:`,
-        error,
-      );
+      this.logger.error(`Failed to delete session ${sessionToken}:`, error);
       throw error;
     }
   }
 
-  async invalidateUserSessions(userId: string) {
+  async updateSession(
+    currentToken: string,
+    newToken: string,
+    expires?: number,
+  ) {
     try {
-      await this.prismaService.session.deleteMany({
-        where: { userId },
+      const expiryDate = expires
+        ? new Date(Date.now() + expires * 1000) // Convert seconds to milliseconds
+        : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      const session = await this.prismaService.session.update({
+        where: {
+          token: currentToken,
+        },
+        data: {
+          token: newToken,
+          expires: expiryDate,
+        },
       });
+
+      return session;
     } catch (error) {
       this.logger.error(
-        `Failed to invalidate sessions for user ${userId}:`,
+        `Failed to update session with token ${currentToken}:`,
         error,
       );
       throw error;
