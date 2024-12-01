@@ -11,8 +11,8 @@ datasource db {
 
 enum UserRole {
   ADMIN
-  STUDENT
   INSTRUCTOR
+  USER
 }
 
 enum AuthProvider {
@@ -30,7 +30,7 @@ model User {
   image         String?   @db.Text
 
   // Access Control
-  role     UserRole @default(STUDENT)
+  role     UserRole @default(USER)
   isActive Boolean  @default(true)
 
   // Relationships

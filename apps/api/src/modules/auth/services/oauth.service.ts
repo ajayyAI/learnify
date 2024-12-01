@@ -81,7 +81,7 @@ export class OAuthService extends BaseAuthService {
               name: profile.name,
               image: profile.image,
               emailVerified: new Date(), // OAuth emails are pre-verified
-              role: UserRole.STUDENT,
+              role: UserRole.USER,
               accounts: {
                 create: {
                   provider: provider,

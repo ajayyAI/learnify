@@ -1,7 +1,7 @@
 export enum UserRole {
-  STUDENT = "STUDENT",
   ADMIN = "ADMIN",
   INSTRUCTOR = "INSTRUCTOR",
+  USER = "USER",
 }
 
 export enum AuthProvider {
