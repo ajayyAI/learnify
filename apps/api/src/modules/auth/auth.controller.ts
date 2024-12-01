@@ -84,6 +84,7 @@ export class AuthController {
     return await this.refreshTokenService.refresh(refreshToken);
   }
 
+  @Public()
   @Post("logout")
   @UseGuards(JwtRefreshAuthGuard)
   @HttpCode(HttpStatus.OK)
