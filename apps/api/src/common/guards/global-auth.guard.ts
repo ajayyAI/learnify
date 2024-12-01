@@ -2,13 +2,13 @@ import {
   ExecutionContext,
   Injectable,
   UnauthorizedException,
-} from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { AuthGuard } from '@nestjs/passport';
-import { Observable } from 'rxjs';
-import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import { JWT_ACCESS } from '../strategies/strategy.token';
-import { TUser } from '../../user/user.types';
+} from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { AuthGuard } from "@nestjs/passport";
+import { Observable } from "rxjs";
+import { JWT_ACCESS } from "../../modules/auth/strategies/strategy.token";
+import { TUser } from "../../modules/user/user.types";
+import { IS_PUBLIC_KEY } from "../decorators/public.decorator";
 
 @Injectable()
 export class GlobalAuthGuard extends AuthGuard(JWT_ACCESS) {

@@ -5,11 +5,12 @@ import { ZodValidationPipe } from "nestjs-zod";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { PrismaExceptionFilter } from "./common/filters/prisma-exception.filter";
 import { ZodValidationExceptionFilter } from "./common/filters/zod-validation.filter";
+import { GlobalAuthGuard } from "./common/guards/global-auth.guard";
+import { RolesGuard } from "./common/guards/roles.guard";
 import { TransformInterceptor } from "./common/interceptors/transform.interceptor";
 import { createLogger } from "./common/logger";
 import { validationSchema } from "./config/validation.schema";
 import { AuthModule } from "./modules/auth/auth.module";
-import { GlobalAuthGuard } from "./modules/auth/guards/global-auth.guard";
 import { HealthModule } from "./modules/health/health.module";
 import { PrismaModule } from "./modules/prisma/prisma.module";
 
@@ -51,6 +52,10 @@ import { PrismaModule } from "./modules/prisma/prisma.module";
     {
       provide: APP_GUARD,
       useClass: GlobalAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
   controllers: [],

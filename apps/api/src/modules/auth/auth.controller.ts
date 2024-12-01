@@ -1,4 +1,3 @@
-import { ApiTags } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -9,9 +8,10 @@ import {
   Post,
   Req,
   UseGuards,
-} from '@nestjs/common';
-import { Public } from './decorators/public.decorator';
+} from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
+import { Public } from "../../common/decorators/public.decorator";
 import { LoginDto } from "./dto/login.dto";
 import { PasswordResetDto } from "./dto/password-reset.dto";
 import { RegisterDto } from "./dto/register.dto";
