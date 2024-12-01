@@ -1,7 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from "src/modules/prisma/prisma.service";
-import { createHash } from "node:crypto";
 import { hashValue } from "src/common/utils/hash";
+import { PrismaService } from "src/modules/prisma/prisma.service";
 
 export type TSession = {
   userId: string;

@@ -42,9 +42,10 @@ export class PasswordResetService extends BaseAuthService {
       }
 
       await this.prismaService.$transaction(async (tx) => {
-        const { token, expires, hashedToken } = this.tokenService.generateSecureToken(
-          { durationMs: 3600 * 1000 }, // 1 hour
-        );
+        const { token, expires, hashedToken } =
+          this.tokenService.generateSecureToken(
+            { durationMs: 3600 * 1000 }, // 1 hour
+          );
 
         // Store reset token
         await tx.passwordResetToken.upsert({

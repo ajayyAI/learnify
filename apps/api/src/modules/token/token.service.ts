@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { hashValue } from "../../common/utils/hash";
 import { TokenRepository } from "./token.repository";
 import { TVerificationToken } from "./token.types";
-import { hashValue } from "../../common/utils/hash";
 
 // Regex pattern for token validation
 const BASE32_PATTERN = /^[a-v0-9]{24}$/;

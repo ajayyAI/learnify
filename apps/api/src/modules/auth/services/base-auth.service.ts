@@ -1,10 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { AuthProvider } from "@prisma/client";
 import { Prisma } from "@prisma/client";
+import { hashValue } from "src/common/utils/hash";
 import { PrismaService } from "src/modules/prisma/prisma.service";
 import { TUser } from "src/modules/user/user.types";
 import { JwtService } from "../jwt/jwt.service";
-import { hashValue } from "src/common/utils/hash";
 
 @Injectable()
 export class BaseAuthService {
