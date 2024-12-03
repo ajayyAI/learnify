@@ -76,8 +76,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ...responseBody,
         requestMethod: request.method,
         requestQuery: request.query,
-        requestBody: this.sanitizeRequestBody(request.body),
-        requestHeaders: this.sanitizeHeaders(request.headers),
+        requestBody: request.body,
+        requestHeaders: request.headers,
       });
     }
 
@@ -212,43 +212,5 @@ export class AllExceptionsFilter implements ExceptionFilter {
       default:
         return ErrorCode.INTERNAL_ERROR;
     }
-  }
-
-  private sanitizeRequestBody(
-    body: Record<string, unknown>,
-  ): Record<string, unknown> {
-    if (!body) {
-      return {};
-    }
-
-    const sensitiveFields = ["password", "token", "secret", "authorization"];
-    const sanitized = { ...body };
-
-    for (const field of sensitiveFields) {
-      if (field in sanitized) {
-        sanitized[field] = "[REDACTED]";
-      }
-    }
-
-    return sanitized;
-  }
-
-  private sanitizeHeaders(
-    headers: Record<string, unknown>,
-  ): Record<string, unknown> {
-    if (!headers) {
-      return {};
-    }
-
-    const sensitiveHeaders = ["authorization", "cookie", "x-api-key"];
-    const sanitized = { ...headers };
-
-    for (const header of sensitiveHeaders) {
-      if (header in sanitized) {
-        sanitized[header] = "[REDACTED]";
-      }
-    }
-
-    return sanitized;
   }
 }

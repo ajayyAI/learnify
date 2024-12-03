@@ -67,8 +67,8 @@ export class ZodValidationExceptionFilter implements ExceptionFilter {
       ...responseBody,
       requestMethod: request.method,
       requestQuery: request.query,
-      requestBody: this.sanitizeRequestBody(request.body),
-      requestHeaders: this.sanitizeHeaders(request.headers),
+      requestBody: request.body,
+      requestHeaders: request.headers,
     });
 
     response.status(HttpStatus.BAD_REQUEST).json(responseBody);
@@ -80,42 +80,5 @@ export class ZodValidationExceptionFilter implements ExceptionFilter {
       .replace(/Number/g, "Value")
       .replace(/must be/g, "should be")
       .replace(/Invalid/g, "Invalid value");
-  }
-
-  private sanitizeRequestBody(
-    body: Record<string, unknown>,
-  ): Record<string, unknown> {
-    if (!body) {
-      return {};
-    }
-    const sanitized = { ...body };
-    const sensitiveFields = ["password", "token", "secret", "key"];
-    for (const field of sensitiveFields) {
-      if (field in sanitized) {
-        sanitized[field] = "***";
-      }
-    }
-    return sanitized;
-  }
-
-  private sanitizeHeaders(
-    headers: Record<string, unknown>,
-  ): Record<string, unknown> {
-    if (!headers) {
-      return {};
-    }
-    const sanitized = { ...headers };
-    const sensitiveHeaders = [
-      "authorization",
-      "cookie",
-      "x-api-key",
-      "x-auth-token",
-    ];
-    for (const header of sensitiveHeaders) {
-      if (header in sanitized) {
-        sanitized[header] = "***";
-      }
-    }
-    return sanitized;
   }
 }

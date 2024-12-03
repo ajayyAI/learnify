@@ -44,7 +44,8 @@ export class TransformInterceptor<T>
       method: request.method,
       path: request.path,
       query: request.query,
-      body: request.body,
+      // Remove sensitive data from logging
+      body: this.redactSensitiveData(request.body),
     });
 
     return next.handle().pipe(
@@ -138,5 +139,21 @@ export class TransformInterceptor<T>
       typeof data.meta.totalItems === "number" &&
       typeof data.meta.limit === "number"
     );
+  }
+
+  // Add helper method to redact sensitive data
+  private redactSensitiveData(data: any): any {
+    if (!data) return data;
+    
+    const sensitiveFields = ['password', 'newPassword', 'token', 'authorization', 'cookie'];
+    const redacted = { ...data };
+    
+    for (const field of sensitiveFields) {
+      if (field in redacted) {
+        redacted[field] = '[REDACTED]';
+      }
+    }
+    
+    return redacted;
   }
 }

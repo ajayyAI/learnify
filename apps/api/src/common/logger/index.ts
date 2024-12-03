@@ -50,13 +50,40 @@ export const createLogger = (config: LoggerConfig) => {
         }`,
       redact: {
         paths: [
-          "req.headers.authorization",
-          "req.headers.cookie",
-          'req.headers["set-cookie"]',
+          // Headers
+          "req.headers['authorization']",
+          "req.headers['cookie']",
+          "req.headers['set-cookie']",
+          "req.headers['x-api-key']",
+          "req.headers['x-auth-token']",
+          
+          // Request body fields
           "req.body.password",
+          "req.body.newPassword",
           "req.body.token",
+          "req.body.secret",
+          "req.body.authorization",
+          "req.body.cookie",
+          
+          // Response body fields (if any contain sensitive data)
+          "res.body.token",
+          "res.body.accessToken",
+          "res.body.refreshToken",
+          
+          // Query parameters (if they might contain sensitive data)
+          "req.query.token",
+          "req.query.apiKey",
+          
+          // Any nested paths that might contain sensitive data
+          "*.password",
+          "*.newPassword",
+          "*.token",
+          "*.secret",
+          "*.apiKey",
+          "*.authorization",
+          "*.cookie"
         ],
-        remove: true,
+        censor: '[REDACTED]'
       },
       level: process.env.NODE_ENV !== "production" ? "debug" : "info",
       formatters: {
