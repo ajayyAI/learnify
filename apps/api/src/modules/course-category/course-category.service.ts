@@ -1,0 +1,83 @@
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { CreateCategoryDto } from "./dto/create-category.dto";
+import { UpdateCategoryDto } from "./dto/update-category.dto";
+import slugify from "slugify";
+import { PrismaService } from "../prisma/prisma.service";
+
+@Injectable()
+export class CourseCategoryService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(dto: CreateCategoryDto) {
+    const slug = slugify(dto.name, { lower: true, strict: true });
+
+    return await this.prisma.courseCategory.create({
+      data: {
+        name: dto.name,
+        slug,
+        description: dto.description,
+      },
+    });
+  }
+
+  async findAll() {
+    return await this.prisma.courseCategory.findMany({
+      orderBy: { name: "asc" },
+    });
+  }
+
+  async findOne(id: number) {
+    const category = await this.prisma.courseCategory.findUnique({
+      where: { id },
+    });
+
+    if (!category) {
+      throw new NotFoundException(`Category with ID ${id} not found`);
+    }
+
+    return category;
+  }
+
+  async update(id: number, dto: UpdateCategoryDto) {
+    const category = await this.prisma.courseCategory.findUnique({
+      where: { id },
+    });
+
+    if (!category) {
+      throw new NotFoundException(`Category with ID ${id} not found`);
+    }
+
+    const data: any = {};
+    if (dto.name) {
+      data.name = dto.name;
+      data.slug = slugify(dto.name, { lower: true, strict: true });
+    }
+    if (dto.description !== undefined) {
+      data.description = dto.description;
+    }
+
+    return await this.prisma.courseCategory.update({
+      where: { id },
+      data,
+    });
+  }
+
+  async remove(id: number) {
+    const category = await this.prisma.courseCategory.findUnique({
+      where: { id },
+      include: { courses: { select: { id: true }, take: 1 } },
+    });
+
+    if (!category) {
+      throw new NotFoundException(`Category with ID ${id} not found`);
+    }
+
+    if (category.courses.length > 0) {
+      throw new Error("Cannot delete category with associated courses");
+    }
+
+    return await this.prisma.courseCategory.delete({
+      where: { id },
+    });
+  }
+}
