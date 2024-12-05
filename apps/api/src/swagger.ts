@@ -1,7 +1,7 @@
 import { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { patchNestJsSwagger } from "nestjs-zod";
-import { validationSchema } from "./config/validation.schema";
+import { validationSchema } from "./core/config/validation.schema";
 
 export function setupSwagger(app: INestApplication) {
   // Apply zodOpenApi patch

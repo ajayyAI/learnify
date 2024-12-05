@@ -3,7 +3,7 @@ import compression from "compression";
 import cookieParser from "cookie-parser";
 import { json, urlencoded } from "express";
 import helmet from "helmet";
-import { validationSchema } from "./config/validation.schema";
+import { validationSchema } from "./core/config/validation.schema";
 
 export const setupMiddleware = (app: INestApplication) => {
   const config = validationSchema.parse(process.env);

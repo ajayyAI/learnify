@@ -2,15 +2,15 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ZodValidationPipe } from "nestjs-zod";
-import { AllExceptionsFilter } from "../common/filters/all-exceptions.filter";
-import { PrismaExceptionFilter } from "../common/filters/prisma-exception.filter";
-import { ZodValidationExceptionFilter } from "../common/filters/zod-validation.filter";
-import { GlobalAuthGuard } from "../common/guards/global-auth.guard";
-import { RolesGuard } from "../common/guards/roles.guard";
-import { TransformInterceptor } from "../common/interceptors/transform.interceptor";
-import { createLogger } from "../common/logger";
-import { validationSchema } from "../config/validation.schema";
-import { PrismaModule } from "../modules/prisma/prisma.module";
+import { AllExceptionsFilter } from "./filters/all-exceptions.filter";
+import { PrismaExceptionFilter } from "./filters/prisma-exception.filter";
+import { ZodValidationExceptionFilter } from "./filters/zod-validation.filter";
+import { GlobalAuthGuard } from "./guards/global-auth.guard";
+import { RolesGuard } from "./guards/roles.guard";
+import { TransformInterceptor } from "./interceptors/transform.interceptor";
+import { validationSchema } from "./config/validation.schema";
+import { PrismaModule } from "../infrastructure/prisma/prisma.module";
+import { LoggerModule } from "../infrastructure/logging/logger.module";
 
 @Module({
   imports: [
@@ -18,10 +18,7 @@ import { PrismaModule } from "../modules/prisma/prisma.module";
       isGlobal: true,
       validate: (config) => validationSchema.parse(config),
     }),
-    createLogger({
-      serviceName: "LEARNIFY-API",
-      environment: process.env.NODE_ENV || "development",
-    }),
+    LoggerModule,
     PrismaModule,
   ],
   providers: [

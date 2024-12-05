@@ -1,12 +1,12 @@
 import { Module } from "@nestjs/common";
-import { AuthModule } from "../modules/auth/auth.module";
-import { CourseCategoryModule } from "../modules/course-category/course-category.module";
-import { HealthModule } from "../modules/health/health.module";
+import { AuthModule } from "./auth/auth.module";
+import { HealthModule } from "./health/health.module";
+import { CoursesModule } from "./courses/courses.module";
 
 const FEATURE_MODULES = [
   AuthModule,
   HealthModule,
-  CourseCategoryModule,
+  CoursesModule,
 ];
 
 @Module({
