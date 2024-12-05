@@ -24,22 +24,22 @@ export function setupSwagger(app: INestApplication) {
         type: "http",
         scheme: "bearer",
         bearerFormat: "JWT",
-        name: "JWT",
-        description: "Enter JWT token",
+        name: "Access Token",
+        description: "Enter your access token (JWT)",
         in: "header",
       },
-      "JWT-auth",
+      "access-token",
     )
     .addBearerAuth(
       {
         type: "http",
         scheme: "bearer",
         bearerFormat: "JWT",
-        name: "Refresh JWT",
-        description: "Enter refresh JWT token",
+        name: "Refresh Token",
+        description: "Enter your refresh token (JWT)",
         in: "header",
       },
-      "Refresh-auth",
+      "refresh-token",
     )
     .addServer(`http://localhost:${config.PORT}`, "Local environment")
     .build();

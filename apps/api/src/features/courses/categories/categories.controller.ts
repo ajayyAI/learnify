@@ -10,7 +10,12 @@ import {
   Patch,
   Post,
 } from "@nestjs/common";
-import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from "@nestjs/swagger";
 import { UserRole } from "@prisma/client";
 import { Roles } from "src/core/decorators/roles.decorator";
 import { CategoriesService } from "./categories.service";
@@ -18,6 +23,7 @@ import { CreateCategoryDto } from "./dto/create-category.dto";
 import { UpdateCategoryDto } from "./dto/update-category.dto";
 
 @ApiTags("Course Categories")
+@ApiBearerAuth("access-token")
 @Controller({
   path: "categories",
   version: "1",
