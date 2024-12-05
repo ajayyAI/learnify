@@ -21,6 +21,25 @@ enum AuthProvider {
   GITHUB
 }
 
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  ALL_LEVELS
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?   @db.VarChar(100)
@@ -34,19 +53,23 @@ model User {
   isActive Boolean  @default(true)
 
   // Relationships
-  accounts Account[]
-  sessions Session[]
+  accounts    Account[]
+  sessions    Session[]
+  courses     Course[]
+  enrollments Enrollment[]
 
   // Audit Trails
-  createdAt   DateTime  @default(now()) @db.Timestamp(6)
-  updatedAt   DateTime  @updatedAt @db.Timestamp(6)
-  lastLoginAt DateTime? @db.Timestamp(6)
-  deletedAt   DateTime? @db.Timestamp(6)
+  createdAt    DateTime       @default(now()) @db.Timestamp(6)
+  updatedAt    DateTime       @updatedAt @db.Timestamp(6)
+  lastLoginAt  DateTime?      @db.Timestamp(6)
+  deletedAt    DateTime?      @db.Timestamp(6)
+  CourseReview CourseReview[]
 
   @@index([email])
   @@index([role])
   @@index([createdAt])
   @@index([deletedAt])
+  @@index([isActive, deletedAt]) // Composite index for active user queries
 }
 
 model Account {
@@ -86,6 +109,7 @@ model Session {
 
   @@index([userId])
   @@index([expires])
+  @@index([token])
 }
 
 model VerificationToken {
@@ -108,4 +132,195 @@ model PasswordResetToken {
 
   @@index([token])
   @@index([expires])
+}
+
+model CourseCategory {
+  id          Int     @id @default(autoincrement())
+  name        String  @db.VarChar(50)
+  slug        String  @unique @db.VarChar(60)
+  description String? @db.Text
+
+  // Relationships
+  courses Course[]
+
+  // Audit Trails
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  updatedAt DateTime @updatedAt @db.Timestamp(6)
+
+  @@index([slug])
+}
+
+model Asset {
+  id       String @id @default(cuid())
+  bucket   String @db.VarChar(255)
+  key      String @db.Text
+  filename String @db.VarChar(255)
+  mimeType String @db.VarChar(100)
+  size     Int
+
+  // Relationships
+  courseThumbnails Course[]  @relation("CourseThumbnail")
+  courseVideos     Course[]  @relation("CourseVideo")
+  chapterVideos    Chapter[] @relation("ChapterVideo")
+
+  // Audit Trails
+  createdAt DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt DateTime? @db.Timestamp(6)
+
+  @@index([bucket])
+}
+
+model Course {
+  id                  String       @id @default(cuid())
+  instructorId        String
+  categoryId          Int
+  title               String       @db.VarChar(100)
+  slug                String       @unique @db.VarChar(150)
+  description         String       @db.Text
+  whatYouLearn        String[]     @default([])
+  requirements        String[]     @default([])
+  thumbnailAssetId    String?
+  previewVideoAssetId String?
+  price               Decimal      @db.Decimal(10, 2)
+  discountedPrice     Decimal?     @db.Decimal(10, 2)
+  status              CourseStatus @default(DRAFT)
+  language            String       @default("en") @db.VarChar(35)
+  level               CourseLevel
+  estimatedDuration   Int?
+  totalDuration       Int          @default(0)
+  totalChapters       Int          @default(0)
+  enrollmentCount     Int          @default(0)
+  averageRating       Decimal      @default(0) @db.Decimal(3, 2)
+
+  // Relationships
+  instructor   User           @relation(fields: [instructorId], references: [id])
+  category     CourseCategory @relation(fields: [categoryId], references: [id])
+  thumbnail    Asset?         @relation("CourseThumbnail", fields: [thumbnailAssetId], references: [id])
+  previewVideo Asset?         @relation("CourseVideo", fields: [previewVideoAssetId], references: [id])
+  modules      Module[]
+  enrollments  Enrollment[]
+  reviews      CourseReview[]
+
+  // Audit Trails
+  createdAt   DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt   DateTime  @updatedAt @db.Timestamp(6)
+  publishedAt DateTime? @db.Timestamp(6)
+  deletedAt   DateTime? @db.Timestamp(6)
+
+  @@unique([instructorId, slug])
+  @@index([instructorId])
+  @@index([categoryId])
+  @@index([status])
+  @@index([slug])
+  @@index([createdAt])
+  @@index([thumbnailAssetId])
+  @@index([previewVideoAssetId])
+  @@index([status, deletedAt]) // Composite index for active course queries
+}
+
+model Module {
+  id                   BigInt  @id @default(autoincrement()) @db.BigInt
+  courseId             String
+  title                String  @db.VarChar(100)
+  description          String? @db.Text
+  position             Int
+  isPublished          Boolean @default(false)
+  isPreview            Boolean @default(false)
+  estimatedTimeMinutes Int
+
+  // Relationships
+  course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  chapters Chapter[]
+
+  // Audit Trails
+  createdAt DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt DateTime? @db.Timestamp(6)
+
+  @@unique([courseId, position]) // Prevent duplicate positions
+  @@index([courseId])
+  @@index([position])
+}
+
+model Chapter {
+  id              BigInt  @id @default(autoincrement()) @db.BigInt
+  moduleId        BigInt  @db.BigInt
+  title           String  @db.VarChar(100)
+  description     String? @db.Text
+  content         String? @db.Text
+  position        Int
+  videoAssetId    String?
+  duration        Int? // Duration in seconds
+  isPreview       Boolean @default(false)
+  isPublished     Boolean @default(false)
+  durationSeconds Int
+
+  // Relationships
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  video  Asset? @relation("ChapterVideo", fields: [videoAssetId], references: [id])
+
+  // Audit Trails
+  createdAt    DateTime       @default(now()) @db.Timestamp(6)
+  updatedAt    DateTime       @updatedAt @db.Timestamp(6)
+  deletedAt    DateTime?      @db.Timestamp(6)
+  UserProgress UserProgress[]
+
+  @@unique([moduleId, position]) // Prevent duplicate positions
+  @@index([moduleId])
+  @@index([position])
+  @@index([videoAssetId])
+}
+
+model Enrollment {
+  id          BigInt           @id @default(autoincrement()) @db.BigInt
+  userId      String
+  courseId    String
+  status      EnrollmentStatus @default(ACTIVE)
+  enrolledAt  DateTime         @default(now()) @db.Timestamp(6)
+  completedAt DateTime?        @db.Timestamp(6)
+  expiresAt   DateTime?        @db.Timestamp(6)
+
+  user     User           @relation(fields: [userId], references: [id])
+  course   Course         @relation(fields: [courseId], references: [id])
+  progress UserProgress[]
+
+  @@index([userId, status])
+  @@index([courseId, status])
+}
+
+model UserProgress {
+  id               BigInt    @id @default(autoincrement()) @db.BigInt
+  enrollmentId     BigInt
+  chapterId        BigInt    @db.BigInt
+  completedAt      DateTime? @db.Timestamp(6)
+  lastAccessedAt   DateTime  @default(now()) @db.Timestamp(6)
+  watchTimeSeconds Int       @default(0)
+  isCompleted      Boolean   @default(false)
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
+  chapter    Chapter    @relation(fields: [chapterId], references: [id])
+
+  @@unique([enrollmentId, chapterId])
+  @@index([chapterId])
+  @@index([enrollmentId])
+}
+
+model CourseReview {
+  id          BigInt  @id @default(autoincrement()) @db.BigInt
+  userId      String
+  courseId    String
+  rating      Int     @db.SmallInt
+  review      String? @db.Text
+  isPublished Boolean @default(true)
+
+  user   User   @relation(fields: [userId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  updatedAt DateTime @updatedAt @db.Timestamp(6)
+
+  @@unique([userId, courseId])
+  @@index([courseId, rating])
+  @@index([userId])
 }
