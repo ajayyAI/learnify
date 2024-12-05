@@ -1,7 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { TokenService } from "src/features/token/token.service";
+import { UserService } from "src/features/user/user.service";
 import { EmailService } from "src/infrastructure/email/email.service";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { AuthProvider } from "src/shared/types/user.types";
 import { RegisterDto } from "../dto/register.dto";
 import {
   EmailExistsException,
@@ -10,9 +13,6 @@ import {
   FailedToStoreVerificationToken,
   VerificationTokenExists,
 } from "../exceptions/auth.exceptions";
-import { UserService } from "src/features/user/user.service";
-import { TokenService } from "src/features/token/token.service";
-import { AuthProvider } from "src/shared/types/user.types";
 
 @Injectable()
 export class RegisterService {

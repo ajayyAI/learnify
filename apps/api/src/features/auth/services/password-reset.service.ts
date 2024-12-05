@@ -1,5 +1,8 @@
 import { Injectable } from "@nestjs/common";
+import { AuthProvider } from "@prisma/client";
 import { hash } from "argon2";
+import { TokenService } from "src/features/token/token.service";
+import { UserService } from "src/features/user/user.service";
 import { EmailService } from "src/infrastructure/email/email.service";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import {
@@ -10,9 +13,6 @@ import {
 } from "../exceptions/auth.exceptions";
 import { JwtService } from "../jwt/jwt.service";
 import { BaseAuthService } from "./base-auth.service";
-import { UserService } from "src/features/user/user.service";
-import { TokenService } from "src/features/token/token.service";
-import { AuthProvider } from "@prisma/client";
 
 @Injectable()
 export class PasswordResetService extends BaseAuthService {

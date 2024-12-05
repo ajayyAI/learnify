@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { TVerificationToken } from "./token.types";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { TVerificationToken } from "./token.types";
 
 @Injectable()
 export class TokenRepository {

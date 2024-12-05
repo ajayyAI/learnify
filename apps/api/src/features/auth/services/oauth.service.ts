@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { AuthProvider, UserRole } from "@prisma/client";
+import { UserService } from "src/features/user/user.service";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { JwtService } from "../jwt/jwt.service";
 import { BaseAuthService } from "./base-auth.service";
-import { UserService } from "src/features/user/user.service";
 
 @Injectable()
 export class OAuthService extends BaseAuthService {

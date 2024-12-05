@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 import { PassportModule } from "@nestjs/passport";
 import { EmailModule } from "../../infrastructure/email/email.module";
+import { TokenModule } from "../token/token.module";
+import { UserModule } from "../user/user.module";
 import { AuthController } from "./auth.controller";
 import { JwtModule } from "./jwt/jwt.module";
 import { LoginService } from "./services/login.service";
@@ -14,8 +16,6 @@ import { VerifyEmailService } from "./services/verify-email.service";
 import { GoogleStrategy } from "./strategies/google.strategy";
 import { JwtRefreshStrategy } from "./strategies/jwt-refresh.strategy";
 import { JwtStrategy } from "./strategies/jwt-strategy";
-import { TokenModule } from "../token/token.module";
-import { UserModule } from "../user/user.module";
 
 @Module({
   imports: [

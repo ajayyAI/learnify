@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
-import { createLoggerModule } from './logger.config';
+import { Module } from "@nestjs/common";
+import { createLoggerModule } from "./logger.config";
 
 @Module({
   imports: [

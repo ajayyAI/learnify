@@ -56,7 +56,7 @@ export const createLoggerModule = (config: LoggerConfig) => {
           "req.headers['set-cookie']",
           "req.headers['x-api-key']",
           "req.headers['x-auth-token']",
-          
+
           // Request body fields
           "req.body.password",
           "req.body.newPassword",
@@ -64,16 +64,16 @@ export const createLoggerModule = (config: LoggerConfig) => {
           "req.body.secret",
           "req.body.authorization",
           "req.body.cookie",
-          
+
           // Response body fields (if any contain sensitive data)
           "res.body.token",
           "res.body.accessToken",
           "res.body.refreshToken",
-          
+
           // Query parameters (if they might contain sensitive data)
           "req.query.token",
           "req.query.apiKey",
-          
+
           // Any nested paths that might contain sensitive data
           "*.password",
           "*.newPassword",
@@ -81,9 +81,9 @@ export const createLoggerModule = (config: LoggerConfig) => {
           "*.secret",
           "*.apiKey",
           "*.authorization",
-          "*.cookie"
+          "*.cookie",
         ],
-        censor: '[REDACTED]'
+        censor: "[REDACTED]",
       },
       level: process.env.NODE_ENV !== "production" ? "debug" : "info",
       formatters: {

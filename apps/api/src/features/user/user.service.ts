@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { hash } from "argon2";
-import { UserRepository } from "./user.repository";
 import { AuthProvider, TUser } from "../../shared/types/user.types";
+import { UserRepository } from "./user.repository";
 
 @Injectable()
 export class UserService {

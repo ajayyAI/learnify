@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
-import { CategoriesController } from "./categories.controller";
 import { PrismaModule } from "../../../infrastructure/prisma/prisma.module";
+import { CategoriesController } from "./categories.controller";
 import { CategoriesService } from "./categories.service";
 
 @Module({

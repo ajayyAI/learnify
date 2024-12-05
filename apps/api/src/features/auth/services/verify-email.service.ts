@@ -1,8 +1,8 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { TokenService } from "src/features/token/token.service";
 import { UserService } from "src/features/user/user.service";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import {
   EmailVerificationFailed,
   InvalidVerificationToken,

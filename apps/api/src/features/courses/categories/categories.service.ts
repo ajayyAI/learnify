@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import slugify from "slugify";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateCategoryDto } from "./dto/create-category.dto";
@@ -47,14 +48,15 @@ export class CategoriesService {
       throw new NotFoundException(`Category with ID ${id} not found`);
     }
 
-    const data: any = {};
-    if (dto.name) {
-      data.name = dto.name;
-      data.slug = slugify(dto.name, { lower: true, strict: true });
-    }
-    if (dto.description !== undefined) {
-      data.description = dto.description;
-    }
+    const data: Prisma.CourseCategoryUpdateInput = {
+      ...(dto.name && {
+        name: dto.name,
+        slug: slugify(dto.name, { lower: true, strict: true }),
+      }),
+      ...(dto.description !== undefined && {
+        description: dto.description,
+      }),
+    };
 
     return await this.prisma.courseCategory.update({
       where: { id },

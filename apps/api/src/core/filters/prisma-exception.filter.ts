@@ -13,7 +13,10 @@ import {
   PrismaClientValidationError,
 } from "@prisma/client/runtime/library";
 import { v4 as uuidv4 } from "uuid";
-import { ApiResponse, ErrorCode } from "../../shared/interfaces/api-response.interface";
+import {
+  ApiResponse,
+  ErrorCode,
+} from "../../shared/interfaces/api-response.interface";
 
 type PrismaError =
   | PrismaClientKnownRequestError

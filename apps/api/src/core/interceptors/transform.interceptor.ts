@@ -142,18 +142,27 @@ export class TransformInterceptor<T>
   }
 
   // Add helper method to redact sensitive data
+  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
   private redactSensitiveData(data: any): any {
-    if (!data) return data;
-    
-    const sensitiveFields = ['password', 'newPassword', 'token', 'authorization', 'cookie'];
+    if (!data) {
+      return data;
+    }
+
+    const sensitiveFields = [
+      "password",
+      "newPassword",
+      "token",
+      "authorization",
+      "cookie",
+    ];
     const redacted = { ...data };
-    
+
     for (const field of sensitiveFields) {
       if (field in redacted) {
-        redacted[field] = '[REDACTED]';
+        redacted[field] = "[REDACTED]";
       }
     }
-    
+
     return redacted;
   }
 }

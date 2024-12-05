@@ -12,10 +12,10 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { UserRole } from "@prisma/client";
-import { CreateCategoryDto } from "./dto/create-category.dto";
-import { UpdateCategoryDto } from "./dto/update-category.dto";
 import { Roles } from "src/core/decorators/roles.decorator";
 import { CategoriesService } from "./categories.service";
+import { CreateCategoryDto } from "./dto/create-category.dto";
+import { UpdateCategoryDto } from "./dto/update-category.dto";
 
 @ApiTags("Course Categories")
 @Controller({
@@ -29,7 +29,10 @@ export class CategoriesController {
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create a new course category" })
-  @ApiResponse({ status: HttpStatus.CREATED, description: "Category created successfully" })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: "Category created successfully",
+  })
   async create(@Body() dto: CreateCategoryDto) {
     return await this.categoryService.create(dto);
   }
@@ -37,7 +40,10 @@ export class CategoriesController {
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get all course categories" })
-  @ApiResponse({ status: HttpStatus.OK, description: "Categories retrieved successfully" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Categories retrieved successfully",
+  })
   async findAll() {
     return await this.categoryService.findAll();
   }
@@ -45,7 +51,10 @@ export class CategoriesController {
   @Get(":id")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get a course category by ID" })
-  @ApiResponse({ status: HttpStatus.OK, description: "Category retrieved successfully" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Category retrieved successfully",
+  })
   async findOne(@Param("id", ParseIntPipe) id: number) {
     return await this.categoryService.findOne(id);
   }
@@ -54,7 +63,10 @@ export class CategoriesController {
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update a course category" })
-  @ApiResponse({ status: HttpStatus.OK, description: "Category updated successfully" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Category updated successfully",
+  })
   async update(
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: UpdateCategoryDto,
@@ -66,7 +78,10 @@ export class CategoriesController {
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Delete a course category" })
-  @ApiResponse({ status: HttpStatus.OK, description: "Category deleted successfully" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Category deleted successfully",
+  })
   async remove(@Param("id", ParseIntPipe) id: number) {
     return await this.categoryService.remove(id);
   }

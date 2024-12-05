@@ -8,10 +8,7 @@ const UpdateCategorySchema = z.object({
     .max(50, "Name cannot exceed 50 characters")
     .optional()
     .describe("Category name"),
-  description: z
-    .string()
-    .optional()
-    .describe("Optional category description"),
+  description: z.string().optional().describe("Optional category description"),
 });
 
 export class UpdateCategoryDto extends createZodDto(UpdateCategorySchema) {}

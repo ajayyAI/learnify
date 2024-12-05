@@ -3,9 +3,6 @@ import { CoreModule } from "./core/core.module";
 import { FeaturesModule } from "./features/features.module";
 
 @Module({
-  imports: [
-    CoreModule,
-    FeaturesModule,
-  ],
+  imports: [CoreModule, FeaturesModule],
 })
 export class AppModule {}

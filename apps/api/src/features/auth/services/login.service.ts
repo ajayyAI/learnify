@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { verify } from "argon2";
+import { UserService } from "src/features/user/user.service";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { LoginDto } from "../dto/login.dto";
 import {
@@ -9,7 +10,6 @@ import {
 } from "../exceptions/auth.exceptions";
 import { JwtService } from "../jwt/jwt.service";
 import { BaseAuthService } from "./base-auth.service";
-import { UserService } from "src/features/user/user.service";
 
 @Injectable()
 export class LoginService extends BaseAuthService {

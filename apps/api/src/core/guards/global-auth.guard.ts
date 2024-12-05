@@ -6,9 +6,9 @@ import {
 import { Reflector } from "@nestjs/core";
 import { AuthGuard } from "@nestjs/passport";
 import { Observable } from "rxjs";
+import { TUser } from "src/shared/types/user.types";
 import { JWT_ACCESS } from "../../features/auth/strategies/strategy.token";
 import { IS_PUBLIC_KEY } from "../decorators/public.decorator";
-import { TUser } from "src/shared/types/user.types";
 
 @Injectable()
 export class GlobalAuthGuard extends AuthGuard(JWT_ACCESS) {
