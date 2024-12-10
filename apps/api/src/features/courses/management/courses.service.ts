@@ -110,8 +110,6 @@ export class CoursesService {
             },
           },
           category: true,
-          thumbnail: true,
-          previewVideo: true,
           _count: {
             select: {
               modules: true,
@@ -146,8 +144,6 @@ export class CoursesService {
           },
         },
         category: true,
-        thumbnail: true,
-        previewVideo: true,
         modules: {
           where: { deletedAt: null },
           orderBy: { position: "asc" },
