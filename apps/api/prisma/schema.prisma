@@ -191,7 +191,6 @@ model Course {
   totalDuration       Int          @default(0)
   totalChapters       Int          @default(0)
   enrollmentCount     Int          @default(0)
-  averageRating       Decimal      @default(0) @db.Decimal(3, 2)
 
   // Relationships
   instructor   User           @relation(fields: [instructorId], references: [id])
