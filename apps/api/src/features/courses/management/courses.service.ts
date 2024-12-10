@@ -2,17 +2,28 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
-import { Course, CourseLevel, CourseStatus, Module, Chapter, Prisma, EnrollmentStatus } from '@prisma/client';
-import { CreateCourseDto } from './dto/create-course.dto';
-import { UpdateCourseDto } from './dto/update-course.dto';
-import slugify from 'slugify';
-import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
+} from "@nestjs/common";
+import {
+  Chapter,
+  Course,
+  CourseLevel,
+  CourseStatus,
+  EnrollmentStatus,
+  Module,
+  Prisma,
+} from "@prisma/client";
+import slugify from "slugify";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { CreateCourseDto } from "./dto/create-course.dto";
+import { UpdateCourseDto } from "./dto/update-course.dto";
 
 // Types for course validation
-type CourseChapter = Pick<Chapter, 'id' | 'title' | 'videoAssetId' | 'duration'>;
+type CourseChapter = Pick<
+  Chapter,
+  "id" | "title" | "videoAssetId" | "duration"
+>;
 
-type CourseModule = Pick<Module, 'id' | 'title'> & {
+type CourseModule = Pick<Module, "id" | "title"> & {
   chapters: CourseChapter[];
 };
 
@@ -38,7 +49,7 @@ export class CoursesService {
     });
 
     if (existingCourse) {
-      throw new BadRequestException('Course with this title already exists');
+      throw new BadRequestException("Course with this title already exists");
     }
 
     const courseData: Prisma.CourseUncheckedCreateInput = {
@@ -70,14 +81,20 @@ export class CoursesService {
     instructorId?: string;
   }) {
     const { skip, take, status, categoryId, instructorId } = params;
-    
+
     const where: Prisma.CourseWhereInput = {
       deletedAt: null,
     };
 
-    if (status) where.status = status;
-    if (categoryId) where.categoryId = categoryId;
-    if (instructorId) where.instructorId = instructorId;
+    if (status) {
+      where.status = status;
+    }
+    if (categoryId) {
+      where.categoryId = categoryId;
+    }
+    if (instructorId) {
+      where.instructorId = instructorId;
+    }
 
     const [courses, total] = await Promise.all([
       this.prisma.course.findMany({
@@ -133,11 +150,11 @@ export class CoursesService {
         previewVideo: true,
         modules: {
           where: { deletedAt: null },
-          orderBy: { position: 'asc' },
+          orderBy: { position: "asc" },
           include: {
             chapters: {
               where: { deletedAt: null },
-              orderBy: { position: 'asc' },
+              orderBy: { position: "asc" },
             },
           },
         },
@@ -151,60 +168,69 @@ export class CoursesService {
     });
 
     if (!course) {
-      throw new NotFoundException('Course not found');
+      throw new NotFoundException("Course not found");
     }
 
     return course;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async update(id: string, instructorId: string, dto: UpdateCourseDto) {
     const course = await this.prisma.course.findUnique({
       where: { id },
     });
 
     if (!course) {
-      throw new NotFoundException('Course not found');
+      throw new NotFoundException("Course not found");
     }
 
     if (course.instructorId !== instructorId) {
-      throw new BadRequestException('You are not authorized to update this course');
+      throw new BadRequestException(
+        "You are not authorized to update this course",
+      );
     }
 
     if (dto.categoryId) {
       const category = await this.prisma.courseCategory.findUnique({
-        where: { id: dto.categoryId }
+        where: { id: dto.categoryId },
       });
       if (!category) {
-        throw new BadRequestException('Invalid category ID');
+        throw new BadRequestException("Invalid category ID");
       }
     }
 
     // Price and discount validation with more flexible checking
     if (dto.price !== undefined || dto.discountedPrice !== undefined) {
-    // Convert Prisma.Decimal to number
-    const currentPrice = Number(dto.price ?? course.price);
-    const currentDiscountedPrice = dto.discountedPrice === null 
-      ? null 
-      : Number(dto.discountedPrice ?? course.discountedPrice);
+      // Convert Prisma.Decimal to number
+      const currentPrice = Number(dto.price ?? course.price);
+      const currentDiscountedPrice =
+        dto.discountedPrice === null
+          ? null
+          : Number(dto.discountedPrice ?? course.discountedPrice);
 
-    // If discounted price is set to a non-null value
-    if (currentDiscountedPrice !== null) {
-      if (currentDiscountedPrice >= currentPrice) {
-        throw new BadRequestException('Discounted price must be less than the regular price');
-      }
+      // If discounted price is set to a non-null value
+      if (currentDiscountedPrice !== null) {
+        if (currentDiscountedPrice >= currentPrice) {
+          throw new BadRequestException(
+            "Discounted price must be less than the regular price",
+          );
+        }
 
-      // Ensure minimum discount percentage (at least 5%)
-      const discountPercentage = ((currentPrice - currentDiscountedPrice) / currentPrice) * 100;
-      if (discountPercentage < 5) {
-        throw new BadRequestException('Discount must be at least 5% of the regular price');
+        // Ensure minimum discount percentage (at least 5%)
+        const discountPercentage =
+          ((currentPrice - currentDiscountedPrice) / currentPrice) * 100;
+        if (discountPercentage < 5) {
+          throw new BadRequestException(
+            "Discount must be at least 5% of the regular price",
+          );
+        }
       }
     }
-  }
 
     let slug: string | undefined;
     if (dto.title) {
       slug = slugify(dto.title, { lower: true });
-      
+
       // Check if new slug exists for this instructor
       const existingCourse = await this.prisma.course.findUnique({
         where: {
@@ -216,7 +242,7 @@ export class CoursesService {
       });
 
       if (existingCourse && existingCourse.id !== id) {
-        throw new BadRequestException('Course with this title already exists');
+        throw new BadRequestException("Course with this title already exists");
       }
     }
 
@@ -235,11 +261,11 @@ export class CoursesService {
     };
 
     // Remove undefined values
-    Object.keys(updateData).forEach(key => {
+    for (const key of Object.keys(updateData)) {
       if (updateData[key] === undefined) {
         delete updateData[key];
       }
-    });
+    }
 
     return await this.prisma.course.update({
       where: { id },
@@ -253,11 +279,13 @@ export class CoursesService {
     });
 
     if (!course) {
-      throw new NotFoundException('Course not found');
+      throw new NotFoundException("Course not found");
     }
 
     if (course.instructorId !== instructorId) {
-      throw new BadRequestException('You are not authorized to delete this course');
+      throw new BadRequestException(
+        "You are not authorized to delete this course",
+      );
     }
 
     return await this.prisma.course.update({
@@ -268,97 +296,118 @@ export class CoursesService {
     });
   }
 
-  private async validateCourseForPublishing(course: CourseWithModules) {
+  private async validateCourseForPublishing(
+    course: CourseWithModules,
+  ): Promise<string[]> {
     const errors: string[] = [];
 
-    // Required fields validation
+    // Validate required fields
+    this.validateRequiredFields(course, errors);
+
+    // Validate modules and chapters
+    await this.validateModulesAndChapters(course, errors);
+
+    // Validate price
+    this.validatePrice(course, errors);
+
+    // Validate media
+    this.validateMedia(course, errors);
+
+    return errors;
+  }
+
+  private validateRequiredFields(course: CourseWithModules, errors: string[]) {
     if (!course.title?.trim()) {
-      errors.push('Course title is required');
+      errors.push("Course title is required");
     }
-
     if (!course.description?.trim()) {
-      errors.push('Course description is required');
+      errors.push("Course description is required");
     }
-
     if (!course.categoryId) {
-      errors.push('Course category is required');
+      errors.push("Course category is required");
     }
-
     if (!course.level) {
-      errors.push('Course level is required');
+      errors.push("Course level is required");
     }
-
     if (!course.language?.trim()) {
-      errors.push('Course language is required');
+      errors.push("Course language is required");
     }
-
-    // Content validation
-    if (!Array.isArray(course.whatYouLearn) || course.whatYouLearn.length < 1) {
-      errors.push('At least 1 learning outcomes are required');
+    if (
+      !Array.isArray(course.whatYouLearn) ||
+      course.whatYouLearn.length === 0
+    ) {
+      errors.push("At least 1 learning outcome is required");
     }
-
-    if (!Array.isArray(course.requirements) || course.requirements.length < 1) {
-      errors.push('At least 1 course requirement is required');
+    if (
+      !Array.isArray(course.requirements) ||
+      course.requirements.length === 0
+    ) {
+      errors.push("At least 1 course requirement is required");
     }
+  }
 
-    // Modules and chapters validation
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
+  private async validateModulesAndChapters(
+    course: CourseWithModules,
+    errors: string[],
+  ) {
     if (!Array.isArray(course.modules) || course.modules.length === 0) {
-      errors.push('At least one module is required');
-    } else {
-      let totalDuration = 0;
-      let hasContent = false;
+      errors.push("At least one module is required");
+      return;
+    }
 
-      for (const module of course.modules) {
-        if (!module.title?.trim()) {
-          errors.push('All modules must have a title');
-        }
+    let totalDuration = 0;
+    let hasContent = false;
 
-        if (!Array.isArray(module.chapters) || module.chapters.length === 0) {
-          errors.push(`Module "${module.title}" must have at least one chapter`);
-        } else {
-          for (const chapter of module.chapters) {
-            if (!chapter.title?.trim()) {
-              errors.push('All chapters must have a title');
-            }
-            if (!chapter.videoAssetId) {
-              errors.push(`Chapter "${chapter.title}" must have a video`);
-            }
-            if (chapter.duration) {
-              totalDuration += chapter.duration;
-              hasContent = true;
-            }
+    for (const module of course.modules) {
+      if (!module.title?.trim()) {
+        errors.push("All modules must have a title");
+      }
+
+      if (!Array.isArray(module.chapters) || module.chapters.length === 0) {
+        errors.push(`Module "${module.title}" must have at least one chapter`);
+      } else {
+        for (const chapter of module.chapters) {
+          if (!chapter.title?.trim()) {
+            errors.push("All chapters must have a title");
+          }
+          if (!chapter.videoAssetId) {
+            errors.push(`Chapter "${chapter.title}" must have a video`);
+          }
+          if (chapter.duration) {
+            totalDuration += chapter.duration;
+            hasContent = true;
           }
         }
       }
-
-      if (!hasContent) {
-        errors.push('Course must have at least one chapter with content');
-      }
-
-      // Update total duration if it doesn't match
-      if (totalDuration !== course.estimatedDuration) {
-        await this.prisma.course.update({
-          where: { id: course.id },
-          data: { estimatedDuration: totalDuration }
-        });
-      }
     }
 
-    // Price validation
-    if (typeof course.price !== 'number' || course.price < 0) {
-      errors.push('Valid course price is required');
+    if (!hasContent) {
+      errors.push("Course must have at least one chapter with content");
     }
 
-    // Media validation
+    // Update total duration if it doesn't match
+    if (totalDuration !== course.estimatedDuration) {
+      await this.prisma.course.update({
+        where: { id: course.id },
+        data: { estimatedDuration: totalDuration },
+      });
+    }
+  }
+
+  private validatePrice(course: CourseWithModules, errors: string[]) {
+    if (typeof course.price !== "number" || course.price < 0) {
+      errors.push("Valid course price is required");
+    }
+  }
+
+  private validateMedia(course: CourseWithModules, errors: string[]) {
     if (!course.thumbnailAssetId) {
-      errors.push('Course thumbnail is required');
+      errors.push("Course thumbnail is required");
     }
-
     if (!course.previewVideoAssetId) {
-      errors.push('Course preview video is required');
+      errors.push("Course preview video is required");
     }
-
-    return errors;
   }
 
   async publish(id: string, instructorId: string) {
@@ -372,29 +421,31 @@ export class CoursesService {
                 id: true,
                 title: true,
                 videoAssetId: true,
-                duration: true
-              }
-            }
-          }
-        }
-      }
+                duration: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!course) {
-      throw new NotFoundException('Course not found');
+      throw new NotFoundException("Course not found");
     }
 
     if (course.instructorId !== instructorId) {
-      throw new BadRequestException('You are not authorized to publish this course');
+      throw new BadRequestException(
+        "You are not authorized to publish this course",
+      );
     }
 
     // Validate all required fields and content
     const validationErrors = await this.validateCourseForPublishing(course);
-    
+
     if (validationErrors.length > 0) {
       throw new BadRequestException({
-        message: 'Course cannot be published',
-        errors: validationErrors
+        message: "Course cannot be published",
+        errors: validationErrors,
       });
     }
 
@@ -413,15 +464,17 @@ export class CoursesService {
     });
 
     if (!course) {
-      throw new NotFoundException('Course not found');
+      throw new NotFoundException("Course not found");
     }
 
     if (course.instructorId !== instructorId) {
-      throw new BadRequestException('You are not authorized to unpublish this course');
+      throw new BadRequestException(
+        "You are not authorized to unpublish this course",
+      );
     }
 
     if (course.status !== CourseStatus.PUBLISHED) {
-      throw new BadRequestException('Course is not currently published');
+      throw new BadRequestException("Course is not currently published");
     }
 
     // Check if there are active enrollments
@@ -433,7 +486,9 @@ export class CoursesService {
     });
 
     if (activeEnrollments > 0) {
-      throw new BadRequestException('Cannot unpublish course with active enrollments');
+      throw new BadRequestException(
+        "Cannot unpublish course with active enrollments",
+      );
     }
 
     return await this.prisma.course.update({
