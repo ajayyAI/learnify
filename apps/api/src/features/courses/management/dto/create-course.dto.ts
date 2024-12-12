@@ -101,7 +101,7 @@ const CreateCourseSchema = z
       .min(5, "Duration must be at least 5 minutes")
       .max(18000, "Duration cannot exceed 300 hours (18,000 minutes)")
       .describe("Estimated course duration in minutes"),
-  })
+  }).strict()
   .superRefine((data, ctx) => {
     // Price validations
     if (data.discountedPrice !== null) {

@@ -8,6 +8,6 @@ const CourseIdSchema = z.object({
     .min(20)
     .max(30)
     .describe("Course ID in CUID format"),
-});
+}).strict();
 
 export class CourseIdDto extends createZodDto(CourseIdSchema) {}

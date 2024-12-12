@@ -219,7 +219,7 @@ model Course {
 }
 
 model Module {
-  id                   BigInt  @id @default(autoincrement()) @db.BigInt
+  id                   Int     @id @default(autoincrement())
   courseId             String
   title                String  @db.VarChar(100)
   description          String? @db.Text
@@ -243,8 +243,8 @@ model Module {
 }
 
 model Chapter {
-  id              BigInt  @id @default(autoincrement()) @db.BigInt
-  moduleId        BigInt  @db.BigInt
+  id              Int     @id @default(autoincrement())
+  moduleId        Int
   title           String  @db.VarChar(100)
   description     String? @db.Text
   content         String? @db.Text
@@ -272,7 +272,7 @@ model Chapter {
 }
 
 model Enrollment {
-  id          BigInt           @id @default(autoincrement()) @db.BigInt
+  id          Int              @id @default(autoincrement())
   userId      String
   courseId    String
   status      EnrollmentStatus @default(ACTIVE)
@@ -290,8 +290,8 @@ model Enrollment {
 
 model UserProgress {
   id               BigInt    @id @default(autoincrement()) @db.BigInt
-  enrollmentId     BigInt
-  chapterId        BigInt    @db.BigInt
+  enrollmentId     Int
+  chapterId        Int
   completedAt      DateTime? @db.Timestamp(6)
   lastAccessedAt   DateTime  @default(now()) @db.Timestamp(6)
   watchTimeSeconds Int       @default(0)
