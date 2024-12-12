@@ -22,7 +22,7 @@ const CreateModuleSchema = z
       .optional()
       .describe("Module description"),
 
-      estimatedTimeMinutes: z
+    estimatedTimeMinutes: z
       .number()
       .int()
       .min(1, "Estimated time must be at least 1 minute")

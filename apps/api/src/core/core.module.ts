@@ -11,7 +11,6 @@ import { ZodValidationExceptionFilter } from "./filters/zod-validation.filter";
 import { GlobalAuthGuard } from "./guards/global-auth.guard";
 import { RolesGuard } from "./guards/roles.guard";
 import { TransformInterceptor } from "./interceptors/transform.interceptor";
-import { BigIntSerializationInterceptor } from "./interceptors/bigint-serialization.interceptor";
 
 @Module({
   imports: [
