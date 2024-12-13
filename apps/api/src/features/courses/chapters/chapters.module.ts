@@ -1,6 +1,6 @@
-import { Module } from '@nestjs/common';
-import { ChaptersController } from './chapters.controller';
-import { ChaptersService } from './chapters.service';
+import { Module } from "@nestjs/common";
+import { ChaptersController } from "./chapters.controller";
+import { ChaptersService } from "./chapters.service";
 
 @Module({
   imports: [],

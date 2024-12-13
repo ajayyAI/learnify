@@ -5,10 +5,10 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateModuleDto } from "./dto/create-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
-import { PrismaService } from "src/infrastructure/prisma/prisma.service";
-import { Prisma } from "@prisma/client";
 
 @Injectable()
 export class ModulesService {
@@ -19,7 +19,7 @@ export class ModulesService {
   async create(courseId: string, userId: string, dto: CreateModuleDto) {
     // Verify course exists, is not deleted, and user has permission
     const course = await this.prisma.course.findFirst({
-      where: { 
+      where: {
         id: courseId,
         deletedAt: null,
       },
@@ -34,13 +34,15 @@ export class ModulesService {
       this.logger.warn(
         `User ${userId} attempted to create module in course ${courseId} without permission`,
       );
-      throw new ForbiddenException("You do not have permission to create modules in this course");
+      throw new ForbiddenException(
+        "You do not have permission to create modules in this course",
+      );
     }
 
     try {
       // Get the highest position for ordering among non-deleted modules
       const highestPosition = await this.prisma.module.findFirst({
-        where: { 
+        where: {
           courseId,
           deletedAt: null,
         },
@@ -72,7 +74,9 @@ export class ModulesService {
         },
       });
 
-      this.logger.log(`Module ${module.id} created successfully for course ${courseId}`);
+      this.logger.log(
+        `Module ${module.id} created successfully for course ${courseId}`,
+      );
       return module;
     } catch (error) {
       this.logger.error(
@@ -171,9 +175,7 @@ export class ModulesService {
       this.logger.log(`Module ${moduleId} updated successfully`);
       return updatedModule;
     } catch (error) {
-      this.logger.error(
-        `Error updating module ${moduleId}: ${error.message}`,
-      );
+      this.logger.error(`Error updating module ${moduleId}: ${error.message}`);
       throw new BadRequestException("Failed to update module");
     }
   }
@@ -189,7 +191,7 @@ export class ModulesService {
         },
         include: {
           course: {
-            select: { instructorId: true }
+            select: { instructorId: true },
           },
           chapters: {
             where: { deletedAt: null },
@@ -221,7 +223,7 @@ export class ModulesService {
         // Soft delete associated chapters first
         if (module.chapters.length > 0) {
           await tx.chapter.updateMany({
-            where: { 
+            where: {
               moduleId,
               deletedAt: null,
             },
@@ -232,7 +234,7 @@ export class ModulesService {
         // Soft delete the module and set position to null
         const deletedModule = await tx.module.update({
           where: { id: moduleId },
-          data: { 
+          data: {
             deletedAt: now,
             position: null, // Explicitly set position to null
           },
@@ -251,7 +253,7 @@ export class ModulesService {
         });
 
         this.logger.log(
-          `Module ${moduleId} soft deleted. Chapters deleted: ${module.chapters.length}`
+          `Module ${moduleId} soft deleted. Chapters deleted: ${module.chapters.length}`,
         );
 
         return deletedModule;
@@ -283,7 +285,9 @@ export class ModulesService {
       this.logger.warn(
         `User ${userId} attempted to reorder modules in course ${courseId} without permission`,
       );
-      throw new ForbiddenException("You do not have permission to modify this course");
+      throw new ForbiddenException(
+        "You do not have permission to modify this course",
+      );
     }
 
     // Get all modules for the course to ensure proper positioning
@@ -292,17 +296,19 @@ export class ModulesService {
         courseId,
         deletedAt: null,
       },
-      orderBy: { position: 'asc' },
-      select: { id: true, position: true }
+      orderBy: { position: "asc" },
+      select: { id: true, position: true },
     });
 
     // Verify all provided moduleIds exist in the course
     const moduleSet = new Set(moduleIds);
-    const existingIds = new Set(allModules.map(m => m.id));
-    const invalidIds = [...moduleSet].filter(id => !existingIds.has(id));
-    
+    const existingIds = new Set(allModules.map((m) => m.id));
+    const invalidIds = [...moduleSet].filter((id) => !existingIds.has(id));
+
     if (invalidIds.length > 0) {
-      this.logger.warn(`Invalid module IDs provided for course ${courseId}: ${invalidIds.join(', ')}`);
+      this.logger.warn(
+        `Invalid module IDs provided for course ${courseId}: ${invalidIds.join(", ")}`,
+      );
       throw new BadRequestException("Invalid module IDs provided");
     }
 
@@ -311,11 +317,11 @@ export class ModulesService {
       return await this.prisma.$transaction(async (tx) => {
         // Step 1: Temporarily set positions to null to avoid unique constraint conflicts
         await tx.module.updateMany({
-          where: { 
+          where: {
             courseId,
-            deletedAt: null
+            deletedAt: null,
           },
-          data: { position: null }
+          data: { position: null },
         });
 
         // Step 2: Calculate new positions for all modules
@@ -335,14 +341,15 @@ export class ModulesService {
         }
 
         // Step 3: Update all modules with their new positions
-        const updates = Array.from(modulePositions.entries()).map(([id, position]) => 
-          tx.module.update({
-            where: { id },
-            data: { 
-              position,
-              updatedAt: new Date()
-            }
-          })
+        const updates = Array.from(modulePositions.entries()).map(
+          ([id, position]) =>
+            tx.module.update({
+              where: { id },
+              data: {
+                position,
+                updatedAt: new Date(),
+              },
+            }),
         );
 
         await Promise.all(updates);
@@ -353,17 +360,20 @@ export class ModulesService {
             courseId,
             deletedAt: null,
           },
-          orderBy: { position: 'asc' },
+          orderBy: { position: "asc" },
           include: {
             chapters: {
               where: { deletedAt: null },
-              orderBy: { position: 'asc' }
-            }
-          }
+              orderBy: { position: "asc" },
+            },
+          },
         });
       });
     } catch (error) {
-      this.logger.error(`Error reordering modules: ${error.message}`, error.stack);
+      this.logger.error(
+        `Error reordering modules: ${error.message}`,
+        error.stack,
+      );
       throw new BadRequestException("Failed to reorder modules");
     }
   }

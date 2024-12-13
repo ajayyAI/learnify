@@ -313,7 +313,7 @@ export class CoursesService {
   }
 
   private validateRequiredFields(course: CourseWithModules, errors: string[]) {
-    if(course.deletedAt !== null) {
+    if (course.deletedAt !== null) {
       errors.push("Cannot publish a deleted course");
     }
 
@@ -395,34 +395,50 @@ export class CoursesService {
     }
   }
 
-  private validatePrice(course: CourseWithModules, errors: string[]) {
-  // Convert price to number, handling both number and Decimal types
-  const price = course.price instanceof Prisma.Decimal 
-    ? course.price.toNumber() 
-    : (typeof course.price === "string" 
-      ? parseFloat(course.price) 
-      : course.price);
+  private convertToNumber(
+    value: number | Prisma.Decimal | string | null,
+  ): number | null {
+    if (value === null) {
+      return null;
+    }
 
-  if (isNaN(price) || price < 0) {
-    errors.push("Valid course price is required");
+    if (value instanceof Prisma.Decimal) {
+      return value.toNumber();
+    }
+
+    if (typeof value === "string") {
+      return Number.parseFloat(value);
+    }
+
+    return value;
   }
 
-  if (course.discountedPrice !== null) {
-    // Convert discounted price to number, handling both number and Decimal types
-    const discountPrice = course.discountedPrice instanceof Prisma.Decimal
-      ? course.discountedPrice.toNumber()
-      : (typeof course.discountedPrice === "string"
-        ? parseFloat(course.discountedPrice)
-        : course.discountedPrice);
+  private isValidPrice(price: number | null): boolean {
+    return price !== null && !Number.isNaN(price) && price >= 0;
+  }
 
-    if (isNaN(discountPrice) || discountPrice < 0) {
-      errors.push("Discount price must be a valid number");
-    } else if (discountPrice >= price) {
-      errors.push("Discount price must be less than the course price");
+  private validatePrice(course: CourseWithModules, errors: string[]) {
+    const price = this.convertToNumber(course.price);
+
+    if (!this.isValidPrice(price)) {
+      errors.push("Valid course price is required");
+      return;
+    }
+
+    if (course.discountedPrice !== null) {
+      const discountPrice = this.convertToNumber(course.discountedPrice);
+
+      if (!this.isValidPrice(discountPrice)) {
+        errors.push("Discount price must be a valid number");
+        return;
+      }
+
+      // Safely compare prices, ensuring both are non-null
+      if (discountPrice !== null && price !== null && discountPrice >= price) {
+        errors.push("Discount price must be less than the course price");
+      }
     }
   }
-}
-
   private validateMedia(course: CourseWithModules, errors: string[]) {
     if (!course.thumbnailAssetId) {
       errors.push("Course thumbnail is required");

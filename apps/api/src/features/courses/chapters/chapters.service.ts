@@ -5,10 +5,10 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
+import { Chapter, Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateChapterDto } from "./dto/create-chapter.dto";
 import { UpdateChapterDto } from "./dto/update-chapter.dto";
-import { Chapter, Prisma } from "@prisma/client";
 
 type ChapterWithProgress = Chapter & {
   userProgress?: {
@@ -31,20 +31,24 @@ export class ChaptersService {
     tx: Prisma.TransactionClient = this.prisma,
   ) {
     const module = await tx.module.findFirst({
-      where: { 
+      where: {
         id: moduleId,
-        courseId: courseId, 
-        deletedAt: null
+        courseId: courseId,
+        deletedAt: null,
       },
       include: { course: true },
     });
 
     if (!module) {
-      throw new NotFoundException(`Module with ID ${moduleId} not found${courseId ? ` in course ${courseId}` : ''}`);
+      throw new NotFoundException(
+        `Module with ID ${moduleId} not found${courseId ? ` in course ${courseId}` : ""}`,
+      );
     }
 
     if (module.course.instructorId !== userId) {
-      throw new ForbiddenException('You do not have permission to modify this module');
+      throw new ForbiddenException(
+        "You do not have permission to modify this module",
+      );
     }
 
     return module;
@@ -62,28 +66,37 @@ export class ChaptersService {
     await this.validateModuleOwnership(moduleId, userId, courseId, tx);
 
     const chapter = await tx.chapter.findFirst({
-      where: { 
-        id: chapterId, 
+      where: {
+        id: chapterId,
         moduleId,
-        deletedAt: null 
+        deletedAt: null,
       },
       include: { module: { include: { course: true } } },
     });
 
     if (!chapter) {
-      throw new NotFoundException(`Chapter with ID ${chapterId} not found in module ${moduleId}`);
+      throw new NotFoundException(
+        `Chapter with ID ${chapterId} not found in module ${moduleId}`,
+      );
     }
 
     if (requireInstructor && chapter.module.course.instructorId !== userId) {
-      throw new ForbiddenException('You do not have permission to modify this chapter');
+      throw new ForbiddenException(
+        "You do not have permission to modify this chapter",
+      );
     }
 
     return chapter;
   }
 
-  async create(moduleId: number, courseId: string, userId: string, dto: CreateChapterDto) {
+  async create(
+    moduleId: number,
+    courseId: string,
+    userId: string,
+    dto: CreateChapterDto,
+  ) {
     this.logger.log(`Creating chapter in module ${moduleId} by user ${userId}`);
-    
+
     try {
       return await this.prisma.$transaction(async (tx) => {
         // Validate module ownership
@@ -91,11 +104,11 @@ export class ChaptersService {
 
         // Get the current highest position for the module
         const highestPosition = await tx.chapter.findFirst({
-          where: { 
+          where: {
             moduleId,
-            deletedAt: null 
+            deletedAt: null,
           },
-          orderBy: { position: 'desc' },
+          orderBy: { position: "desc" },
           select: { position: true },
         });
 
@@ -104,14 +117,16 @@ export class ChaptersService {
         // Validate video asset if provided
         if (dto.videoAssetId) {
           const videoAsset = await tx.asset.findUnique({
-            where: { 
+            where: {
               id: dto.videoAssetId,
-              deletedAt: null
+              deletedAt: null,
             },
           });
 
           if (!videoAsset) {
-            throw new BadRequestException(`Video asset with ID ${dto.videoAssetId} not found`);
+            throw new BadRequestException(
+              `Video asset with ID ${dto.videoAssetId} not found`,
+            );
           }
         }
 
@@ -148,13 +163,15 @@ export class ChaptersService {
             where: { id: moduleId },
             data: {
               estimatedTimeMinutes: {
-                increment: Math.ceil(dto.durationSeconds / 60)
-              }
-            }
+                increment: Math.ceil(dto.durationSeconds / 60),
+              },
+            },
           });
         }
 
-        this.logger.log(`Successfully created chapter ${chapter.id} in module ${moduleId}`);
+        this.logger.log(
+          `Successfully created chapter ${chapter.id} in module ${moduleId}`,
+        );
         return chapter;
       });
     } catch (error) {
@@ -166,9 +183,15 @@ export class ChaptersService {
     }
   }
 
-  async findAll(moduleId: number, courseId: string, userId?: string): Promise<ChapterWithProgress[]> {
-    this.logger.log(`Fetching all chapters for module ${moduleId} in course ${courseId}`);
-    
+  async findAll(
+    moduleId: number,
+    courseId: string,
+    userId?: string,
+  ): Promise<ChapterWithProgress[]> {
+    this.logger.log(
+      `Fetching all chapters for module ${moduleId} in course ${courseId}`,
+    );
+
     // Validate module exists and belongs to course
     await this.validateModuleOwnership(moduleId, userId, courseId);
 
@@ -177,7 +200,7 @@ export class ChaptersService {
         moduleId: moduleId,
         deletedAt: null,
       },
-      orderBy: { position: 'asc' },
+      orderBy: { position: "asc" },
     });
 
     if (!userId) {
@@ -191,28 +214,33 @@ export class ChaptersService {
         chapterId: { in: chapterIds },
         enrollment: {
           userId: userId,
-          status: 'ACTIVE'
-        }
+          status: "ACTIVE",
+        },
       },
     });
 
-    const progressMap = new Map(
-      progress.map((p) => [p.chapterId, p])
-    );
+    const progressMap = new Map(progress.map((p) => [p.chapterId, p]));
 
-    return chapters.map((chapter): ChapterWithProgress => ({
-      ...chapter,
-      userProgress: progressMap.get(chapter.id)
-        ? {
-            isCompleted: progressMap.get(chapter.id)!.isCompleted,
-            watchTimeSeconds: progressMap.get(chapter.id)!.watchTimeSeconds,
-            lastAccessedAt: progressMap.get(chapter.id)!.lastAccessedAt,
-          }
-        : undefined,
-    }));
+    return chapters.map(
+      (chapter): ChapterWithProgress => ({
+        ...chapter,
+        userProgress: progressMap.get(chapter.id)
+          ? {
+              isCompleted: progressMap.get(chapter.id)?.isCompleted,
+              watchTimeSeconds: progressMap.get(chapter.id)?.watchTimeSeconds,
+              lastAccessedAt: progressMap.get(chapter.id)?.lastAccessedAt,
+            }
+          : undefined,
+      }),
+    );
   }
 
-  async findOne(chapterId: number, moduleId: number, courseId: string, userId?: string): Promise<ChapterWithProgress> {
+  async findOne(
+    chapterId: number,
+    moduleId: number,
+    courseId: string,
+    userId?: string,
+  ): Promise<ChapterWithProgress> {
     try {
       // Validate module exists and belongs to course
       await this.validateModuleOwnership(moduleId, userId, courseId);
@@ -222,7 +250,7 @@ export class ChaptersService {
           id: chapterId,
           moduleId,
           module: {
-            courseId: courseId
+            courseId: courseId,
           },
           deletedAt: null,
         },
@@ -241,7 +269,7 @@ export class ChaptersService {
               where: {
                 enrollment: {
                   userId,
-                  status: 'ACTIVE',
+                  status: "ACTIVE",
                 },
               },
               select: {
@@ -256,7 +284,9 @@ export class ChaptersService {
       });
 
       if (!chapter) {
-        throw new NotFoundException(`Chapter with ID ${chapterId} not found in module ${moduleId}`);
+        throw new NotFoundException(
+          `Chapter with ID ${chapterId} not found in module ${moduleId}`,
+        );
       }
 
       return {
@@ -278,25 +308,42 @@ export class ChaptersService {
     }
   }
 
-  async update(chapterId: number, moduleId: number, courseId: string, userId: string, dto: UpdateChapterDto) {
-    this.logger.log(`Updating chapter ${chapterId} in module ${moduleId} by user ${userId}`);
+  async update(
+    chapterId: number,
+    moduleId: number,
+    courseId: string,
+    userId: string,
+    dto: UpdateChapterDto,
+  ) {
+    this.logger.log(
+      `Updating chapter ${chapterId} in module ${moduleId} by user ${userId}`,
+    );
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         // Validate chapter access and ownership
-        const currentChapter = await this.validateChapterAccess(chapterId, moduleId, courseId, userId, true, tx);
+        const currentChapter = await this.validateChapterAccess(
+          chapterId,
+          moduleId,
+          courseId,
+          userId,
+          true,
+          tx,
+        );
 
         // Validate video asset if provided
         if (dto.videoAssetId) {
           const videoAsset = await tx.asset.findUnique({
-            where: { 
+            where: {
               id: dto.videoAssetId,
-              deletedAt: null
+              deletedAt: null,
             },
           });
 
           if (!videoAsset) {
-            throw new BadRequestException(`Video asset with ID ${dto.videoAssetId} not found`);
+            throw new BadRequestException(
+              `Video asset with ID ${dto.videoAssetId} not found`,
+            );
           }
         }
 
@@ -306,7 +353,9 @@ export class ChaptersService {
           ...(dto.content && { content: dto.content.trim() }),
           ...(dto.videoAssetId && { videoAssetId: dto.videoAssetId }),
           ...(dto.durationSeconds && { durationSeconds: dto.durationSeconds }),
-          ...(typeof dto.isPreview === 'boolean' && { isPreview: dto.isPreview }),
+          ...(typeof dto.isPreview === "boolean" && {
+            isPreview: dto.isPreview,
+          }),
         };
 
         const chapter = await tx.chapter.update({
@@ -326,15 +375,20 @@ export class ChaptersService {
         });
 
         // Update module's estimated time if duration changed
-        if (dto.durationSeconds && dto.durationSeconds !== currentChapter.durationSeconds) {
-          const durationDiffMinutes = Math.ceil((dto.durationSeconds - currentChapter.durationSeconds) / 60);
+        if (
+          dto.durationSeconds &&
+          dto.durationSeconds !== currentChapter.durationSeconds
+        ) {
+          const durationDiffMinutes = Math.ceil(
+            (dto.durationSeconds - currentChapter.durationSeconds) / 60,
+          );
           await tx.module.update({
             where: { id: moduleId },
             data: {
               estimatedTimeMinutes: {
-                increment: durationDiffMinutes
-              }
-            }
+                increment: durationDiffMinutes,
+              },
+            },
           });
         }
 
@@ -350,8 +404,15 @@ export class ChaptersService {
     }
   }
 
-  async remove(chapterId: number, moduleId: number, courseId: string, userId: string) {
-    this.logger.log(`Removing chapter ${chapterId} from module ${moduleId} by user ${userId}`);
+  async remove(
+    chapterId: number,
+    moduleId: number,
+    courseId: string,
+    userId: string,
+  ) {
+    this.logger.log(
+      `Removing chapter ${chapterId} from module ${moduleId} by user ${userId}`,
+    );
 
     try {
       // Validate module ownership and get chapter in a single transaction
@@ -374,7 +435,9 @@ export class ChaptersService {
         });
 
         if (!chapter) {
-          throw new NotFoundException(`Chapter with ID ${chapterId} not found in module ${moduleId}`);
+          throw new NotFoundException(
+            `Chapter with ID ${chapterId} not found in module ${moduleId}`,
+          );
         }
 
         const now = new Date();
@@ -383,7 +446,7 @@ export class ChaptersService {
         // Soft delete the chapter and set position to null
         const deletedChapter = await tx.chapter.update({
           where: { id: chapterId },
-          data: { 
+          data: {
             deletedAt: now,
             position: null, // Explicitly set position to null
           },
@@ -407,13 +470,15 @@ export class ChaptersService {
             where: { id: moduleId },
             data: {
               estimatedTimeMinutes: {
-                decrement: Math.ceil(chapter.durationSeconds / 60)
-              }
-            }
+                decrement: Math.ceil(chapter.durationSeconds / 60),
+              },
+            },
           });
         }
 
-        this.logger.log(`Successfully removed chapter ${chapterId} and reordered remaining chapters`);
+        this.logger.log(
+          `Successfully removed chapter ${chapterId} and reordered remaining chapters`,
+        );
         return deletedChapter;
       });
     } catch (error) {
@@ -425,8 +490,15 @@ export class ChaptersService {
     }
   }
 
-  async reorder(moduleId: number, courseId: string, userId: string, chapterIds: number[]) {
-    this.logger.log(`Reordering chapters in module ${moduleId} by user ${userId}`);
+  async reorder(
+    moduleId: number,
+    courseId: string,
+    userId: string,
+    chapterIds: number[],
+  ) {
+    this.logger.log(
+      `Reordering chapters in module ${moduleId} by user ${userId}`,
+    );
 
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -439,27 +511,29 @@ export class ChaptersService {
             moduleId,
             deletedAt: null,
           },
-          orderBy: { position: 'asc' },
-          select: { id: true, position: true }
+          orderBy: { position: "asc" },
+          select: { id: true, position: true },
         });
 
         // Verify all provided chapterIds exist in the module
         const chapterSet = new Set(chapterIds);
-        const existingIds = new Set(allChapters.map(c => c.id));
-        const invalidIds = [...chapterSet].filter(id => !existingIds.has(id));
-        
+        const existingIds = new Set(allChapters.map((c) => c.id));
+        const invalidIds = [...chapterSet].filter((id) => !existingIds.has(id));
+
         if (invalidIds.length > 0) {
-          this.logger.warn(`Invalid chapter IDs provided for module ${moduleId}: ${invalidIds.join(', ')}`);
+          this.logger.warn(
+            `Invalid chapter IDs provided for module ${moduleId}: ${invalidIds.join(", ")}`,
+          );
           throw new BadRequestException("Invalid chapter IDs provided");
         }
 
         // Step 1: Temporarily set positions to null to avoid unique constraint conflicts
         await tx.chapter.updateMany({
-          where: { 
+          where: {
             moduleId,
-            deletedAt: null
+            deletedAt: null,
           },
-          data: { position: null }
+          data: { position: null },
         });
 
         // Step 2: Calculate new positions for all chapters
@@ -479,14 +553,15 @@ export class ChaptersService {
         }
 
         // Step 3: Update all chapters with their new positions
-        const updates = Array.from(chapterPositions.entries()).map(([id, position]) => 
-          tx.chapter.update({
-            where: { id },
-            data: { 
-              position,
-              updatedAt: new Date()
-            }
-          })
+        const updates = Array.from(chapterPositions.entries()).map(
+          ([id, position]) =>
+            tx.chapter.update({
+              where: { id },
+              data: {
+                position,
+                updatedAt: new Date(),
+              },
+            }),
         );
 
         await Promise.all(updates);
@@ -497,7 +572,7 @@ export class ChaptersService {
             moduleId,
             deletedAt: null,
           },
-          orderBy: { position: 'asc' },
+          orderBy: { position: "asc" },
           include: {
             video: {
               select: {
@@ -511,7 +586,9 @@ export class ChaptersService {
           },
         });
 
-        this.logger.log(`Successfully reordered chapters in module ${moduleId}`);
+        this.logger.log(
+          `Successfully reordered chapters in module ${moduleId}`,
+        );
         return updatedChapters;
       });
     } catch (error) {
@@ -523,32 +600,48 @@ export class ChaptersService {
     }
   }
 
-  async publish(chapterId: number, moduleId: number, courseId: string, userId: string) {
-    this.logger.log(`Publishing chapter ${chapterId} in module ${moduleId} by user ${userId}`);
+  async publish(
+    chapterId: number,
+    moduleId: number,
+    courseId: string,
+    userId: string,
+  ) {
+    this.logger.log(
+      `Publishing chapter ${chapterId} in module ${moduleId} by user ${userId}`,
+    );
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         // Validate chapter access and ownership with course validation
-        const chapter = await this.validateChapterAccess(chapterId, moduleId, courseId, userId, true, tx);
+        const chapter = await this.validateChapterAccess(
+          chapterId,
+          moduleId,
+          courseId,
+          userId,
+          true,
+          tx,
+        );
 
         if (!chapter.videoAssetId) {
-          throw new BadRequestException('Cannot publish chapter without a video asset');
+          throw new BadRequestException(
+            "Cannot publish chapter without a video asset",
+          );
         }
 
         const videoAsset = await tx.asset.findUnique({
-          where: { 
+          where: {
             id: chapter.videoAssetId,
-            deletedAt: null
+            deletedAt: null,
           },
         });
 
         if (!videoAsset) {
-          throw new BadRequestException('Video asset not found or deleted');
+          throw new BadRequestException("Video asset not found or deleted");
         }
 
         const updatedChapter = await tx.chapter.update({
           where: { id: chapterId },
-          data: { 
+          data: {
             isPublished: true,
           },
           include: {
@@ -576,13 +669,27 @@ export class ChaptersService {
     }
   }
 
-  async unpublish(chapterId: number, moduleId: number, courseId: string, userId: string) {
-    this.logger.log(`Unpublishing chapter ${chapterId} in module ${moduleId} by user ${userId}`);
+  async unpublish(
+    chapterId: number,
+    moduleId: number,
+    courseId: string,
+    userId: string,
+  ) {
+    this.logger.log(
+      `Unpublishing chapter ${chapterId} in module ${moduleId} by user ${userId}`,
+    );
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         // Validate chapter access and ownership with course validation
-        await this.validateChapterAccess(chapterId, moduleId, courseId, userId, true, tx);
+        await this.validateChapterAccess(
+          chapterId,
+          moduleId,
+          courseId,
+          userId,
+          true,
+          tx,
+        );
 
         const updatedChapter = await tx.chapter.update({
           where: { id: chapterId },
@@ -619,33 +726,35 @@ export class ChaptersService {
 
         // Validate chapter exists and is published
         const chapter = await tx.chapter.findFirst({
-          where: { 
-            id: chapterId, 
+          where: {
+            id: chapterId,
             moduleId,
             isPublished: true,
-            deletedAt: null
+            deletedAt: null,
           },
         });
 
         if (!chapter) {
-          throw new NotFoundException('Chapter not found, not published, or deleted');
+          throw new NotFoundException(
+            "Chapter not found, not published, or deleted",
+          );
         }
 
         // Validate enrollment exists and is active
         const enrollment = await tx.enrollment.findFirst({
-          where: { 
-            id: enrollmentId, 
-            status: 'ACTIVE',
-            courseId: courseId
+          where: {
+            id: enrollmentId,
+            status: "ACTIVE",
+            courseId: courseId,
           },
         });
 
         if (!enrollment) {
-          throw new NotFoundException('Enrollment not found or not active');
+          throw new NotFoundException("Enrollment not found or not active");
         }
 
         // Calculate completion status (90% watched)
-        const isCompleted = watchTimeSeconds >= (chapter.durationSeconds * 0.9);
+        const isCompleted = watchTimeSeconds >= chapter.durationSeconds * 0.9;
 
         // Update or create progress
         const progress = await tx.userProgress.upsert({
