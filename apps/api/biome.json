@@ -48,6 +48,7 @@
         "noImplicitBoolean": "off",
         "noParameterProperties": "off",
         "useNamingConvention": "off",
+        "useBlockStatements": "off",
         "useFilenamingConvention": {
           "level": "error",
           "options": {

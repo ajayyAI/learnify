@@ -1,0 +1,164 @@
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { CourseWithModules } from "../types/course.types";
+
+@Injectable()
+export class CourseValidationService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async validateCourseExists(id: string, instructorId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id, deletedAt: null },
+    });
+
+    if (!course) {
+      throw new BadRequestException("Course not found");
+    }
+
+    if (course.instructorId !== instructorId) {
+      throw new BadRequestException(
+        "You are not authorized to update this course",
+      );
+    }
+
+    return course;
+  }
+
+  async validateCategory(categoryId?: number) {
+    if (!categoryId) return;
+
+    // Additional strict validation
+    if (!Number.isInteger(categoryId)) {
+      throw new BadRequestException("Category ID must be an integer");
+    }
+
+    if (categoryId < 1 || categoryId > 2147483647) {
+      throw new BadRequestException("Category ID is out of valid range");
+    }
+
+    const category = await this.prisma.courseCategory.findUnique({
+      where: { id: categoryId },
+    });
+
+    if (!category) {
+      throw new BadRequestException("Invalid category ID");
+    }
+  }
+  async validateAssets(
+    thumbnailAssetId?: string,
+    previewVideoAssetId?: string,
+  ) {
+    const assetIds = [thumbnailAssetId, previewVideoAssetId].filter(Boolean);
+    if (assetIds.length === 0) return;
+
+    const assets = await this.prisma.asset.findMany({
+      where: {
+        id: { in: assetIds },
+        deletedAt: null,
+      },
+    });
+
+    const foundAssetIds = new Set(assets.map((a) => a.id));
+
+    if (thumbnailAssetId && !foundAssetIds.has(thumbnailAssetId)) {
+      throw new BadRequestException("Thumbnail asset not found or deleted");
+    }
+
+    if (previewVideoAssetId && !foundAssetIds.has(previewVideoAssetId)) {
+      throw new BadRequestException("Preview video asset not found or deleted");
+    }
+  }
+
+  validatePricing(newPrice: number | null, newDiscountedPrice: number | null) {
+    if (newDiscountedPrice === null || newPrice === null) return;
+
+    if (newDiscountedPrice >= newPrice) {
+      throw new BadRequestException(
+        "Discounted price must be less than the regular price",
+      );
+    }
+
+    const discountPercentage =
+      ((newPrice - newDiscountedPrice) / newPrice) * 100;
+
+    if (discountPercentage < 5) {
+      throw new BadRequestException(
+        "Discount must be at least 5% of the regular price",
+      );
+    }
+  }
+
+  validatePrice(course: CourseWithModules, errors: string[]) {
+    const price = this.convertToNumber(course.price);
+
+    if (!this.isValidPrice(price)) {
+      errors.push("Valid course price is required");
+      return;
+    }
+
+    if (course.discountedPrice !== null) {
+      const discountPrice = this.convertToNumber(course.discountedPrice);
+
+      if (!this.isValidPrice(discountPrice)) {
+        errors.push("Discount price must be a valid number");
+        return;
+      }
+
+      if (discountPrice !== null && price !== null && discountPrice >= price) {
+        errors.push("Discount price must be less than the course price");
+      }
+    }
+  }
+
+  validateMedia(course: CourseWithModules, errors: string[]) {
+    if (!course.thumbnailAssetId) {
+      errors.push("Course thumbnail is required");
+    }
+
+    if (!course.previewVideoAssetId) {
+      errors.push("Course preview video is required");
+    }
+  }
+
+  validateModules(course: CourseWithModules, errors: string[]) {
+    if (course.modules?.length === 0) {
+      errors.push("At least one module is required");
+      return;
+    }
+
+    let hasPublishedChapter = false;
+    for (const module of course.modules) {
+      if (module.chapters?.some((chapter) => chapter.isPublished)) {
+        hasPublishedChapter = true;
+        break;
+      }
+    }
+
+    if (!hasPublishedChapter) {
+      errors.push("At least one published chapter is required");
+    }
+  }
+
+  private convertToNumber(
+    value: number | Prisma.Decimal | string | null,
+  ): number | null {
+    if (value === null) {
+      return null;
+    }
+
+    if (value instanceof Prisma.Decimal) {
+      return value.toNumber();
+    }
+
+    if (typeof value === "string") {
+      return Number.parseFloat(value);
+    }
+
+    return value;
+  }
+
+  private isValidPrice(price: number | null): boolean {
+    return price !== null && !Number.isNaN(price) && price >= 0;
+  }
+}

@@ -51,8 +51,9 @@ export class CoursesController {
   }
 
   @Get()
+  @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get all courses" })
+  @ApiOperation({ summary: "Get all courses for instructor" })
   @ApiQuery({
     name: "page",
     required: false,
@@ -67,17 +68,12 @@ export class CoursesController {
   })
   @ApiQuery({ name: "status", required: false, enum: CourseStatus })
   @ApiQuery({ name: "categoryId", required: false, type: Number })
-  @ApiQuery({ name: "instructorId", required: false, type: String })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Courses retrieved successfully",
-  })
-  async findAll(
+  async findAllInstructor(
+    @CurrentUser("id") instructorId: string,
     @Query("page") page = 1,
     @Query("limit") limit = 10,
     @Query("status") status?: CourseStatus,
     @Query("categoryId") categoryId?: number,
-    @Query("instructorId") instructorId?: string,
   ) {
     const skip = (Number(page) - 1) * Number(limit);
     const take = Number(limit);
@@ -100,16 +96,75 @@ export class CoursesController {
     };
   }
 
-  @Get(":id")
+  @Get("public")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get a course by ID" })
+  @ApiOperation({ summary: "Get all published courses for public view" })
+  @ApiQuery({
+    name: "page",
+    required: false,
+    type: Number,
+    description: "Page number (starts from 1)",
+  })
+  @ApiQuery({
+    name: "limit",
+    required: false,
+    type: Number,
+    description: "Number of items per page",
+  })
+  @ApiQuery({ name: "categoryId", required: false, type: Number })
+  async findAllPublic(
+    @Query("page") page = 1,
+    @Query("limit") limit = 10,
+    @Query("categoryId") categoryId?: number,
+  ) {
+    const skip = (Number(page) - 1) * Number(limit);
+    const take = Number(limit);
+
+    const result = await this.coursesService.findAll({
+      skip,
+      take,
+      status: CourseStatus.PUBLISHED,
+      categoryId: categoryId ? Number(categoryId) : undefined,
+    });
+
+    return {
+      items: result.items,
+      meta: {
+        page: Number(page),
+        limit: Number(limit),
+        totalItems: result.meta.total,
+      },
+    };
+  }
+
+  @Get(":id")
+  @Roles(UserRole.INSTRUCTOR)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get a course by ID for instructor" })
   @ApiParam({ name: "id", type: String, description: "The ID of the course" })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Course retrieved successfully",
   })
-  async findOne(@Param() params: CourseIdDto) {
-    return await this.coursesService.findOne(params.id);
+  async findOne(
+    @Param() params: CourseIdDto,
+    @CurrentUser("id") instructorId: string,
+  ) {
+    return await this.coursesService.findOne(params.id, { instructorId });
+  }
+
+  @Get("public/:id")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get a published course by ID" })
+  @ApiParam({ name: "id", type: String, description: "The ID of the course" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Course retrieved successfully",
+  })
+  async findOnePublic(@Param() params: CourseIdDto) {
+    return await this.coursesService.findOne(params.id, {
+      status: CourseStatus.PUBLISHED,
+    });
   }
 
   @Patch(":id")

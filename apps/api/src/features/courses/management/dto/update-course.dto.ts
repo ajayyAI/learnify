@@ -48,8 +48,23 @@ const UpdateCourseSchema = z
       .max(1000000, "Price cannot exceed 1,000,000")
       .multipleOf(0.01, "Price must have at most 2 decimal places")
       .transform((val) => Number.parseFloat(val.toFixed(2))) // Ensure 2 decimal places
+      .optional(),
+
+    thumbnailAssetId: z
+      .string()
+      .trim()
+      .min(1, "Thumbnail asset ID is required when provided")
       .optional()
-      .describe("Course price"),
+      .nullable()
+      .describe("ID of the thumbnail asset"),
+
+    previewVideoAssetId: z
+      .string()
+      .trim()
+      .min(1, "Preview video asset ID is required when provided")
+      .optional()
+      .nullable()
+      .describe("ID of the preview video asset"),
 
     discountedPrice: z
       .number()

@@ -186,10 +186,8 @@ model Course {
   discountedPrice     Decimal?     @db.Decimal(10, 2)
   status              CourseStatus @default(DRAFT)
   language            String       @default("en") @db.VarChar(35)
-  level               CourseLevel
+  level               CourseLevel  @default(ALL_LEVELS)
   estimatedDuration   Int?
-  totalDuration       Int          @default(0)
-  totalChapters       Int          @default(0)
   enrollmentCount     Int          @default(0)
 
   // Relationships
