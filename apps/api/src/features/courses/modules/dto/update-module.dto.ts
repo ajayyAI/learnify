@@ -23,14 +23,6 @@ const UpdateModuleSchema = z
       .optional()
       .nullable()
       .describe("Module description"),
-
-    estimatedTimeMinutes: z
-      .number()
-      .int()
-      .min(1, "Estimated time must be at least 1 minute")
-      .max(1440, "Estimated time cannot exceed 24 hours (1440 minutes)")
-      .optional()
-      .describe("Estimated time to complete the module in minutes"),
   })
   .strict();
 

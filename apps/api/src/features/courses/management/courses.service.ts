@@ -20,7 +20,7 @@ import { UpdateCourseDto } from "./dto/update-course.dto";
 // Types for course validation
 type CourseChapter = Pick<
   Chapter,
-  "id" | "title" | "videoAssetId" | "duration"
+  "id" | "title" | "videoAssetId" | "durationSeconds"
 >;
 
 type CourseModule = Pick<Module, "id" | "title"> & {
@@ -173,7 +173,7 @@ export class CoursesService {
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async update(id: string, instructorId: string, dto: UpdateCourseDto) {
     const course = await this.prisma.course.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
     });
 
     if (!course) {
@@ -271,7 +271,7 @@ export class CoursesService {
 
   async remove(id: string, instructorId: string) {
     const course = await this.prisma.course.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
     });
 
     if (!course) {
@@ -313,6 +313,10 @@ export class CoursesService {
   }
 
   private validateRequiredFields(course: CourseWithModules, errors: string[]) {
+    if(course.deletedAt !== null) {
+      errors.push("Cannot publish a deleted course");
+    }
+
     if (!course.title?.trim()) {
       errors.push("Course title is required");
     }
@@ -370,8 +374,8 @@ export class CoursesService {
           if (!chapter.videoAssetId) {
             errors.push(`Chapter "${chapter.title}" must have a video`);
           }
-          if (chapter.duration) {
-            totalDuration += chapter.duration;
+          if (chapter.durationSeconds) {
+            totalDuration += chapter.durationSeconds;
             hasContent = true;
           }
         }
@@ -392,10 +396,32 @@ export class CoursesService {
   }
 
   private validatePrice(course: CourseWithModules, errors: string[]) {
-    if (typeof course.price !== "number" || course.price < 0) {
-      errors.push("Valid course price is required");
+  // Convert price to number, handling both number and Decimal types
+  const price = course.price instanceof Prisma.Decimal 
+    ? course.price.toNumber() 
+    : (typeof course.price === "string" 
+      ? parseFloat(course.price) 
+      : course.price);
+
+  if (isNaN(price) || price < 0) {
+    errors.push("Valid course price is required");
+  }
+
+  if (course.discountedPrice !== null) {
+    // Convert discounted price to number, handling both number and Decimal types
+    const discountPrice = course.discountedPrice instanceof Prisma.Decimal
+      ? course.discountedPrice.toNumber()
+      : (typeof course.discountedPrice === "string"
+        ? parseFloat(course.discountedPrice)
+        : course.discountedPrice);
+
+    if (isNaN(discountPrice) || discountPrice < 0) {
+      errors.push("Discount price must be a valid number");
+    } else if (discountPrice >= price) {
+      errors.push("Discount price must be less than the course price");
     }
   }
+}
 
   private validateMedia(course: CourseWithModules, errors: string[]) {
     if (!course.thumbnailAssetId) {
@@ -417,7 +443,7 @@ export class CoursesService {
                 id: true,
                 title: true,
                 videoAssetId: true,
-                duration: true,
+                durationSeconds: true,
               },
             },
           },

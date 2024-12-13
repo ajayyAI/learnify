@@ -1,24 +1,14 @@
 import {
   BadRequestException,
-  ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { Module, Prisma } from "@prisma/client";
-import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateModuleDto } from "./dto/create-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
-
-type ModuleWithChapters = Module & {
-  chapters: {
-    id: number;
-    title: string;
-    position: number;
-    duration: number;
-    isPublished: boolean;
-  }[];
-};
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { Prisma } from "@prisma/client";
 
 @Injectable()
 export class ModulesService {
@@ -26,297 +16,456 @@ export class ModulesService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(courseId: string, dto: CreateModuleDto) {
+  async create(courseId: string, userId: string, dto: CreateModuleDto) {
+    // Verify course exists, is not deleted, and user has permission
+    const course = await this.prisma.course.findFirst({
+      where: { 
+        id: courseId,
+        deletedAt: null,
+      },
+    });
+
+    if (!course) {
+      this.logger.warn(`Course ${courseId} not found`);
+      throw new NotFoundException("Course not found");
+    }
+
+    if (course.instructorId !== userId) {
+      this.logger.warn(
+        `User ${userId} attempted to create module in course ${courseId} without permission`,
+      );
+      throw new ForbiddenException("You do not have permission to create modules in this course");
+    }
+
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        // Get the current highest position for the course
-        const highestPosition = await tx.module.findFirst({
-          where: { courseId },
-          orderBy: { position: "desc" },
-          select: { position: true },
-        });
-
-        const newPosition = (highestPosition?.position || 0) + 1;
-
-        const moduleData: Prisma.ModuleUncheckedCreateInput = {
+      // Get the highest position for ordering among non-deleted modules
+      const highestPosition = await this.prisma.module.findFirst({
+        where: { 
           courseId,
-          title: dto.title,
-          description: dto.description,
-          position: newPosition,
-          isPublished: false,
-          estimatedTimeMinutes: dto.estimatedTimeMinutes,
-        };
+          deletedAt: null,
+        },
+        orderBy: { position: "desc" },
+        select: { position: true },
+      });
 
-        return await tx.module.create({
-          data: moduleData,
-          include: {
-            chapters: {
-              select: {
-                id: true,
-                title: true,
-                position: true,
-                duration: true,
-                isPublished: true,
-              },
+      const newPosition = (highestPosition?.position || 0) + 1;
+
+      // Create the module
+      const moduleData: Prisma.ModuleUncheckedCreateInput = {
+        courseId,
+        title: dto.title.trim(),
+        description: dto.description?.trim(),
+        position: newPosition,
+        isPublished: false,
+        isPreview: false,
+      };
+
+      const module = await this.prisma.module.create({
+        data: moduleData,
+        include: {
+          chapters: true,
+          _count: {
+            select: {
+              chapters: true,
             },
           },
-        });
+        },
       });
+
+      this.logger.log(`Module ${module.id} created successfully for course ${courseId}`);
+      return module;
     } catch (error) {
       this.logger.error(
-        `Failed to create module: ${error.message}`,
-        error.stack,
+        `Error creating module for course ${courseId}: ${error.message}`,
       );
       throw new BadRequestException("Failed to create module");
     }
   }
 
-  async findAll(
-    courseId: string,
-  ): Promise<{ items: ModuleWithChapters[]; meta: { total: number } }> {
+  async findAll(courseId: string) {
     try {
-      const [modules, total] = await Promise.all([
-        this.prisma.module.findMany({
-          where: { courseId },
-          orderBy: { position: "asc" },
-          include: {
-            chapters: {
-              orderBy: { position: "asc" },
-              select: {
-                id: true,
-                title: true,
-                position: true,
-                duration: true,
-                isPublished: true,
-              },
-            },
+      const modules = await this.prisma.module.findMany({
+        where: {
+          courseId,
+          deletedAt: null,
+        },
+        include: {
+          chapters: {
+            where: { deletedAt: null },
+            orderBy: { position: "asc" },
           },
-        }),
-        this.prisma.module.count({
-          where: { courseId },
-        }),
-      ]);
+        },
+        orderBy: { position: "asc" },
+      });
 
-      return {
-        items: modules,
-        meta: { total },
-      };
+      return modules;
     } catch (error) {
       this.logger.error(
-        `Failed to fetch modules: ${error.message}`,
-        error.stack,
+        `Error fetching modules for course ${courseId}: ${error.message}`,
       );
       throw new BadRequestException("Failed to fetch modules");
     }
   }
 
-  async findOne(
-    moduleId: number,
-    courseId: string,
-  ): Promise<ModuleWithChapters> {
-    try {
-      const module = await this.prisma.module.findFirst({
-        where: {
-          id: moduleId,
-          courseId,
+  async findOne(moduleId: number, courseId: string) {
+    const module = await this.prisma.module.findFirst({
+      where: {
+        id: moduleId,
+        courseId,
+        deletedAt: null,
+      },
+      include: {
+        chapters: {
+          where: { deletedAt: null },
+          orderBy: { position: "asc" },
         },
-        include: {
-          chapters: {
-            orderBy: { position: "asc" },
-            select: {
-              id: true,
-              title: true,
-              position: true,
-              duration: true,
-              isPublished: true,
-            },
-          },
-        },
-      });
+      },
+    });
 
-      if (!module) {
-        throw new NotFoundException("Module not found");
-      }
-
-      return module;
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        throw error;
-      }
-      this.logger.error(
-        `Failed to fetch module: ${error.message}`,
-        error.stack,
-      );
-      throw new BadRequestException("Failed to fetch module");
+    if (!module) {
+      this.logger.warn(`Module ${moduleId} not found in course ${courseId}`);
+      throw new NotFoundException("Module not found");
     }
+
+    return module;
   }
 
-  async update(moduleId: number, courseId: string, dto: UpdateModuleDto) {
+  async update(
+    moduleId: number,
+    courseId: string,
+    userId: string,
+    dto: UpdateModuleDto,
+  ) {
+    // Verify module exists and user has permission
+    const module = await this.prisma.module.findFirst({
+      where: {
+        id: moduleId,
+        courseId,
+        deletedAt: null,
+      },
+      include: {
+        course: true,
+      },
+    });
+
+    if (!module) {
+      this.logger.warn(`Module ${moduleId} not found in course ${courseId}`);
+      throw new NotFoundException("Module not found");
+    }
+
+    if (module.course.instructorId !== userId) {
+      this.logger.warn(
+        `User ${userId} attempted to update module ${moduleId} without permission`,
+      );
+      throw new ForbiddenException(
+        "You do not have permission to update this module",
+      );
+    }
+
     try {
-      await this.findOne(moduleId, courseId); // Verify module exists
-
-      const moduleData: Prisma.ModuleUncheckedUpdateInput = {
-        title: dto.title,
-        description: dto.description,
-        estimatedTimeMinutes: dto.estimatedTimeMinutes,
-      };
-
-      return await this.prisma.module.update({
-        where: {
-          id: moduleId,
-          courseId,
-        },
-        data: moduleData,
-        include: {
-          chapters: {
-            select: {
-              id: true,
-              title: true,
-              position: true,
-              duration: true,
-              isPublished: true,
-            },
-          },
-        },
+      const updatedModule = await this.prisma.module.update({
+        where: { id: moduleId },
+        data: dto,
       });
+
+      this.logger.log(`Module ${moduleId} updated successfully`);
+      return updatedModule;
     } catch (error) {
       this.logger.error(
-        `Failed to update module: ${error.message}`,
-        error.stack,
+        `Error updating module ${moduleId}: ${error.message}`,
       );
       throw new BadRequestException("Failed to update module");
     }
   }
 
-  async remove(moduleId: number, courseId: string) {
+  async remove(moduleId: number, courseId: string, userId: string) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        await this.findOne(moduleId, courseId);
+      // Verify module exists and user has permission in a single query
+      const module = await this.prisma.module.findUnique({
+        where: {
+          id: moduleId,
+          courseId,
+          deletedAt: null,
+        },
+        include: {
+          course: {
+            select: { instructorId: true }
+          },
+          chapters: {
+            where: { deletedAt: null },
+            select: { id: true },
+          },
+        },
+      });
 
-        // Delete the module
-        await tx.module.delete({
-          where: {
-            id: moduleId,
-            courseId,
+      // Combined permission and existence check
+      if (!module) {
+        this.logger.warn(`Module ${moduleId} not found in course ${courseId}`);
+        throw new NotFoundException("Module not found or already deleted");
+      }
+
+      if (module.course.instructorId !== userId) {
+        this.logger.warn(
+          `User ${userId} attempted to delete module ${moduleId} without permission`,
+        );
+        throw new ForbiddenException(
+          "You do not have permission to delete this module",
+        );
+      }
+
+      // Use transaction for atomic operations
+      return this.prisma.$transaction(async (tx) => {
+        const now = new Date();
+        const currentPosition = module.position;
+
+        // Soft delete associated chapters first
+        if (module.chapters.length > 0) {
+          await tx.chapter.updateMany({
+            where: { 
+              moduleId,
+              deletedAt: null,
+            },
+            data: { deletedAt: now },
+          });
+        }
+
+        // Soft delete the module and set position to null
+        const deletedModule = await tx.module.update({
+          where: { id: moduleId },
+          data: { 
+            deletedAt: now,
+            position: null, // Explicitly set position to null
           },
         });
 
-        // Reorder remaining modules
-        const remainingModules = await tx.module.findMany({
-          where: { courseId },
-          orderBy: { position: "asc" },
+        // After deletion, shift down positions of subsequent modules
+        await tx.module.updateMany({
+          where: {
+            courseId,
+            position: { gt: currentPosition },
+            deletedAt: null,
+          },
+          data: {
+            position: { decrement: 1 },
+          },
         });
 
-        // Update positions in batch
-        await Promise.all(
-          remainingModules.map((module, index) =>
-            tx.module.update({
-              where: { id: module.id },
-              data: { position: index + 1 },
-            }),
-          ),
+        this.logger.log(
+          `Module ${moduleId} soft deleted. Chapters deleted: ${module.chapters.length}`
         );
+
+        return deletedModule;
       });
     } catch (error) {
       this.logger.error(
-        `Failed to remove module: ${error.message}`,
+        `Error deleting module ${moduleId}: ${error.message}`,
         error.stack,
       );
-      throw new BadRequestException("Failed to remove module");
+      throw new BadRequestException("Failed to delete module");
     }
   }
 
-  async reorder(courseId: string, moduleIds: number[]) {
+  async reorder(moduleIds: number[], courseId: string, userId: string) {
+    // Verify course exists and user has permission
+    const course = await this.prisma.course.findFirst({
+      where: {
+        id: courseId,
+        deletedAt: null,
+      },
+    });
+
+    if (!course) {
+      this.logger.warn(`Course ${courseId} not found`);
+      throw new NotFoundException("Course not found");
+    }
+
+    if (course.instructorId !== userId) {
+      this.logger.warn(
+        `User ${userId} attempted to reorder modules in course ${courseId} without permission`,
+      );
+      throw new ForbiddenException("You do not have permission to modify this course");
+    }
+
+    // Get all modules for the course to ensure proper positioning
+    const allModules = await this.prisma.module.findMany({
+      where: {
+        courseId,
+        deletedAt: null,
+      },
+      orderBy: { position: 'asc' },
+      select: { id: true, position: true }
+    });
+
+    // Verify all provided moduleIds exist in the course
+    const moduleSet = new Set(moduleIds);
+    const existingIds = new Set(allModules.map(m => m.id));
+    const invalidIds = [...moduleSet].filter(id => !existingIds.has(id));
+    
+    if (invalidIds.length > 0) {
+      this.logger.warn(`Invalid module IDs provided for course ${courseId}: ${invalidIds.join(', ')}`);
+      throw new BadRequestException("Invalid module IDs provided");
+    }
+
     try {
+      // Start a transaction to ensure data consistency
       return await this.prisma.$transaction(async (tx) => {
-        // First, temporarily set positions to negative to avoid unique constraint conflicts
-        await Promise.all(
-          moduleIds.map((id, index) =>
-            tx.module.update({
-              where: { id },
-              data: { position: -(index + 1) },
-            }),
-          ),
+        // Step 1: Temporarily set positions to null to avoid unique constraint conflicts
+        await tx.module.updateMany({
+          where: { 
+            courseId,
+            deletedAt: null
+          },
+          data: { position: null }
+        });
+
+        // Step 2: Calculate new positions for all modules
+        const modulePositions = new Map<number, number>();
+        let position = 1;
+
+        // First, assign positions to the modules being reordered
+        for (const moduleId of moduleIds) {
+          modulePositions.set(moduleId, position++);
+        }
+
+        // Then, assign positions to remaining modules that weren't in the reorder list
+        for (const module of allModules) {
+          if (!modulePositions.has(module.id)) {
+            modulePositions.set(module.id, position++);
+          }
+        }
+
+        // Step 3: Update all modules with their new positions
+        const updates = Array.from(modulePositions.entries()).map(([id, position]) => 
+          tx.module.update({
+            where: { id },
+            data: { 
+              position,
+              updatedAt: new Date()
+            }
+          })
         );
 
-        // Then, set the final positions
-        await Promise.all(
-          moduleIds.map((id, index) =>
-            tx.module.update({
-              where: { id },
-              data: { position: index + 1 },
-            }),
-          ),
-        );
+        await Promise.all(updates);
 
-        return this.findAll(courseId);
+        // Return the updated modules in their new order
+        return await tx.module.findMany({
+          where: {
+            courseId,
+            deletedAt: null,
+          },
+          orderBy: { position: 'asc' },
+          include: {
+            chapters: {
+              where: { deletedAt: null },
+              orderBy: { position: 'asc' }
+            }
+          }
+        });
       });
     } catch (error) {
-      this.logger.error(
-        `Failed to reorder modules: ${error.message}`,
-        error.stack,
-      );
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === "P2002") {
-          throw new ConflictException(
-            "Position conflict while reordering modules",
-          );
-        }
-      }
+      this.logger.error(`Error reordering modules: ${error.message}`, error.stack);
       throw new BadRequestException("Failed to reorder modules");
     }
   }
 
-  async publish(moduleId: number, courseId: string) {
-    try {
-      const module = await this.findOne(moduleId, courseId);
-
-      if (module.chapters.length === 0) {
-        throw new BadRequestException(
-          "Cannot publish a module without chapters",
-        );
-      }
-
-      if (!module.chapters.every((chapter) => chapter.isPublished)) {
-        throw new BadRequestException(
-          "All chapters must be published before publishing the module",
-        );
-      }
-
-      return await this.prisma.module.update({
-        where: {
-          id: moduleId,
-          courseId,
+  async publish(moduleId: number, courseId: string, userId: string) {
+    // Verify module exists and user has permission
+    const module = await this.prisma.module.findFirst({
+      where: {
+        id: moduleId,
+        courseId,
+        deletedAt: null,
+      },
+      include: {
+        course: true,
+        chapters: {
+          where: { deletedAt: null },
         },
+      },
+    });
+
+    if (!module) {
+      this.logger.warn(`Module ${moduleId} not found in course ${courseId}`);
+      throw new NotFoundException("Module not found");
+    }
+
+    if (module.course.instructorId !== userId) {
+      this.logger.warn(
+        `User ${userId} attempted to publish module ${moduleId} without permission`,
+      );
+      throw new ForbiddenException(
+        "You do not have permission to publish this module",
+      );
+    }
+
+    // Check if all chapters are published
+    const hasUnpublishedChapters = module.chapters.some(
+      (chapter) => !chapter.isPublished,
+    );
+
+    if (hasUnpublishedChapters) {
+      this.logger.warn(
+        `Cannot publish module ${moduleId} with unpublished chapters`,
+      );
+      throw new BadRequestException(
+        "Cannot publish module with unpublished chapters",
+      );
+    }
+
+    try {
+      const publishedModule = await this.prisma.module.update({
+        where: { id: moduleId },
         data: { isPublished: true },
       });
+
+      this.logger.log(`Module ${moduleId} published successfully`);
+      return publishedModule;
     } catch (error) {
       this.logger.error(
-        `Failed to publish module: ${error.message}`,
-        error.stack,
+        `Error publishing module ${moduleId}: ${error.message}`,
       );
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
       throw new BadRequestException("Failed to publish module");
     }
   }
 
-  async unpublish(moduleId: number, courseId: string) {
-    try {
-      await this.findOne(moduleId, courseId);
+  async unpublish(moduleId: number, courseId: string, userId: string) {
+    // Verify module exists and user has permission
+    const module = await this.prisma.module.findFirst({
+      where: {
+        id: moduleId,
+        courseId,
+        deletedAt: null,
+      },
+      include: {
+        course: true,
+      },
+    });
 
-      return await this.prisma.module.update({
-        where: {
-          id: moduleId,
-          courseId,
-        },
+    if (!module) {
+      this.logger.warn(`Module ${moduleId} not found in course ${courseId}`);
+      throw new NotFoundException("Module not found");
+    }
+
+    if (module.course.instructorId !== userId) {
+      this.logger.warn(
+        `User ${userId} attempted to unpublish module ${moduleId} without permission`,
+      );
+      throw new ForbiddenException(
+        "You do not have permission to unpublish this module",
+      );
+    }
+
+    try {
+      const unpublishedModule = await this.prisma.module.update({
+        where: { id: moduleId },
         data: { isPublished: false },
       });
+
+      this.logger.log(`Module ${moduleId} unpublished successfully`);
+      return unpublishedModule;
     } catch (error) {
       this.logger.error(
-        `Failed to unpublish module: ${error.message}`,
-        error.stack,
+        `Error unpublishing module ${moduleId}: ${error.message}`,
       );
       throw new BadRequestException("Failed to unpublish module");
     }

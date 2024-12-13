@@ -221,25 +221,23 @@ model Course {
 model Module {
   id                   Int     @id @default(autoincrement())
   courseId             String
-  title                String  @db.VarChar(100)
+  title                String  @db.VarChar(255)
   description          String? @db.Text
-  position             Int
+  position             Int?
   isPublished          Boolean @default(false)
   isPreview            Boolean @default(false)
-  estimatedTimeMinutes Int
+  estimatedTimeMinutes Int     @default(0)
 
-  // Relationships
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
   chapters Chapter[]
 
-  // Audit Trails
-  createdAt DateTime  @default(now()) @db.Timestamp(6)
-  updatedAt DateTime  @updatedAt @db.Timestamp(6)
-  deletedAt DateTime? @db.Timestamp(6)
-
-  @@unique([courseId, position]) // Prevent duplicate positions
-  @@index([courseId])
-  @@index([position])
+  @@unique([courseId, position])
+  @@index([deletedAt])
+  @@map("modules")
 }
 
 model Chapter {
@@ -250,10 +248,9 @@ model Chapter {
   content         String? @db.Text
   position        Int
   videoAssetId    String?
-  duration        Int? // Duration in seconds
+  durationSeconds Int? // Duration in seconds
   isPreview       Boolean @default(false)
   isPublished     Boolean @default(false)
-  durationSeconds Int
 
   // Relationships
   module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)

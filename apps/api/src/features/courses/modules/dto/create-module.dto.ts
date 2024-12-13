@@ -21,13 +21,6 @@ const CreateModuleSchema = z
       .max(1000, "Description cannot exceed 1000 characters")
       .optional()
       .describe("Module description"),
-
-    estimatedTimeMinutes: z
-      .number()
-      .int()
-      .min(1, "Estimated time must be at least 1 minute")
-      .max(1440, "Estimated time cannot exceed 24 hours (1440 minutes)")
-      .describe("Estimated time to complete the module in minutes"),
   })
   .strict();
 
