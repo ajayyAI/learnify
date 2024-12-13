@@ -246,7 +246,7 @@ model Chapter {
   title           String  @db.VarChar(100)
   description     String? @db.Text
   content         String? @db.Text
-  position        Int
+  position        Int?
   videoAssetId    String?
   durationSeconds Int? // Duration in seconds
   isPreview       Boolean @default(false)
