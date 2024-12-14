@@ -23,6 +23,11 @@ const UpdateModuleSchema = z
       .optional()
       .nullable()
       .describe("Module description"),
+
+    isPreview: z
+      .boolean()
+      .optional()
+      .describe("Whether the module is a preview module"),
   })
   .strict();
 

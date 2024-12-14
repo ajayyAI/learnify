@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseArrayPipe,
   ParseIntPipe,
   Patch,
   Post,
@@ -21,9 +22,9 @@ import { UserRole } from "@prisma/client";
 import { CurrentUser } from "src/core/decorators/current-user.decorator";
 import { Roles } from "src/core/decorators/roles.decorator";
 import { CreateModuleDto } from "./dto/create-module.dto";
-import { ReorderModuleDto } from "./dto/reorder-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
 import { ModulesService } from "./modules.service";
+import { ReorderModuleDto } from "./dto/reorder-module.dto";
 
 @ApiTags("Course Modules")
 @ApiBearerAuth("access-token")
@@ -38,19 +39,10 @@ export class ModulesController {
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create a new module" })
-  @ApiParam({ name: "courseId", type: "string" })
+  @ApiParam({ name: "courseId", type: String })
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: "Module created successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to create modules in this course",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
   })
   async create(
     @Param("courseId") courseId: string,
@@ -61,113 +53,112 @@ export class ModulesController {
   }
 
   @Get()
+  @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get all modules for a course" })
-  @ApiParam({ name: "courseId", type: "string" })
+  @ApiOperation({ summary: "Get all modules for a course (instructor view)" })
+  @ApiParam({ name: "courseId", type: String })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Modules retrieved successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
-  })
-  async findAll(@Param("courseId") courseId: string) {
-    return await this.modulesService.findAll(courseId);
+  async findAll(
+    @Param("courseId") courseId: string,
+    @CurrentUser("id") userId: string,
+  ) {
+    return await this.modulesService.findAll(courseId, { instructorId: userId });
   }
 
-  @Get(":moduleId")
+  @Get("public")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get a specific module" })
-  @ApiParam({ name: "courseId", type: "string" })
-  @ApiParam({ name: "moduleId", type: "number" })
+  @ApiOperation({ summary: "Get all published modules for a course (public view)" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Modules retrieved successfully",
+  })
+  async findAllPublic(@Param("courseId") courseId: string) {
+    return await this.modulesService.findAll(courseId, { publishedOnly: true });
+  }
+
+  @Get(":id")
+  @Roles(UserRole.INSTRUCTOR)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get a module by ID (instructor view)" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Module retrieved successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Module not found",
-  })
   async findOne(
+    @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @Param("moduleId", ParseIntPipe) moduleId: number,
+    @CurrentUser("id") userId: string,
   ) {
-    return await this.modulesService.findOne(moduleId, courseId);
+    return await this.modulesService.findOne(id, courseId, { instructorId: userId });
   }
 
-  @Patch(":moduleId")
+  @Get("public/:id")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get a published module by ID (public view)" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "id", type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Module retrieved successfully",
+  })
+  async findOnePublic(
+    @Param("id", ParseIntPipe) id: number,
+    @Param("courseId") courseId: string,
+  ) {
+    return await this.modulesService.findOne(id, courseId, { publishedOnly: true });
+  }
+
+  @Patch(":id")
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update a module" })
-  @ApiParam({ name: "courseId", type: "string" })
-  @ApiParam({ name: "moduleId", type: "number" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Module updated successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to update modules in this course",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Module not found",
-  })
   async update(
+    @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @Param("moduleId", ParseIntPipe) moduleId: number,
     @CurrentUser("id") userId: string,
     @Body() dto: UpdateModuleDto,
   ) {
-    return await this.modulesService.update(moduleId, courseId, userId, dto);
+    return await this.modulesService.update(id, courseId, userId, dto);
   }
 
-  @Delete(":moduleId")
+  @Delete(":id")
   @Roles(UserRole.INSTRUCTOR)
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Delete a module" })
-  @ApiParam({ name: "courseId", type: "string" })
-  @ApiParam({ name: "moduleId", type: "number" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
-    status: HttpStatus.NO_CONTENT,
+    status: HttpStatus.OK,
     description: "Module deleted successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to delete modules in this course",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Module not found",
-  })
   async remove(
+    @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @Param("moduleId", ParseIntPipe) moduleId: number,
     @CurrentUser("id") userId: string,
   ) {
-    await this.modulesService.remove(moduleId, courseId, userId);
+    await this.modulesService.remove(id, courseId, userId);
   }
 
   @Post("reorder")
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Reorder modules" })
-  @ApiParam({ name: "courseId", type: "string" })
+  @ApiParam({ name: "courseId", type: String })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Modules reordered successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to reorder modules in this course",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
   })
   async reorder(
     @Param("courseId") courseId: string,
@@ -177,61 +168,39 @@ export class ModulesController {
     return await this.modulesService.reorder(dto.moduleIds, courseId, userId);
   }
 
-  @Patch(":moduleId/publish")
+  @Post(":id/publish")
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Publish a module" })
-  @ApiParam({ name: "courseId", type: "string" })
-  @ApiParam({ name: "moduleId", type: "number" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Module published successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to publish modules in this course",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Module not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: "Cannot publish module with unpublished chapters",
-  })
   async publish(
+    @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @Param("moduleId", ParseIntPipe) moduleId: number,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.modulesService.publish(moduleId, courseId, userId);
+    return await this.modulesService.publish(id, courseId, userId);
   }
 
-  @Patch(":moduleId/unpublish")
+  @Post(":id/unpublish")
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Unpublish a module" })
-  @ApiParam({ name: "courseId", type: "string" })
-  @ApiParam({ name: "moduleId", type: "number" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Module unpublished successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to unpublish modules in this course",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Module not found",
-  })
   async unpublish(
+    @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @Param("moduleId", ParseIntPipe) moduleId: number,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.modulesService.unpublish(moduleId, courseId, userId);
+    return await this.modulesService.unpublish(id, courseId, userId);
   }
 }

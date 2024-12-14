@@ -2,18 +2,18 @@ import { Module } from "@nestjs/common";
 import { CategoriesModule } from "./categories/categories.module";
 import { ChaptersModule } from "./chapters/chapters.module";
 import { CoursesModule as CourseManagementModule } from "./management/courses.module";
-import { CourseModulesModule } from "./modules/course-modules.module";
+import { ModulesModule } from "./modules/modules.module";
 
 @Module({
   imports: [
     CategoriesModule,
-    CourseModulesModule,
+    ModulesModule,
     CourseManagementModule,
     ChaptersModule,
   ],
   exports: [
     CategoriesModule,
-    CourseModulesModule,
+    ModulesModule,
     CourseManagementModule,
     ChaptersModule,
   ],
