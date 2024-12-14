@@ -41,7 +41,7 @@ export class ModulePublishService {
       moduleId,
       courseId,
     );
-   
+
     this.validationService.validateModulePermission(module, userId);
 
     const unpublishedModule = await this.prisma.module.update({

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { CourseStatus } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateModuleDto } from "./dto/create-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
@@ -7,7 +8,6 @@ import { ModulePublishService } from "./services/module-publish.service";
 import { ModuleUpdateService } from "./services/module-update.service";
 import { ModuleValidationService } from "./services/module-validation.service";
 import { ModuleWithChapters } from "./types/module.types";
-import { CourseStatus } from "@prisma/client";
 
 @Injectable()
 export class ModulesService {
@@ -67,7 +67,7 @@ export class ModulesService {
         },
         include: {
           chapters: {
-            where: { 
+            where: {
               deletedAt: null,
               ...(options?.publishedOnly && { isPublished: true }),
             },
@@ -166,7 +166,7 @@ export class ModulesService {
 
     this.validationService.validateModulePermission(module, userId);
 
-    await this.updateService.remove(moduleId, courseId,module.position);
+    await this.updateService.remove(moduleId, courseId, module.position);
 
     this.logger.log(`Removed module ${moduleId} successfully`);
   }

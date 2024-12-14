@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { CourseStatus, Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { ModuleWithChapters } from "../types/module.types";
 
@@ -57,7 +57,7 @@ export class ModuleValidationService {
         course: true,
         ...(includeChapters && {
           chapters: {
-            where: { 
+            where: {
               deletedAt: null,
               ...(publishedOnly && { isPublished: true }),
             },

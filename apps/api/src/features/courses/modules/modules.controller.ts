@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseArrayPipe,
   ParseIntPipe,
   Patch,
   Post,
@@ -22,9 +21,9 @@ import { UserRole } from "@prisma/client";
 import { CurrentUser } from "src/core/decorators/current-user.decorator";
 import { Roles } from "src/core/decorators/roles.decorator";
 import { CreateModuleDto } from "./dto/create-module.dto";
+import { ReorderModuleDto } from "./dto/reorder-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
 import { ModulesService } from "./modules.service";
-import { ReorderModuleDto } from "./dto/reorder-module.dto";
 
 @ApiTags("Course Modules")
 @ApiBearerAuth("access-token")
@@ -65,12 +64,16 @@ export class ModulesController {
     @Param("courseId") courseId: string,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.modulesService.findAll(courseId, { instructorId: userId });
+    return await this.modulesService.findAll(courseId, {
+      instructorId: userId,
+    });
   }
 
   @Get("public")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get all published modules for a course (public view)" })
+  @ApiOperation({
+    summary: "Get all published modules for a course (public view)",
+  })
   @ApiParam({ name: "courseId", type: String })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -95,7 +98,9 @@ export class ModulesController {
     @Param("courseId") courseId: string,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.modulesService.findOne(id, courseId, { instructorId: userId });
+    return await this.modulesService.findOne(id, courseId, {
+      instructorId: userId,
+    });
   }
 
   @Get("public/:id")
@@ -111,7 +116,9 @@ export class ModulesController {
     @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
   ) {
-    return await this.modulesService.findOne(id, courseId, { publishedOnly: true });
+    return await this.modulesService.findOne(id, courseId, {
+      publishedOnly: true,
+    });
   }
 
   @Patch(":id")

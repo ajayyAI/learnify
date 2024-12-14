@@ -19,23 +19,25 @@ export class ModuleOrderService {
           id: true,
         },
         orderBy: {
-          position: 'asc',
+          position: "asc",
         },
       });
 
-      const courseModuleIds = new Set(allCourseModules.map(m => m.id));
+      const courseModuleIds = new Set(allCourseModules.map((m) => m.id));
       const uniqueModuleIds = new Set(moduleIds);
 
       // Validate module counts and ownership in a single pass
-      if (allCourseModules.length !== moduleIds.length || 
-          moduleIds.length !== uniqueModuleIds.size) {
+      if (
+        allCourseModules.length !== moduleIds.length ||
+        moduleIds.length !== uniqueModuleIds.size
+      ) {
         throw new BadRequestException(
           "All modules must be included exactly once in the reorder operation",
         );
       }
 
       // Validate all modules belong to the course
-      if (!moduleIds.every(id => courseModuleIds.has(id))) {
+      if (!moduleIds.every((id) => courseModuleIds.has(id))) {
         throw new BadRequestException(
           "Some modules do not belong to this course",
         );
@@ -65,7 +67,7 @@ export class ModuleOrderService {
 
       this.logger.log(`Successfully reordered modules for course ${courseId}`);
 
-    return await this.prisma.module.findMany({
+      return await this.prisma.module.findMany({
         where: {
           courseId,
           deletedAt: null,
@@ -77,7 +79,7 @@ export class ModuleOrderService {
             orderBy: { position: "asc" },
           },
         },
-      });    
+      });
     } catch (error) {
       this.logger.error(
         `Error reordering modules for course ${courseId}: ${error.message}`,

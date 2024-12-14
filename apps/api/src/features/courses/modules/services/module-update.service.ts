@@ -71,7 +71,11 @@ export class ModuleUpdateService {
     }
   }
 
-  async remove(moduleId: number, courseId: string, currentModulePosition: number) {
+  async remove(
+    moduleId: number,
+    courseId: string,
+    currentModulePosition: number,
+  ) {
     try {
       const now = new Date();
       await this.prisma.$transaction([
@@ -97,7 +101,7 @@ export class ModuleUpdateService {
           data: {
             position: { decrement: 1 },
           },
-        })
+        }),
       ]);
 
       this.logger.log(
