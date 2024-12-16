@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { Chapter, Prisma } from "@prisma/client";
+import { Chapter, ChapterStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateChapterDto } from "../dto/create-chapter.dto";
 import { UpdateChapterDto } from "../dto/update-chapter.dto";
@@ -41,12 +41,11 @@ export class ChapterUpdateService {
       moduleId,
       title: dto.title.trim(),
       description: dto.description?.trim(),
-      content: dto.content?.trim(),
       position: newPosition,
       videoAssetId: dto.videoAssetId,
       durationSeconds: dto.durationSeconds,
       isPreview: dto.isPreview,
-      isPublished: false,
+      status: ChapterStatus.DRAFT,
     };
 
     return await tx.chapter.create({
@@ -77,7 +76,6 @@ export class ChapterUpdateService {
     const updateData: Prisma.ChapterUncheckedUpdateInput = {
       ...(dto.title && { title: dto.title.trim() }),
       ...(dto.description && { description: dto.description.trim() }),
-      ...(dto.content && { content: dto.content.trim() }),
       ...(dto.videoAssetId && { videoAssetId: dto.videoAssetId }),
       ...(dto.durationSeconds && { durationSeconds: dto.durationSeconds }),
       ...(typeof dto.isPreview === "boolean" && {

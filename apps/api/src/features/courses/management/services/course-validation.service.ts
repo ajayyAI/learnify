@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { ChapterStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CourseWithModules } from "../types/course.types";
 
@@ -129,7 +129,7 @@ export class CourseValidationService {
 
     let hasPublishedChapter = false;
     for (const module of course.modules) {
-      if (module.chapters?.some((chapter) => chapter.isPublished)) {
+      if (module.chapters?.some((chapter) => chapter.status === ChapterStatus.PUBLISHED)) {
         hasPublishedChapter = true;
         break;
       }

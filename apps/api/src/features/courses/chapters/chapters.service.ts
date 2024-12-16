@@ -74,7 +74,7 @@ export class ChaptersService {
         courseId,
       );
 
-      const chapters = await this.prisma.chapter.findMany({
+      return await this.prisma.chapter.findMany({
         where: {
           moduleId,
           deletedAt: null,
@@ -89,34 +89,9 @@ export class ChaptersService {
               key: true,
             },
           },
-          UserProgress: {
-            where: {
-              enrollment: {
-                userId: instructorId,
-                status: "ACTIVE",
-              },
-            },
-            select: {
-              isCompleted: true,
-              watchTimeSeconds: true,
-              lastAccessedAt: true,
-            },
-            take: 1,
-          },
         },
         orderBy: { position: "asc" },
       });
-
-      return chapters.map((chapter) => ({
-        ...chapter,
-        userProgress: chapter.UserProgress?.[0]
-          ? {
-              isCompleted: chapter.UserProgress[0].isCompleted,
-              watchTimeSeconds: chapter.UserProgress[0].watchTimeSeconds,
-              lastAccessedAt: chapter.UserProgress[0].lastAccessedAt,
-            }
-          : undefined,
-      }));
     } catch (error) {
       this.logger.error(
         `Error fetching chapters for module ${moduleId}: ${error.message}`,
@@ -131,65 +106,15 @@ export class ChaptersService {
   async findOne(
     chapterId: number,
     moduleId: number,
-    courseId: string,
-    instructorId?: string,
+    userId: string,
   ): Promise<ChapterWithProgress> {
     this.logger.log(`Fetching chapter ${chapterId}`);
-
     try {
-      await this.validationService.validateModuleOwnership(
+      return await this.validationService.validateChapterAccess(
+        chapterId,
         moduleId,
-        instructorId,
-        courseId,
+        userId,
       );
-
-      const chapter = await this.prisma.chapter.findFirst({
-        where: {
-          id: chapterId,
-          moduleId,
-          deletedAt: null,
-        },
-        include: {
-          video: {
-            select: {
-              id: true,
-              filename: true,
-              mimeType: true,
-              bucket: true,
-              key: true,
-            },
-          },
-          UserProgress: {
-            where: {
-              enrollment: {
-                userId: instructorId,
-                status: "ACTIVE",
-              },
-            },
-            select: {
-              isCompleted: true,
-              watchTimeSeconds: true,
-              lastAccessedAt: true,
-            },
-            take: 1,
-          },
-        },
-      });
-
-      if (!chapter) {
-        throw new NotFoundException(`Chapter ${chapterId} not found`);
-      }
-
-      return {
-        ...chapter,
-        userProgress: chapter.UserProgress?.[0]
-          ? {
-              isCompleted: chapter.UserProgress[0].isCompleted,
-              watchTimeSeconds: chapter.UserProgress[0].watchTimeSeconds,
-              lastAccessedAt: chapter.UserProgress[0].lastAccessedAt,
-            }
-          : undefined,
-      };
     } catch (error) {
       this.logger.error(
         `Error fetching chapter ${chapterId}: ${error.message}`,
@@ -313,12 +238,6 @@ export class ChaptersService {
         if (!chapter.title?.trim()) {
           throw new BadRequestException(
             "Chapter title is required for publishing",
-          );
-        }
-
-        if (!chapter.content?.trim()) {
-          throw new BadRequestException(
-            "Chapter content is required for publishing",
           );
         }
 

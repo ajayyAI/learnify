@@ -24,14 +24,6 @@ const UpdateChapterSchema = z
       .nullable()
       .describe("Chapter description"),
 
-    content: z
-      .string()
-      .trim()
-      .min(10, "Content must be at least 10 characters long")
-      .optional()
-      .nullable()
-      .describe("Chapter content"),
-
     videoAssetId: z
       .string()
       .trim()

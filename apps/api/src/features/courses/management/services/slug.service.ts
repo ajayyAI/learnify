@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import slugify from "slugify";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 
@@ -6,50 +6,46 @@ import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 export class SlugService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Utility method to generate a unique slug
+  private generateTimestampSuffix(): string {
+    // Get last 4 digits of timestamp + 2 random digits for extra uniqueness
+    const timestamp = Date.now().toString().slice(-4);
+    const random = Math.floor(10 + Math.random() * 90); // 2 digits (10-99)
+    return `${timestamp}${random}`;
+  }
+
   async generateUniqueSlug(
     title: string,
     instructorId: string,
   ): Promise<string> {
-    // Base slug generation
-    let baseSlug = slugify(title, {
-      lower: true,
-      strict: true,
-      trim: true,
+    // Normalize the title
+    const normalizedTitle = title
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, '') // Remove special chars except hyphen
+      .trim()
+      .replace(/\s+/g, '-')     // Replace spaces with hyphens
+      .replace(/-+/g, '-');     // Remove consecutive hyphens
+
+    const baseSlug = normalizedTitle.slice(0, 80); // Keep reasonable length for readability
+
+    // Try finding existing slugs with similar pattern
+    const existingSlugs = await this.prisma.course.findMany({
+      where: {
+        instructorId,
+        slug: {
+          startsWith: baseSlug,
+        },
+      },
+      select: {
+        slug: true,
+      },
     });
 
-    // If slug is too long, truncate
-    baseSlug = baseSlug.slice(0, 150);
+    if (existingSlugs.length === 0) {
+      return baseSlug;
+    }
 
-    return await this.ensureUniqueSlug(baseSlug, instructorId);
-  }
-
-  // Ensure slug uniqueness
-  private async ensureUniqueSlug(
-    baseSlug: string,
-    instructorId: string,
-  ): Promise<string> {
-    let candidateSlug = baseSlug;
-    let counter = 1;
-
-    // Use a transaction to safely check and create unique slug
-    return await this.prisma.$transaction(async (prisma) => {
-      while (
-        await prisma.course.findUnique({
-          where: {
-            instructorId_slug: {
-              instructorId,
-              slug: candidateSlug,
-            },
-          },
-        })
-      ) {
-        // Append counter if slug exists
-        candidateSlug = `${baseSlug}-${counter}`;
-        counter++;
-      }
-
-      return candidateSlug;
-    });
+    // Generate timestamp-based unique suffix
+    const uniqueSuffix = this.generateTimestampSuffix();
+    return `${baseSlug}-${uniqueSuffix}`;
   }
 }

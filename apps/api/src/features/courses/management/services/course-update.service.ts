@@ -8,30 +8,6 @@ import { UpdateCourseDto } from "../dto/update-course.dto";
 export class CourseUpdateService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async validateAndGetSlug(
-    title: string | undefined,
-    instructorId: string,
-    courseId: string,
-  ) {
-    if (!title) return undefined;
-
-    const slug = slugify(title, { lower: true });
-    const existingCourse = await this.prisma.course.findUnique({
-      where: {
-        instructorId_slug: {
-          instructorId,
-          slug,
-        },
-      },
-    });
-
-    if (existingCourse && existingCourse.id !== courseId) {
-      throw new BadRequestException("Course with this title already exists");
-    }
-
-    return slug;
-  }
-
   buildUpdateData(
     dto: UpdateCourseDto,
     slug?: string,

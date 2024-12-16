@@ -18,13 +18,13 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { CourseStatus, UserRole } from "@prisma/client";
 import { CurrentUser } from "src/core/decorators/current-user.decorator";
 import { Roles } from "src/core/decorators/roles.decorator";
 import { CoursesService } from "./courses.service";
 import { CourseIdDto } from "./dto/course-id.dto";
 import { CreateCourseDto } from "./dto/create-course.dto";
 import { UpdateCourseDto } from "./dto/update-course.dto";
+import { CourseStatus, UserRole } from "@prisma/client";
 
 @ApiTags("Courses")
 @ApiBearerAuth("access-token")

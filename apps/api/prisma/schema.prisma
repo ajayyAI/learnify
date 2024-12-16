@@ -40,6 +40,18 @@ enum EnrollmentStatus {
   EXPIRED
 }
 
+enum ModuleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ChapterStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?   @db.VarChar(100)
@@ -217,51 +229,51 @@ model Course {
 }
 
 model Module {
-  id                   Int     @id @default(autoincrement())
-  courseId             String
-  title                String  @db.VarChar(255)
-  description          String? @db.Text
-  position             Int?
-  isPublished          Boolean @default(false)
-  isPreview            Boolean @default(false)
-  estimatedTimeMinutes Int     @default(0)
+  id          Int          @id @default(autoincrement())
+  courseId    String
+  title       String       @db.VarChar(100)
+  description String?      @db.Text
+  position    Int?
+  status      ModuleStatus @default(DRAFT)
 
-  deletedAt DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-
+  // Relationships
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  chapters Chapter[]
+  chapters Chapter[] @relation("ModuleToChapter")
 
-  @@unique([courseId, position])
-  @@index([deletedAt])
-  @@map("modules")
+  // Audit Trails
+  createdAt DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt DateTime? @db.Timestamp(6)
+
+  @@unique([courseId, position]) // Prevent duplicate positions
+  @@index([courseId])
+  @@index([status])
+  @@index([position])
 }
 
 model Chapter {
-  id              Int     @id @default(autoincrement())
+  id              Int           @id @default(autoincrement())
   moduleId        Int
-  title           String  @db.VarChar(100)
-  description     String? @db.Text
-  content         String? @db.Text
+  title           String        @db.VarChar(100)
+  description     String?       @db.Text
   position        Int?
+  status          ChapterStatus @default(DRAFT)
   videoAssetId    String?
-  durationSeconds Int? // Duration in seconds
-  isPreview       Boolean @default(false)
-  isPublished     Boolean @default(false)
+  isPreview       Boolean       @default(false)
+  durationSeconds Int           @default(0)
 
   // Relationships
-  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  module Module @relation("ModuleToChapter", fields: [moduleId], references: [id], onDelete: Cascade)
   video  Asset? @relation("ChapterVideo", fields: [videoAssetId], references: [id])
 
   // Audit Trails
-  createdAt    DateTime       @default(now()) @db.Timestamp(6)
-  updatedAt    DateTime       @updatedAt @db.Timestamp(6)
-  deletedAt    DateTime?      @db.Timestamp(6)
-  UserProgress UserProgress[]
+  createdAt DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt DateTime? @db.Timestamp(6)
 
   @@unique([moduleId, position]) // Prevent duplicate positions
   @@index([moduleId])
+  @@index([status])
   @@index([position])
   @@index([videoAssetId])
 }
@@ -293,7 +305,6 @@ model UserProgress {
   isCompleted      Boolean   @default(false)
 
   enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
-  chapter    Chapter    @relation(fields: [chapterId], references: [id])
 
   @@unique([enrollmentId, chapterId])
   @@index([chapterId])

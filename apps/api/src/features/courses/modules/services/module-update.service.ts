@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { ModuleStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateModuleDto } from "../dto/create-module.dto";
 import { UpdateModuleDto } from "../dto/update-module.dto";
@@ -28,8 +28,7 @@ export class ModuleUpdateService {
         title: dto.title.trim(),
         description: dto.description?.trim(),
         position: newPosition,
-        isPublished: false,
-        isPreview: false,
+        status: ModuleStatus.DRAFT,
       };
 
       const module = await this.prisma.module.create({

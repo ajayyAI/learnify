@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { ModuleValidationService } from "./module-validation.service";
+import { ModuleStatus } from "@prisma/client";
 
 @Injectable()
 export class ModulePublishService {
@@ -23,7 +24,7 @@ export class ModulePublishService {
 
     const publishedModule = await this.prisma.module.update({
       where: { id: moduleId },
-      data: { isPublished: true },
+      data: { status: ModuleStatus.PUBLISHED },
       include: {
         chapters: {
           where: { deletedAt: null },
@@ -46,7 +47,7 @@ export class ModulePublishService {
 
     const unpublishedModule = await this.prisma.module.update({
       where: { id: moduleId },
-      data: { isPublished: false },
+      data: { status: ModuleStatus.DRAFT },
       include: {
         chapters: {
           where: { deletedAt: null },

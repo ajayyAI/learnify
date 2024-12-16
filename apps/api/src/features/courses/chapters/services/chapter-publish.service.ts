@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { ChapterStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { ChapterWithProgress } from "../types/chapter.types";
 
@@ -15,7 +15,7 @@ export class ChapterPublishService {
     return await tx.chapter.update({
       where: { id: chapterId },
       data: {
-        isPublished: true,
+        status: ChapterStatus.PUBLISHED,
       },
       include: {
         video: {
@@ -44,7 +44,7 @@ export class ChapterPublishService {
   ): Promise<ChapterWithProgress> {
     return await tx.chapter.update({
       where: { id: chapterId },
-      data: { isPublished: false },
+      data: { status: ChapterStatus.DRAFT },
       include: {
         video: {
           select: {

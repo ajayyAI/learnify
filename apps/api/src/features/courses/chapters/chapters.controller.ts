@@ -85,10 +85,9 @@ export class ChaptersController {
   async findOne(
     @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @Param("courseId") courseId: string,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.chaptersService.findOne(id, moduleId, courseId, userId);
+    return await this.chaptersService.findOne(id, moduleId, userId);
   }
 
   @Patch(":id")

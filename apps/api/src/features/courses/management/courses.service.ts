@@ -221,11 +221,11 @@ export class CoursesService {
         this.validationService.validatePricing(newPrice, newDiscountedPrice);
       }
 
-      const slug = await this.updateService.validateAndGetSlug(
-        dto.title,
-        instructorId,
-        id,
-      );
+      let slug: string | undefined;
+      if (dto.title) {
+        slug = await this.slugService.generateUniqueSlug(dto.title, instructorId);
+      }
+
       const updateData = this.updateService.buildUpdateData(dto, slug);
 
       const updatedCourse = await this.updateService.updateCourse(
