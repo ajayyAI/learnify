@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateModuleDto } from "./dto/create-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
@@ -62,15 +63,19 @@ export class ModulesService {
             where: {
               deletedAt: null,
             },
-            orderBy: { position: "asc" },
+            orderBy: { position: Prisma.SortOrder.asc },
           },
           _count: {
             select: {
-              chapters: true,
+              chapters: {
+                where: {
+                  deletedAt: null,
+                },
+              },
             },
           },
         },
-        orderBy: { position: "asc" },
+        orderBy: { position: Prisma.SortOrder.asc },
       });
 
       this.logger.log(`Found ${modules.length} modules for course ${courseId}`);

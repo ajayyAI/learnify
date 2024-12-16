@@ -1,12 +1,17 @@
-import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+} from "@nestjs/common";
 import { CourseStatus, Prisma } from "@prisma/client";
-import slugify from "slugify";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateCourseDto } from "./dto/create-course.dto";
 import { UpdateCourseDto } from "./dto/update-course.dto";
 import { CoursePublishService } from "./services/course-publish.service";
 import { CourseUpdateService } from "./services/course-update.service";
 import { CourseValidationService } from "./services/course-validation.service";
+import { SlugService } from "./services/slug.service";
 
 @Injectable()
 export class CoursesService {
@@ -17,35 +22,29 @@ export class CoursesService {
     private readonly validationService: CourseValidationService,
     private readonly updateService: CourseUpdateService,
     private readonly publishService: CoursePublishService,
+    private readonly slugService: SlugService,
   ) {}
 
   async create(instructorId: string, dto: CreateCourseDto) {
     this.logger.log(`Creating course for instructor ${instructorId}`);
 
     try {
-      // Check if a course with this title already exists for this instructor
-      const slug = slugify(dto.title, { lower: true });
-      const existingCourse = await this.prisma.course.findUnique({
-        where: {
-          instructorId_slug: {
-            instructorId,
-            slug,
-          },
-        },
-      });
+      // Generate a base slug
+      const slug = await this.slugService.generateUniqueSlug(
+        dto.title,
+        instructorId,
+      );
 
-      if (existingCourse) {
-        throw new BadRequestException("Course with this title already exists");
-      }
-
+      // Validate category
       await this.validationService.validateCategory(Number(dto.categoryId));
 
+      // Prepare course data
       const courseData: Prisma.CourseUncheckedCreateInput = {
         title: dto.title,
         description: dto.description,
         categoryId: Number(dto.categoryId),
         instructorId,
-        slug,
+        slug, // Use the generated unique slug
         price: dto.price,
         discountedPrice: dto.discountedPrice ?? undefined,
         level: dto.level,
@@ -55,6 +54,7 @@ export class CoursesService {
         estimatedDuration: dto.estimatedDuration,
       };
 
+      // Create course with built-in unique constraint handling
       const course = await this.prisma.course.create({
         data: courseData,
       });
@@ -62,6 +62,11 @@ export class CoursesService {
       this.logger.log(`Successfully created course ${course.id}`);
       return course;
     } catch (error) {
+      // Handle unique constraint violation
+      if (error.code === "P2002") {
+        throw new ConflictException("A course with this slug already exists");
+      }
+
       this.logger.error(
         `Error creating course for instructor ${instructorId}: ${error.message}`,
         error.stack,
@@ -109,7 +114,11 @@ export class CoursesService {
           category: true,
           _count: {
             select: {
-              modules: true,
+              modules: {
+                where: {
+                  deletedAt: null,
+                },
+              },
               enrollments: true,
               reviews: true,
             },

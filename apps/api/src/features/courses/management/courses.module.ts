@@ -5,6 +5,7 @@ import { CoursesService } from "./courses.service";
 import { CoursePublishService } from "./services/course-publish.service";
 import { CourseUpdateService } from "./services/course-update.service";
 import { CourseValidationService } from "./services/course-validation.service";
+import { SlugService } from "./services/slug.service";
 
 @Module({
   imports: [PrismaModule],
@@ -14,6 +15,7 @@ import { CourseValidationService } from "./services/course-validation.service";
     CourseValidationService,
     CourseUpdateService,
     CoursePublishService,
+    SlugService,
   ],
   exports: [CoursesService],
 })
