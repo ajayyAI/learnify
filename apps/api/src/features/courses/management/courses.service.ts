@@ -129,22 +129,12 @@ export class CoursesService {
     };
   }
 
-  async findOne(
-    id: string,
-    options?: { instructorId?: string; status?: CourseStatus },
-  ) {
+  async findOne(id: string, instructorId: string) {
     const where: Prisma.CourseWhereInput = {
       id,
       deletedAt: null,
+      instructorId,
     };
-
-    if (options?.instructorId) {
-      where.instructorId = options.instructorId;
-    }
-
-    if (options?.status) {
-      where.status = options.status;
-    }
 
     const course = await this.prisma.course.findFirst({
       where,
@@ -159,11 +149,17 @@ export class CoursesService {
         },
         modules: {
           where: { deletedAt: null },
-          orderBy: { position: "asc" },
+          orderBy: { position: Prisma.SortOrder.asc },
           include: {
             chapters: {
               where: { deletedAt: null },
-              orderBy: { position: "asc" },
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                position: true,
+              },
+              orderBy: { position: Prisma.SortOrder.asc },
             },
           },
         },
@@ -178,6 +174,12 @@ export class CoursesService {
 
     if (!course) {
       throw new BadRequestException("Course not found");
+    }
+
+    if (course.instructorId !== instructorId) {
+      throw new BadRequestException(
+        "You are not authorized to update this course",
+      );
     }
 
     return course;

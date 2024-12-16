@@ -150,21 +150,7 @@ export class CoursesController {
     @Param() params: CourseIdDto,
     @CurrentUser("id") instructorId: string,
   ) {
-    return await this.coursesService.findOne(params.id, { instructorId });
-  }
-
-  @Get("public/:id")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get a published course by ID" })
-  @ApiParam({ name: "id", type: String, description: "The ID of the course" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Course retrieved successfully",
-  })
-  async findOnePublic(@Param() params: CourseIdDto) {
-    return await this.coursesService.findOne(params.id, {
-      status: CourseStatus.PUBLISHED,
-    });
+    return await this.coursesService.findOne(params.id, instructorId);
   }
 
   @Patch(":id")
