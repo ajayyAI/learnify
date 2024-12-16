@@ -223,7 +223,10 @@ export class CoursesService {
 
       let slug: string | undefined;
       if (dto.title) {
-        slug = await this.slugService.generateUniqueSlug(dto.title, instructorId);
+        slug = await this.slugService.generateUniqueSlug(
+          dto.title,
+          instructorId,
+        );
       }
 
       const updateData = this.updateService.buildUpdateData(dto, slug);

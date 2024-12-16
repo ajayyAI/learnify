@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { ModuleStatus } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { ModuleValidationService } from "./module-validation.service";
-import { ModuleStatus } from "@prisma/client";
 
 @Injectable()
 export class ModulePublishService {

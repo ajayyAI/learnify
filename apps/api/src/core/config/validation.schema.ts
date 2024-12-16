@@ -10,11 +10,18 @@ export const validationSchema = z.object({
   ENABLE_SWAGGER: z.coerce.boolean().optional(),
   CORS_ORIGINS: z.string().optional(),
   DATABASE_URL: z.string().url(),
+
+  // AWS Configuration
   AWS_REGION: z.string(),
   AWS_ACCESS_KEY_ID: z.string(),
   AWS_SECRET_ACCESS_KEY: z.string(),
-  AWS_SES_FROM_EMAIL: z.string(),
-  APP_URL: z.string(),
+  AWS_SES_FROM_EMAIL: z.string().email(),
+  AWS_BUCKET_NAME: z.string(),
+  CLOUDFRONT_URL: z.string().url(),
+  CLOUDFRONT_KEY_PAIR_ID: z.string(),
+  CLOUDFRONT_PRIVATE_KEY: z.string(),
+
+  APP_URL: z.string().url(),
 
   // JWT Configuration
   JWT_ACCESS_SECRET: z

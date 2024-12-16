@@ -1,5 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
-import slugify from "slugify";
+import { Injectable } from "@nestjs/common";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 
 @Injectable()
@@ -20,10 +19,10 @@ export class SlugService {
     // Normalize the title
     const normalizedTitle = title
       .toLowerCase()
-      .replace(/[^\w\s-]/g, '') // Remove special chars except hyphen
+      .replace(/[^\w\s-]/g, "") // Remove special chars except hyphen
       .trim()
-      .replace(/\s+/g, '-')     // Replace spaces with hyphens
-      .replace(/-+/g, '-');     // Remove consecutive hyphens
+      .replace(/\s+/g, "-") // Replace spaces with hyphens
+      .replace(/-+/g, "-"); // Remove consecutive hyphens
 
     const baseSlug = normalizedTitle.slice(0, 80); // Keep reasonable length for readability
 

@@ -1,6 +1,5 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { CourseLevel, Prisma } from "@prisma/client";
-import slugify from "slugify";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { UpdateCourseDto } from "../dto/update-course.dto";
 

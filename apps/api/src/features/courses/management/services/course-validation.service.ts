@@ -129,7 +129,11 @@ export class CourseValidationService {
 
     let hasPublishedChapter = false;
     for (const module of course.modules) {
-      if (module.chapters?.some((chapter) => chapter.status === ChapterStatus.PUBLISHED)) {
+      if (
+        module.chapters?.some(
+          (chapter) => chapter.status === ChapterStatus.PUBLISHED,
+        )
+      ) {
         hasPublishedChapter = true;
         break;
       }
