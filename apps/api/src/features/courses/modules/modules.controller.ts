@@ -64,23 +64,7 @@ export class ModulesController {
     @Param("courseId") courseId: string,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.modulesService.findAll(courseId, {
-      instructorId: userId,
-    });
-  }
-
-  @Get("public")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Get all published modules for a course (public view)",
-  })
-  @ApiParam({ name: "courseId", type: String })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Modules retrieved successfully",
-  })
-  async findAllPublic(@Param("courseId") courseId: string) {
-    return await this.modulesService.findAll(courseId, { publishedOnly: true });
+    return await this.modulesService.findAll(courseId, userId);
   }
 
   @Get(":id")
@@ -98,27 +82,7 @@ export class ModulesController {
     @Param("courseId") courseId: string,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.modulesService.findOne(id, courseId, {
-      instructorId: userId,
-    });
-  }
-
-  @Get("public/:id")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get a published module by ID (public view)" })
-  @ApiParam({ name: "courseId", type: String })
-  @ApiParam({ name: "id", type: Number })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Module retrieved successfully",
-  })
-  async findOnePublic(
-    @Param("id", ParseIntPipe) id: number,
-    @Param("courseId") courseId: string,
-  ) {
-    return await this.modulesService.findOne(id, courseId, {
-      publishedOnly: true,
-    });
+    return await this.modulesService.findOne(id, courseId, userId);
   }
 
   @Patch(":id")

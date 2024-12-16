@@ -44,14 +44,12 @@ export class ModuleValidationService {
     moduleId: number,
     courseId: string,
     includeChapters = false,
-    publishedOnly = false,
   ): Promise<ModuleWithChapters> {
     const module = await this.prisma.module.findFirst({
       where: {
         id: moduleId,
         courseId,
         deletedAt: null,
-        ...(publishedOnly && { isPublished: true }),
       },
       include: {
         course: true,
@@ -59,7 +57,6 @@ export class ModuleValidationService {
           chapters: {
             where: {
               deletedAt: null,
-              ...(publishedOnly && { isPublished: true }),
             },
             orderBy: { position: Prisma.SortOrder.asc },
           },

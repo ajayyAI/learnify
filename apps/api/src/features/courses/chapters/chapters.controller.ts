@@ -9,13 +9,11 @@ import {
   ParseIntPipe,
   Patch,
   Post,
-  Query,
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
@@ -40,18 +38,11 @@ export class ChaptersController {
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create a new chapter" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "moduleId", type: Number })
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: "Chapter created successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to create chapters in this module",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Module or course not found",
   })
   async create(
     @Param("courseId") courseId: string,
@@ -63,131 +54,95 @@ export class ChaptersController {
   }
 
   @Get()
+  @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get all chapters for a module" })
+  @ApiOperation({ summary: "Get all chapters for a module (instructor view)" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "moduleId", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Chapters retrieved successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Module or course not found",
-  })
   async findAll(
     @Param("courseId") courseId: string,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @CurrentUser("id") userId?: string,
+    @CurrentUser("id") userId: string,
   ) {
     return await this.chaptersService.findAll(moduleId, courseId, userId);
   }
 
-  @Get(":chapterId")
+  @Get(":id")
+  @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get a specific chapter" })
-  @ApiParam({ name: "chapterId", type: "number" })
+  @ApiOperation({ summary: "Get a chapter by ID (instructor view)" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "moduleId", type: Number })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Chapter retrieved successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Chapter or module or course not found",
-  })
   async findOne(
-    @Param("courseId") courseId: string,
+    @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @Param("chapterId", ParseIntPipe) chapterId: number,
-    @CurrentUser("id") userId?: string,
+    @Param("courseId") courseId: string,
+    @CurrentUser("id") userId: string,
   ) {
-    return await this.chaptersService.findOne(
-      chapterId,
-      moduleId,
-      courseId,
-      userId,
-    );
+    return await this.chaptersService.findOne(id, moduleId, courseId, userId);
   }
 
-  @Patch(":chapterId")
+  @Patch(":id")
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update a chapter" })
-  @ApiParam({ name: "chapterId", type: "number" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "moduleId", type: Number })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Chapter updated successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to update chapters in this module",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Chapter or module or course not found",
-  })
   async update(
-    @Param("courseId") courseId: string,
+    @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @Param("chapterId", ParseIntPipe) chapterId: number,
     @CurrentUser("id") userId: string,
     @Body() dto: UpdateChapterDto,
   ) {
-    return await this.chaptersService.update(
-      chapterId,
-      moduleId,
-      courseId,
-      userId,
-      dto,
-    );
+    return await this.chaptersService.update(id, moduleId, userId, dto);
   }
 
-  @Delete(":chapterId")
+  @Delete(":id")
   @Roles(UserRole.INSTRUCTOR)
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Delete a chapter" })
-  @ApiParam({ name: "chapterId", type: "number" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "moduleId", type: Number })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
-    status: HttpStatus.NO_CONTENT,
+    status: HttpStatus.OK,
     description: "Chapter deleted successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to delete chapters in this module",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Chapter or module or course not found",
-  })
   async remove(
-    @Param("courseId") courseId: string,
+    @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @Param("chapterId", ParseIntPipe) chapterId: number,
     @CurrentUser("id") userId: string,
   ) {
-    await this.chaptersService.remove(chapterId, moduleId, courseId, userId);
+    return await this.chaptersService.delete(id, moduleId, userId);
   }
 
   @Post("reorder")
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Reorder chapters" })
+  @ApiOperation({ summary: "Reorder chapters in a module" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "moduleId", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Chapters reordered successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to reorder chapters in this module",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Module or course not found",
-  })
   async reorder(
-    @Param("courseId") courseId: string,
     @Param("moduleId", ParseIntPipe) moduleId: number,
+    @Param("courseId") courseId: string,
     @CurrentUser("id") userId: string,
     @Body() dto: ReorderChaptersDto,
   ) {
@@ -199,97 +154,41 @@ export class ChaptersController {
     );
   }
 
-  @Patch(":chapterId/publish")
+  @Post(":id/publish")
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Publish a chapter" })
-  @ApiParam({ name: "chapterId", type: "number" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "moduleId", type: Number })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Chapter published successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to publish chapters in this module",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Chapter or module or course not found",
-  })
   async publish(
-    @Param("courseId") courseId: string,
+    @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @Param("chapterId", ParseIntPipe) chapterId: number,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.chaptersService.publish(
-      chapterId,
-      moduleId,
-      courseId,
-      userId,
-    );
+    return await this.chaptersService.publish(id, moduleId, userId);
   }
 
-  @Patch(":chapterId/unpublish")
+  @Post(":id/unpublish")
   @Roles(UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Unpublish a chapter" })
-  @ApiParam({ name: "chapterId", type: "number" })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiParam({ name: "moduleId", type: Number })
+  @ApiParam({ name: "id", type: Number })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Chapter unpublished successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description:
-      "User does not have permission to unpublish chapters in this module",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Chapter or module or course not found",
-  })
   async unpublish(
-    @Param("courseId") courseId: string,
+    @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @Param("chapterId", ParseIntPipe) chapterId: number,
     @CurrentUser("id") userId: string,
   ) {
-    return await this.chaptersService.unpublish(
-      chapterId,
-      moduleId,
-      courseId,
-      userId,
-    );
-  }
-
-  @Post(":chapterId/progress")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Update chapter progress" })
-  @ApiParam({ name: "chapterId", type: "number" })
-  @ApiQuery({ name: "enrollmentId", type: "number" })
-  @ApiQuery({ name: "watchTimeSeconds", type: "number" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Progress updated successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Chapter or module or course not found",
-  })
-  async updateProgress(
-    @Param("courseId") courseId: string,
-    @Param("moduleId", ParseIntPipe) moduleId: number,
-    @Param("chapterId", ParseIntPipe) chapterId: number,
-    @Query("enrollmentId", ParseIntPipe) enrollmentId: number,
-    @Query("watchTimeSeconds", ParseIntPipe) watchTimeSeconds: number,
-  ) {
-    return await this.chaptersService.updateProgress(
-      chapterId,
-      moduleId,
-      courseId,
-      enrollmentId,
-      watchTimeSeconds,
-    );
+    return await this.chaptersService.unpublish(id, moduleId, userId);
   }
 }

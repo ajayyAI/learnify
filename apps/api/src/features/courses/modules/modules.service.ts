@@ -1,5 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { CourseStatus } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateModuleDto } from "./dto/create-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
@@ -43,33 +42,25 @@ export class ModulesService {
    */
   async findAll(
     courseId: string,
-    options?: { instructorId?: string; publishedOnly?: boolean },
+    instructorId: string,
   ): Promise<ModuleWithChapters[]> {
     this.logger.log(`Fetching all modules for course ${courseId}`);
 
     try {
-      // If instructor is specified, validate their permission
-      if (options?.instructorId) {
-        await this.validationService.validateCourseAndPermission(
-          courseId,
-          options.instructorId,
-        );
-      }
+      await this.validationService.validateCourseAndPermission(
+        courseId,
+        instructorId,
+      );
 
       const modules = await this.prisma.module.findMany({
         where: {
           courseId,
           deletedAt: null,
-          ...(options?.publishedOnly && { isPublished: true }),
-          course: {
-            ...(options?.publishedOnly && { status: CourseStatus.PUBLISHED }),
-          },
         },
         include: {
           chapters: {
             where: {
               deletedAt: null,
-              ...(options?.publishedOnly && { isPublished: true }),
             },
             orderBy: { position: "asc" },
           },
@@ -98,23 +89,19 @@ export class ModulesService {
   async findOne(
     moduleId: number,
     courseId: string,
-    options?: { instructorId?: string; publishedOnly?: boolean },
+    instructorId: string,
   ): Promise<ModuleWithChapters> {
     this.logger.log(`Fetching module ${moduleId} from course ${courseId}`);
 
-    // If instructor is specified, validate their permission
-    if (options?.instructorId) {
-      await this.validationService.validateCourseAndPermission(
-        courseId,
-        options.instructorId,
-      );
-    }
+    await this.validationService.validateCourseAndPermission(
+      courseId,
+      instructorId,
+    );
 
     const module = await this.validationService.validateModuleExists(
       moduleId,
       courseId,
       true,
-      options?.publishedOnly,
     );
 
     this.logger.log(`Found module ${moduleId} successfully`);
