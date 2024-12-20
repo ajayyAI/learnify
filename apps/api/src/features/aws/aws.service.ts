@@ -1,6 +1,8 @@
 import {
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
+  GetObjectCommand,
   S3Client,
   S3ServiceException,
 } from "@aws-sdk/client-s3";
@@ -57,6 +59,10 @@ export class AwsService implements IAwsService, OnModuleInit {
         cloudFrontPrivateKey: this.configService.getOrThrow<string>(
           "CLOUDFRONT_PRIVATE_KEY",
         ),
+        accessKeyId: this.configService.getOrThrow<string>("AWS_ACCESS_KEY_ID"),
+        secretAccessKey: this.configService.getOrThrow<string>(
+          "AWS_SECRET_ACCESS_KEY",
+        ),
       };
 
       // Validate CloudFront URL format
@@ -75,10 +81,8 @@ export class AwsService implements IAwsService, OnModuleInit {
     return new S3Client({
       region: config.region,
       credentials: {
-        accessKeyId: this.configService.getOrThrow<string>("AWS_ACCESS_KEY_ID"),
-        secretAccessKey: this.configService.getOrThrow<string>(
-          "AWS_SECRET_ACCESS_KEY",
-        ),
+        accessKeyId: config.accessKeyId,
+        secretAccessKey: config.secretAccessKey,
       },
       maxAttempts: 3,
     });
@@ -99,14 +103,14 @@ export class AwsService implements IAwsService, OnModuleInit {
   private async checkS3Access(): Promise<void> {
     try {
       await this.s3Client.send(
-        new HeadObjectCommand({
+        new ListObjectsV2Command({
           Bucket: this.config.bucketName,
-          Key: ".verify-access",
+          MaxKeys: 1, // Only fetch one object to minimize data transfer
         }),
       );
     } catch (error) {
+      console.log(error);
       if (error instanceof S3ServiceException) {
-        // Log specific S3 error details
         this.logger.error(`S3 Service Error: ${error.name} - ${error.message}`);
       }
       throw error;
@@ -159,7 +163,6 @@ export class AwsService implements IAwsService, OnModuleInit {
         Bucket: this.config.bucketName,
         Key: key,
         ContentType: contentType,
-        ACL: isPublic ? "public-read" : "private",
         Metadata: {
           "upload-timestamp": new Date().toISOString(),
           "public-access": isPublic.toString(),
@@ -196,7 +199,19 @@ export class AwsService implements IAwsService, OnModuleInit {
         await this.checkS3Access();
       }
 
-      const command = new PutObjectCommand({
+      // Check if object exists first
+      try {
+        await this.s3Client.send(
+          new HeadObjectCommand({
+            Bucket: this.config.bucketName,
+            Key: key,
+          })
+        );
+      } catch (error) {
+        throw new BadRequestException('File not found');
+      }
+
+      const command = new GetObjectCommand({
         Bucket: this.config.bucketName,
         Key: key,
       });
@@ -227,7 +242,7 @@ export class AwsService implements IAwsService, OnModuleInit {
   }
 
   async generateCloudFrontUrl(key: string, expiresIn = 3600): Promise<string> {
-    try {
+    try { 
       this.validateKey(key);
 
       const url = new URL(key, this.config.cloudFrontUrl);

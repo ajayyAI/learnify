@@ -4,6 +4,8 @@ export interface AwsConfig {
   cloudFrontUrl: string;
   cloudFrontKeyPairId: string;
   cloudFrontPrivateKey: string;
+  accessKeyId: string;
+  secretAccessKey: string;
 }
 
 export interface SignedUrlOptions {
