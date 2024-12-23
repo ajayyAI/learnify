@@ -52,6 +52,14 @@ enum ChapterStatus {
   ARCHIVED
 }
 
+enum AssetType {
+  IMAGE
+  PDF
+  DOCUMENT
+  SPREADSHEET
+  OTHER
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?   @db.VarChar(100)
@@ -163,17 +171,16 @@ model CourseCategory {
 }
 
 model Asset {
-  id       String @id @default(cuid())
-  bucket   String @db.VarChar(255)
-  key      String @db.Text
-  filename String @db.VarChar(255)
-  mimeType String @db.VarChar(100)
+  id       String    @id @default(cuid())
+  bucket   String    @db.VarChar(255)
+  key      String    @db.Text
+  filename String    @db.VarChar(255)
+  mimeType String    @db.VarChar(100)
   size     Int
+  type     AssetType @default(OTHER)
 
   // Relationships
-  courseThumbnails Course[]  @relation("CourseThumbnail")
-  courseVideos     Course[]  @relation("CourseVideo")
-  chapterVideos    Chapter[] @relation("ChapterVideo")
+  courseThumbnails Course[] @relation("CourseThumbnail")
 
   // Audit Trails
   createdAt DateTime  @default(now()) @db.Timestamp(6)
@@ -181,6 +188,30 @@ model Asset {
   deletedAt DateTime? @db.Timestamp(6)
 
   @@index([bucket])
+  @@index([type])
+}
+
+model VideoAsset {
+  id            String  @id @default(cuid())
+  muxAssetId    String  @unique @db.VarChar(255)
+  muxPlaybackId String? @db.VarChar(255)
+  duration      Int     @default(0) // Duration in seconds
+  status        String  @db.VarChar(50) // e.g., "ready", "preparing", "error"
+  aspectRatio   String? @db.VarChar(10)
+  resolution    String? @db.VarChar(20)
+  thumbnailUrl  String? @db.Text
+
+  // Relationships
+  courseVideos  Course[]  @relation("CourseVideo")
+  chapterVideos Chapter[] @relation("ChapterVideo")
+
+  // Audit Trails
+  createdAt DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt DateTime? @db.Timestamp(6)
+
+  @@index([muxAssetId])
+  @@index([status])
 }
 
 model Course {
@@ -206,7 +237,7 @@ model Course {
   instructor   User           @relation(fields: [instructorId], references: [id])
   category     CourseCategory @relation(fields: [categoryId], references: [id])
   thumbnail    Asset?         @relation("CourseThumbnail", fields: [thumbnailAssetId], references: [id])
-  previewVideo Asset?         @relation("CourseVideo", fields: [previewVideoAssetId], references: [id])
+  previewVideo VideoAsset?    @relation("CourseVideo", fields: [previewVideoAssetId], references: [id])
   modules      Module[]
   enrollments  Enrollment[]
   reviews      CourseReview[]
@@ -225,7 +256,7 @@ model Course {
   @@index([createdAt])
   @@index([thumbnailAssetId])
   @@index([previewVideoAssetId])
-  @@index([status, deletedAt]) // Composite index for active course queries
+  @@index([status, deletedAt])
 }
 
 model Module {
@@ -252,26 +283,25 @@ model Module {
 }
 
 model Chapter {
-  id              Int           @id @default(autoincrement())
-  moduleId        Int
-  title           String        @db.VarChar(100)
-  description     String?       @db.Text
-  position        Int?
-  status          ChapterStatus @default(DRAFT)
-  videoAssetId    String?
-  isPreview       Boolean       @default(false)
-  durationSeconds Int           @default(0)
+  id           Int           @id @default(autoincrement())
+  moduleId     Int
+  title        String        @db.VarChar(100)
+  description  String?       @db.Text
+  position     Int?
+  status       ChapterStatus @default(DRAFT)
+  videoAssetId String?
+  isPreview    Boolean       @default(false)
 
   // Relationships
-  module Module @relation("ModuleToChapter", fields: [moduleId], references: [id], onDelete: Cascade)
-  video  Asset? @relation("ChapterVideo", fields: [videoAssetId], references: [id])
+  module Module      @relation("ModuleToChapter", fields: [moduleId], references: [id], onDelete: Cascade)
+  video  VideoAsset? @relation("ChapterVideo", fields: [videoAssetId], references: [id])
 
   // Audit Trails
   createdAt DateTime  @default(now()) @db.Timestamp(6)
   updatedAt DateTime  @updatedAt @db.Timestamp(6)
   deletedAt DateTime? @db.Timestamp(6)
 
-  @@unique([moduleId, position]) // Prevent duplicate positions
+  @@unique([moduleId, position])
   @@index([moduleId])
   @@index([status])
   @@index([position])

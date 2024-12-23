@@ -74,17 +74,6 @@ export class ChaptersService {
           moduleId,
           deletedAt: null,
         },
-        include: {
-          video: {
-            select: {
-              id: true,
-              filename: true,
-              mimeType: true,
-              bucket: true,
-              key: true,
-            },
-          },
-        },
         orderBy: { position: "asc" },
       });
     } catch (error) {
@@ -239,12 +228,6 @@ export class ChaptersService {
         if (!chapter.videoAssetId) {
           throw new BadRequestException(
             "Video asset is required for publishing",
-          );
-        }
-
-        if (!chapter.durationSeconds || chapter.durationSeconds <= 0) {
-          throw new BadRequestException(
-            "Valid video duration is required for publishing",
           );
         }
 

@@ -20,12 +20,10 @@ export class ChapterPublishService {
       include: {
         video: {
           select: {
-            id: true,
-            bucket: true,
-            key: true,
-            filename: true,
-            mimeType: true,
-          },
+              id: true,
+              muxPlaybackId: true,
+              thumbnailUrl: true,
+            },
         },
         module: {
           select: {
@@ -49,10 +47,8 @@ export class ChapterPublishService {
         video: {
           select: {
             id: true,
-            bucket: true,
-            key: true,
-            filename: true,
-            mimeType: true,
+            muxPlaybackId: true,
+            thumbnailUrl: true,
           },
         },
         module: {

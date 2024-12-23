@@ -31,14 +31,6 @@ const UpdateChapterSchema = z
       .nullable()
       .describe("Video asset ID"),
 
-    durationSeconds: z
-      .number()
-      .int()
-      .min(1, "Duration must be at least 1 second")
-      .max(14400, "Duration cannot exceed 4 hours (14400 seconds)")
-      .optional()
-      .describe("Chapter duration in seconds"),
-
     isPreview: z
       .boolean()
       .optional()

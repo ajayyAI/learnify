@@ -17,7 +17,6 @@ export interface SignedUrlOptions {
 
 export interface IAwsService {
   generateUploadUrl(options: SignedUrlOptions): Promise<string>;
-  generateDownloadUrl(key: string, expiresIn?: number): Promise<string>;
   generateCloudFrontUrl(key: string, expiresIn?: number): Promise<string>;
   getPublicUrl(key: string): string;
   isServiceHealthy(): Promise<boolean>;

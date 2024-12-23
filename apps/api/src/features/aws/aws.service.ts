@@ -1,8 +1,6 @@
 import {
-  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
-  GetObjectCommand,
   S3Client,
   S3ServiceException,
 } from "@aws-sdk/client-s3";
@@ -188,56 +186,6 @@ export class AwsService implements IAwsService, OnModuleInit {
         throw error;
       }
       throw new InternalServerErrorException("Failed to generate upload URL");
-    }
-  }
-
-  async generateDownloadUrl(key: string, expiresIn = 3600): Promise<string> {
-    try {
-      this.validateKey(key);
-
-      if (!this.isHealthy) {
-        await this.checkS3Access();
-      }
-
-      // Check if object exists first
-      try {
-        await this.s3Client.send(
-          new HeadObjectCommand({
-            Bucket: this.config.bucketName,
-            Key: key,
-          })
-        );
-      } catch (error) {
-        throw new BadRequestException('File not found');
-      }
-
-      const command = new GetObjectCommand({
-        Bucket: this.config.bucketName,
-        Key: key,
-      });
-
-      return await retry(
-        async () => getSignedUrl(this.s3Client, command, { expiresIn }),
-        {
-          maxAttempts: 3,
-          delay: 1000,
-          factor: 2,
-          handleError: (error, context) => {
-            this.logger.warn(
-              `Retry attempt ${context.attemptNum} for key: ${key} - ${error.message}`,
-            );
-          },
-        },
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to generate download URL for key: ${key}`,
-        error,
-      );
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      throw new InternalServerErrorException("Failed to generate download URL");
     }
   }
 

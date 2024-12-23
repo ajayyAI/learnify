@@ -43,7 +43,6 @@ export class ChapterUpdateService {
       description: dto.description?.trim(),
       position: newPosition,
       videoAssetId: dto.videoAssetId,
-      durationSeconds: dto.durationSeconds,
       isPreview: dto.isPreview,
       status: ChapterStatus.DRAFT,
     };
@@ -77,7 +76,6 @@ export class ChapterUpdateService {
       ...(dto.title && { title: dto.title.trim() }),
       ...(dto.description && { description: dto.description.trim() }),
       ...(dto.videoAssetId && { videoAssetId: dto.videoAssetId }),
-      ...(dto.durationSeconds && { durationSeconds: dto.durationSeconds }),
       ...(typeof dto.isPreview === "boolean" && {
         isPreview: dto.isPreview,
       }),
