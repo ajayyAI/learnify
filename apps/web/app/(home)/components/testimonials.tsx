@@ -8,7 +8,7 @@ export const Testimonials = () => {
       name: 'Sarah Johnson',
       role: 'Software Developer',
       company: 'Tech Corp',
-      image: '/testimonials/sarah.jpg',
+      image: '/testimonials/michael.jpg',
       content:
         'The courses on Learnify helped me transition from a junior to a senior developer role. The hands-on projects and mentor support made all the difference.',
     },
@@ -24,7 +24,7 @@ export const Testimonials = () => {
       name: 'Emily Rodriguez',
       role: 'UX Designer',
       company: 'Creative Studio',
-      image: '/testimonials/emily.jpg',
+      image: '/testimonials/michael.jpg',
       content:
         'The UX/UI design courses provided practical knowledge that I use daily in my work. The community support was invaluable during my learning journey.',
     },
