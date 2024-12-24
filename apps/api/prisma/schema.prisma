@@ -60,6 +60,12 @@ enum AssetType {
   OTHER
 }
 
+enum VideoAssetStatus {
+  PREPARING
+  READY
+  ERRORED
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?   @db.VarChar(100)
@@ -192,14 +198,14 @@ model Asset {
 }
 
 model VideoAsset {
-  id            String  @id @default(cuid())
-  muxAssetId    String  @unique @db.VarChar(255)
-  muxPlaybackId String? @db.VarChar(255)
-  duration      Int     @default(0) // Duration in seconds
-  status        String  @db.VarChar(50) // e.g., "ready", "preparing", "error"
-  aspectRatio   String? @db.VarChar(10)
-  resolution    String? @db.VarChar(20)
-  thumbnailUrl  String? @db.Text
+  id            String           @id @default(cuid())
+  muxAssetId    String           @unique @db.VarChar(255)
+  muxPlaybackId String?          @db.VarChar(255)
+  duration      Int              @default(0) // Duration in seconds
+  status        VideoAssetStatus @default(PREPARING)
+
+  sourceKey    String? @db.Text // S3 source file key
+  sourceBucket String? @db.VarChar(255) // S3 bucket name
 
   // Relationships
   courseVideos  Course[]  @relation("CourseVideo")

@@ -107,7 +107,7 @@ export class AwsService implements IAwsService, OnModuleInit {
         }),
       );
     } catch (error) {
-      console.log(error);
+      this.logger.error("Failed to check S3 access", error);
       if (error instanceof S3ServiceException) {
         this.logger.error(`S3 Service Error: ${error.name} - ${error.message}`);
       }
@@ -190,7 +190,7 @@ export class AwsService implements IAwsService, OnModuleInit {
   }
 
   async generateCloudFrontUrl(key: string, expiresIn = 3600): Promise<string> {
-    try { 
+    try {
       this.validateKey(key);
 
       const url = new URL(key, this.config.cloudFrontUrl);
