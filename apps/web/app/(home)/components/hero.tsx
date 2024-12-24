@@ -7,8 +7,8 @@ export const Hero = () => {
     <section className="relative w-full overflow-hidden bg-background py-24 md:py-32 lg:py-40">
       {/* Gradient Effects */}
       <div className="absolute inset-0 z-0">
-        <div className="absolute -left-4 top-0 h-[500px] w-[500px] rounded-full bg-orange-500/10 blur-[128px]" />
-        <div className="absolute -right-4 bottom-0 h-[500px] w-[500px] rounded-full bg-orange-500/10 blur-[128px]" />
+        <div className="-left-4 absolute top-0 h-[500px] w-[500px] rounded-full bg-orange-500/10 blur-[128px]" />
+        <div className="-right-4 absolute bottom-0 h-[500px] w-[500px] rounded-full bg-orange-500/10 blur-[128px]" />
       </div>
 
       {/* Grid Pattern */}
@@ -19,8 +19,8 @@ export const Hero = () => {
       <div className="container relative z-10 px-4 md:px-6">
         <div className="mx-auto max-w-4xl text-center">
           <div className="inline-flex items-center rounded-lg bg-orange-500/10 px-3 py-1">
-            <Rocket  className="mr-2 h-4 w-4 text-orange-500" />
-            <span className='text-orange-500 text-sm'>
+            <Rocket className="mr-2 h-4 w-4 text-orange-500" />
+            <span className="text-orange-500 text-sm">
               Unlock Your Potential
             </span>
           </div>
@@ -29,9 +29,9 @@ export const Hero = () => {
             Master the Skills That
             <span className="relative mt-2 block text-orange-500">
               Drive the Future
-                {/* biome-ignore lint/a11y/noSvgWithoutTitle: <explanation> */}
-                <svg
-                className='-bottom-2 absolute left-0 w-full'
+              {/* biome-ignore lint/a11y/noSvgWithoutTitle: <explanation> */}
+              <svg
+                className="-bottom-2 absolute left-0 w-full"
                 height="6"
                 viewBox="0 0 300 6"
                 fill="none"
@@ -46,9 +46,9 @@ export const Hero = () => {
             </span>
           </h1>
 
-          <p className="mt-6 text-xl text-gray-400 md:text-2xl">
+          <p className="mt-6 text-gray-400 text-xl md:text-2xl">
             Join a community of innovators and learn from industry experts.
-            <span className="block mt-2">
+            <span className="mt-2 block">
               Transform your career with cutting-edge skills.
             </span>
           </p>
@@ -57,7 +57,7 @@ export const Hero = () => {
             <Link href="/courses" className="w-full sm:w-auto">
               <Button
                 size="lg"
-                className="w-full bg-orange-500 hover:bg-orange-600 h-12 px-8 text-base"
+                className="h-12 w-full bg-orange-500 px-8 text-base hover:bg-orange-600"
               >
                 <span>Get Started Now</span>
                 <ArrowRight className="ml-2 h-5 w-5" />
@@ -67,7 +67,7 @@ export const Hero = () => {
               <Button
                 size="lg"
                 variant="outline"
-                className="w-full h-12 px-8 text-base group border-orange-500/20 hover:bg-orange-500/5"
+                className="group h-12 w-full border-orange-500/20 px-8 text-base hover:bg-orange-500/5"
               >
                 View All Courses
               </Button>

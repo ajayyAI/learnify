@@ -27,10 +27,10 @@ export const Stats = () => {
               key={stat.label}
               className="flex flex-col items-center justify-center space-y-2 text-center"
             >
-              <div className="text-3xl font-bold text-orange-500 sm:text-4xl">
+              <div className="font-bold text-3xl text-orange-500 sm:text-4xl">
                 {stat.value}
               </div>
-              <p className="text-sm font-medium text-gray-400 sm:text-base">
+              <p className="font-medium text-gray-400 text-sm sm:text-base">
                 {stat.label}
               </p>
             </div>

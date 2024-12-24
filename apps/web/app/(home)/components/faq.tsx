@@ -39,7 +39,7 @@ export const FAQ = () => {
       <div className="container px-4 md:px-6">
         <div className="flex flex-col items-center justify-center space-y-4 text-center">
           <div className="space-y-2">
-            <h2 className='font-bold text-3xl tracking-tighter sm:text-5xl'>
+            <h2 className="font-bold text-3xl tracking-tighter sm:text-5xl">
               Frequently Asked Questions
             </h2>
             <p className="max-w-[900px] text-gray-400 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
@@ -51,7 +51,7 @@ export const FAQ = () => {
           <Accordion type="single" collapsible>
             {faqs.map((faq, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
-<AccordionItem key={index} value={`item-${index}`}>
+              <AccordionItem key={index} value={`item-${index}`}>
                 <AccordionTrigger className="text-left">
                   {faq.question}
                 </AccordionTrigger>

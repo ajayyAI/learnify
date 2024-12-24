@@ -35,11 +35,12 @@ export const Testimonials = () => {
       <div className="container px-4 md:px-6">
         <div className="flex flex-col items-center justify-center space-y-4 text-center">
           <div className="space-y-2">
-            <h2 className='font-bold text-3xl tracking-tighter sm:text-5xl'>
+            <h2 className="font-bold text-3xl tracking-tighter sm:text-5xl">
               What Our Students Say
             </h2>
             <p className="max-w-[900px] text-gray-400 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-              Hear from our successful students who have transformed their careers through our platform
+              Hear from our successful students who have transformed their
+              careers through our platform
             </p>
           </div>
         </div>
@@ -69,7 +70,7 @@ export const Testimonials = () => {
                 />
                 <div>
                   <h3 className="font-semibold">{testimonial.name}</h3>
-                  <p className='text-gray-400 text-sm'>
+                  <p className="text-gray-400 text-sm">
                     {testimonial.role} at {testimonial.company}
                   </p>
                 </div>

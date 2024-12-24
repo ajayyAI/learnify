@@ -1,17 +1,26 @@
 import { Card } from '@learnify/design-system/components/ui/card';
-import { BookOpen, Clock, Code, Headphones, ShieldCheck, Users } from 'lucide-react';
+import {
+  BookOpen,
+  Clock,
+  Code,
+  Headphones,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 
 export const Features = () => {
   const features = [
     {
       title: 'Expert-Led Courses',
-      description: 'Learn from industry professionals with years of real-world experience',
+      description:
+        'Learn from industry professionals with years of real-world experience',
       icon: BookOpen,
       gradient: 'from-orange-500/20 via-orange-500/5 to-transparent',
     },
     {
       title: 'Live Support',
-      description: '24/7 access to mentors and community support for your learning journey',
+      description:
+        '24/7 access to mentors and community support for your learning journey',
       icon: Headphones,
       gradient: 'from-orange-500/20 via-orange-500/5 to-transparent',
     },
@@ -23,13 +32,15 @@ export const Features = () => {
     },
     {
       title: 'Flexible Learning',
-      description: 'Learn at your own pace with lifetime access to course content',
+      description:
+        'Learn at your own pace with lifetime access to course content',
       icon: Clock,
       gradient: 'from-orange-500/20 via-orange-500/5 to-transparent',
     },
     {
       title: 'Certification',
-      description: 'Earn industry-recognized certificates upon course completion',
+      description:
+        'Earn industry-recognized certificates upon course completion',
       icon: ShieldCheck,
       gradient: 'from-orange-500/20 via-orange-500/5 to-transparent',
     },
@@ -45,7 +56,7 @@ export const Features = () => {
     <section className="relative w-full overflow-hidden bg-background py-24 md:py-32">
       {/* Gradient Effects */}
       <div className="absolute inset-0 z-0">
-        <div className="absolute left-1/2 top-0 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-orange-500/10 blur-[128px]" />
+        <div className="-translate-x-1/2 absolute top-0 left-1/2 h-[500px] w-[500px] rounded-full bg-orange-500/10 blur-[128px]" />
       </div>
 
       {/* Grid Pattern */}
@@ -57,16 +68,16 @@ export const Features = () => {
         <div className="flex flex-col items-center justify-center space-y-4 text-center">
           <div className="inline-flex items-center rounded-lg bg-orange-500/10 px-3 py-1">
             <ShieldCheck className="mr-2 h-4 w-4 text-orange-500" />
-            <span className="text-sm text-orange-500">Why Choose Us</span>
+            <span className="text-orange-500 text-sm">Why Choose Us</span>
           </div>
           <div className="space-y-2">
-            <h2 className='font-bold text-3xl tracking-tighter sm:text-5xl'>
+            <h2 className="font-bold text-3xl tracking-tighter sm:text-5xl">
               Features that Set Us
               <span className="relative ml-2 text-orange-500">
                 Apart
                 {/* biome-ignore lint/a11y/noSvgWithoutTitle: <explanation> */}
                 <svg
-                  className='-bottom-2 absolute left-0 w-full'
+                  className="-bottom-2 absolute left-0 w-full"
                   height="6"
                   viewBox="0 0 300 6"
                   fill="none"
@@ -81,7 +92,8 @@ export const Features = () => {
               </span>
             </h2>
             <p className="max-w-[900px] text-gray-400 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-              Discover the unique features that make our platform the best choice for your learning journey
+              Discover the unique features that make our platform the best
+              choice for your learning journey
             </p>
           </div>
         </div>
@@ -103,8 +115,8 @@ export const Features = () => {
                   <div className="mb-6 inline-flex rounded-lg bg-orange-500/10 p-2">
                     <Icon className="h-6 w-6 text-orange-500" />
                   </div>
-                  <h3 className='mb-2 font-bold text-xl'>{feature.title}</h3>
-                  <p className='text-gray-400 text-sm'>{feature.description}</p>
+                  <h3 className="mb-2 font-bold text-xl">{feature.title}</h3>
+                  <p className="text-gray-400 text-sm">{feature.description}</p>
                 </div>
               </Card>
             );
