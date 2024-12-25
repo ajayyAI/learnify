@@ -16,6 +16,13 @@
       "**/*.spec.ts"
     ]
   },
+  "formatter": {
+    "enabled": true,
+    "formatWithErrors": true,
+    "indentStyle": "space",
+    "lineWidth": 80,
+    "ignore": []
+  },
   "linter": {
     "enabled": true,
     "rules": {
