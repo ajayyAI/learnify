@@ -50,7 +50,6 @@ export const FAQ = () => {
         <div className="mx-auto max-w-3xl space-y-4 pt-12">
           <Accordion type="single" collapsible>
             {faqs.map((faq, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
               <AccordionItem key={index} value={`item-${index}`}>
                 <AccordionTrigger className="text-left">
                   {faq.question}

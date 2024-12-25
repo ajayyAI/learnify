@@ -53,7 +53,6 @@ export const Testimonials = () => {
               <div className="flex items-center space-x-2">
                 {[...new Array(5)].map((_, i) => (
                   <Star
-                    // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
                     key={i}
                     className="h-5 w-5 fill-orange-500 text-orange-500"
                   />

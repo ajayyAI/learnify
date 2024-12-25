@@ -75,7 +75,6 @@ export const Cases = () => {
         <div className="mt-16 grid gap-8 md:grid-cols-3">
           {cases.map((item, index) => (
             <motion.div
-              // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
               key={index}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}

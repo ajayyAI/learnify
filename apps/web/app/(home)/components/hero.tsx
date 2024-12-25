@@ -19,8 +19,8 @@ export const Hero = () => {
       <div className="container relative z-10 px-4 md:px-6">
         <div className="mx-auto max-w-4xl text-center">
           <div className="inline-flex items-center rounded-lg bg-orange-500/10 px-3 py-1">
-            <Rocket className="mr-2 h-4 w-4 text-orange-500" />
-            <span className="text-orange-500 text-sm">
+            <Rocket className="mr-2 h-3 w-3 text-orange-500 sm:h-4 sm:w-4" />
+            <span className="text-orange-500 text-xs sm:text-sm">
               Unlock Your Potential
             </span>
           </div>
@@ -46,14 +46,14 @@ export const Hero = () => {
             </span>
           </h1>
 
-          <p className="mt-6 text-gray-400 text-xl md:text-2xl">
+          <p className="mx-auto mt-4 max-w-[90%] text-base text-gray-400 sm:mt-6 sm:text-xl md:text-2xl">
             Join a community of innovators and learn from industry experts.
-            <span className="mt-2 block">
+            <span className="mt-1 block sm:mt-2">
               Transform your career with cutting-edge skills.
             </span>
           </p>
 
-          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:mt-10 sm:flex-row sm:gap-4">
             <Link href="/courses" className="w-full sm:w-auto">
               <Button
                 size="lg"
@@ -74,17 +74,17 @@ export const Hero = () => {
             </Link>
           </div>
 
-          <div className="mt-12 flex items-center justify-center gap-8 text-gray-400">
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-orange-500" />
+          <div className="mt-8 grid grid-cols-1 items-center justify-center gap-4 text-gray-400 text-sm sm:mt-12 sm:flex sm:flex-row sm:gap-8">
+            <div className="flex items-center justify-center gap-2">
+              <div className="h-1.5 w-1.5 rounded-full bg-orange-500 sm:h-2 sm:w-2" />
               <span>Live Projects</span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-orange-500" />
+            <div className="flex items-center justify-center gap-2">
+              <div className="h-1.5 w-1.5 rounded-full bg-orange-500 sm:h-2 sm:w-2" />
               <span>Industry Experts</span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-orange-500" />
+            <div className="flex items-center justify-center gap-2">
+              <div className="h-1.5 w-1.5 rounded-full bg-orange-500 sm:h-2 sm:w-2" />
               <span>Career Support</span>
             </div>
           </div>
