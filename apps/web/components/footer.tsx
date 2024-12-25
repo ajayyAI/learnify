@@ -3,8 +3,20 @@ import { Status } from '@learnify/observability/status';
 import Image from 'next/image';
 import Link from 'next/link';
 
+type NavigationSubItem = {
+  title: string;
+  href: string;
+};
+
+type NavigationItem = {
+  title: string;
+  href?: string;
+  description?: string;
+  items?: NavigationSubItem[];
+};
+
 export const Footer = () => {
-  const navigationItems = [
+  const navigationItems: NavigationItem[] = [
     {
       title: 'Home',
       href: '/',
@@ -20,7 +32,7 @@ export const Footer = () => {
         },
         {
           title: 'Docs',
-          href: env.NEXT_PUBLIC_DOCS_URL,
+          href: env.NEXT_PUBLIC_DOCS_URL || '#',
         },
       ],
     },
@@ -43,6 +55,8 @@ export const Footer = () => {
       ],
     },
   ];
+
+  const isExternalLink = (href: string) => href.startsWith('http');
 
   return (
     <section className="dark border-foreground/10 border-t">
@@ -70,10 +84,10 @@ export const Footer = () => {
                         href={item.href}
                         className="flex items-center justify-between"
                         target={
-                          item.href.includes('http') ? '_blank' : undefined
+                          isExternalLink(item.href) ? '_blank' : undefined
                         }
                         rel={
-                          item.href.includes('http')
+                          isExternalLink(item.href)
                             ? 'noopener noreferrer'
                             : undefined
                         }
@@ -86,13 +100,13 @@ export const Footer = () => {
                     {item.items?.map((subItem) => (
                       <Link
                         key={subItem.title}
-                        href={subItem.href}
+                        href={subItem.href || '#'} // Ensure we always have a valid href
                         className="flex items-center justify-between"
                         target={
-                          subItem.href.includes('http') ? '_blank' : undefined
+                          isExternalLink(subItem.href) ? '_blank' : undefined
                         }
                         rel={
-                          subItem.href.includes('http')
+                          isExternalLink(subItem.href)
                             ? 'noopener noreferrer'
                             : undefined
                         }

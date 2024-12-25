@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 const title = 'Account';
 const description = 'Access and manage your Learnify account.';
@@ -21,6 +22,7 @@ export default function AuthLayout({
       <div className="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r">
         <div className="absolute inset-0 bg-orange-900/90" />
         <div className="relative z-20 flex items-center font-medium text-lg">
+          <Link href="/" className="flex items-center gap-2"> 
           <Image
             src="/logo.svg"
             alt="Learnify Logo"
@@ -28,6 +30,7 @@ export default function AuthLayout({
             height={40}
             className="mr-2"
           />
+          </Link>
           <span className='font-semibold text-2xl'>Learnify</span>
         </div>
         <div className="relative z-20 mt-auto">

@@ -8,14 +8,16 @@ type RootLayoutProperties = {
   readonly children: ReactNode;
 };
 
-const RootLayout = ({ children }: RootLayoutProperties) => (
-  <html lang="en" className={fonts} suppressHydrationWarning>
-    <body>
-      <DesignSystemProvider>
-        {children}
-      </DesignSystemProvider>
-    </body>
-  </html>
-);
-
-export default RootLayout;
+export default function RootLayout({
+  children,
+}: RootLayoutProperties) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body className={fonts}>
+          <DesignSystemProvider>
+            {children}
+          </DesignSystemProvider>
+      </body>
+    </html>
+  );
+}

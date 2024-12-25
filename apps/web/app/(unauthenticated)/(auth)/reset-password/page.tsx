@@ -1,10 +1,11 @@
 'use client';
 
-import { AuthForm, type FormData } from '@/components/auth/auth-form';
+import { AuthForm } from '@/components/auth/auth-form';
 import Link from 'next/link';
+import type { AuthFormData } from '@/lib/validations/auth';
 
 export default function ResetPasswordPage() {
-  async function onSubmit(data: FormData) {
+  async function onSubmit(data: AuthFormData['reset']) {
     console.log(data); // Replace with your reset password logic
   }
 
@@ -18,11 +19,11 @@ export default function ResetPasswordPage() {
           Enter your email address and we will send you a verification code
         </p>
       </div>
-      <AuthForm type="reset" onSubmit={onSubmit} />
+      <AuthForm<'reset'> type="reset" onSubmit={onSubmit} />
       <p className="px-8 text-center text-muted-foreground text-sm">
         Remember your password?{' '}
         <Link
-          href="/login"
+          href="/signin"
           className="underline underline-offset-4 hover:text-brand"
         >
           Sign in

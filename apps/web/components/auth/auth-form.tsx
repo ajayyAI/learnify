@@ -6,7 +6,6 @@ import { cn } from '@learnify/design-system/lib/utils';
 import type * as React from 'react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import {
   ConfirmPasswordField,
   EmailField,
@@ -14,108 +13,63 @@ import {
   PasswordField,
   SubmitButton,
 } from './form-fields';
+import { authSchema, type AuthFormData } from '@/lib/validations/auth';
 
-const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-});
+export type AuthFormType = keyof AuthFormData;
 
-const registerSchema = loginSchema
-  .extend({
-    name: z.string().min(2, 'Name must be at least 2 characters'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  });
-
-const resetSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-});
-
-const resetWithTokenSchema = z
-  .object({
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
-        'Password must contain at least one uppercase letter, one lowercase letter, one number and one special character'
-      ),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  });
-
-export type AuthFormType = 'login' | 'register' | 'reset' | 'resetWithToken';
-
-type LoginValues = z.infer<typeof loginSchema>;
-type RegisterValues = z.infer<typeof registerSchema>;
-type ResetValues = z.infer<typeof resetSchema>;
-type ResetWithTokenValues = z.infer<typeof resetWithTokenSchema>;
-
-export type FormData =
-  | LoginValues
-  | RegisterValues
-  | ResetValues
-  | ResetWithTokenValues;
-
-interface AuthFormProps
+interface AuthFormProps<T extends AuthFormType>
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSubmit'> {
-  type: AuthFormType;
-  onSubmit: (data: FormData) => Promise<void>;
+  type: T;
+  onSubmit: (data: AuthFormData[T]) => Promise<void>;
 }
 
-const getSchema = (type: AuthFormType) => {
-  switch (type) {
-    case 'login':
-      return loginSchema;
-    case 'register':
-      return registerSchema;
-    case 'reset':
-      return resetSchema;
-    case 'resetWithToken':
-      return resetWithTokenSchema;
-    default:
-      return loginSchema;
-  }
-};
-
-export function AuthForm({
+export function AuthForm<T extends AuthFormType>({
   type,
   onSubmit,
   className,
   ...props
-}: AuthFormProps) {
+}: AuthFormProps<T>) {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const schema = getSchema(type);
-
-  const form = useForm<FormData>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      ...(type === 'login' || type === 'register' || type === 'reset'
-        ? { email: '' }
-        : {}),
-      ...(type === 'login' || type === 'register' || type === 'resetWithToken'
-        ? { password: '' }
-        : {}),
-      ...(type === 'register' || type === 'resetWithToken'
-        ? { confirmPassword: '', name: '' }
-        : {}),
-    } as FormData,
+  const form = useForm<AuthFormData[T]>({
+    resolver: zodResolver(authSchema[type]),
+    defaultValues: (() => {
+      switch (type) {
+        case 'login':
+          return {
+            email: '',
+            password: '',
+          };
+        case 'register':
+          return {
+            email: '',
+            password: '',
+            name: '',
+            confirmPassword: '',
+          };
+        case 'reset':
+          return {
+            email: '',
+          };
+        case 'resetWithToken':
+          return {
+            password: '',
+            confirmPassword: '',
+          };
+        default:
+          return {} as AuthFormData[T];
+      }
+    })(),
     mode: 'onChange',
   });
 
-  async function handleSubmit(data: FormData) {
+  async function handleSubmit(data: AuthFormData[T]) {
     setIsLoading(true);
     try {
       await onSubmit(data);
     } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error('Form submission error:', error);
     } finally {
       setIsLoading(false);

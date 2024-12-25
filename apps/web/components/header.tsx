@@ -48,7 +48,7 @@ export const Header = () => {
                 'focus-visible:ring-primary'
               )}
             >
-              <Link href="/login">Log in</Link>
+              <Link href="/signin">Log in</Link>
             </Button>
 
             <Button
@@ -120,7 +120,7 @@ export const Header = () => {
                 variant="ghost"
                 className="w-full justify-center rounded-lg bg-white/5 font-medium hover:bg-white/10"
               >
-                <Link href="/login">Log in</Link>
+                <Link href="/signin">Log in</Link>
               </Button>
               <Button
                 asChild

@@ -1,14 +1,15 @@
 'use client';
 
-import { AuthForm, type FormData } from '@/components/auth/auth-form';
+import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
 import Link from 'next/link';
 import { useState } from 'react';
+import type { AuthFormData } from '@/lib/validations/auth';
 
-export default function LoginPage() {
+export default function SignInPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
-  async function onSubmit(data: FormData) {
+  async function onSubmit(data: AuthFormData['login']) {
     console.log(data); // Replace with your auth logic
   }
 
@@ -25,7 +26,7 @@ export default function LoginPage() {
         </p>
       </div>
       <div className="grid gap-6">
-        <AuthForm type="login" onSubmit={onSubmit} />
+        <AuthForm<'login'> type="login" onSubmit={onSubmit} />
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t" />
