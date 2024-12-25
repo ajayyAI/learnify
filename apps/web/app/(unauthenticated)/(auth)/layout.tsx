@@ -1,11 +1,21 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 
+import { createMetadata } from '@learnify/seo/metadata';
+import type { Metadata } from 'next';
+
+const title = 'Account';
+const description = 'Access and manage your Learnify account.';
+
+export const metadata: Metadata = createMetadata({ title, description });
+
+interface AuthLayoutProps {
+  children: ReactNode;
+}
+
 export default function AuthLayout({
   children,
-}: {
-  children: ReactNode;
-}) {
+}: AuthLayoutProps) {
   return (
     <div className="container relative grid min-h-screen flex-col items-center justify-center lg:max-w-none lg:grid-cols-2 lg:px-0">
       <div className="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r">
@@ -18,7 +28,7 @@ export default function AuthLayout({
             height={40}
             className="mr-2"
           />
-          Learnify
+          <span className='font-semibold text-2xl'>Learnify</span>
         </div>
         <div className="relative z-20 mt-auto">
           <blockquote className="space-y-2">

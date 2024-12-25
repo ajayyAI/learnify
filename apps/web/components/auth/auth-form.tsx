@@ -10,6 +10,7 @@ import { z } from 'zod';
 import {
   ConfirmPasswordField,
   EmailField,
+  NameField,
   PasswordField,
   SubmitButton,
 } from './form-fields';
@@ -21,6 +22,7 @@ const loginSchema = z.object({
 
 const registerSchema = loginSchema
   .extend({
+    name: z.string().min(2, 'Name must be at least 2 characters'),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -103,7 +105,7 @@ export function AuthForm({
         ? { password: '' }
         : {}),
       ...(type === 'register' || type === 'resetWithToken'
-        ? { confirmPassword: '' }
+        ? { confirmPassword: '', name: '' }
         : {}),
     } as FormData,
     mode: 'onChange',
@@ -121,32 +123,35 @@ export function AuthForm({
   }
 
   return (
-    <div className={cn('grid gap-6', className)} {...props}>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-          {(type === 'login' || type === 'register' || type === 'reset') && (
-            <EmailField form={form} isLoading={isLoading} />
-          )}
+    <Form {...form}>
+      <form
+        className={cn('grid gap-4', className)}
+        onSubmit={form.handleSubmit(handleSubmit)}
+        {...props}
+      >
+        {type === 'register' && <NameField form={form} isLoading={isLoading} />}
+        {(type === 'login' || type === 'register' || type === 'reset') && (
+          <EmailField form={form} isLoading={isLoading} />
+        )}
 
-          {(type === 'login' ||
-            type === 'register' ||
-            type === 'resetWithToken') && (
-            <PasswordField
-              form={form}
-              type={type}
-              isLoading={isLoading}
-              showPassword={showPassword}
-              onTogglePassword={() => setShowPassword(!showPassword)}
-            />
-          )}
+        {(type === 'login' ||
+          type === 'register' ||
+          type === 'resetWithToken') && (
+          <PasswordField
+            form={form}
+            type={type}
+            isLoading={isLoading}
+            showPassword={showPassword}
+            onTogglePassword={() => setShowPassword(!showPassword)}
+          />
+        )}
 
-          {(type === 'register' || type === 'resetWithToken') && (
-            <ConfirmPasswordField form={form} isLoading={isLoading} />
-          )}
+        {(type === 'register' || type === 'resetWithToken') && (
+          <ConfirmPasswordField form={form} isLoading={isLoading} />
+        )}
 
-          <SubmitButton type={type} isLoading={isLoading} />
-        </form>
-      </Form>
-    </div>
+        <SubmitButton type={type} isLoading={isLoading} />
+      </form>
+    </Form>
   );
 }

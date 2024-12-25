@@ -105,6 +105,34 @@ export function PasswordField({
   );
 }
 
+export function NameField({
+  form,
+  isLoading,
+}: Pick<FormFieldsProps, 'form' | 'isLoading'>) {
+  return (
+    <FormField
+      control={form.control}
+      name="name"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Name</FormLabel>
+          <FormControl>
+            <Input
+              placeholder="Enter your name"
+              type="text"
+              autoCapitalize="words"
+              autoComplete="name"
+              disabled={isLoading}
+              {...field}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
 export function ConfirmPasswordField({
   form,
   isLoading,

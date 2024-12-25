@@ -46,14 +46,14 @@ export default function SignUpPage() {
       <p className="px-8 text-center text-muted-foreground text-sm">
         By clicking continue, you agree to our{' '}
         <Link
-          href="/terms"
+          href="/legal/terms"
           className="underline underline-offset-4 hover:text-brand"
         >
           Terms of Service
         </Link>{' '}
         and{' '}
         <Link
-          href="/privacy"
+          href="/legal/privacy"
           className="underline underline-offset-4 hover:text-brand"
         >
           Privacy Policy
