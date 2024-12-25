@@ -7,6 +7,8 @@ import { Features } from './components/features';
 import { Hero } from './components/hero';
 import { Stats } from './components/stats';
 import { Testimonials } from './components/testimonials';
+import { Header } from '@/app/components/header';
+import { Footer } from '@/app/components/footer';
 
 const meta = {
   title: 'Learn and Grow',
@@ -19,6 +21,7 @@ export const metadata: Metadata = createMetadata(meta);
 const Home = () => {
   return (
     <>
+      <Header />
       <Hero />
       <Cases />
       <Features />
@@ -26,6 +29,7 @@ const Home = () => {
       <Testimonials />
       <FAQ />
       <CTA />
+      <Footer />
     </>
   );
 };

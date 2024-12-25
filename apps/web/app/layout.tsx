@@ -3,8 +3,6 @@ import './styles/web.css';
 import { DesignSystemProvider } from '@learnify/design-system';
 import { fonts } from '@learnify/design-system/lib/fonts';
 import type { ReactNode } from 'react';
-import { Footer } from './components/footer';
-import { Header } from './components/header';
 
 type RootLayoutProperties = {
   readonly children: ReactNode;
@@ -14,9 +12,7 @@ const RootLayout = ({ children }: RootLayoutProperties) => (
   <html lang="en" className={fonts} suppressHydrationWarning>
     <body>
       <DesignSystemProvider>
-        <Header />
         {children}
-        <Footer />
       </DesignSystemProvider>
     </body>
   </html>
