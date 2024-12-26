@@ -2,9 +2,9 @@
 
 import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
+import type { AuthFormData } from '@/lib/validations/auth';
 import Link from 'next/link';
 import { useState } from 'react';
-import type { AuthFormData } from '@/lib/validations/auth';
 
 export default function SignInPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);

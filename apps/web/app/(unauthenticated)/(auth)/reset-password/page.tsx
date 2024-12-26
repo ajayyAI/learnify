@@ -1,8 +1,8 @@
 'use client';
 
 import { AuthForm } from '@/components/auth/auth-form';
-import Link from 'next/link';
 import type { AuthFormData } from '@/lib/validations/auth';
+import Link from 'next/link';
 
 export default function ResetPasswordPage() {
   async function onSubmit(data: AuthFormData['reset']) {

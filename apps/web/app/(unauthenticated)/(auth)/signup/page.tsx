@@ -3,13 +3,15 @@
 import { signUp } from '@/app/actions/auth/signup';
 import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
+import type { AuthFormData } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useState } from 'react';
-import type { AuthFormData } from '@/lib/validations/auth';
 
 export default function SignUpPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const router = useRouter();
 
   async function onSubmit(data: AuthFormData['register']) {
     try {
@@ -34,6 +36,7 @@ export default function SignUpPage() {
       }
 
       toast.success(response.data?.message || 'Registration successful');
+      router.push('/signin');
     } catch (_error) {
       toast.error('An unexpected error occurred. Please try again.');
     }

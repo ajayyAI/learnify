@@ -1,5 +1,6 @@
 'use client';
 
+import { type AuthFormData, authSchema } from '@/lib/validations/auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Form } from '@learnify/design-system/components/ui/form';
 import { cn } from '@learnify/design-system/lib/utils';
@@ -13,7 +14,6 @@ import {
   PasswordField,
   SubmitButton,
 } from './form-fields';
-import { authSchema, type AuthFormData } from '@/lib/validations/auth';
 
 export type AuthFormType = keyof AuthFormData;
 

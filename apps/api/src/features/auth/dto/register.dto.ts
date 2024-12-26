@@ -6,7 +6,7 @@ const NO_REPEATED_CHARS_REGEX = /(.)\1{2,}/;
 
 export const passwordSchema = z
   .string()
-  .min(6, "Password must be at least 6 characters")
+  .min(8, "Password must be at least 8 characters")
   .max(100, "Password is too long")
   .regex(
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,

@@ -1,3 +1,5 @@
+import { Footer } from '@/components/footer';
+import { Header } from '@/components/header';
 import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
 import { Cases } from './components/cases';
@@ -7,8 +9,6 @@ import { Features } from './components/features';
 import { Hero } from './components/hero';
 import { Stats } from './components/stats';
 import { Testimonials } from './components/testimonials';
-import { Header } from '@/components/header';
-import { Footer } from '@/components/footer';
 
 const meta = {
   title: 'Learn and Grow',

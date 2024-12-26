@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Loader2, type LucideIcon } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, X, type LucideIcon } from 'lucide-react';
 import type * as React from 'react';
 
 export type Icon = LucideIcon;
@@ -7,6 +7,8 @@ export const Icons = {
   eye: Eye,
   eyeOff: EyeOff,
   spinner: Loader2,
+  check: Check,
+  x: X,
   google: ({ ...props }: React.ComponentProps<'svg'>) => (
     <svg
       aria-hidden="true"

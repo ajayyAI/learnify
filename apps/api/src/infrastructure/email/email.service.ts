@@ -76,7 +76,7 @@ export class EmailService {
   }
 
   async sendVerificationEmail(email: string, token: string, userName?: string) {
-    const verificationUrl = `${this.configService.get("APP_URL")}/verify-email?token=${token}`;
+    const verificationUrl = `${this.configService.get("FRONTEND_URL")}/verify-email/${token}`;
 
     const props: VerificationEmailProps = {
       verificationUrl,
@@ -117,7 +117,7 @@ export class EmailService {
     name: string,
   ): Promise<{ success: boolean }> {
     try {
-      const resetUrl = `${this.configService.get("CLIENT_URL")}/auth/reset-password?token=${token}`;
+      const resetUrl = `${this.configService.get("FRONTEND_URL")}/auth/reset-password/${token}`;
 
       const emailContent = `
         <h2>Reset Your Password</h2>

@@ -14,27 +14,31 @@ export const authSchema = {
     password: passwordSchema,
   }),
 
-  register: z.object({
-    name: z.string().min(2, 'Name must be at least 2 characters'),
-    email: z.string().email('Please enter a valid email address'),
-    password: passwordSchema,
-    confirmPassword: z.string(),
-  }).refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  }),
+  register: z
+    .object({
+      name: z.string().min(2, 'Name must be at least 2 characters'),
+      email: z.string().email('Please enter a valid email address'),
+      password: passwordSchema,
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: "Passwords don't match",
+      path: ['confirmPassword'],
+    }),
 
   reset: z.object({
     email: z.string().email('Please enter a valid email address'),
   }),
 
-  resetWithToken: z.object({
-    password: passwordSchema,
-    confirmPassword: z.string(),
-  }).refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  }),
+  resetWithToken: z
+    .object({
+      password: passwordSchema,
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: "Passwords don't match",
+      path: ['confirmPassword'],
+    }),
 };
 
 export type AuthSchema = typeof authSchema;

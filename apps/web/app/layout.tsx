@@ -8,15 +8,11 @@ type RootLayoutProperties = {
   readonly children: ReactNode;
 };
 
-export default function RootLayout({
-  children,
-}: RootLayoutProperties) {
+export default function RootLayout({ children }: RootLayoutProperties) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={fonts}>
-          <DesignSystemProvider>
-            {children}
-          </DesignSystemProvider>
+        <DesignSystemProvider>{children}</DesignSystemProvider>
       </body>
     </html>
   );
