@@ -1,4 +1,4 @@
-import { TwoFactorEmail } from "../../api/src/modules/email/templates/two-factor"; 
+import { TwoFactorEmail } from "../../api/src/infrastructure/email/templates/two-factor"; 
 
 const TwoFactorEmailSample = () => (
   <TwoFactorEmail

@@ -1,4 +1,4 @@
-import { VerificationEmail } from "../../api/src/modules/email/templates/verification"; 
+import { VerificationEmail } from "../../api/src/infrastructure/email/templates/verification"; 
 
 const EmapleVerificationEmail = () => (
   <VerificationEmail

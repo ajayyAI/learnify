@@ -11,6 +11,7 @@ import {
   VerificationEmail,
   VerificationEmailProps,
 } from "./templates/verification";
+import { PasswordResetEmail } from "./templates/password-reset";
 
 @Injectable()
 export class EmailService {
@@ -117,19 +118,17 @@ export class EmailService {
     name: string,
   ): Promise<{ success: boolean }> {
     try {
-      const resetUrl = `${this.configService.get("FRONTEND_URL")}/auth/reset-password/${token}`;
+      const resetUrl = `${this.configService.get("FRONTEND_URL")}/reset-password/${token}`;
 
-      const emailContent = `
-        <h2>Reset Your Password</h2>
-        <p>Hello ${name || "there"},</p>
-        <p>You recently requested to reset your password. Click the button below to proceed:</p>
-        <a href="${resetUrl}" style="display: inline-block; background-color: #4CAF50; color: white; padding: 14px 25px; text-align: center; text-decoration: none; font-size: 16px; margin: 4px 2px; cursor: pointer; border-radius: 4px;">Reset Password</a>
-        <p>This link will expire in 1 hour for security reasons.</p>
-        <p>If you did not request this reset, please ignore this email or contact support if you have concerns.</p>
-        <p style="color: #666; font-size: 14px;">Note: If you use social login (Google, etc.), setting a password will allow you to also login with email/password.</p>
-      `;
+      const emailHtml = await render(
+        PasswordResetEmail({
+          resetUrl,
+          userName: name,
+          expirationInMinutes: 60,
+        })
+      );
 
-      await this.sendEmail(email, "Reset Your Password", emailContent);
+      await this.sendEmail(email, "Reset Your Password", emailHtml);
 
       return { success: true };
     } catch (error) {
