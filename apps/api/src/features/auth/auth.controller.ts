@@ -7,10 +7,12 @@ import {
   Ip,
   Post,
   Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { ApiTags } from "@nestjs/swagger";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { Public } from "../../core/decorators/public.decorator";
 import { LoginDto } from "./dto/login.dto";
 import { PasswordResetDto } from "./dto/password-reset.dto";
@@ -27,6 +29,22 @@ import { ResendVerificationService } from "./services/resend-verification.servic
 import { SessionService } from "./services/session.service";
 import { VerifyEmailService } from "./services/verify-email.service";
 
+type GoogleOauthCallbackUser = {
+  user: {
+    id: string;
+    email: string;
+    name?: string;
+    role: string;
+    lastLoginAt?: Date;
+    image?: string;
+  };
+  tokens: {
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+  };
+};
+
 @ApiTags("Authentication")
 @Controller({
   path: "auth",
@@ -41,6 +59,7 @@ export class AuthController {
     private readonly refreshTokenService: RefreshTokenService,
     private readonly passwordResetService: PasswordResetService,
     private readonly sessionService: SessionService,
+    private readonly configService: ConfigService,
   ) {}
 
   @Public()
@@ -107,8 +126,17 @@ export class AuthController {
   @Public()
   @Get("google/callback")
   @UseGuards(GoogleOauthGuard)
-  googleAuthCallback(@Req() req: Request) {
-    return req.user;
+  googleAuthCallback(@Req() req: Request, @Res() res: Response) {
+    const user = req.user as GoogleOauthCallbackUser;
+
+    // Redirect to frontend with tokens
+    const redirectUrl = new URL(
+      `${this.configService.get<string>("FRONTEND_URL")}/api/auth/google/callback`,
+    );
+    redirectUrl.searchParams.set("tokens", JSON.stringify(user.tokens));
+    redirectUrl.searchParams.set("user", JSON.stringify(user.user));
+
+    return res.redirect(redirectUrl.toString());
   }
 
   @Public()

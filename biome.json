@@ -35,11 +35,13 @@
         "noReExportAll": "off"
       },
       "style": {
-        "useNamingConvention": "off"
+        "useNamingConvention": "off",
+        "useBlockStatements": "off"
       },
       "nursery": {
         "noCommonJs": "off",
-        "noEnum": "off"
+        "noEnum": "off",
+        "noNestedTernary": "off"
       }
     }
   }

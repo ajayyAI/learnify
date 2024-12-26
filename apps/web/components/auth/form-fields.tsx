@@ -1,3 +1,4 @@
+import type { AuthFormData } from '@/lib/validations/auth';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   FormControl,
@@ -9,11 +10,10 @@ import {
 import { Input } from '@learnify/design-system/components/ui/input';
 import type { UseFormReturn } from 'react-hook-form';
 import { Icons } from '../icons';
-import type { FormData } from './auth-form';
 
 interface FormFieldsProps {
   type: 'login' | 'register' | 'reset' | 'resetWithToken';
-  form: UseFormReturn<FormData>;
+  form: UseFormReturn<AuthFormData>;
   isLoading: boolean;
   showPassword: boolean;
   onTogglePassword: () => void;

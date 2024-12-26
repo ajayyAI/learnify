@@ -1,20 +1,53 @@
 'use client';
 
+import { signIn } from '@/app/actions/auth/signin';
 import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
 import type { AuthFormData } from '@/lib/validations/auth';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function SignInPage() {
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
+  useEffect(() => {
+    const error = searchParams.get('error');
+    if (error === 'google-auth-failed') {
+      toast.error('Google authentication failed. Please try again.');
+    }
+  }, [searchParams]);
+
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async function onSubmit(data: AuthFormData['login']) {
-    console.log(data); // Replace with your auth logic
-  }
+    try {
+      const response = await signIn(data);
 
-  async function onGoogleSubmit() {
-    setIsGoogleLoading(true);
+      if (!response?.success) {
+        if (response?.error) {
+          if (Array.isArray(response.error.errors)) {
+            for (const error of response.error.errors) {
+              toast.error(error.message);
+            }
+          } else {
+            toast.error(response.error.message);
+          }
+        } else {
+          toast.error(
+            response.error?.message ||
+              'An unexpected error occurred. Please try again.'
+          );
+        }
+        return;
+      }
+
+      toast.success(response.data?.message || 'Login successful');
+      router.push('/');
+    } catch (_error) {
+      toast.error('An unexpected error occurred. Please try again.');
+    }
   }
 
   return (
@@ -37,10 +70,7 @@ export default function SignInPage() {
             </span>
           </div>
         </div>
-        <GoogleAuthButton
-          isLoading={isGoogleLoading}
-          onSubmit={onGoogleSubmit}
-        />
+        <GoogleAuthButton />
       </div>
       <p className="px-8 text-center text-muted-foreground text-sm">
         <Link

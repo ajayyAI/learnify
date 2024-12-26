@@ -1,6 +1,6 @@
 'use server';
 
-import { BACKEND_URL } from '@/lib/constants';
+import { http } from '@/lib/http/fetch-client';
 import type { ApiResponse } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';
 
@@ -8,21 +8,12 @@ export async function verifyToken(
   token: string
 ): Promise<ApiResponse<{ message: string }>> {
   try {
-    const response = await fetch(`${BACKEND_URL}/api/v1/auth/verify-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ token }),
-    });
-
-    const data = (await response.json()) as ApiResponse<{ message: string }>;
-
-    if (!response.ok) {
-      return data;
-    }
-
-    return data;
+    return await http.post<ApiResponse<{ message: string }>>(
+      '/api/v1/auth/verify-token',
+      {
+        token,
+      }
+    );
   } catch (_error) {
     return {
       success: false,

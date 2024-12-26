@@ -1,12 +1,30 @@
 'use client';
 
+import { initiatePasswordReset } from '@/app/actions/auth/reset-password';
 import { AuthForm } from '@/components/auth/auth-form';
 import type { AuthFormData } from '@/lib/validations/auth';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
 
 export default function ResetPasswordPage() {
   async function onSubmit(data: AuthFormData['reset']) {
-    console.log(data); // Replace with your reset password logic
+    try {
+      const response = await initiatePasswordReset(data.email);
+
+      if (!response.success) {
+        toast.error(
+          (response.error as { message?: string })?.message ||
+            'Failed to initiate password reset'
+        );
+        return;
+      }
+
+      toast.success(
+        response.data?.message || 'Password reset instructions sent'
+      );
+    } catch (_error) {
+      toast.error('An unexpected error occurred. Please try again.');
+    }
   }
 
   return (

@@ -1,12 +1,10 @@
 'use server';
 
+import type { Session } from '@learnify/types/src/auth/types';
 import { SignJWT, jwtVerify } from 'jose';
-
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-
-import type { Session } from '../app/lib/type';
-import { SESSION_SECRET_KEY } from './constants';
+import { SESSION_SECRET_KEY } from './constants/server';
 
 const encodedKey = new TextEncoder().encode(SESSION_SECRET_KEY);
 
@@ -30,6 +28,7 @@ export async function createSession(payload: Session) {
 
 export async function getSession() {
   const cookie = (await cookies()).get('session')?.value;
+
   if (!cookie) {
     return null;
   }
@@ -41,13 +40,14 @@ export async function getSession() {
 
     return payload as Session;
   } catch (err) {
+    // biome-ignore lint/suspicious/noConsole: <explanation>
     console.error('Failed to verify the session', err);
     redirect('/sigin');
   }
 }
 
 export async function deleteSession() {
-  await (await cookies()).delete('session');
+  (await cookies()).delete('session');
 }
 
 export async function updateTokens({

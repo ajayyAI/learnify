@@ -1,31 +1,19 @@
 'use client';
 
+import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Icons } from '../icons';
 
-interface GoogleAuthButtonProps {
-  isLoading?: boolean;
-  onSubmit: () => Promise<void>;
-}
-
-export function GoogleAuthButton({
-  isLoading,
-  onSubmit,
-}: GoogleAuthButtonProps) {
+export function GoogleAuthButton() {
   return (
-    <Button
-      variant="outline"
-      type="button"
-      disabled={isLoading}
-      onClick={onSubmit}
-      className="w-full"
-    >
-      {isLoading ? (
-        <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
-      ) : (
-        <Icons.google className="mr-2 h-4 w-4" />
-      )}
-      Continue with Google
+    <Button variant="outline" asChild className="w-full">
+      <a
+        href={`${CLIENT_CONSTANTS.BACKEND_URL}/api/v1/auth/google`}
+        className="flex items-center justify-center gap-2"
+      >
+        <Icons.google className="h-4 w-4" />
+        Continue with Google
+      </a>
     </Button>
   );
 }

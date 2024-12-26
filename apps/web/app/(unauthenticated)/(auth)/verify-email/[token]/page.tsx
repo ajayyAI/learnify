@@ -7,9 +7,10 @@ import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { use } from 'react';
 
 interface VerifyEmailPageProps {
-  params: { token: string };
+  params: Promise<{ token: string }>;
   searchParams: { [key: string]: string | string[] | undefined };
 }
 
@@ -17,11 +18,12 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
   const router = useRouter();
   const [isVerifying, setIsVerifying] = useState(true);
   const [isVerified, setIsVerified] = useState(false);
-  const token = params.token;
+  const { token } = use(params);
 
   useEffect(() => {
     let mounted = true;
 
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     async function verify() {
       if (!mounted) return;
 

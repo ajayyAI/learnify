@@ -1,6 +1,6 @@
 'use server';
 
-import { BACKEND_URL } from '@/lib/constants';
+import { http } from '@/lib/http/fetch-client';
 import type { RegisterFormData } from '@/lib/validations/auth';
 import type { ApiResponse, RegisterResponseData } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';
@@ -10,22 +10,14 @@ export async function signUp(
 ): Promise<ApiResponse<RegisterResponseData>> {
   try {
     const { name, email, password } = formData;
-
-    const response = await fetch(`${BACKEND_URL}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ name, email, password }),
-    });
-
-    const data = (await response.json()) as ApiResponse<RegisterResponseData>;
-
-    if (!response.ok) {
-      return data;
-    }
-
-    return data;
+    return await http.post<ApiResponse<RegisterResponseData>>(
+      '/api/v1/auth/register',
+      {
+        name,
+        email,
+        password,
+      }
+    );
   } catch (_error) {
     return {
       success: false,

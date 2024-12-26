@@ -1,4 +1,4 @@
-import { Check, Eye, EyeOff, Loader2, X, type LucideIcon } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, type LucideIcon, X } from 'lucide-react';
 import type * as React from 'react';
 
 export type Icon = LucideIcon;

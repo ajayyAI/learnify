@@ -5,14 +5,22 @@ import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
 import type { AuthFormData } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function SignUpPage() {
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
+  useEffect(() => {
+    const error = searchParams.get('error');
+    if (error === 'google-auth-failed') {
+      toast.error('Google authentication failed. Please try again.');
+    }
+  }, [searchParams]);
+
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async function onSubmit(data: AuthFormData['register']) {
     try {
       const response = await signUp(data);
@@ -42,11 +50,6 @@ export default function SignUpPage() {
     }
   }
 
-  async function onGoogleSubmit() {
-    setIsGoogleLoading(true);
-    // Implement Google auth logic
-  }
-
   return (
     <div className="mx-auto flex w-full flex-col justify-center space-y-5 sm:w-[350px]">
       <div className="flex flex-col space-y-2 text-center">
@@ -64,15 +67,10 @@ export default function SignUpPage() {
             <span className="w-full border-t" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">
-              Or continue with
-            </span>
+            <span className="bg-background px-2 text-muted-foreground">Or</span>
           </div>
         </div>
-        <GoogleAuthButton
-          isLoading={isGoogleLoading}
-          onSubmit={onGoogleSubmit}
-        />
+        <GoogleAuthButton />
       </div>
       <p className="px-8 text-center text-muted-foreground text-sm">
         By clicking continue, you agree to our{' '}

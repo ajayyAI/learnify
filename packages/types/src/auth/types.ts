@@ -14,6 +14,18 @@ export interface Session {
   [key: string]: unknown; // Add index signature for JWTPayload compatibility
 }
 
+export interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+export interface LoginResponseData {
+  message: string;
+  user: User;
+  tokens: Tokens;
+}
+
 export interface RegisterResponseData {
   message: string;
   userId: string;

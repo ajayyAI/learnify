@@ -1,23 +1,27 @@
 import { z } from 'zod';
 
+const emailSchema = z.string().email('Invalid email address');
 const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
+  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+  .regex(/[0-9]/, 'Password must contain at least one number')
   .regex(
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
-    'Password must contain at least one uppercase letter, one lowercase letter, one number and one special character'
+    /[!@#$%^&*()]/,
+    'Password must contain at least one special character'
   );
 
 export const authSchema = {
   login: z.object({
-    email: z.string().email('Please enter a valid email address'),
-    password: passwordSchema,
+    email: emailSchema,
+    password: z.string(),
   }),
 
   register: z
     .object({
       name: z.string().min(2, 'Name must be at least 2 characters'),
-      email: z.string().email('Please enter a valid email address'),
+      email: emailSchema,
       password: passwordSchema,
       confirmPassword: z.string(),
     })
@@ -27,7 +31,7 @@ export const authSchema = {
     }),
 
   reset: z.object({
-    email: z.string().email('Please enter a valid email address'),
+    email: emailSchema,
   }),
 
   resetWithToken: z
@@ -47,6 +51,11 @@ export type LoginFormData = z.infer<typeof authSchema.login>;
 export type RegisterFormData = z.infer<typeof authSchema.register>;
 export type ResetFormData = z.infer<typeof authSchema.reset>;
 export type ResetWithTokenFormData = z.infer<typeof authSchema.resetWithToken>;
+
+export type ResetPasswordData = {
+  token: string;
+  newPassword: string;
+};
 
 export type AuthFormData = {
   login: LoginFormData;
