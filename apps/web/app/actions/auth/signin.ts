@@ -1,39 +1,43 @@
 'use server';
 
 import { ApiError as HttpApiError } from '@/lib/http/errors';
-import { http } from '@/lib/http/fetch-client';
 import { createSession } from '@/lib/session';
 import type { LoginFormData } from '@/lib/validations/auth';
 import type { ApiResponse, LoginResponseData } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';
+import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 
 export async function signIn(
   formData: LoginFormData
 ): Promise<ApiResponse<LoginResponseData>> {
   try {
     const { email, password } = formData;
-    const response = await http.post<ApiResponse<LoginResponseData>>(
-      '/api/v1/auth/login',
-      {
-        email,
-        password,
-      }
-    );
+    
+    // Make direct fetch call for login to bypass token refresh
+    const response = await fetch(`${CLIENT_CONSTANTS.BACKEND_URL}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await response.json() as ApiResponse<LoginResponseData>;
 
     // Create session with tokens if login successful
-    if (response.success && response.data?.tokens) {
+    if (data.success && data.data?.tokens) {
       await createSession({
         user: {
-          id: response.data.user.id,
-          name: response.data.user.name,
-          role: response.data.user.role,
+          id: data.data.user.id,
+          name: data.data.user.name,
+          role: data.data.user.role,
         },
-        accessToken: response.data.tokens.accessToken,
-        refreshToken: response.data.tokens.refreshToken,
+        accessToken: data.data.tokens.accessToken,
+        refreshToken: data.data.tokens.refreshToken,
       });
     }
 
-    return response;
+    return data;
   } catch (error) {
     if (error instanceof HttpApiError && error.data) {
       return error.data as ApiResponse<LoginResponseData>;

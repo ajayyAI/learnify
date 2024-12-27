@@ -21,7 +21,7 @@ export const Header = () => {
       {/* Desktop Navigation */}
       <nav className="-translate-x-1/2 fixed left-1/2 z-50 mt-4 hidden rounded-full border bg-white/10 p-2 px-8 shadow-lg backdrop-blur-lg sm:flex sm:h-[54px] sm:w-[95%] sm:items-center sm:justify-between md:w-4/5 lg:w-3/5">
         <Link href="/" className="flex items-center gap-2">
-          <Image src="/logo.svg" alt="Logo" width={30} height={30} />
+          <Image src="/logo.svg" alt="Logo" width={25} height={25} />
           <span className="font-semibold text-xl">Learnify</span>
         </Link>
 
@@ -68,13 +68,13 @@ export const Header = () => {
       {/* Mobile Navigation */}
       <nav
         className={cn(
-          'fixed top-0 left-0 z-50 w-full border-b bg-white/10 backdrop-blur-lg sm:hidden',
-          isMenuOpen ? 'rounded-b-2xl' : 'rounded-b-none'
+          'fixed top-0 left-0 z-50 w-full sm:hidden',
+          isMenuOpen ? 'rounded-b-2xl bg-white/10 backdrop-blur-lg' : 'rounded-b-none'
         )}
       >
         <div className="flex h-16 items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2">
-            <Image src="/logo.svg" alt="Logo" width={30} height={30} />
+            <Image src="/logo.svg" alt="Logo" width={20} height={20} />
             <span className="font-semibold">Learnify</span>
           </Link>
 

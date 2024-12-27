@@ -17,6 +17,7 @@ interface AuthLayoutProps {
 export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="min-h-screen">
+      {/* Left panel - visible only on large screens */}
       <div className="fixed top-0 bottom-0 left-0 hidden w-1/2 bg-muted p-10 text-white lg:flex lg:flex-col lg:justify-between dark:border-r">
         <div className="absolute inset-0 bg-orange-900/90" />
         <div className="relative z-20 flex items-center font-medium text-lg">
@@ -28,8 +29,8 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
               height={40}
               className="mr-2"
             />
+            <span className="font-semibold text-2xl">Learnify</span>
           </Link>
-          <span className="font-semibold text-2xl">Learnify</span>
         </div>
         <div className="relative z-20">
           <blockquote className="space-y-2">
@@ -42,8 +43,25 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           </blockquote>
         </div>
       </div>
-      <div className="flex min-h-screen items-center justify-center lg:pl-[50%]">
-        <div className="w-full max-w-[350px] px-4">{children}</div>
+
+      {/* Main content */}
+      <div className="flex min-h-screen flex-col lg:pl-[50%]">
+        {/* Logo for small screens - matches header style */}
+        <div className="flex h-16 items-center px-4 lg:hidden">
+          <Link href="/" className="flex items-center gap-2">
+            <Image
+              src="/logo.svg"
+              alt="Learnify Logo"
+              width={30}
+              height={30}
+            />
+          </Link>
+        </div>
+
+        {/* Form container */}
+        <div className="flex flex-1 items-center justify-center px-4">
+          <div className="w-full max-w-[350px]">{children}</div>
+        </div>
       </div>
     </div>
   );
