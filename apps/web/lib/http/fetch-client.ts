@@ -1,5 +1,6 @@
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import { getSession } from '../session';
+import { refreshSession } from '@/app/actions/auth/session-client';
 import {
   ApiError,
   AuthenticationError,
@@ -11,78 +12,6 @@ import {
 interface FetchOptions extends RequestInit {
   baseURL?: string;
   retry?: boolean;
-}
-
-interface RefreshTokenResponse {
-  success: boolean;
-  data?: {
-    accessToken: string;
-    refreshToken: string;
-  };
-  error?: {
-    message: string;
-  };
-}
-
-let isRefreshing = false;
-let refreshPromise: Promise<RefreshTokenResponse> | null = null;
-
-async function refreshAccessToken(): Promise<RefreshTokenResponse> {
-  // If already refreshing, wait for the existing promise
-  if (isRefreshing && refreshPromise) {
-    return refreshPromise;
-  }
-
-  isRefreshing = true;
-
-  try {
-    const session = await getSession();
-
-    if (!session) {
-      throw new AuthenticationError('No session found');
-    }
-
-    // Make the refresh token request
-    const response = await fetch(
-      `${CLIENT_CONSTANTS.BACKEND_URL}/api/v1/auth/refresh`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.refreshToken}`,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      throw new AuthenticationError('Failed to refresh token');
-    }
-
-    const data = (await response.json()) as RefreshTokenResponse;
-
-    if (!data.success || !data.data) {
-      throw new AuthenticationError(
-        data.error?.message || 'Failed to refresh token'
-      );
-    }
-
-    // Update the session with new tokens
-    await fetch('/api/auth/update', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        accessToken: data.data.accessToken,
-        refreshToken: data.data.refreshToken,
-      }),
-    });
-
-    return data;
-  } finally {
-    isRefreshing = false;
-    refreshPromise = null;
-  }
 }
 
 async function handleResponse(response: Response) {
@@ -106,7 +35,6 @@ async function handleResponse(response: Response) {
   }
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 export async function fetchClient(
   url: string,
   options: FetchOptions = {}
@@ -135,21 +63,22 @@ export async function fetchClient(
 
     // Handle 401 with retry
     if (response.status === 401 && retry) {
-      try {
-        const refreshResponse = await refreshAccessToken();
-        if (!refreshResponse.success) {
-          throw new AuthenticationError('Failed to refresh token');
-        }
-
-        // Retry the original request with new token
-        return fetchClient(url, { ...options, retry: false });
-      } catch (error) {
-        if (error instanceof AuthenticationError) {
-          // Handle authentication failure (e.g., redirect to login)
-          throw error;
-        }
-        throw new NetworkError('Failed to refresh authentication');
+      // Try to refresh the session
+      const newSession = await refreshSession();
+      
+      if (!newSession) {
+        throw new AuthenticationError('Session expired');
       }
+
+      // Retry the original request with new token
+      return fetchClient(url, { 
+        ...options, 
+        retry: false, // Prevent infinite retry loops
+        headers: {
+          ...headers,
+          Authorization: `Bearer ${newSession.accessToken}`,
+        },
+      });
     }
 
     return handleResponse(response);

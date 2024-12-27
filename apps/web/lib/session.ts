@@ -3,18 +3,22 @@ import 'server-only';
 import type { Session } from '@learnify/types/src/auth/types';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { SESSION_SECRET_KEY } from './constants/server';
 
 const encodedKey = new TextEncoder().encode(SESSION_SECRET_KEY);
 
+// Session cookie will expire in 30 days
+const SESSION_EXPIRY = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
+
+const TOKEN_EXPIRY = '30d';
+
 export async function createSession(payload: Session) {
-  const expiredAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const expiredAt = new Date(Date.now() + SESSION_EXPIRY);
 
   const session = await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(TOKEN_EXPIRY)
     .sign(encodedKey);
 
   (await cookies()).set('session', session, {
@@ -42,7 +46,7 @@ export async function getSession() {
   } catch (err) {
     // biome-ignore lint/suspicious/noConsole: <explanation>
     console.error('Failed to verify the session', err);
-    redirect('/sigin');
+    return null;
   }
 }
 

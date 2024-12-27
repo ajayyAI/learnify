@@ -1,20 +1,95 @@
 'use client';
 
 import { Button } from '@learnify/design-system/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@learnify/design-system/components/ui/dropdown-menu';
 import { cn } from '@learnify/design-system/lib/utils';
-import { Menu, X } from 'lucide-react';
+import { LogOut, Menu, User, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useSession } from '@/hooks/use-session';
 
 export const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { session, isLoading, signOut } = useSession();
 
   const routes = [
     { name: 'Home', path: '/' },
     { name: 'Courses', path: '/courses' },
     { name: 'About', path: '/about' },
   ];
+
+  const renderAuthButtons = () => {
+    if (isLoading) return null;
+
+    if (session?.user) {
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              className={cn(
+                'h-8 w-8 rounded-full p-0',
+                'hover:bg-white/10',
+                'focus-visible:ring-primary'
+              )}
+            >
+              <User className="h-5 w-5" />
+              <span className="sr-only">Open user menu</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <div className="flex items-center justify-start gap-2 p-2">
+              <div className="flex flex-col space-y-1">
+                <p className="font-medium text-sm">{session.user.name}</p>
+              </div>
+            </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="cursor-pointer text-destructive focus:text-destructive"
+              onClick={signOut}
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>Sign out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    }
+
+    return (
+      <div className="flex items-center gap-3">
+        <Button
+          asChild
+          variant="ghost"
+          className={cn(
+            'rounded-full font-medium',
+            'hover:bg-white/10 hover:text-primary',
+            'focus-visible:ring-primary'
+          )}
+        >
+          <Link href="/signin">Log in</Link>
+        </Button>
+
+        <Button
+          asChild
+          className={cn(
+            'rounded-full bg-primary font-medium',
+            'hover:bg-primary/90',
+            'focus-visible:ring-primary'
+          )}
+        >
+          <Link href="/signup">Sign up</Link>
+        </Button>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -38,30 +113,7 @@ export const Header = () => {
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button
-              asChild
-              variant="ghost"
-              className={cn(
-                'rounded-full font-medium',
-                'hover:bg-white/10 hover:text-primary',
-                'focus-visible:ring-primary'
-              )}
-            >
-              <Link href="/signin">Log in</Link>
-            </Button>
-
-            <Button
-              asChild
-              className={cn(
-                'rounded-full bg-primary font-medium',
-                'hover:bg-primary/90',
-                'focus-visible:ring-primary'
-              )}
-            >
-              <Link href="/signup">Sign up</Link>
-            </Button>
-          </div>
+          {renderAuthButtons()}
         </div>
       </nav>
 
@@ -69,7 +121,9 @@ export const Header = () => {
       <nav
         className={cn(
           'fixed top-0 left-0 z-50 w-full sm:hidden',
-          isMenuOpen ? 'rounded-b-2xl bg-white/10 backdrop-blur-lg' : 'rounded-b-none'
+          isMenuOpen
+            ? 'rounded-b-2xl bg-white/10 backdrop-blur-lg'
+            : 'rounded-b-none'
         )}
       >
         <div className="flex h-16 items-center justify-between px-4">
@@ -78,22 +132,57 @@ export const Header = () => {
             <span className="font-semibold">Learnify</span>
           </Link>
 
-          <Button
-            variant="ghost"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className={cn(
-              'h-10 w-10 rounded-lg p-0',
-              'hover:bg-white/10',
-              'focus-visible:ring-primary'
+          <div className="flex items-center gap-2">
+            {session?.user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className={cn(
+                      'h-8 w-8 rounded-full p-0',
+                      'hover:bg-white/10',
+                      'focus-visible:ring-primary'
+                    )}
+                  >
+                    <User className="h-5 w-5" />
+                    <span className="sr-only">Open user menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <div className="flex items-center justify-start gap-2 p-2">
+                    <div className="flex flex-col space-y-1">
+                      <p className="font-medium text-sm">{session.user.name}</p>
+                    </div>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="cursor-pointer text-destructive focus:text-destructive"
+                    onClick={signOut}
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sign out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
-            aria-label="Toggle menu"
-          >
-            {isMenuOpen ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <Menu className="h-5 w-5" />
-            )}
-          </Button>
+
+            <Button
+              variant="ghost"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className={cn(
+                'h-10 w-10 rounded-lg p-0',
+                'hover:bg-white/10',
+                'focus-visible:ring-primary'
+              )}
+              aria-label="Toggle menu"
+            >
+              {isMenuOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
+            </Button>
+          </div>
         </div>
 
         {/* Mobile Menu */}
@@ -114,21 +203,23 @@ export const Header = () => {
                 {route.name}
               </Link>
             ))}
-            <div className="mt-4 flex flex-col gap-2">
-              <Button
-                asChild
-                variant="ghost"
-                className="w-full justify-center rounded-lg bg-white/5 font-medium hover:bg-white/10"
-              >
-                <Link href="/signin">Log in</Link>
-              </Button>
-              <Button
-                asChild
-                className="w-full justify-center rounded-lg bg-primary font-medium hover:bg-primary/90"
-              >
-                <Link href="/signup">Sign up</Link>
-              </Button>
-            </div>
+            {!session?.user && (
+              <div className="mt-4 flex flex-col gap-2">
+                <Button
+                  asChild
+                  variant="ghost"
+                  className="w-full justify-center rounded-lg bg-white/5 font-medium hover:bg-white/10"
+                >
+                  <Link href="/signin">Log in</Link>
+                </Button>
+                <Button
+                  asChild
+                  className="w-full justify-center rounded-lg bg-primary font-medium hover:bg-primary/90"
+                >
+                  <Link href="/signup">Sign up</Link>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </nav>
