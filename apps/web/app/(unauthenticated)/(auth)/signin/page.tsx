@@ -3,6 +3,7 @@
 import { signIn } from '@/app/actions/auth/signin';
 import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
+import { useSession } from '@/hooks/use-session';
 import { handleApiResponse } from '@/lib/utils/handle-api-response';
 import type { AuthFormData } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
@@ -13,6 +14,7 @@ import { useEffect } from 'react';
 export default function SignInPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { mutate: mutateSession } = useSession();
 
   useEffect(() => {
     const error = searchParams.get('error');
@@ -26,7 +28,12 @@ export default function SignInPage() {
       const response = await signIn(data);
       handleApiResponse(response, {
         successMessage: 'Login successful',
-        onSuccess: () => router.push('/'),
+        onSuccess: async () => {
+          // First update the session
+          await mutateSession();
+          // Then redirect
+          router.push('/');
+        },
       });
     } catch (_error) {
       toast.error('An unexpected error occurred. Please try again.');

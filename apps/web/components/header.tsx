@@ -12,21 +12,38 @@ import { cn } from '@learnify/design-system/lib/utils';
 import { LogOut, Menu, User, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSession } from '@/hooks/use-session';
 
 export const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { session, isLoading, signOut } = useSession();
 
-  const routes = [
+  const routes = useMemo(() => [
     { name: 'Home', path: '/' },
     { name: 'Courses', path: '/courses' },
     { name: 'Contact', path: '/contact' },
     { name: 'About', path: '/about' },
-  ];
+  ], []);
 
-  const renderAuthButtons = () => {
+  const handleSignOut = useCallback(async () => {
+    try {
+      await signOut();
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.error('Failed to sign out:', error);
+    }
+  }, [signOut]);
+
+  const closeMenu = useCallback(() => {
+    setIsMenuOpen(false);
+  }, []);
+
+  const toggleMenu = useCallback(() => {
+    setIsMenuOpen((prev) => !prev);
+  }, []);
+
+  const renderAuthButtons = useCallback(() => {
     if (isLoading) {
       return (
         <div className="h-8 w-8 animate-pulse rounded-full bg-white/10" />
@@ -57,8 +74,8 @@ export const Header = () => {
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              className="cursor-pointer text-destructive focus:text-destructive"
-              onClick={signOut}
+              className="cursor-pointer text-destructive text-red-500 focus:text-red-400"
+              onClick={handleSignOut}
             >
               <LogOut className="mr-2 h-4 w-4" />
               <span>Sign out</span>
@@ -94,14 +111,14 @@ export const Header = () => {
         </Button>
       </div>
     );
-  };
+  }, [isLoading, session, handleSignOut]);
 
   return (
     <>
       {/* Desktop Navigation */}
       <nav className="-translate-x-1/2 fixed left-1/2 z-50 mt-4 hidden rounded-full border bg-white/10 p-2 px-8 shadow-lg backdrop-blur-lg sm:flex sm:h-[54px] sm:w-[95%] sm:items-center sm:justify-between md:w-4/5 lg:w-3/5">
         <Link href="/" className="flex items-center gap-2">
-          <Image src="/logo.svg" alt="Logo" width={25} height={25} />
+          <Image src="/logo.svg" alt="Logo" width={25} height={25} priority />
           <span className="font-semibold text-xl">Learnify</span>
         </Link>
 
@@ -133,7 +150,7 @@ export const Header = () => {
       >
         <div className="flex h-16 items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2">
-            <Image src="/logo.svg" alt="Logo" width={20} height={20} />
+            <Image src="/logo.svg" alt="Logo" width={20} height={20} priority />
             <span className="font-semibold">Learnify</span>
           </Link>
 
@@ -161,8 +178,8 @@ export const Header = () => {
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    className="cursor-pointer text-destructive focus:text-destructive"
-                    onClick={signOut}
+                    className="cursor-pointer text-destructive text-red-500 focus:text-red-400"
+                    onClick={handleSignOut}
                   >
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Sign out</span>
@@ -173,7 +190,7 @@ export const Header = () => {
 
             <Button
               variant="ghost"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              onClick={toggleMenu}
               className={cn(
                 'h-10 w-10 rounded-lg p-0',
                 'hover:bg-white/10',
@@ -203,7 +220,7 @@ export const Header = () => {
                 key={route.path}
                 href={route.path}
                 className="block rounded-lg px-4 py-2.5 text-center font-medium text-sm transition-colors hover:bg-white/10"
-                onClick={() => setIsMenuOpen(false)}
+                onClick={closeMenu}
               >
                 {route.name}
               </Link>
@@ -215,13 +232,17 @@ export const Header = () => {
                   variant="ghost"
                   className="w-full justify-center rounded-lg bg-white/5 font-medium hover:bg-white/10"
                 >
-                  <Link href="/signin">Log in</Link>
+                  <Link href="/signin" onClick={closeMenu}>
+                    Log in
+                  </Link>
                 </Button>
                 <Button
                   asChild
                   className="w-full justify-center rounded-lg bg-primary font-medium hover:bg-primary/90"
                 >
-                  <Link href="/signup">Sign up</Link>
+                  <Link href="/signup" onClick={closeMenu}>
+                    Sign up
+                  </Link>
                 </Button>
               </div>
             )}
