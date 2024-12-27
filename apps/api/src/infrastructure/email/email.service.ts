@@ -6,12 +6,12 @@ import {
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { render } from "@react-email/render";
+import { PasswordResetEmail } from "./templates/password-reset";
 import { TwoFactorEmail } from "./templates/two-factor";
 import {
   VerificationEmail,
   VerificationEmailProps,
 } from "./templates/verification";
-import { PasswordResetEmail } from "./templates/password-reset";
 
 @Injectable()
 export class EmailService {
@@ -125,7 +125,7 @@ export class EmailService {
           resetUrl,
           userName: name,
           expirationInMinutes: 60,
-        })
+        }),
       );
 
       await this.sendEmail(email, "Reset Your Password", emailHtml);

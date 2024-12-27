@@ -1,7 +1,7 @@
 'use server';
 
-import { http } from '@/lib/http/fetch-client';
 import { ApiError as HttpApiError } from '@/lib/http/errors';
+import { http } from '@/lib/http/fetch-client';
 import { createSession } from '@/lib/session';
 import type { LoginFormData } from '@/lib/validations/auth';
 import type { ApiResponse, LoginResponseData } from '@learnify/types';

@@ -28,7 +28,7 @@ export default function SignUpPage() {
         successMessage: 'Registration successful',
         onSuccess: () => {
           router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
-        }
+        },
       });
     } catch (_error) {
       toast.error('An unexpected error occurred. Please try again.');

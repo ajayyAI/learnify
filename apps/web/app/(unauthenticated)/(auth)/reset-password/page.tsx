@@ -12,7 +12,7 @@ export default function ResetPasswordPage() {
     try {
       const response = await initiatePasswordReset(data.email);
       handleApiResponse(response, {
-        successMessage: 'Password reset instructions sent'
+        successMessage: 'Password reset instructions sent',
       });
     } catch (_error) {
       toast.error('An unexpected error occurred. Please try again.');

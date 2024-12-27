@@ -12,14 +12,18 @@ export function handleApiResponse<T extends { message: string }>(
 ): boolean {
   if (!response?.success) {
     if (response?.error) {
-      if (Array.isArray(response.error.errors) && response.error.errors.length > 0) {
+      if (
+        Array.isArray(response.error.errors) &&
+        response.error.errors.length > 0
+      ) {
         toast.error(response.error.errors[0].message);
       } else {
         toast.error(response.error.message);
       }
     } else {
       toast.error(
-        response?.error?.message || 'An unexpected error occurred. Please try again.'
+        response?.error?.message ||
+          'An unexpected error occurred. Please try again.'
       );
     }
     return false;

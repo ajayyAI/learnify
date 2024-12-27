@@ -1,10 +1,10 @@
 'use server';
 
+import { ApiError as HttpApiError } from '@/lib/http/errors';
 import { http } from '@/lib/http/fetch-client';
 import type { ResetPasswordData } from '@/lib/validations/auth';
-import type { ApiResponse } from '@learnify/types/src/api/response';
-import { ApiError as HttpApiError } from '@/lib/http/errors';
 import { ErrorCode } from '@learnify/types/src';
+import type { ApiResponse } from '@learnify/types/src/api/response';
 
 type ResetPasswordResponse = ApiResponse<{ message: string }>;
 

@@ -1,9 +1,9 @@
 'use server';
 
+import { ApiError as HttpApiError } from '@/lib/http/errors';
 import { http } from '@/lib/http/fetch-client';
 import type { ApiResponse } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';
-import { ApiError as HttpApiError } from '@/lib/http/errors';
 
 interface ResendVerificationData {
   message: string;

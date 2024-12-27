@@ -53,8 +53,8 @@ export const PasswordResetEmail: FC<PasswordResetEmailProps> = ({
             <Text style={text}>Hi {sanitizedUserName},</Text>
 
             <Text style={text}>
-              You recently requested to reset your password for your {productName} account.
-              Click the button below to proceed:
+              You recently requested to reset your password for your{" "}
+              {productName} account. Click the button below to proceed:
             </Text>
 
             <div style={buttonWrapper}>
@@ -64,7 +64,8 @@ export const PasswordResetEmail: FC<PasswordResetEmailProps> = ({
             </div>
 
             <Text style={text}>
-              If the button doesn't work, copy and paste this URL into your browser:
+              If the button doesn't work, copy and paste this URL into your
+              browser:
             </Text>
 
             <div style={codeContainer}>
@@ -72,13 +73,15 @@ export const PasswordResetEmail: FC<PasswordResetEmailProps> = ({
             </div>
 
             <Text style={text}>
-              This password reset link will expire in {expirationInMinutes} minute
+              This password reset link will expire in {expirationInMinutes}{" "}
+              minute
               {expirationInMinutes !== 1 ? "s" : ""}.
             </Text>
 
             <Text style={disclaimerText}>
-              If you didn't request this password reset, please ignore this email or
-              contact our support team immediately as your account may be at risk.
+              If you didn't request this password reset, please ignore this
+              email or contact our support team immediately as your account may
+              be at risk.
             </Text>
 
             <Text style={supportText}>

@@ -43,9 +43,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
         </div>
       </div>
       <div className="flex min-h-screen items-center justify-center lg:pl-[50%]">
-        <div className="w-full max-w-[350px] px-4">
-          {children}
-        </div>
+        <div className="w-full max-w-[350px] px-4">{children}</div>
       </div>
     </div>
   );

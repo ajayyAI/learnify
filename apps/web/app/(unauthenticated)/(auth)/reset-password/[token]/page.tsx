@@ -27,7 +27,7 @@ export default function ResetPasswordTokenPage({
       });
       handleApiResponse(response, {
         successMessage: 'Password reset successfully',
-        onSuccess: () => router.push('/signin')
+        onSuccess: () => router.push('/signin'),
       });
     } catch (_error) {
       toast.error('An unexpected error occurred. Please try again.');

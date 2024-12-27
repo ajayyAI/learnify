@@ -1,10 +1,10 @@
 'use client';
 
 import { resendVerification } from '@/app/actions/auth/resend-verification';
+import { handleApiResponse } from '@/lib/utils/handle-api-response';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { handleApiResponse } from '@/lib/utils/handle-api-response';
 import { Mail } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -34,11 +34,12 @@ export default function VerifyEmailPage() {
 
     const resendKey = RESEND_KEY_PREFIX + email;
     const stored = localStorage.getItem(resendKey);
-    
+
     if (stored) {
       const state: ResendState = JSON.parse(stored);
       const timeDiff = Date.now() - state.lastResendTime;
-      const hoursSinceFirstAttempt = (Date.now() - state.firstAttemptTime) / (1000 * 60 * 60);
+      const hoursSinceFirstAttempt =
+        (Date.now() - state.firstAttemptTime) / (1000 * 60 * 60);
 
       // Reset if it's been more than RESET_AFTER_HOURS since first attempt
       if (hoursSinceFirstAttempt >= RESET_AFTER_HOURS) {
@@ -48,7 +49,10 @@ export default function VerifyEmailPage() {
         return;
       }
 
-      const remainingTime = Math.max(0, RESEND_COOLDOWN - Math.floor(timeDiff / 1000));
+      const remainingTime = Math.max(
+        0,
+        RESEND_COOLDOWN - Math.floor(timeDiff / 1000)
+      );
       setCountdown(remainingTime || INITIAL_COUNTDOWN);
       setAttempts(state.attempts);
     }
@@ -81,18 +85,22 @@ export default function VerifyEmailPage() {
         onSuccess: () => {
           const newAttempts = attempts + 1;
           setAttempts(newAttempts);
-          
+
           // Store resend state with email-specific key
           const resendKey = RESEND_KEY_PREFIX + email;
           const state: ResendState = {
             lastResendTime: Date.now(),
             attempts: newAttempts,
-            firstAttemptTime: attempts === 0 ? Date.now() : JSON.parse(localStorage.getItem(resendKey) || '{}').firstAttemptTime
+            firstAttemptTime:
+              attempts === 0
+                ? Date.now()
+                : JSON.parse(localStorage.getItem(resendKey) || '{}')
+                    .firstAttemptTime,
           };
           localStorage.setItem(resendKey, JSON.stringify(state));
-          
+
           setCountdown(RESEND_COOLDOWN);
-        }
+        },
       });
 
       if (!success) {
