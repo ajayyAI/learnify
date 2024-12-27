@@ -1,13 +1,17 @@
 'use server';
 
-import type { RefreshResponseData, Session, ClientSession } from '@learnify/types/src/auth/types';
-import { deleteSession, getSession, updateTokens } from '@/lib/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
+import { deleteSession, getSession, updateTokens } from '@/lib/session';
 import type { ApiResponse } from '@learnify/types/src';
+import type {
+  ClientSession,
+  RefreshResponseData,
+  Session,
+} from '@learnify/types/src/auth/types';
 
 function sanitizeSession(session: Session | null): ClientSession | null {
   if (!session) return null;
-  
+
   return {
     user: session.user,
     accessToken: session.accessToken,
@@ -26,7 +30,7 @@ export async function deleteClientSession(): Promise<void> {
 export async function refreshSession(): Promise<ClientSession | null> {
   try {
     const currentSession = await getSession();
-    
+
     if (!currentSession?.refreshToken) {
       return null;
     }
@@ -49,7 +53,7 @@ export async function refreshSession(): Promise<ClientSession | null> {
     }
 
     const data: ApiResponse<RefreshResponseData> = await response.json();
-    
+
     if (!data.success || !data.data) {
       await deleteSession();
       return null;

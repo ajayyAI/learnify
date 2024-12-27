@@ -41,4 +41,4 @@ export interface RegisterResponseData {
 export type RefreshResponseData = {
   message: string;
   tokens: Tokens;
-}
+};

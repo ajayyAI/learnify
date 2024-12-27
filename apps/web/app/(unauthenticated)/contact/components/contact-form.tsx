@@ -21,10 +21,10 @@ export const ContactForm = () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       // This will test our token refresh mechanism since health endpoint requires auth
       const data = await http.get<HealthResponse>('/api/v1/health');
-      
+
       setResponse(data);
       // biome-ignore lint/suspicious/noConsole: <explanation>
       // biome-ignore lint/suspicious/noConsoleLog: <explanation>
@@ -41,24 +41,17 @@ export const ContactForm = () => {
   return (
     <div className="w-full py-20 lg:py-40">
       <div className="container mx-auto max-w-6xl space-y-8">
-        <h2 className='font-bold text-2xl'>API Health Test</h2>
-        
+        <h2 className="font-bold text-2xl">API Health Test</h2>
+
         <div className="space-y-4">
-          <Button 
-            onClick={checkHealth}
-            disabled={loading}
-          >
+          <Button onClick={checkHealth} disabled={loading}>
             {loading ? 'Checking...' : 'Check Health'}
           </Button>
 
-          {error && (
-            <div className="text-red-500">
-              Error: {error}
-            </div>
-          )}
+          {error && <div className="text-red-500">Error: {error}</div>}
 
           {response && (
-            <div className='rounded-md bg-blue-500 p-4'>
+            <div className="rounded-md bg-blue-500 p-4">
               <p>Status: {response.meta.statusCode}</p>
               <p>Timestamp: {response.meta.timestamp}</p>
             </div>

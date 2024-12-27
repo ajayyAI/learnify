@@ -51,8 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (retryCountRef.current < SESSION_RETRY_COUNT) {
         retryCountRef.current++;
         // Exponential backoff
-        const delay =
-          SESSION_RETRY_INTERVAL * 2 ** (retryCountRef.current - 1);
+        const delay = SESSION_RETRY_INTERVAL * 2 ** (retryCountRef.current - 1);
         await new Promise((resolve) => setTimeout(resolve, delay));
         return fetchSession(); // Retry
       }
@@ -95,7 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Initialize session state
   // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
-    useEffect(() => {
+  useEffect(() => {
     if (!isInitialized) {
       setIsInitialized(true);
     }

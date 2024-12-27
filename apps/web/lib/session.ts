@@ -1,12 +1,12 @@
-"use server";
+'use server';
 
 import 'server-only';
 
 import type { Session } from '@learnify/types/src/auth/types';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-import { SESSION_SECRET_KEY } from './constants/server';
 import { CLIENT_CONSTANTS } from './constants/client';
+import { SESSION_SECRET_KEY } from './constants/server';
 
 const encodedKey = new TextEncoder().encode(SESSION_SECRET_KEY);
 

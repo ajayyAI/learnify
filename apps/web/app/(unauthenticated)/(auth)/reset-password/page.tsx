@@ -9,7 +9,7 @@ import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { Mail } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 const INITIAL_COUNTDOWN = 30;
 const RESEND_COOLDOWN = 60;
@@ -136,9 +136,16 @@ export default function ResetPasswordPage() {
         const hoursSinceFirstAttempt =
           (Date.now() - state.firstAttemptTime) / (1000 * 60 * 60);
 
-        if (hoursSinceFirstAttempt < RESET_AFTER_HOURS && state.attempts >= MAX_RESEND_ATTEMPTS) {
-          const hoursRemaining = Math.ceil(RESET_AFTER_HOURS - hoursSinceFirstAttempt);
-          toast.error(`Too many reset attempts. Please try again in ${hoursRemaining} hours.`);
+        if (
+          hoursSinceFirstAttempt < RESET_AFTER_HOURS &&
+          state.attempts >= MAX_RESEND_ATTEMPTS
+        ) {
+          const hoursRemaining = Math.ceil(
+            RESET_AFTER_HOURS - hoursSinceFirstAttempt
+          );
+          toast.error(
+            `Too many reset attempts. Please try again in ${hoursRemaining} hours.`
+          );
           return;
         }
 
@@ -181,10 +188,13 @@ export default function ResetPasswordPage() {
                 </h3>
                 <p className="text-muted-foreground text-sm">
                   We sent a password reset link to <br />
-                  <span className="font-medium text-foreground">{userEmail}</span>
+                  <span className="font-medium text-foreground">
+                    {userEmail}
+                  </span>
                 </p>
                 <p className="text-muted-foreground text-sm">
-                  Please check your email and click on the link to reset your password.
+                  Please check your email and click on the link to reset your
+                  password.
                 </p>
               </div>
 
@@ -192,7 +202,9 @@ export default function ResetPasswordPage() {
                 className="w-full"
                 onClick={handleResendReset}
                 disabled={
-                  isResending || countdown > 0 || attempts >= MAX_RESEND_ATTEMPTS
+                  isResending ||
+                  countdown > 0 ||
+                  attempts >= MAX_RESEND_ATTEMPTS
                 }
               >
                 {getResendButtonText()}

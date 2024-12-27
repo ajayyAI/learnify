@@ -1,8 +1,8 @@
 import '@learnify/design-system/styles/globals.css';
 import './styles/web.css';
+import { SessionProvider } from '@/hooks/use-session';
 import { DesignSystemProvider } from '@learnify/design-system';
 import { fonts } from '@learnify/design-system/lib/fonts';
-import { SessionProvider } from '@/hooks/use-session';
 import type { ReactNode } from 'react';
 
 type RootLayoutProperties = {
@@ -14,9 +14,7 @@ export default function RootLayout({ children }: RootLayoutProperties) {
     <html lang="en" suppressHydrationWarning>
       <body className={fonts}>
         <DesignSystemProvider>
-          <SessionProvider>
-            {children}
-          </SessionProvider>
+          <SessionProvider>{children}</SessionProvider>
         </DesignSystemProvider>
       </body>
     </html>

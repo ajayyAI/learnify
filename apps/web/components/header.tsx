@@ -1,5 +1,6 @@
 'use client';
 
+import { useSession } from '@/hooks/use-session';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   DropdownMenu,
@@ -13,18 +14,20 @@ import { LogOut, Menu, User, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
-import { useSession } from '@/hooks/use-session';
 
 export const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { session, isLoading, signOut } = useSession();
 
-  const routes = useMemo(() => [
-    { name: 'Home', path: '/' },
-    { name: 'Courses', path: '/courses' },
-    { name: 'Contact', path: '/contact' },
-    { name: 'About', path: '/about' },
-  ], []);
+  const routes = useMemo(
+    () => [
+      { name: 'Home', path: '/' },
+      { name: 'Courses', path: '/courses' },
+      { name: 'Contact', path: '/contact' },
+      { name: 'About', path: '/about' },
+    ],
+    []
+  );
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -45,9 +48,7 @@ export const Header = () => {
 
   const renderAuthButtons = useCallback(() => {
     if (isLoading) {
-      return (
-        <div className="h-8 w-8 animate-pulse rounded-full bg-white/10" />
-      );
+      return <div className="h-8 w-8 animate-pulse rounded-full bg-white/10" />;
     }
 
     if (session?.user) {

@@ -1,6 +1,7 @@
-import { CLIENT_CONSTANTS } from '@/lib/constants/client';
-import { getSession } from '../session';
 import { refreshSession } from '@/app/actions/auth/session-client';
+import { CLIENT_CONSTANTS } from '@/lib/constants/client';
+import type { ClientSession } from '@learnify/types';
+import { getSession } from '../session';
 import {
   ApiError,
   AuthenticationError,
@@ -8,7 +9,6 @@ import {
   NetworkError,
   UnauthorizedError,
 } from './errors';
-import type { ClientSession } from '@learnify/types';
 
 interface FetchOptions extends RequestInit {
   baseURL?: string;
@@ -42,7 +42,7 @@ async function handleResponse(response: Response) {
 export async function fetchClient(
   url: string,
   options: FetchOptions = {}
-// biome-ignore lint/suspicious/noExplicitAny: <explanation>
+  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
 ): Promise<any> {
   const {
     baseURL = CLIENT_CONSTANTS.BACKEND_URL,

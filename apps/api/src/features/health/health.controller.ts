@@ -1,6 +1,5 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { Public } from "../../core/decorators/public.decorator";
 
 @ApiTags("Health")
 @Controller({
