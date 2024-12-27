@@ -24,7 +24,7 @@ export class LoginService extends BaseAuthService {
   /**
    * Main login flow for credentials
    */
-  async login(dto: LoginDto, ip?: string, userAgent?: string) {
+  async login(dto: LoginDto) {
     this.logger.log(`Login attempt for email: ${dto.email}`);
 
     try {
@@ -37,12 +37,7 @@ export class LoginService extends BaseAuthService {
         throw new EmailNotVerified();
       }
 
-      const tokens = await this.createAuthSession(
-        user,
-        ip || "",
-        userAgent || "",
-        this.prismaService,
-      );
+      const tokens = await this.createAuthSession(user, this.prismaService);
 
       return this.createAuthResponse(user, tokens);
     } catch (error) {

@@ -129,7 +129,7 @@ export class PasswordResetService extends BaseAuthService {
         }
 
         // Update user and potentially create account in one operation
-        const user = await tx.user.update({
+        await tx.user.update({
           where: { email: resetToken.email },
           data: updateData,
           select: {
@@ -141,11 +141,6 @@ export class PasswordResetService extends BaseAuthService {
             emailVerified: true,
             createdAt: true,
           },
-        });
-
-        // Invalidate all existing sessions for security
-        await tx.session.deleteMany({
-          where: { userId: user.id },
         });
 
         // Remove used token

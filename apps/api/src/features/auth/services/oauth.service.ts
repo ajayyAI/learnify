@@ -26,8 +26,6 @@ export class OAuthService extends BaseAuthService {
       image?: string;
       providerAccountId: string;
     },
-    ip: string,
-    userAgent: string,
   ) {
     try {
       // Start a transaction to ensure data consistency
@@ -100,7 +98,7 @@ export class OAuthService extends BaseAuthService {
           });
         }
 
-        const tokens = await this.createAuthSession(user, ip, userAgent, tx);
+        const tokens = await this.createAuthSession(user, tx);
         return this.createAuthResponse(user, tokens);
       });
     } catch (error) {

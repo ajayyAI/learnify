@@ -4,7 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Ip,
+  Logger,
   Post,
   Req,
   Res,
@@ -26,7 +26,6 @@ import { PasswordResetService } from "./services/password-reset.service";
 import { RefreshTokenService } from "./services/refresh-token.service";
 import { RegisterService } from "./services/register.service";
 import { ResendVerificationService } from "./services/resend-verification.service";
-import { SessionService } from "./services/session.service";
 import { VerifyEmailService } from "./services/verify-email.service";
 
 type GoogleOauthCallbackUser = {
@@ -51,6 +50,7 @@ type GoogleOauthCallbackUser = {
   version: "1",
 })
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
   constructor(
     private readonly registerService: RegisterService,
     private readonly verifyEmailService: VerifyEmailService,
@@ -58,7 +58,6 @@ export class AuthController {
     private readonly loginService: LoginService,
     private readonly refreshTokenService: RefreshTokenService,
     private readonly passwordResetService: PasswordResetService,
-    private readonly sessionService: SessionService,
     private readonly configService: ConfigService,
   ) {}
 
@@ -88,9 +87,8 @@ export class AuthController {
   @Public()
   @Post("login")
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LoginDto, @Ip() ip: string, @Req() req: Request) {
-    const userAgent = req.headers["user-agent"];
-    return await this.loginService.login(dto, ip, userAgent);
+  async login(@Body() dto: LoginDto) {
+    return await this.loginService.login(dto);
   }
 
   @Public()
@@ -107,10 +105,18 @@ export class AuthController {
   @Post("logout")
   @UseGuards(JwtRefreshAuthGuard)
   @HttpCode(HttpStatus.OK)
-  async logout(@Req() req: Request) {
+  logout(@Req() req: Request) {
     // biome-ignore lint/complexity/useLiteralKeys: <explanation>
     const refreshToken = req.user["refreshToken"];
-    await this.sessionService.deleteSession(refreshToken);
+
+    this.logger.log({
+      refreshToken,
+      message: "User logout attempt",
+      ip: req.ip,
+      userAgent: req.headers["user-agent"],
+      timestamp: new Date().toISOString(),
+    });
+
     return {
       message: "Logged out successfully",
     };

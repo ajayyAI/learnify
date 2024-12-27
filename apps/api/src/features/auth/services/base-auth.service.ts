@@ -3,7 +3,6 @@ import { AuthProvider } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { TUser } from "src/shared/types/user.types";
-import { hashValue } from "src/shared/utils/hash";
 import { JwtService } from "../jwt/jwt.service";
 
 @Injectable()
@@ -18,29 +17,13 @@ export class BaseAuthService {
   /**
    * Create authentication session
    */
-  protected async createAuthSession(
-    user: TUser,
-    ip: string,
-    userAgent: string,
-    tx: Prisma.TransactionClient,
-  ) {
+  protected async createAuthSession(user: TUser, tx: Prisma.TransactionClient) {
     // Generate JWT tokens
     const tokens = await this.jwtService.generateTokens({
       sub: user.id,
       role: user.role,
       email: user.email,
       id: user.id,
-    });
-
-    // Create session
-    await tx.session.create({
-      data: {
-        userId: user.id,
-        token: hashValue(tokens.refreshToken),
-        expires: new Date(Date.now() + tokens.expiresIn),
-        userAgent: userAgent,
-        ipAddress: ip,
-      },
     });
 
     // Update last login

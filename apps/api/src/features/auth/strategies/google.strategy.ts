@@ -23,7 +23,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, GOOGLE_OAUTH) {
   }
 
   async validate(
-    req: Request,
+    _req: Request,
     _accessToken: string,
     _refreshToken: string,
     profile: Profile,
@@ -34,23 +34,12 @@ export class GoogleStrategy extends PassportStrategy(Strategy, GOOGLE_OAUTH) {
       name.familyName = "";
     }
 
-    const ipAddress = req.headers["x-forwarded-for"]
-      ? (req.headers["x-forwarded-for"] as string).split(",")[0].trim()
-      : req.ip;
-
-    const userAgent = req.headers["user-agent"] as string;
-
-    const user = await this.oAuthService.oauthLogin(
-      AuthProvider.GOOGLE,
-      {
-        email: emails[0].value,
-        name: `${name.givenName}·${name.familyName ?? ""}`.trim(),
-        image: photos[0]?.value,
-        providerAccountId: id,
-      },
-      ipAddress,
-      userAgent,
-    );
+    const user = await this.oAuthService.oauthLogin(AuthProvider.GOOGLE, {
+      email: emails[0].value,
+      name: `${name.givenName} ${name.familyName || ""}`.trim(),
+      image: photos[0]?.value,
+      providerAccountId: id,
+    });
 
     return user;
   }

@@ -20,9 +20,9 @@ export const Hero = () => {
         <div className="-right-4 absolute bottom-0 h-[500px] w-[500px] rounded-full bg-orange-500/10 blur-[128px]" />
       </div>
 
-      {/* Grid Pattern Background */}
+      {/* Grid Pattern */}
       <div className="absolute inset-0 z-0 opacity-10" aria-hidden="true">
-        <div className="h-full w-full bg-[linear-gradient(to_right,#1f2937_1px,transparent_1px),linear-gradient(to_bottom,#1f2937_1px,transparent_1px)] bg-[size:4rem_4rem]" />
+        <div className="h-full w-full bg-[linear-gradient(to_right,#333_1px,transparent_1px),linear-gradient(to_bottom,#333_1px,transparent_1px)] bg-[size:2rem_2rem]" />
       </div>
 
       <div className="container relative z-10 px-4 md:px-6">
