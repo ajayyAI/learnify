@@ -58,6 +58,15 @@ export default function SignUpPage() {
         <GoogleAuthButton />
       </div>
       <p className="px-8 text-center text-muted-foreground text-sm">
+        Already have an account?{' '}
+        <Link
+          href="/signin"
+          className="underline underline-offset-4 hover:text-brand"
+        >
+          Sign in
+        </Link>
+      </p>
+      <p className="px-8 text-center text-muted-foreground text-xs">
         By clicking continue, you agree to our{' '}
         <Link
           href="/legal/terms"
@@ -73,15 +82,6 @@ export default function SignUpPage() {
           Privacy Policy
         </Link>
         .
-      </p>
-      <p className="px-8 text-center text-muted-foreground text-sm">
-        Already have an account?{' '}
-        <Link
-          href="/signin"
-          className="underline underline-offset-4 hover:text-brand"
-        >
-          Sign in
-        </Link>
       </p>
     </div>
   );

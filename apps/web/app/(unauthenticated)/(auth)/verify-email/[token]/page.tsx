@@ -50,6 +50,7 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
     let mounted = true;
     const timeoutRef = { current: undefined };
 
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     async function verify() {
       if (!mounted) return;
 
