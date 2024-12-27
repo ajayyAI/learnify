@@ -6,6 +6,7 @@ import type { Session } from '@learnify/types/src/auth/types';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { SESSION_SECRET_KEY } from './constants/server';
+import { CLIENT_CONSTANTS } from './constants/client';
 
 const encodedKey = new TextEncoder().encode(SESSION_SECRET_KEY);
 
@@ -53,7 +54,20 @@ export async function getSession() {
 }
 
 export async function deleteSession() {
+  const session = await getSession();
+  if (!session) {
+    return;
+  }
   (await cookies()).delete('session');
+
+  // api call to logout
+  await fetch(`${CLIENT_CONSTANTS.BACKEND_URL}/api/v1/auth/logout`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.refreshToken}`,
+    },
+  });
 }
 
 export async function updateTokens({
