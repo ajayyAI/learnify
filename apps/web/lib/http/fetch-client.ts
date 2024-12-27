@@ -8,11 +8,15 @@ import {
   NetworkError,
   UnauthorizedError,
 } from './errors';
+import type { ClientSession } from '@learnify/types';
 
 interface FetchOptions extends RequestInit {
   baseURL?: string;
   retry?: boolean;
 }
+
+// Client-side refresh token state
+let refreshPromise: Promise<ClientSession | null> | null = null;
 
 async function handleResponse(response: Response) {
   if (response.ok) {
@@ -38,7 +42,7 @@ async function handleResponse(response: Response) {
 export async function fetchClient(
   url: string,
   options: FetchOptions = {}
-  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+// biome-ignore lint/suspicious/noExplicitAny: <explanation>
 ): Promise<any> {
   const {
     baseURL = CLIENT_CONSTANTS.BACKEND_URL,
@@ -63,16 +67,23 @@ export async function fetchClient(
 
     // Handle 401 with retry
     if (response.status === 401 && retry) {
-      // Try to refresh the session
-      const newSession = await refreshSession();
-      
+      // Use existing refresh promise if one exists
+      if (!refreshPromise) {
+        refreshPromise = refreshSession().finally(() => {
+          refreshPromise = null;
+        });
+      }
+
+      // Wait for the refresh to complete
+      const newSession = await refreshPromise;
+
       if (!newSession) {
         throw new AuthenticationError('Session expired');
       }
 
       // Retry the original request with new token
-      return fetchClient(url, { 
-        ...options, 
+      return fetchClient(url, {
+        ...options,
         retry: false, // Prevent infinite retry loops
         headers: {
           ...headers,

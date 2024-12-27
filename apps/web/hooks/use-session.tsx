@@ -1,6 +1,6 @@
 "use client";
 
-import type { Session } from '@learnify/types/src/auth/types';
+import type { ClientSession } from '@learnify/types/src/auth/types';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import useSWR from 'swr';
@@ -10,7 +10,7 @@ import {
 } from '@/app/actions/auth/session-client';
 
 interface SessionContextType {
-  session: Session | null;
+  session: ClientSession | null;
   isLoading: boolean;
   error: Error | null;
   mutate: () => Promise<void>;
@@ -26,7 +26,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     error,
     isLoading,
     mutate,
-  } = useSWR<Session | null>('session', async () => getClientSession(), {
+  } = useSWR<ClientSession | null>('session', async () => getClientSession(), {
     revalidateOnFocus: true,
     revalidateOnReconnect: true,
     refreshInterval: 5 * 60 * 1000, // Refresh every 5 minutes
@@ -45,7 +45,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [mutate, router]);
 
   // Handle all possible states of sessionData
-  const session: Session | null =
+  const session: ClientSession | null =
     sessionData === undefined ? null : sessionData;
 
   return (

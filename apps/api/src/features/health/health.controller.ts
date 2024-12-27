@@ -9,7 +9,7 @@ import { Public } from "../../core/decorators/public.decorator";
 })
 export class HealthController {
   @Get()
-  @Public()
+  // @Public()
   @ApiOperation({ summary: "Check API health" })
   @ApiResponse({
     status: 200,

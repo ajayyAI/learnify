@@ -14,6 +14,12 @@ export interface Session {
   [key: string]: unknown; // Add index signature for JWTPayload compatibility
 }
 
+// Safe client-side session without sensitive tokens
+export interface ClientSession {
+  user: Pick<User, 'id' | 'name' | 'role'>;
+  accessToken: string;
+}
+
 export interface Tokens {
   accessToken: string;
   refreshToken: string;
@@ -30,4 +36,9 @@ export interface RegisterResponseData {
   message: string;
   userId: string;
   email: string;
+}
+
+export type RefreshResponseData = {
+  message: string;
+  tokens: Tokens;
 }
