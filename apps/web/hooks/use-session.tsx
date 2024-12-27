@@ -2,7 +2,7 @@
 
 import type { ClientSession } from '@learnify/types/src/auth/types';
 import { useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import useSWR from 'swr';
 import {
   deleteClientSession,
@@ -31,6 +31,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     revalidateOnReconnect: true,
     refreshInterval: 5 * 60 * 1000, // Refresh every 5 minutes
     shouldRetryOnError: false,
+    suspense: false,
+    revalidateOnMount: true,
+    dedupingInterval: 1000, // Dedupe requests within 1 second
   });
 
   const signOut = useCallback(async () => {
@@ -44,22 +47,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [mutate, router]);
 
-  // Handle all possible states of sessionData
-  const session: ClientSession | null =
-    sessionData === undefined ? null : sessionData;
+  const value: SessionContextType = useMemo(
+    () => ({
+      session: sessionData ?? null,
+      isLoading,
+      error: error as Error | null,
+      mutate: async () => {
+        await mutate();
+      },
+      signOut,
+    }),
+    [sessionData, isLoading, error, mutate, signOut]
+  );
 
   return (
-    <SessionContext.Provider
-      value={{
-        session,
-        isLoading,
-        error: error as Error | null,
-        mutate: async () => {
-          await mutate();
-        },
-        signOut,
-      }}
-    >
+    <SessionContext.Provider value={value}>
       {children}
     </SessionContext.Provider>
   );

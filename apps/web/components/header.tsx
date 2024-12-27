@@ -22,11 +22,16 @@ export const Header = () => {
   const routes = [
     { name: 'Home', path: '/' },
     { name: 'Courses', path: '/courses' },
+    { name: 'Contact', path: '/contact' },
     { name: 'About', path: '/about' },
   ];
 
   const renderAuthButtons = () => {
-    if (isLoading) return null;
+    if (isLoading) {
+      return (
+        <div className="h-8 w-8 animate-pulse rounded-full bg-white/10" />
+      );
+    }
 
     if (session?.user) {
       return (
