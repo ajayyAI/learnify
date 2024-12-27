@@ -1,5 +1,6 @@
 'use server';
 
+import { ApiError as HttpApiError } from '@/lib/http/errors';
 import { http } from '@/lib/http/fetch-client';
 import type { RegisterFormData } from '@/lib/validations/auth';
 import type { ApiResponse, RegisterResponseData } from '@learnify/types';
@@ -18,7 +19,11 @@ export async function signUp(
         password,
       }
     );
-  } catch (_error) {
+  } catch (error) {
+    if (error instanceof HttpApiError && error.data) {
+      return error.data as ApiResponse<RegisterResponseData>;
+    }
+
     return {
       success: false,
       error: {

@@ -1,12 +1,13 @@
 'use client';
 
-import { verifyToken } from '@/app/actions/auth/verify-token';
+import { verifyEmail } from '@/app/actions/auth/verify-email';
 import { Icons } from '@/components/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { toast } from '@learnify/design-system/components/ui/sonner';
+import { handleApiResponse } from '@/lib/utils/handle-api-response';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { use } from 'react';
 
 interface VerifyEmailPageProps {
@@ -14,47 +15,72 @@ interface VerifyEmailPageProps {
   searchParams: { [key: string]: string | string[] | undefined };
 }
 
+const REDIRECT_DELAY = 3000; // 3 seconds
+
 export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
   const router = useRouter();
   const [isVerifying, setIsVerifying] = useState(true);
   const [isVerified, setIsVerified] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [redirectCountdown, setRedirectCountdown] = useState(REDIRECT_DELAY / 1000);
   const { token } = use(params);
 
+  const redirectToSignIn = useCallback((timeoutRef: { current?: NodeJS.Timeout }, startCountdown = true) => {
+    if (startCountdown) {
+      const countdownInterval = setInterval(() => {
+        setRedirectCountdown((prev) => {
+          if (prev <= 1) {
+            clearInterval(countdownInterval);
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+      // Cleanup interval on component unmount
+      setTimeout(() => clearInterval(countdownInterval), REDIRECT_DELAY);
+    }
+
+    timeoutRef.current = setTimeout(() => {
+      router.push('/signin');
+    }, REDIRECT_DELAY);
+  }, [router]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
   useEffect(() => {
     let mounted = true;
+    const timeoutRef = { current: undefined };
 
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     async function verify() {
       if (!mounted) return;
 
       try {
-        const response = await verifyToken(token);
-
-        if (!mounted) return;
-
-        if (!response?.success) {
-          if (response?.error) {
-            toast.error(response.error.message);
-          } else {
-            toast.error('Failed to verify email. Please try again.');
-          }
-          setIsVerified(false);
-          return;
+        if (!token) {
+          throw new Error('Invalid verification token');
         }
 
-        toast.success(response.data?.message || 'Email verified successfully');
-        setIsVerified(true);
-        // Redirect to signin page after 3 seconds
-        const timeout = setTimeout(() => {
-          if (mounted) {
-            router.push('/signin');
-          }
-        }, 3000);
+        const response = await verifyEmail(token);
+        if (!mounted) return;
 
-        return () => clearTimeout(timeout);
-      } catch (_error) {
+        const success = handleApiResponse(response, {
+          successMessage: 'Email verified successfully',
+          onSuccess: () => {
+            if (mounted) {
+              redirectToSignIn(timeoutRef);
+            }
+          }
+        });
+
         if (mounted) {
-          toast.error('An unexpected error occurred. Please try again.');
+          setIsVerified(success);
+          if (!success) {
+            setError('Failed to verify email. Please try again.');
+          }
+        }
+      } catch (error) {
+        if (mounted) {
+          const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+          toast.error(errorMessage);
+          setError(errorMessage);
           setIsVerified(false);
         }
       } finally {
@@ -68,36 +94,56 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
 
     return () => {
       mounted = false;
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
     };
-  }, [token, router]);
+  }, [token, router, redirectToSignIn]);
 
   const handleRetry = async () => {
     setIsVerifying(true);
-    setIsVerified(false);
+    setError(null);
+    const timeoutRef = { current: undefined };
+
     try {
-      const response = await verifyToken(token);
-      if (!response?.success) {
-        if (response?.error) {
-          toast.error(response.error.message);
-        } else {
-          toast.error('Failed to verify email. Please try again.');
-        }
-        setIsVerified(false);
-        return;
+      if (!token) {
+        throw new Error('Invalid verification token');
       }
 
-      toast.success(response.data?.message || 'Email verified successfully');
-      setIsVerified(true);
-      setTimeout(() => {
-        router.push('/signin');
-      }, 3000);
-    } catch (_error) {
-      toast.error('An unexpected error occurred. Please try again.');
+      const response = await verifyEmail(token);
+      
+      const success = handleApiResponse(response, {
+        successMessage: 'Email verified successfully',
+        onSuccess: () => {
+          setRedirectCountdown(REDIRECT_DELAY / 1000);
+          redirectToSignIn(timeoutRef);
+        }
+      });
+
+      setIsVerified(success);
+      if (!success) {
+        setError('Failed to verify email. Please try again.');
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+      toast.error(errorMessage);
+      setError(errorMessage);
       setIsVerified(false);
     } finally {
       setIsVerifying(false);
     }
+
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
   };
+
+  if (!token) {
+    router.push('/signin');
+    return null;
+  }
 
   return (
     <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
@@ -110,7 +156,7 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
             ? 'Verifying your email address...'
             : isVerified
               ? 'Your email has been verified successfully!'
-              : 'Failed to verify your email address.'}
+              : error || 'Failed to verify your email address.'}
         </p>
       </div>
 
@@ -126,12 +172,24 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
         </div>
 
         {!isVerifying && !isVerified && (
-          <Button onClick={handleRetry}>Try Again</Button>
+          <Button 
+            onClick={handleRetry}
+            disabled={isVerifying}
+          >
+            {isVerifying ? (
+              <>
+                <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+                Verifying...
+              </>
+            ) : (
+              'Try Again'
+            )}
+          </Button>
         )}
 
         {isVerified && (
           <p className="text-center text-muted-foreground text-sm">
-            Redirecting to sign in page...
+            Redirecting to sign in page in {redirectCountdown} seconds...
           </p>
         )}
 
@@ -145,7 +203,11 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
         </div>
 
         <Link href="/signin">
-          <Button variant="outline" className="w-full">
+          <Button 
+            variant="outline" 
+            className="w-full"
+            disabled={isVerifying}
+          >
             Go to Sign In
           </Button>
         </Link>

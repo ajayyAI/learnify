@@ -3,6 +3,7 @@
 import { signIn } from '@/app/actions/auth/signin';
 import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
+import { handleApiResponse } from '@/lib/utils/handle-api-response';
 import type { AuthFormData } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
@@ -20,31 +21,13 @@ export default function SignInPage() {
     }
   }, [searchParams]);
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async function onSubmit(data: AuthFormData['login']) {
     try {
       const response = await signIn(data);
-
-      if (!response?.success) {
-        if (response?.error) {
-          if (Array.isArray(response.error.errors)) {
-            for (const error of response.error.errors) {
-              toast.error(error.message);
-            }
-          } else {
-            toast.error(response.error.message);
-          }
-        } else {
-          toast.error(
-            response.error?.message ||
-              'An unexpected error occurred. Please try again.'
-          );
-        }
-        return;
-      }
-
-      toast.success(response.data?.message || 'Login successful');
-      router.push('/');
+      handleApiResponse(response, {
+        successMessage: 'Login successful',
+        onSuccess: () => router.push('/'),
+      });
     } catch (_error) {
       toast.error('An unexpected error occurred. Please try again.');
     }

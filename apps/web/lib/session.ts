@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import type { Session } from '@learnify/types/src/auth/types';
 import { SignJWT, jwtVerify } from 'jose';

@@ -48,7 +48,6 @@ export class VerifyEmailService {
   private async validateToken(token: string) {
     const verificationToken =
       await this.tokenService.findVerificationTokenByToken(token);
-
     if (!verificationToken) {
       this.logger.warn(`Invalid or expired token: ${token}`);
       throw new InvalidVerificationToken();

@@ -2,6 +2,7 @@
 
 import { completePasswordReset } from '@/app/actions/auth/reset-password';
 import { AuthForm } from '@/components/auth/auth-form';
+import { handleApiResponse } from '@/lib/utils/handle-api-response';
 import type { AuthFormData } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
@@ -24,25 +25,10 @@ export default function ResetPasswordTokenPage({
         token,
         newPassword: data.password,
       });
-
-      if (!response.success) {
-        const error = response.error as {
-          message?: string;
-          errors?: Array<{ message: string }>;
-        };
-
-        if (error.errors && error.errors.length > 0) {
-          for (const err of error.errors) {
-            toast.error(err.message);
-          }
-        } else {
-          toast.error(error.message || 'Failed to reset password');
-        }
-        return;
-      }
-
-      toast.success(response.data?.message || 'Password reset successfully');
-      router.push('/signin');
+      handleApiResponse(response, {
+        successMessage: 'Password reset successfully',
+        onSuccess: () => router.push('/signin')
+      });
     } catch (_error) {
       toast.error('An unexpected error occurred. Please try again.');
     }
@@ -52,18 +38,19 @@ export default function ResetPasswordTokenPage({
     <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
       <div className="flex flex-col space-y-2 text-center">
         <h1 className="font-semibold text-2xl tracking-tight">
-          Reset your password
+          Reset Password
         </h1>
-        <p className="text-muted-foreground text-sm">Enter your new password</p>
+        <p className="text-muted-foreground text-sm">
+          Enter your new password below
+        </p>
       </div>
       <AuthForm type="resetWithToken" onSubmit={onSubmit} />
       <p className="px-8 text-center text-muted-foreground text-sm">
-        Remember your password?{' '}
         <Link
           href="/signin"
           className="underline underline-offset-4 hover:text-brand"
         >
-          Sign in
+          Back to sign in
         </Link>
       </p>
     </div>

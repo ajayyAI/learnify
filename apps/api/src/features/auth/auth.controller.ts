@@ -77,7 +77,7 @@ export class AuthController {
   }
 
   @Public()
-  @Post("resend-verification-token")
+  @Post("resend-verification")
   @HttpCode(HttpStatus.OK)
   async resendVerification(@Body() dto: VerificationDto) {
     return await this.resendVerificationService.resendVerificationEmail(

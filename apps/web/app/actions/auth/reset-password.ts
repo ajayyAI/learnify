@@ -3,6 +3,8 @@
 import { http } from '@/lib/http/fetch-client';
 import type { ResetPasswordData } from '@/lib/validations/auth';
 import type { ApiResponse } from '@learnify/types/src/api/response';
+import { ApiError as HttpApiError } from '@/lib/http/errors';
+import { ErrorCode } from '@learnify/types/src';
 
 type ResetPasswordResponse = ApiResponse<{ message: string }>;
 
@@ -14,13 +16,16 @@ export async function initiatePasswordReset(
       '/api/v1/auth/password/reset/initiate',
       { email }
     );
-  } catch (_error) {
+  } catch (error) {
+    if (error instanceof HttpApiError && error.data) {
+      return error.data as ResetPasswordResponse;
+    }
+
     return {
       success: false,
       error: {
-        message: 'Failed to initiate password reset. Please try again.',
-        errors: [],
-        code: 'BAD_REQUEST',
+        code: ErrorCode.NETWORK_ERROR,
+        message: 'Failed to connect to the server. Please try again.',
       },
       meta: {
         timestamp: new Date().toISOString(),
@@ -42,34 +47,16 @@ export async function completePasswordReset(
       '/api/v1/auth/password/reset/complete',
       data
     );
-    // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-  } catch (error: any) {
-    // Handle API error response with potential validation errors
-    if (error.response?.data) {
-      return {
-        success: false,
-        error: error.response.data.error || {
-          message: 'Failed to reset password. Please try again.',
-          errors: error.response.data.errors || [],
-          code: 'BAD_REQUEST',
-        },
-        meta: {
-          timestamp: new Date().toISOString(),
-          requestId: 'client-error',
-          path: '/api/v1/auth/password/reset/complete',
-          method: 'POST',
-          statusCode: 500,
-          processingTime: 0,
-        },
-      };
+  } catch (error) {
+    if (error instanceof HttpApiError && error.data) {
+      return error.data as ResetPasswordResponse;
     }
 
     return {
       success: false,
       error: {
-        code: 'BAD_REQUEST',
-        message: 'Failed to reset password. Please try again.',
-        errors: error.response?.data?.errors || [],
+        code: ErrorCode.NETWORK_ERROR,
+        message: 'Failed to connect to the server. Please try again.',
       },
       meta: {
         timestamp: new Date().toISOString(),
