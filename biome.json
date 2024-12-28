@@ -42,6 +42,9 @@
         "noCommonJs": "off",
         "noEnum": "off",
         "noNestedTernary": "off"
+      },
+      "complexity": {
+        "noForEach": "off"
       }
     }
   }

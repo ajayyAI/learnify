@@ -3,7 +3,9 @@ import { env } from '@learnify/env';
 import { config, withAnalyzer, withSentry } from '@learnify/next-config';
 import type { NextConfig } from 'next';
 
-let nextConfig: NextConfig = { ...config };
+let nextConfig: NextConfig = {
+  ...config,
+};
 
 if (process.env.NODE_ENV === 'production') {
   const redirects: NextConfig['redirects'] = async () => [

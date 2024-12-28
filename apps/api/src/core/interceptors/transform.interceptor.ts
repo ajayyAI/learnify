@@ -53,12 +53,6 @@ export class TransformInterceptor<T>
         const processingTime = Date.now() - requestStartTime;
         const statusCode = response.statusCode || HttpStatus.OK;
 
-        // Extract any custom metadata and pagination info
-        const customMeta = { ...(data?.meta || {}) };
-        if (data?.meta) {
-          data.meta = undefined;
-        }
-
         // Handle paginated responses
         const paginationMeta = this.extractPaginationMeta(data);
 
@@ -74,7 +68,6 @@ export class TransformInterceptor<T>
             statusCode,
             processingTime,
             ...(paginationMeta && { pagination: paginationMeta }),
-            ...customMeta,
           },
         };
 

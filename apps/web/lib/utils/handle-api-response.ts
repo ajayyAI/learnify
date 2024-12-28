@@ -4,9 +4,10 @@ import type { ApiResponse } from '@learnify/types';
 interface HandleApiResponseOptions {
   onSuccess?: () => void;
   successMessage?: string;
+  onError?: (error: NonNullable<ApiResponse<unknown>['error']>) => void;
 }
 
-export function handleApiResponse<T extends { message: string }>(
+export function handleApiResponse<T>(
   response: ApiResponse<T> | undefined,
   options?: HandleApiResponseOptions
 ): boolean {
@@ -20,6 +21,7 @@ export function handleApiResponse<T extends { message: string }>(
       } else {
         toast.error(response.error.message);
       }
+      options?.onError?.(response.error);
     } else {
       toast.error(
         response?.error?.message ||
@@ -30,7 +32,7 @@ export function handleApiResponse<T extends { message: string }>(
   }
 
   if (options?.successMessage) {
-    toast.success(response.data?.message || options.successMessage);
+    toast.success(options.successMessage);
   }
 
   options?.onSuccess?.();

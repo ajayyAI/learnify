@@ -7,6 +7,7 @@ import {
   AuthenticationError,
   ForbiddenError,
   NetworkError,
+  NotFoundError,
   UnauthorizedError,
 } from './errors';
 
@@ -30,6 +31,8 @@ async function handleResponse(response: Response) {
       throw new UnauthorizedError(errorData.message);
     case 403:
       throw new ForbiddenError(errorData.message);
+    case 404:
+      throw new NotFoundError(errorData.message);
     default:
       throw new ApiError(
         errorData.message || 'An error occurred',

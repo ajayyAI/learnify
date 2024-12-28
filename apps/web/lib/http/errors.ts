@@ -26,6 +26,13 @@ export class ForbiddenError extends Error {
   }
 }
 
+export class NotFoundError extends Error {
+  constructor(message = 'Resource not found') {
+    super(message);
+    this.name = 'NotFoundError';
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   data?: unknown;

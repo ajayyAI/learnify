@@ -14,6 +14,15 @@ export interface ApiError {
   errors?: ValidationError[];
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
 export interface ApiResponseMeta {
   timestamp: string;
   requestId: string;
@@ -21,14 +30,7 @@ export interface ApiResponseMeta {
   method: string;
   statusCode: HttpStatus;
   processingTime?: number;
-  pagination?: {
-    page: number;
-    limit: number;
-    totalItems: number;
-    totalPages: number;
-    hasNextPage: boolean;
-    hasPreviousPage: boolean;
-  };
+  pagination?: PaginationMeta;
   [key: string]: unknown;
 }
 

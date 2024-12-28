@@ -20,6 +20,7 @@ import {
 } from "@nestjs/swagger";
 import { CourseStatus, UserRole } from "@prisma/client";
 import { CurrentUser } from "src/core/decorators/current-user.decorator";
+import { Public } from "src/core/decorators/public.decorator";
 import { Roles } from "src/core/decorators/roles.decorator";
 import { CoursesService } from "./courses.service";
 import { CourseIdDto } from "./dto/course-id.dto";
@@ -96,6 +97,7 @@ export class CoursesController {
     };
   }
 
+  @Public()
   @Get("public")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get all published courses for public view" })
