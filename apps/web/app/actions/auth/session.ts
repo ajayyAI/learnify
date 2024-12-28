@@ -34,7 +34,6 @@ export async function createSession(payload: Session) {
   });
 }
 
-
 export async function getClientSession(): Promise<ClientSession | null> {
   const session = await getSession();
   if (!session) return null;

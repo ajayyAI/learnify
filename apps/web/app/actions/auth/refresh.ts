@@ -13,7 +13,6 @@ import type {
   RefreshResponseData,
 } from '@learnify/types/src/auth/types';
 
-
 export async function refreshSession(): Promise<ClientSession | null> {
   try {
     const currentSession = await getSession();
@@ -59,4 +58,3 @@ export async function refreshSession(): Promise<ClientSession | null> {
     return null;
   }
 }
-

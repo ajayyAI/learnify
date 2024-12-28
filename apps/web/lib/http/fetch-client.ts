@@ -1,4 +1,5 @@
 import { refreshSession } from '@/app/actions/auth/refresh';
+import { getClientSession } from '@/app/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import type { ClientSession } from '@learnify/types';
 import {
@@ -8,7 +9,6 @@ import {
   NetworkError,
   UnauthorizedError,
 } from './errors';
-import { getClientSession } from '@/app/actions/auth/session';
 
 interface FetchOptions extends RequestInit {
   baseURL?: string;
