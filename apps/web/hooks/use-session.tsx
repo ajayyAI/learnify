@@ -62,7 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     isLoading,
     mutate,
   } = useSWR<ClientSession | null>(
-    isInitialized ? SESSION_KEY : null, // Prevent initial fetch until initialized
+    SESSION_KEY, // Prevent initial fetch until initialized
     fetchSession,
     {
       revalidateOnFocus: true,
