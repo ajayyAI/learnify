@@ -1,4 +1,4 @@
-import { createSession } from '@/lib/session';
+import { createSession } from '@/app/actions/auth/session';
 import type { Role } from '@learnify/types/src/auth/types';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';

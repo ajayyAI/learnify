@@ -1,7 +1,6 @@
-import { refreshSession } from '@/app/actions/auth/session-client';
+import { refreshSession } from '@/app/actions/auth/refresh';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import type { ClientSession } from '@learnify/types';
-import { getSession } from '../session';
 import {
   ApiError,
   AuthenticationError,
@@ -9,6 +8,7 @@ import {
   NetworkError,
   UnauthorizedError,
 } from './errors';
+import { getClientSession } from '@/app/actions/auth/session';
 
 interface FetchOptions extends RequestInit {
   baseURL?: string;
@@ -51,7 +51,7 @@ export async function fetchClient(
     ...config
   } = options;
 
-  const session = await getSession();
+  const session = await getClientSession();
 
   const fullUrl = url.startsWith('http') ? url : `${baseURL}${url}`;
 

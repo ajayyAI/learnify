@@ -1,31 +1,18 @@
 'use server';
 
+import {
+  deleteSession,
+  getClientSession,
+  getSession,
+  updateTokens,
+} from '@/app/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
-import { deleteSession, getSession, updateTokens } from '@/lib/session';
 import type { ApiResponse } from '@learnify/types/src';
 import type {
   ClientSession,
   RefreshResponseData,
-  Session,
 } from '@learnify/types/src/auth/types';
 
-function sanitizeSession(session: Session | null): ClientSession | null {
-  if (!session) return null;
-
-  return {
-    user: session.user,
-    accessToken: session.accessToken,
-  };
-}
-
-export async function getClientSession(): Promise<ClientSession | null> {
-  const session = await getSession();
-  return sanitizeSession(session);
-}
-
-export async function deleteClientSession(): Promise<void> {
-  await deleteSession();
-}
 
 export async function refreshSession(): Promise<ClientSession | null> {
   try {
@@ -64,8 +51,7 @@ export async function refreshSession(): Promise<ClientSession | null> {
     await updateTokens({ accessToken, refreshToken });
 
     // Get and return the sanitized session
-    const session = await getSession();
-    return sanitizeSession(session);
+    return getClientSession();
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: <explanation>
     console.error('Failed to refresh session:', error);
@@ -73,3 +59,4 @@ export async function refreshSession(): Promise<ClientSession | null> {
     return null;
   }
 }
+

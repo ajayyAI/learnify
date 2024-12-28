@@ -1,9 +1,6 @@
 'use client';
 
-import {
-  deleteClientSession,
-  getClientSession,
-} from '@/app/actions/auth/session-client';
+import { deleteSession, getClientSession } from '@/app/actions/auth/session';
 import type { ClientSession } from '@learnify/types/src/auth/types';
 import { useRouter } from 'next/navigation';
 import {
@@ -111,7 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      await deleteClientSession();
+      await deleteSession();
       // Clear session immediately
       await mutate(null, {
         revalidate: false,

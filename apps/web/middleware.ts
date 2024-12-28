@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { getSession } from './lib/session';
+import { getSession } from './app/actions/auth/session';
 
 // Routes that require authentication
 const protectedRoutes = ['/dashboard', '/profile', '/settings'];

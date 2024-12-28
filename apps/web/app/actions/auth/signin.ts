@@ -1,8 +1,8 @@
 'use server';
 
+import { createSession } from '@/app/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import { ApiError as HttpApiError } from '@/lib/http/errors';
-import { createSession } from '@/lib/session';
 import type { LoginFormData } from '@/lib/validations/auth';
 import type { ApiResponse, LoginResponseData } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';

@@ -2,18 +2,19 @@
 
 import 'server-only';
 
-import type { Session } from '@learnify/types/src/auth/types';
+import type { ClientSession, Session } from '@learnify/types/src/auth/types';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-import { CLIENT_CONSTANTS } from './constants/client';
-import { SESSION_SECRET_KEY } from './constants/server';
+
+import { CLIENT_CONSTANTS } from '@/lib/constants/client';
+import { SESSION_SECRET_KEY } from '@/lib/constants/server';
 
 const encodedKey = new TextEncoder().encode(SESSION_SECRET_KEY);
 
 // Session cookie will expire in 30 days
 const SESSION_EXPIRY = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
 
-const TOKEN_EXPIRY = '30d';
+const TOKEN_EXPIRY = '20d';
 
 export async function createSession(payload: Session) {
   const expiredAt = new Date(Date.now() + SESSION_EXPIRY);
@@ -31,6 +32,17 @@ export async function createSession(payload: Session) {
     sameSite: 'lax',
     path: '/',
   });
+}
+
+
+export async function getClientSession(): Promise<ClientSession | null> {
+  const session = await getSession();
+  if (!session) return null;
+
+  return {
+    user: session.user,
+    accessToken: session.accessToken,
+  };
 }
 
 export async function getSession() {
@@ -97,4 +109,8 @@ export async function updateTokens({
   };
 
   await createSession(newPayload);
+}
+
+export async function clearSessionCookie() {
+  (await cookies()).delete('session');
 }
