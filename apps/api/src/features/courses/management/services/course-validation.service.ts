@@ -1,13 +1,14 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { ChapterStatus, Prisma } from "@prisma/client";
+import { ChapterStatus, Prisma, UserRole } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { TUser } from "src/shared/types/user.types";
 import { CourseWithModules } from "../types/course.types";
 
 @Injectable()
 export class CourseValidationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async validateCourseExists(id: string, instructorId: string) {
+  async validateCourseExists(id: string, user: TUser) {
     const course = await this.prisma.course.findUnique({
       where: { id, deletedAt: null },
     });
@@ -16,9 +17,12 @@ export class CourseValidationService {
       throw new BadRequestException("Course not found");
     }
 
-    if (course.instructorId !== instructorId) {
+    const isAuthorized =
+      course.instructorId === user.id || user.role === UserRole.ADMIN;
+
+    if (!isAuthorized) {
       throw new BadRequestException(
-        "You are not authorized to update this course",
+        "You are not authorized to access or modify this course",
       );
     }
 
@@ -164,5 +168,14 @@ export class CourseValidationService {
 
   private isValidPrice(price: number | null): boolean {
     return price !== null && !Number.isNaN(price) && price >= 0;
+  }
+
+  async validateInstructor(instructorId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: instructorId },
+    });
+    if (!user || user.role !== UserRole.INSTRUCTOR) {
+      throw new BadRequestException("Invalid instructor ID");
+    }
   }
 }

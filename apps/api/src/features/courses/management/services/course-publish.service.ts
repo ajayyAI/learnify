@@ -1,6 +1,12 @@
-import { BadRequestException, Injectable, Logger } from "@nestjs/common";
-import { CourseStatus } from "@prisma/client";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+} from "@nestjs/common";
+import { CourseStatus, UserRole } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { TUser } from "src/shared/types/user.types";
 import { CourseValidationService } from "./course-validation.service";
 
 @Injectable()
@@ -12,8 +18,8 @@ export class CoursePublishService {
     private readonly validationService: CourseValidationService,
   ) {}
 
-  async publish(id: string, instructorId: string) {
-    this.logger.log(`Publishing course ${id} by instructor ${instructorId}`);
+  async publish(id: string, user: TUser) {
+    this.logger.log(`Publishing course ${id} by instructor ${user.id}`);
 
     try {
       const course = await this.prisma.course.findUnique({
@@ -34,8 +40,11 @@ export class CoursePublishService {
         throw new BadRequestException("Course not found");
       }
 
-      if (course.instructorId !== instructorId) {
-        throw new BadRequestException(
+      const isAuthorized =
+        course.instructorId === user.id || user.role === UserRole.ADMIN;
+
+      if (!isAuthorized) {
+        throw new ForbiddenException(
           "You are not authorized to publish this course",
         );
       }
@@ -65,11 +74,11 @@ export class CoursePublishService {
     }
   }
 
-  async unpublish(id: string, instructorId: string) {
-    this.logger.log(`Unpublishing course ${id} by instructor ${instructorId}`);
+  async unpublish(id: string, user: TUser) {
+    this.logger.log(`Unpublishing course ${id} by instructor ${user.id}`);
 
     try {
-      await this.validationService.validateCourseExists(id, instructorId);
+      await this.validationService.validateCourseExists(id, user);
 
       const unpublishedCourse = await this.prisma.course.update({
         where: { id },

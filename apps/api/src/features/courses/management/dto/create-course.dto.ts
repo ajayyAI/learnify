@@ -37,6 +37,13 @@ const CreateCourseSchema = z
       .safe("Category ID must be within safe integer limits")
       .describe("Category ID"),
 
+    instructorId: z
+      .string()
+      .trim()
+      .min(1, "Instructor ID cannot be empty")
+      .optional()
+      .describe("Optional instructor ID (for admin use)"),
+
     level: courseLevelEnum
       .default(CourseLevel.BEGINNER)
       .describe("Course difficulty level"),

@@ -36,7 +36,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, GOOGLE_OAUTH) {
 
     const user = await this.oAuthService.oauthLogin(AuthProvider.GOOGLE, {
       email: emails[0].value,
-      name: `${name.givenName} ${name.familyName || ""}`.trim(),
+      name: `${name.givenName} ${name.familyName}`.trim(),
       image: photos[0]?.value,
       providerAccountId: id,
     });
