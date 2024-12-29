@@ -24,6 +24,7 @@ import { ChaptersService } from "./chapters.service";
 import { CreateChapterDto } from "./dto/create-chapter.dto";
 import { ReorderChaptersDto } from "./dto/reorder-chapters.dto";
 import { UpdateChapterDto } from "./dto/update-chapter.dto";
+import type { TUser } from "src/shared/types/user.types";
 
 @ApiTags("Course Chapters")
 @ApiBearerAuth("access-token")
@@ -35,7 +36,7 @@ export class ChaptersController {
   constructor(private readonly chaptersService: ChaptersService) {}
 
   @Post()
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create a new chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -47,14 +48,14 @@ export class ChaptersController {
   async create(
     @Param("courseId") courseId: string,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
     @Body() dto: CreateChapterDto,
   ) {
-    return await this.chaptersService.create(moduleId, courseId, userId, dto);
+    return await this.chaptersService.create(moduleId, courseId, user, dto);
   }
 
   @Get()
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get all chapters for a module (instructor view)" })
   @ApiParam({ name: "courseId", type: String })
@@ -66,13 +67,13 @@ export class ChaptersController {
   async findAll(
     @Param("courseId") courseId: string,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.chaptersService.findAll(moduleId, courseId, userId);
+    return await this.chaptersService.findAll(moduleId, courseId, user);
   }
 
   @Get(":id")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get a chapter by ID (instructor view)" })
   @ApiParam({ name: "courseId", type: String })
@@ -85,13 +86,13 @@ export class ChaptersController {
   async findOne(
     @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.chaptersService.findOne(id, moduleId, userId);
+    return await this.chaptersService.findOne(id, moduleId, user);
   }
 
   @Patch(":id")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update a chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -104,14 +105,14 @@ export class ChaptersController {
   async update(
     @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
     @Body() dto: UpdateChapterDto,
   ) {
-    return await this.chaptersService.update(id, moduleId, userId, dto);
+    return await this.chaptersService.update(id, moduleId, user, dto);
   }
 
   @Delete(":id")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Delete a chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -124,13 +125,13 @@ export class ChaptersController {
   async remove(
     @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.chaptersService.delete(id, moduleId, userId);
+    return await this.chaptersService.delete(id, moduleId, user);
   }
 
   @Post("reorder")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Reorder chapters in a module" })
   @ApiParam({ name: "courseId", type: String })
@@ -142,19 +143,19 @@ export class ChaptersController {
   async reorder(
     @Param("moduleId", ParseIntPipe) moduleId: number,
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
     @Body() dto: ReorderChaptersDto,
   ) {
     return await this.chaptersService.reorder(
       moduleId,
       courseId,
-      userId,
+      user,
       dto.chapterIds,
     );
   }
 
   @Post(":id/publish")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Publish a chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -167,13 +168,13 @@ export class ChaptersController {
   async publish(
     @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.chaptersService.publish(id, moduleId, userId);
+    return await this.chaptersService.publish(id, moduleId, user);
   }
 
   @Post(":id/unpublish")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Unpublish a chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -186,8 +187,8 @@ export class ChaptersController {
   async unpublish(
     @Param("id", ParseIntPipe) id: number,
     @Param("moduleId", ParseIntPipe) moduleId: number,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.chaptersService.unpublish(id, moduleId, userId);
+    return await this.chaptersService.unpublish(id, moduleId, user);
   }
 }

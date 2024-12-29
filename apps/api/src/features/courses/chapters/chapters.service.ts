@@ -7,6 +7,7 @@ import { ChapterPublishService } from "./services/chapter-publish.service";
 import { ChapterUpdateService } from "./services/chapter-update.service";
 import { ChapterValidationService } from "./services/chapter-validation.service";
 import { ChapterWithProgress } from "./types/chapter.types";
+import { TUser } from "src/shared/types/user.types";
 
 @Injectable()
 export class ChaptersService {
@@ -26,18 +27,18 @@ export class ChaptersService {
   async create(
     moduleId: number,
     courseId: string,
-    userId: string,
+    user: TUser,
     dto: CreateChapterDto,
   ): Promise<ChapterWithProgress> {
     this.logger.log(
-      `Creating chapter in module ${moduleId} for user ${userId}`,
+      `Creating chapter in module ${moduleId} for user ${user.id}`,
     );
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         await this.validationService.validateModuleOwnership(
           moduleId,
-          userId,
+          user,
           courseId,
           tx,
         );
@@ -57,7 +58,7 @@ export class ChaptersService {
   async findAll(
     moduleId: number,
     courseId: string,
-    instructorId: string,
+    user: TUser,
   ): Promise<ChapterWithProgress[]> {
     this.logger.log(`Fetching all chapters for module ${moduleId}`);
 
@@ -65,7 +66,7 @@ export class ChaptersService {
       // validate their permission
       await this.validationService.validateModuleOwnership(
         moduleId,
-        instructorId,
+        user,
         courseId,
       );
 
@@ -90,14 +91,14 @@ export class ChaptersService {
   async findOne(
     chapterId: number,
     moduleId: number,
-    userId: string,
+    user: TUser,
   ): Promise<ChapterWithProgress> {
     this.logger.log(`Fetching chapter ${chapterId}`);
     try {
       return await this.validationService.validateChapterAccess(
         chapterId,
         moduleId,
-        userId,
+        user,
       );
     } catch (error) {
       this.logger.error(
@@ -113,7 +114,7 @@ export class ChaptersService {
   async update(
     chapterId: number,
     moduleId: number,
-    userId: string,
+    user: TUser,
     dto: UpdateChapterDto,
   ): Promise<ChapterWithProgress> {
     this.logger.log(`Updating chapter ${chapterId}`);
@@ -123,7 +124,7 @@ export class ChaptersService {
         await this.validationService.validateChapterAccess(
           chapterId,
           moduleId,
-          userId,
+          user,
           tx,
         );
         return this.updateService.update(chapterId, dto, tx);
@@ -142,7 +143,7 @@ export class ChaptersService {
   async delete(
     chapterId: number,
     moduleId: number,
-    userId: string,
+    user: TUser,
   ): Promise<ChapterWithProgress> {
     this.logger.log(`Deleting chapter ${chapterId}`);
 
@@ -151,7 +152,7 @@ export class ChaptersService {
         const chapter = await this.validationService.validateChapterAccess(
           chapterId,
           moduleId,
-          userId,
+          user,
           tx,
         );
 
@@ -177,7 +178,7 @@ export class ChaptersService {
   async reorder(
     moduleId: number,
     courseId: string,
-    userId: string,
+    user: TUser,
     chapterIds: number[],
   ): Promise<ChapterWithProgress[]> {
     this.logger.log(`Reordering chapters in module ${moduleId}`);
@@ -186,7 +187,7 @@ export class ChaptersService {
       return await this.prisma.$transaction(async (tx) => {
         await this.validationService.validateModuleOwnership(
           moduleId,
-          userId,
+          user,
           courseId,
           tx,
         );
@@ -206,7 +207,7 @@ export class ChaptersService {
   async publish(
     chapterId: number,
     moduleId: number,
-    userId: string,
+    user: TUser,
   ): Promise<ChapterWithProgress> {
     this.logger.log(`Publishing chapter ${chapterId}`);
 
@@ -215,7 +216,7 @@ export class ChaptersService {
         const chapter = await this.validationService.validateChapterAccess(
           chapterId,
           moduleId,
-          userId,
+          user,
           tx,
         );
 
@@ -258,7 +259,7 @@ export class ChaptersService {
   async unpublish(
     chapterId: number,
     moduleId: number,
-    userId: string,
+    user: TUser,
   ): Promise<ChapterWithProgress> {
     this.logger.log(`Unpublishing chapter ${chapterId}`);
 
@@ -267,7 +268,7 @@ export class ChaptersService {
         await this.validationService.validateChapterAccess(
           chapterId,
           moduleId,
-          userId,
+          user,
           tx,
         );
         return this.publishService.unpublish(chapterId, tx);

@@ -3,8 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { TUser } from "src/shared/types/user.types";
 
 @Injectable()
 export class ChapterValidationService {
@@ -12,7 +13,7 @@ export class ChapterValidationService {
 
   async validateModuleOwnership(
     moduleId: number,
-    userId: string,
+    user: TUser,
     courseId?: string,
     tx: Prisma.TransactionClient = this.prisma,
   ) {
@@ -31,7 +32,10 @@ export class ChapterValidationService {
       );
     }
 
-    if (module.course.instructorId !== userId) {
+    const isAuthorized =
+      module.course.instructorId === user.id || user.role === UserRole.ADMIN;
+
+    if (!isAuthorized) {
       throw new ForbiddenException(
         "You do not have permission to modify this module",
       );
@@ -43,7 +47,7 @@ export class ChapterValidationService {
   async validateChapterAccess(
     chapterId: number,
     moduleId: number,
-    userId: string,
+    user: TUser,
     tx: Prisma.TransactionClient = this.prisma,
   ) {
     const chapter = await tx.chapter.findUnique({
@@ -61,7 +65,11 @@ export class ChapterValidationService {
       );
     }
 
-    if (chapter.module.course.instructorId !== userId) {
+    const isAuthorized =
+      chapter.module.course.instructorId === user.id ||
+      user.role === UserRole.ADMIN;
+
+    if (!isAuthorized) {
       throw new ForbiddenException(
         "You do not have permission to modify this chapter",
       );
