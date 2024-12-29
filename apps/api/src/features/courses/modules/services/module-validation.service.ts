@@ -5,8 +5,9 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { TUser } from "src/shared/types/user.types";
 import { ModuleWithChapters } from "../types/module.types";
 
 @Injectable()
@@ -15,7 +16,7 @@ export class ModuleValidationService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async validateCourseAndPermission(courseId: string, userId: string) {
+  async validateCourseAndPermission(courseId: string, user: TUser) {
     const course = await this.prisma.course.findFirst({
       where: {
         id: courseId,
@@ -28,10 +29,10 @@ export class ModuleValidationService {
       throw new NotFoundException("Course not found");
     }
 
-    if (course.instructorId !== userId) {
-      this.logger.warn(
-        `User ${userId} attempted to access course ${courseId} without permission`,
-      );
+    const isAuthorized =
+      course.instructorId === user.id || user.role === UserRole.ADMIN;
+
+    if (!isAuthorized) {
       throw new ForbiddenException(
         "You do not have permission to modify this course",
       );
@@ -72,10 +73,13 @@ export class ModuleValidationService {
     return module;
   }
 
-  validateModulePermission(module: ModuleWithChapters, userId: string) {
-    if (module.course?.instructorId !== userId) {
+  validateModulePermission(module: ModuleWithChapters, user: TUser) {
+    const isAuthorized =
+      module.course?.instructorId === user.id || user.role === UserRole.ADMIN;
+
+    if (!isAuthorized) {
       this.logger.warn(
-        `User ${userId} attempted to modify module ${module.id} without permission`,
+        `User ${user.id} attempted to modify module ${module.id} without permission`,
       );
       throw new ForbiddenException(
         "You do not have permission to modify this module",

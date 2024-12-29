@@ -20,6 +20,7 @@ import {
 import { UserRole } from "@prisma/client";
 import { CurrentUser } from "src/core/decorators/current-user.decorator";
 import { Roles } from "src/core/decorators/roles.decorator";
+import type { TUser } from "src/shared/types/user.types";
 import { CreateModuleDto } from "./dto/create-module.dto";
 import { ReorderModuleDto } from "./dto/reorder-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
@@ -35,7 +36,7 @@ export class ModulesController {
   constructor(private readonly modulesService: ModulesService) {}
 
   @Post()
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create a new module" })
   @ApiParam({ name: "courseId", type: String })
@@ -45,14 +46,14 @@ export class ModulesController {
   })
   async create(
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
     @Body() dto: CreateModuleDto,
   ) {
-    return await this.modulesService.create(courseId, userId, dto);
+    return await this.modulesService.create(courseId, user, dto);
   }
 
   @Get()
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get all modules for a course (instructor view)" })
   @ApiParam({ name: "courseId", type: String })
@@ -62,13 +63,13 @@ export class ModulesController {
   })
   async findAll(
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.modulesService.findAll(courseId, userId);
+    return await this.modulesService.findAll(courseId, user);
   }
 
   @Get(":id")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get a module by ID (instructor view)" })
   @ApiParam({ name: "courseId", type: String })
@@ -80,13 +81,13 @@ export class ModulesController {
   async findOne(
     @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.modulesService.findOne(id, courseId, userId);
+    return await this.modulesService.findOne(id, courseId, user);
   }
 
   @Patch(":id")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update a module" })
   @ApiParam({ name: "courseId", type: String })
@@ -98,14 +99,14 @@ export class ModulesController {
   async update(
     @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
     @Body() dto: UpdateModuleDto,
   ) {
-    return await this.modulesService.update(id, courseId, userId, dto);
+    return await this.modulesService.update(id, courseId, user, dto);
   }
 
   @Delete(":id")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Delete a module" })
   @ApiParam({ name: "courseId", type: String })
@@ -117,13 +118,13 @@ export class ModulesController {
   async remove(
     @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    await this.modulesService.remove(id, courseId, userId);
+    await this.modulesService.remove(id, courseId, user);
   }
 
   @Post("reorder")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Reorder modules" })
   @ApiParam({ name: "courseId", type: String })
@@ -133,14 +134,14 @@ export class ModulesController {
   })
   async reorder(
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
     @Body() dto: ReorderModuleDto,
   ) {
-    return await this.modulesService.reorder(dto.moduleIds, courseId, userId);
+    return await this.modulesService.reorder(dto.moduleIds, courseId, user);
   }
 
   @Post(":id/publish")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Publish a module" })
   @ApiParam({ name: "courseId", type: String })
@@ -152,13 +153,13 @@ export class ModulesController {
   async publish(
     @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.modulesService.publish(id, courseId, userId);
+    return await this.modulesService.publish(id, courseId, user);
   }
 
   @Post(":id/unpublish")
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Unpublish a module" })
   @ApiParam({ name: "courseId", type: String })
@@ -170,8 +171,8 @@ export class ModulesController {
   async unpublish(
     @Param("id", ParseIntPipe) id: number,
     @Param("courseId") courseId: string,
-    @CurrentUser("id") userId: string,
+    @CurrentUser() user: TUser,
   ) {
-    return await this.modulesService.unpublish(id, courseId, userId);
+    return await this.modulesService.unpublish(id, courseId, user);
   }
 }

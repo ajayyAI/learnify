@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { TUser } from "src/shared/types/user.types";
 import { CreateModuleDto } from "./dto/create-module.dto";
 import { UpdateModuleDto } from "./dto/update-module.dto";
 import { ModuleOrderService } from "./services/module-order.service";
@@ -26,12 +27,14 @@ export class ModulesService {
    */
   async create(
     courseId: string,
-    userId: string,
+    user: TUser,
     dto: CreateModuleDto,
   ): Promise<ModuleWithChapters> {
-    this.logger.log(`Creating module in course ${courseId} for user ${userId}`);
+    this.logger.log(
+      `Creating module in course ${courseId} for ${user.role === UserRole.ADMIN ? "admin" : "instructor"} ${user.id}`,
+    );
 
-    await this.validationService.validateCourseAndPermission(courseId, userId);
+    await this.validationService.validateCourseAndPermission(courseId, user);
     const module = await this.updateService.create(courseId, dto);
 
     this.logger.log(`Created module ${module.id} successfully`);
@@ -41,17 +44,11 @@ export class ModulesService {
   /**
    * Find all modules in a course
    */
-  async findAll(
-    courseId: string,
-    instructorId: string,
-  ): Promise<ModuleWithChapters[]> {
+  async findAll(courseId: string, user: TUser): Promise<ModuleWithChapters[]> {
     this.logger.log(`Fetching all modules for course ${courseId}`);
 
     try {
-      await this.validationService.validateCourseAndPermission(
-        courseId,
-        instructorId,
-      );
+      await this.validationService.validateCourseAndPermission(courseId, user);
 
       const modules = await this.prisma.module.findMany({
         where: {
@@ -94,14 +91,11 @@ export class ModulesService {
   async findOne(
     moduleId: number,
     courseId: string,
-    instructorId: string,
+    user: TUser,
   ): Promise<ModuleWithChapters> {
     this.logger.log(`Fetching module ${moduleId} from course ${courseId}`);
 
-    await this.validationService.validateCourseAndPermission(
-      courseId,
-      instructorId,
-    );
+    await this.validationService.validateCourseAndPermission(courseId, user);
 
     const module = await this.validationService.validateModuleExists(
       moduleId,
@@ -119,11 +113,11 @@ export class ModulesService {
   async update(
     moduleId: number,
     courseId: string,
-    userId: string,
+    user: TUser,
     dto: UpdateModuleDto,
   ) {
     this.logger.log(
-      `Updating module ${moduleId} in course ${courseId} by user ${userId}`,
+      `Updating module ${moduleId} in course ${courseId} by ${user.role === UserRole.ADMIN ? "admin" : "instructor"} ${user.id}`,
     );
 
     const module = await this.validationService.validateModuleExists(
@@ -131,7 +125,7 @@ export class ModulesService {
       courseId,
     );
 
-    this.validationService.validateModulePermission(module, userId);
+    this.validationService.validateModulePermission(module, user);
 
     const updatedModule = await this.updateService.update(moduleId, dto);
 
@@ -142,13 +136,9 @@ export class ModulesService {
   /**
    * Remove a module and its chapters
    */
-  async remove(
-    moduleId: number,
-    courseId: string,
-    userId: string,
-  ): Promise<void> {
+  async remove(moduleId: number, courseId: string, user: TUser): Promise<void> {
     this.logger.log(
-      `Removing module ${moduleId} from course ${courseId} by user ${userId}`,
+      `Removing module ${moduleId} from course ${courseId} by ${user.role === UserRole.ADMIN ? "admin" : "instructor"} ${user.id}`,
     );
 
     const module = await this.validationService.validateModuleExists(
@@ -156,7 +146,7 @@ export class ModulesService {
       courseId,
     );
 
-    this.validationService.validateModulePermission(module, userId);
+    this.validationService.validateModulePermission(module, user);
 
     await this.updateService.remove(moduleId, courseId, module.position);
 
@@ -169,13 +159,13 @@ export class ModulesService {
   async reorder(
     moduleIds: number[],
     courseId: string,
-    userId: string,
+    user: TUser,
   ): Promise<ModuleWithChapters[]> {
     this.logger.log(
-      `Reordering modules in course ${courseId} by user ${userId}`,
+      `Reordering modules in course ${courseId} by ${user.role === UserRole.ADMIN ? "admin" : "instructor"} ${user.id}`,
     );
 
-    await this.validationService.validateCourseAndPermission(courseId, userId);
+    await this.validationService.validateCourseAndPermission(courseId, user);
     const reorderedModules = await this.orderService.reorder(
       moduleIds,
       courseId,
@@ -191,16 +181,16 @@ export class ModulesService {
   async publish(
     moduleId: number,
     courseId: string,
-    userId: string,
+    user: TUser,
   ): Promise<ModuleWithChapters> {
     this.logger.log(
-      `Publishing module ${moduleId} in course ${courseId} by user ${userId}`,
+      `Publishing module ${moduleId} in course ${courseId} by ${user.role === UserRole.ADMIN ? "admin" : "instructor"} ${user.id}`,
     );
 
     const publishedModule = await this.publishService.publish(
       moduleId,
       courseId,
-      userId,
+      user,
     );
 
     this.logger.log(`Published module ${moduleId} successfully`);
@@ -213,16 +203,16 @@ export class ModulesService {
   async unpublish(
     moduleId: number,
     courseId: string,
-    userId: string,
+    user: TUser,
   ): Promise<ModuleWithChapters> {
     this.logger.log(
-      `Unpublishing module ${moduleId} in course ${courseId} by user ${userId}`,
+      `Unpublishing module ${moduleId} in course ${courseId} by ${user.role === UserRole.ADMIN ? "admin" : "instructor"} ${user.id}`,
     );
 
     const unpublishedModule = await this.publishService.unpublish(
       moduleId,
       courseId,
-      userId,
+      user,
     );
 
     this.logger.log(`Unpublished module ${moduleId} successfully`);

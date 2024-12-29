@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ModuleStatus } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { TUser } from "src/shared/types/user.types";
 import { ModuleValidationService } from "./module-validation.service";
 
 @Injectable()
@@ -12,14 +13,14 @@ export class ModulePublishService {
     private readonly validationService: ModuleValidationService,
   ) {}
 
-  async publish(moduleId: number, courseId: string, userId: string) {
+  async publish(moduleId: number, courseId: string, user: TUser) {
     const module = await this.validationService.validateModuleExists(
       moduleId,
       courseId,
       true,
     );
 
-    this.validationService.validateModulePermission(module, userId);
+    this.validationService.validateModulePermission(module, user);
     this.validationService.validatePublishRequirements(module);
 
     const publishedModule = await this.prisma.module.update({
@@ -37,13 +38,13 @@ export class ModulePublishService {
     return publishedModule;
   }
 
-  async unpublish(moduleId: number, courseId: string, userId: string) {
+  async unpublish(moduleId: number, courseId: string, user: TUser) {
     const module = await this.validationService.validateModuleExists(
       moduleId,
       courseId,
     );
 
-    this.validationService.validateModulePermission(module, userId);
+    this.validationService.validateModulePermission(module, user);
 
     const unpublishedModule = await this.prisma.module.update({
       where: { id: moduleId },
