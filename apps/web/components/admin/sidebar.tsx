@@ -1,11 +1,19 @@
 'use client';
 
+import { useSession } from '@/hooks/use-session';
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from '@learnify/design-system/components/ui/avatar';
 import { Button } from '@learnify/design-system/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@learnify/design-system/components/ui/dropdown-menu';
 import {
   Sheet,
   SheetContent,
@@ -15,22 +23,21 @@ import {
 import { cn } from '@learnify/design-system/lib/utils';
 import {
   BarChart2,
-  Bell,
   BookOpen,
   ChevronLeft,
   ChevronRight,
   FileText,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Menu,
-  MessageSquare,
   Settings,
   Users,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const navigation = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
@@ -38,9 +45,7 @@ const navigation = [
   { name: 'Students', href: '/admin/students', icon: Users },
   { name: 'Instructors', href: '/admin/instructors', icon: GraduationCap },
   { name: 'Analytics', href: '/admin/analytics', icon: BarChart2 },
-  { name: 'Assignments', href: '/admin/assignments', icon: FileText },
-  { name: 'Messages', href: '/admin/messages', icon: MessageSquare },
-  { name: 'Notifications', href: '/admin/notifications', icon: Bell },
+  { name: 'Reviews', href: '/admin/reviews', icon: FileText },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
@@ -48,6 +53,16 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const { session, isLoading, signOut } = useSession();
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await signOut();
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.error('Failed to sign out:', error);
+    }
+  }, [signOut]);
 
   // Update main content padding when sidebar collapses
   useEffect(() => {
@@ -123,21 +138,58 @@ export function AdminSidebar() {
 
       {!collapsed && (
         <div className="border-border/10 border-t p-4">
-          <div className="flex items-center gap-3">
-            <Avatar>
-              <AvatarImage src="/placeholder-avatar.jpg" alt="Admin" />
-              <AvatarFallback>A</AvatarFallback>
-            </Avatar>
-            <div className="flex-1 truncate">
-              <div className="font-medium text-sm">Admin User</div>
-              <div className="text-muted-foreground text-xs">
-                admin@learnify.com
+          {isLoading ? (
+            <div className="h-10 w-full animate-pulse rounded-lg bg-muted" />
+          ) : (
+            session?.user && (
+              <div className="flex items-center gap-3">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="flex h-10 w-full items-center gap-3 p-0 hover:bg-transparent"
+                    >
+                      <Avatar>
+                        <AvatarImage
+                          src={session.user.image || ''}
+                          alt={session.user.name}
+                        />
+                        <AvatarFallback>{session.user.name}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 truncate text-left">
+                        <div className="font-medium text-sm">
+                          {session.user.name}
+                        </div>
+                        <div className="text-muted-foreground text-xs">
+                          {session.user.email}
+                        </div>
+                      </div>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <div className="flex items-center justify-start gap-2 p-2">
+                      <div className="flex flex-col space-y-1">
+                        <p className="font-medium text-sm">
+                          {session.user.name}
+                        </p>
+                        <p className="text-muted-foreground text-xs">
+                          {session.user.email}
+                        </p>
+                      </div>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="cursor-pointer text-destructive focus:text-destructive/90"
+                      onClick={handleSignOut}
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Sign out</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-            </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <Settings className="h-4 w-4" />
-            </Button>
-          </div>
+            )
+          )}
         </div>
       )}
 
@@ -164,6 +216,7 @@ export function AdminSidebar() {
         <SheetTrigger asChild>
           <Button variant="ghost" size="icon" className="h-10 w-10 md:hidden">
             <Menu className="h-6 w-6" />
+            <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="w-72 p-0">

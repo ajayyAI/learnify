@@ -34,6 +34,8 @@ export async function signIn(
           id: data.data.user.id,
           name: data.data.user.name,
           role: data.data.user.role,
+          email: data.data.user.email,
+          image: data.data.user.image,
         },
         accessToken: data.data.tokens.accessToken,
         refreshToken: data.data.tokens.refreshToken,

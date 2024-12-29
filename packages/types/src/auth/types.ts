@@ -1,14 +1,19 @@
-export type Role = 'USER' | 'ADMIN' | 'INSTRUCTOR';
+export enum UserRole {
+  USER = 'USER',
+  ADMIN = 'ADMIN',
+  INSTRUCTOR = 'INSTRUCTOR',
+}
 
 export interface User {
   id: string;
   name: string;
   email: string;
-  role: Role;
+  role: UserRole;
+  image: string | null;
 }
 
 export interface Session {
-  user: Pick<User, 'id' | 'name' | 'role'>;
+  user: User;
   accessToken: string;
   refreshToken: string;
   [key: string]: unknown; // Add index signature for JWTPayload compatibility
@@ -16,7 +21,7 @@ export interface Session {
 
 // Safe client-side session without sensitive tokens
 export interface ClientSession {
-  user: Pick<User, 'id' | 'name' | 'role'>;
+  user: User;
   accessToken: string;
 }
 

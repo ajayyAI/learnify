@@ -7,6 +7,7 @@ import { useSession } from '@/hooks/use-session';
 import { handleApiResponse } from '@/lib/utils/handle-api-response';
 import type { AuthFormData } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
+import { UserRole } from '@learnify/types';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
@@ -31,8 +32,15 @@ export default function SignInPage() {
         onSuccess: async () => {
           // First update the session
           await mutateSession();
+
           // Then redirect
-          router.push('/');
+          if (response.data?.user?.role === UserRole.ADMIN) {
+            router.push('/admin');
+          } else if (response.data?.user?.role === UserRole.INSTRUCTOR) {
+            router.push('/instructor');
+          } else {
+            router.push('/');
+          }
         },
       });
     } catch (_error) {

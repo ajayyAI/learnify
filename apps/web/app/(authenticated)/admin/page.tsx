@@ -1,28 +1,28 @@
-import { Card } from '@learnify/design-system/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
-} from '@learnify/design-system/components/ui/table';
-import {
-  BookOpen,
-  TrendingUp,
-  Users,
-  ArrowUpRight,
-  ArrowDownRight,
-  Calendar,
-  DollarSign,
-} from 'lucide-react';
-import { Button } from '@learnify/design-system/components/ui/button';
-import { Progress } from '@learnify/design-system/components/ui/progress';
-import { cn } from '@learnify/design-system/lib/utils';
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from '@learnify/design-system/components/ui/avatar';
 import { Badge } from '@learnify/design-system/components/ui/badge';
+import { Button } from '@learnify/design-system/components/ui/button';
+import { Card } from '@learnify/design-system/components/ui/card';
+import { Progress } from '@learnify/design-system/components/ui/progress';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+} from '@learnify/design-system/components/ui/table';
+import { cn } from '@learnify/design-system/lib/utils';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  BookOpen,
+  Calendar,
+  DollarSign,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 
 const stats = [
   {
