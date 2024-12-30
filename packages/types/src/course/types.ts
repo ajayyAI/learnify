@@ -1,10 +1,12 @@
 import type { PaginationMeta } from '../api';
 
-export type CourseLevel =
-  | 'ALL_LEVELS'
-  | 'BEGINNER'
-  | 'INTERMEDIATE'
-  | 'ADVANCED';
+export enum CourseLevel {
+  ALL_LEVELS = 'ALL_LEVELS',
+  BEGINNER = 'BEGINNER',
+  INTERMEDIATE = 'INTERMEDIATE',
+  ADVANCED = 'ADVANCED',
+}
+
 export type CourseStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 
 export interface CourseCategory {

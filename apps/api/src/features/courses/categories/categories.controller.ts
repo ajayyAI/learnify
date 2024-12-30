@@ -9,10 +9,12 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
@@ -50,8 +52,30 @@ export class CategoriesController {
     status: HttpStatus.OK,
     description: "Categories retrieved successfully",
   })
-  async findAll() {
-    return await this.categoryService.findAll();
+    @ApiQuery({
+    name: "page",
+    required: false,
+    type: Number,
+    description: "Page number (starts from 1)",
+  })
+  @ApiQuery({
+    name: "limit",
+    required: false,
+    type: Number,
+    description: "Number of items per page",
+  })
+  async findAll(@Query("page") page = 1, @Query("limit") limit = 10) {
+    const skip = (Number(page) - 1) * Number(limit);
+    const take = Number(limit);
+    const result = await this.categoryService.findAll({ skip, take });
+     return {
+      items: result.items,
+      meta: {
+        page: Number(page),
+        limit: Number(limit),
+        totalItems: result.meta.total,
+      },
+    };
   }
 
   @Get(":id")

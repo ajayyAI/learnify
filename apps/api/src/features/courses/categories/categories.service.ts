@@ -21,10 +21,17 @@ export class CategoriesService {
     });
   }
 
-  async findAll() {
-    return await this.prisma.courseCategory.findMany({
-      orderBy: { name: "asc" },
-    });
+  async findAll({ skip, take }: { skip: number; take: number }) {
+    const [categories, count] = await Promise.all([
+      this.prisma.courseCategory.findMany({
+        orderBy: { name: "asc" },
+        skip,
+        take,
+      }),
+      this.prisma.courseCategory.count(),
+    ]);
+
+    return { items: categories, meta: { total: count } };
   }
 
   async findOne(id: number) {

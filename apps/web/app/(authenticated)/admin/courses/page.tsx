@@ -8,28 +8,18 @@ import {
   TableRow,
 } from '@learnify/design-system/components/ui/table';
 import { Plus } from 'lucide-react';
+import Link from 'next/link';
+import { fetchClient } from '@/lib/http/fetch-client';
+import type { Course } from '@learnify/types';
 
-const courses = [
-  {
-    id: 1,
-    title: 'Introduction to Web Development',
-    instructor: 'John Doe',
-    students: 150,
-    status: 'Published',
-    lastUpdated: '2023-12-28',
-  },
-  {
-    id: 2,
-    title: 'Advanced React Patterns',
-    instructor: 'Jane Smith',
-    students: 89,
-    status: 'Draft',
-    lastUpdated: '2023-12-27',
-  },
-  // Add more sample courses as needed
-];
+async function getCourses() {
+  const res = await fetchClient('/api/v1/courses');
+  return res.data.items;
+}
 
-export default function CoursesPage() {
+export default async function CoursesPage() {
+  const courses = await getCourses();
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -39,9 +29,11 @@ export default function CoursesPage() {
             Manage your courses and their content
           </p>
         </div>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Course
+        <Button asChild>
+          <Link href="/admin/courses/create">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Course
+          </Link>
         </Button>
       </div>
 
@@ -54,18 +46,19 @@ export default function CoursesPage() {
               <TableHead>Students</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Last Updated</TableHead>
+              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {courses.map((course) => (
+            {courses.map((course: Course) => (
               <TableRow key={course.id}>
                 <TableCell className="font-medium">{course.title}</TableCell>
-                <TableCell>{course.instructor}</TableCell>
-                <TableCell>{course.students}</TableCell>
+                <TableCell>{course.instructor.name}</TableCell>
+                <TableCell>{course.enrollmentCount}</TableCell>
                 <TableCell>
                   <span
                     className={`inline-flex rounded-full px-2 py-1 font-medium text-xs ${
-                      course.status === 'Published'
+                      course.status === 'PUBLISHED'
                         ? 'bg-success/20 text-success'
                         : 'bg-muted text-muted-foreground'
                     }`}
@@ -73,7 +66,31 @@ export default function CoursesPage() {
                     {course.status}
                   </span>
                 </TableCell>
-                <TableCell>{course.lastUpdated}</TableCell>
+                <TableCell>
+                  {new Date(course.updatedAt).toLocaleDateString()}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/admin/courses/${course.id}/edit`}>
+                        Edit
+                      </Link>
+                    </Button>
+                    {course.status === 'PUBLISHED' ? (
+                      <form action={`/api/v1/courses/${course.id}/unpublish`} method="POST">
+                        <Button variant="outline" size="sm" type="submit">
+                          Unpublish
+                        </Button>
+                      </form>
+                    ) : (
+                      <form action={`/api/v1/courses/${course.id}/publish`} method="POST">
+                        <Button variant="outline" size="sm" type="submit">
+                          Publish
+                        </Button>
+                      </form>
+                    )}
+                  </div>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
