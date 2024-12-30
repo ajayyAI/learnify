@@ -26,19 +26,22 @@ export async function GET(req: NextRequest) {
 
   try {
     // Verify token and get user info from your API
-    const response = await fetch(`${CLIENT_CONSTANTS.BACKEND_URL}/api/v1/auth/me`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`
+    const response = await fetch(
+      `${CLIENT_CONSTANTS.BACKEND_URL}/api/v1/auth/me`,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
       }
-    });
-    
+    );
+
     if (!response.ok) {
       throw new Error('Failed to get user info');
     }
 
     const res = await response.json();
     const user = res.data;
-    
+
     await createSession({
       user: {
         id: user.id,

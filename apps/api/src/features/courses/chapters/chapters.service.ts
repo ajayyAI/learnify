@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { TUser } from "src/shared/types/user.types";
 import { CreateChapterDto } from "./dto/create-chapter.dto";
 import { UpdateChapterDto } from "./dto/update-chapter.dto";
 import { ChapterOrderService } from "./services/chapter-order.service";
@@ -7,7 +8,6 @@ import { ChapterPublishService } from "./services/chapter-publish.service";
 import { ChapterUpdateService } from "./services/chapter-update.service";
 import { ChapterValidationService } from "./services/chapter-validation.service";
 import { ChapterWithProgress } from "./types/chapter.types";
-import { TUser } from "src/shared/types/user.types";
 
 @Injectable()
 export class ChaptersService {

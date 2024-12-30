@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Alert,
   AlertDescription,
   AlertTitle,
 } from '@learnify/design-system/components/ui/alert';
+import { Button } from '@learnify/design-system/components/ui/button';
 import { AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';

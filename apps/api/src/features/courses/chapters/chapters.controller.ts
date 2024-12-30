@@ -20,11 +20,11 @@ import {
 import { UserRole } from "@prisma/client";
 import { CurrentUser } from "src/core/decorators/current-user.decorator";
 import { Roles } from "src/core/decorators/roles.decorator";
+import type { TUser } from "src/shared/types/user.types";
 import { ChaptersService } from "./chapters.service";
 import { CreateChapterDto } from "./dto/create-chapter.dto";
 import { ReorderChaptersDto } from "./dto/reorder-chapters.dto";
 import { UpdateChapterDto } from "./dto/update-chapter.dto";
-import type { TUser } from "src/shared/types/user.types";
 
 @ApiTags("Course Chapters")
 @ApiBearerAuth("access-token")
@@ -36,7 +36,7 @@ export class ChaptersController {
   constructor(private readonly chaptersService: ChaptersService) {}
 
   @Post()
-  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create a new chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -55,7 +55,7 @@ export class ChaptersController {
   }
 
   @Get()
-  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get all chapters for a module (instructor view)" })
   @ApiParam({ name: "courseId", type: String })
@@ -73,7 +73,7 @@ export class ChaptersController {
   }
 
   @Get(":id")
-  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get a chapter by ID (instructor view)" })
   @ApiParam({ name: "courseId", type: String })
@@ -92,7 +92,7 @@ export class ChaptersController {
   }
 
   @Patch(":id")
-  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update a chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -112,7 +112,7 @@ export class ChaptersController {
   }
 
   @Delete(":id")
-  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Delete a chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -131,7 +131,7 @@ export class ChaptersController {
   }
 
   @Post("reorder")
-  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Reorder chapters in a module" })
   @ApiParam({ name: "courseId", type: String })
@@ -155,7 +155,7 @@ export class ChaptersController {
   }
 
   @Post(":id/publish")
-  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Publish a chapter" })
   @ApiParam({ name: "courseId", type: String })
@@ -174,7 +174,7 @@ export class ChaptersController {
   }
 
   @Post(":id/unpublish")
-  @Roles(UserRole.INSTRUCTOR,UserRole.ADMIN)
+  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Unpublish a chapter" })
   @ApiParam({ name: "courseId", type: String })
