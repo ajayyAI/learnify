@@ -27,6 +27,8 @@ import { RefreshTokenService } from "./services/refresh-token.service";
 import { RegisterService } from "./services/register.service";
 import { ResendVerificationService } from "./services/resend-verification.service";
 import { VerifyEmailService } from "./services/verify-email.service";
+import { CurrentUser } from "src/core/decorators/current-user.decorator";
+import type { TUser } from "src/shared/types/user.types";
 
 type GoogleOauthCallbackUser = {
   user: {
@@ -132,15 +134,29 @@ export class AuthController {
   @Public()
   @Get("google/callback")
   @UseGuards(GoogleOauthGuard)
-  googleAuthCallback(@Req() req: Request, @Res() res: Response) {
+  async googleAuthCallback(@Req() req: Request, @Res() res: Response) {
     const user = req.user as GoogleOauthCallbackUser;
 
-    // Redirect to frontend with tokens
+    // Set secure HTTP-only cookies
+    res.cookie('access_token', user.tokens.accessToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      maxAge: 15 * 60 * 1000 // 15 minutes
+    });
+
+    res.cookie('refresh_token', user.tokens.refreshToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
+
+    // Only send non-sensitive user data in URL
     const redirectUrl = new URL(
-      `${this.configService.get<string>("FRONTEND_URL")}/api/auth/google/callback`,
+      `${this.configService.get<string>("FRONTEND_URL")}/api/auth/google/callback`
     );
-    redirectUrl.searchParams.set("tokens", JSON.stringify(user.tokens));
-    redirectUrl.searchParams.set("user", JSON.stringify(user.user));
+    redirectUrl.searchParams.set('success', 'true');
 
     return res.redirect(redirectUrl.toString());
   }
@@ -160,5 +176,11 @@ export class AuthController {
       dto.token,
       dto.newPassword,
     );
+  }
+
+  @Get("me")
+  @HttpCode(HttpStatus.OK)
+  async profile(@CurrentUser() user: TUser) {
+    return user;
   }
 }

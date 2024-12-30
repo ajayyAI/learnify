@@ -7,19 +7,10 @@ import { handleApiResponse } from '@/lib/utils/handle-api-response';
 import type { AuthFormData } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function SignUpPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    const error = searchParams.get('error');
-    if (error === 'google-auth-failed') {
-      toast.error('Google authentication failed. Please try again.');
-    }
-  }, [searchParams]);
 
   async function onSubmit(data: AuthFormData['register']) {
     try {
