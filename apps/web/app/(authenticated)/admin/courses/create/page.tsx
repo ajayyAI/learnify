@@ -1,4 +1,4 @@
-import { CourseForm } from "@/components/admin/courses/course-form";
+import { CourseForm } from '@/app/(authenticated)/admin/courses/create/components/course-form';
 
 export default function CreateCoursePage() {
   return (

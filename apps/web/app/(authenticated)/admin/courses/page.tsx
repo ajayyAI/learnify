@@ -1,3 +1,4 @@
+import { fetchClient } from '@/lib/http/fetch-client';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Table,
@@ -7,10 +8,9 @@ import {
   TableHeader,
   TableRow,
 } from '@learnify/design-system/components/ui/table';
+import type { Course } from '@learnify/types';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
-import { fetchClient } from '@/lib/http/fetch-client';
-import type { Course } from '@learnify/types';
 
 async function getCourses() {
   const res = await fetchClient('/api/v1/courses');
@@ -77,13 +77,19 @@ export default async function CoursesPage() {
                       </Link>
                     </Button>
                     {course.status === 'PUBLISHED' ? (
-                      <form action={`/api/v1/courses/${course.id}/unpublish`} method="POST">
+                      <form
+                        action={`/api/v1/courses/${course.id}/unpublish`}
+                        method="POST"
+                      >
                         <Button variant="outline" size="sm" type="submit">
                           Unpublish
                         </Button>
                       </form>
                     ) : (
-                      <form action={`/api/v1/courses/${course.id}/publish`} method="POST">
+                      <form
+                        action={`/api/v1/courses/${course.id}/publish`}
+                        method="POST"
+                      >
                         <Button variant="outline" size="sm" type="submit">
                           Publish
                         </Button>

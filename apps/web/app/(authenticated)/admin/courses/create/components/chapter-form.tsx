@@ -1,23 +1,25 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from '@learnify/design-system/components/ui/form';
 import { Input } from '@learnify/design-system/components/ui/input';
-import { Textarea } from '@learnify/design-system/components/ui/textarea';
 import { Switch } from '@learnify/design-system/components/ui/switch';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Textarea } from '@learnify/design-system/components/ui/textarea';
 import { useForm } from 'react-hook-form';
-import * as z from 'zod';
+import { z } from 'zod';
+import type { Chapter } from '../types';
 
 const chapterFormSchema = z.object({
-  title: z.string().min(1, 'Title is required').max(100),
+  title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
   isPreview: z.boolean().default(false),
 });
@@ -25,10 +27,10 @@ const chapterFormSchema = z.object({
 type ChapterFormValues = z.infer<typeof chapterFormSchema>;
 
 interface ChapterFormProps {
-  moduleId: number;
-  onSubmit: (data: ChapterFormValues) => void;
+  moduleId: string;
+  onSubmit: (values: ChapterFormValues) => void;
   onCancel: () => void;
-  initialData?: ChapterFormValues;
+  initialData?: Chapter;
 }
 
 export function ChapterForm({
@@ -39,27 +41,33 @@ export function ChapterForm({
 }: ChapterFormProps) {
   const form = useForm<ChapterFormValues>({
     resolver: zodResolver(chapterFormSchema),
-    defaultValues: initialData || {
-      title: '',
-      description: '',
-      isPreview: false,
+    defaultValues: {
+      title: initialData?.title || '',
+      description: initialData?.description || '',
+      isPreview: initialData?.isPreview || false,
     },
   });
 
+  const handleSubmit = async (data: ChapterFormValues) => {
+    try {
+      onSubmit(data);
+      form.reset();
+    } catch (error) {
+      console.error('Error submitting chapter form:', error);
+    }
+  };
+
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className='space-y-4 rounded-md border p-4'
-      >
+      <div className="space-y-4 rounded-lg border bg-card p-4">
         <FormField
           control={form.control}
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Chapter Title</FormLabel>
+              <FormLabel>Title</FormLabel>
               <FormControl>
-                <Input placeholder="Enter chapter title" {...field} />
+                <Input {...field} placeholder="Chapter title" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -71,13 +79,9 @@ export function ChapterForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description (Optional)</FormLabel>
+              <FormLabel>Description</FormLabel>
               <FormControl>
-                <Textarea
-                  placeholder="Enter chapter description"
-                  className="resize-none"
-                  {...field}
-                />
+                <Textarea {...field} placeholder="Chapter description" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -88,12 +92,12 @@ export function ChapterForm({
           control={form.control}
           name="isPreview"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
               <div className="space-y-0.5">
-                <FormLabel>Preview Chapter</FormLabel>
-                <div className="text-[0.8rem] text-muted-foreground">
-                  Make this chapter available as a preview
-                </div>
+                <FormLabel className="text-base">Preview Chapter</FormLabel>
+                <FormDescription>
+                  Make this chapter available for preview
+                </FormDescription>
               </div>
               <FormControl>
                 <Switch
@@ -105,13 +109,22 @@ export function ChapterForm({
           )}
         />
 
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onCancel}>
+        <div className="flex items-center gap-2">
+          <Button 
+            type="button"
+            onClick={form.handleSubmit(handleSubmit)}
+          >
+            Save Chapter
+          </Button>
+          <Button 
+            type="button" 
+            variant="outline" 
+            onClick={onCancel}
+          >
             Cancel
           </Button>
-          <Button type="submit">Save Chapter</Button>
         </div>
-      </form>
+      </div>
     </Form>
   );
 }
