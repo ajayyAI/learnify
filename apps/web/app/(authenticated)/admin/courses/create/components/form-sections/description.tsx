@@ -2,15 +2,15 @@
 
 import { RichTextEditor } from '@/components/editor/rich-text-editor';
 import {
+  FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
-  FormDescription,
   FormMessage,
 } from '@learnify/design-system/components/ui/form';
-import { type Control } from 'react-hook-form';
-import { type CourseFormValues } from '../types';
+import type { Control } from 'react-hook-form';
+import type { CourseFormValues } from '../../types';
 
 interface DescriptionProps {
   control: Control<CourseFormValues>;

@@ -167,7 +167,7 @@ export function RichTextEditor({
         )}
       />
       {error && (
-        <p className='mt-2 font-medium text-destructive text-sm'>{error}</p>
+        <p className="mt-2 font-medium text-destructive text-sm">{error}</p>
       )}
     </div>
   );

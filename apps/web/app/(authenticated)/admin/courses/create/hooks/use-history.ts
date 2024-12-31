@@ -24,6 +24,7 @@ export function useHistory<T>(initialPresent: T) {
 
       if (past.length === 0) return currentState;
 
+      // biome-ignore lint/nursery/useAtIndex: <explanation>
       const previous = past[past.length - 1];
       const newPast = past.slice(0, past.length - 1);
 

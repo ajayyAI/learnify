@@ -1,11 +1,29 @@
 'use client';
 
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@learnify/design-system/components/ui/form';
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@learnify/design-system/components/ui/form';
 import { Input } from '@learnify/design-system/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@learnify/design-system/components/ui/select';
-import { FileText, GraduationCap, LayoutGrid, Globe2, Clock } from 'lucide-react';
-import type { Control } from 'react-hook-form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@learnify/design-system/components/ui/select';
 import { type CourseCategory, CourseLevel } from '@learnify/types';
+import {
+  Clock,
+  FileText,
+  Globe2,
+  GraduationCap,
+  LayoutGrid,
+} from 'lucide-react';
+import type { Control } from 'react-hook-form';
 import type { CourseFormValues } from '../../types';
 
 interface BasicInfoProps {
@@ -52,7 +70,8 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                 <SelectContent>
                   {Object.entries(CourseLevel).map(([key, value]) => (
                     <SelectItem key={value} value={value}>
-                      {key.charAt(0) + key.slice(1).toLowerCase().replace('_', ' ')}
+                      {key.charAt(0) +
+                        key.slice(1).toLowerCase().replace('_', ' ')}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -73,7 +92,7 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
               </FormLabel>
               <Select
                 onValueChange={(value) => field.onChange(Number(value))}
-                value={String(field.value)}
+                value={field.value ? String(field.value) : 'undefined'}
                 defaultValue={'1'}
               >
                 <FormControl>

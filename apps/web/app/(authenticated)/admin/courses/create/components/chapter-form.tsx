@@ -110,17 +110,10 @@ export function ChapterForm({
         />
 
         <div className="flex items-center gap-2">
-          <Button 
-            type="button"
-            onClick={form.handleSubmit(handleSubmit)}
-          >
+          <Button type="button" onClick={form.handleSubmit(handleSubmit)}>
             Save Chapter
           </Button>
-          <Button 
-            type="button" 
-            variant="outline" 
-            onClick={onCancel}
-          >
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
         </div>

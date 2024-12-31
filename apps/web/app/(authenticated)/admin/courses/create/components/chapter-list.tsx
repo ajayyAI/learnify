@@ -1,6 +1,6 @@
 'use client';
 
-import { Droppable, Draggable } from '@hello-pangea/dnd';
+import { Draggable, Droppable } from '@hello-pangea/dnd';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { FileText, Pencil, Trash2 } from 'lucide-react';
 import type { Chapter } from './types';

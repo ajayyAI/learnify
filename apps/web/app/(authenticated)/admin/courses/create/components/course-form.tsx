@@ -5,21 +5,25 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import { Form } from '@learnify/design-system/components/ui/form';
+import { toast } from '@learnify/design-system/components/ui/sonner';
+import { cn } from '@learnify/design-system/lib/utils';
+import type { CourseCategory } from '@learnify/types';
 import { Image } from 'lucide-react';
-import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useFormPersistence } from '../hooks/use-form-persistence';
-import { useHistory } from '../hooks/use-history';
-import { toast } from '@learnify/design-system/components/ui/sonner';
+import {
+  type CourseFormValues,
+  courseFormSchema,
+  defaultValues,
+} from '../types';
 import { CourseStepper } from './course-stepper';
 import { CurriculumManager } from './curriculum-manager';
 import { BasicInfo } from './form-sections/basic-info';
 import { Description } from './form-sections/description';
+import { Instructor } from './form-sections/instructor';
 import { ListManager } from './form-sections/list-manager';
 import { Preview } from './form-sections/preview';
-import { courseFormSchema, defaultValues, type CourseFormValues } from '../types';
-import type { CourseCategory } from '@learnify/types';
 
 export function CourseForm() {
   const [currentStep, setCurrentStep] = useState(0);
@@ -28,12 +32,8 @@ export function CourseForm() {
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
-  const [persistedData, setPersistedData, clearPersistedData] = useFormPersistence(
-    'course-form-draft',
-    defaultValues
-  );
-
-  const history = useHistory(persistedData);
+  const [persistedData, setPersistedData, clearPersistedData] =
+    useFormPersistence('course-form-draft', defaultValues);
 
   const form = useForm<CourseFormValues>({
     resolver: zodResolver(courseFormSchema),
@@ -45,7 +45,7 @@ export function CourseForm() {
     const fetchCategories = async () => {
       try {
         const { data } = await getCategories();
-        setCategories(Array.isArray(data) ? data : []);
+        setCategories(Array.isArray(data.items) ? data.items : []);
       } catch (error) {
         console.error('Error fetching categories:', error);
         setCategories([]);
@@ -56,32 +56,55 @@ export function CourseForm() {
 
   useEffect(() => {
     const subscription = form.watch((value) => {
-      setIsSaving(true);
       const timeoutId = setTimeout(() => {
+        setIsSaving(true);
         setPersistedData(value as CourseFormValues);
-        history.set(value as CourseFormValues);
-        setIsSaving(false);
+
+        // Reset saving state after a brief delay
+        const savingTimeoutId = setTimeout(() => {
+          setIsSaving(false);
+        }, 500);
+
+        return () => {
+          clearTimeout(savingTimeoutId);
+        };
       }, 1000);
 
       return () => clearTimeout(timeoutId);
     });
 
     return () => subscription.unsubscribe();
-  }, [form, setPersistedData, history]);
+  }, [form, setPersistedData]);
 
   const steps = [
-    { label: 'Basic Info', validation: ['title', 'level', 'categoryId', 'language', 'estimatedDuration'] },
+    {
+      label: 'Basic Info',
+      validation: [
+        'title',
+        'level',
+        'categoryId',
+        'language',
+        'estimatedDuration',
+      ],
+    },
     { label: 'Description', validation: ['description'] },
     { label: 'Media', validation: [] },
     { label: 'Requirements', validation: ['requirements'] },
     { label: 'What You Learn', validation: ['whatYouLearn'] },
     { label: 'Curriculum', validation: ['modules'] },
+    {
+      label: 'Instructor',
+      validation: ['instructor.name', 'instructor.title', 'instructor.bio'],
+    },
     { label: 'Preview', validation: [] },
   ];
 
   const handleNext = async () => {
     const validationFields = steps[currentStep]?.validation;
-    if (!validationFields || (await form.trigger(validationFields as Array<keyof CourseFormValues>))) {
+    if (
+      !validationFields ||
+      (await form.trigger(validationFields as Array<keyof CourseFormValues>))
+    ) {
       setCurrentStep((prev) => Math.min(prev + 1, steps.length - 1));
       setCompletedSteps((prev) => [...prev, currentStep]);
     }
@@ -155,24 +178,28 @@ export function CourseForm() {
         return (
           <CurriculumManager
             courseId="temp-id"
-            initialModules={form.getValues('modules').map((module, moduleIndex) => ({
-              ...module,
-              id: module.id || moduleIndex + 1,
-              courseId: module.courseId || 'temp-id',
-              order: module.order || moduleIndex + 1,
-              chapters: module.chapters.map((chapter, chapterIndex) => ({
-                ...chapter,
-                id: chapter.id || chapterIndex + 1,
-                moduleId: chapter.moduleId || moduleIndex + 1,
-                order: chapter.order || chapterIndex + 1,
-              })),
-            }))}
+            initialModules={form
+              .getValues('modules')
+              .map((module, moduleIndex) => ({
+                ...module,
+                id: module.id || moduleIndex + 1,
+                courseId: module.courseId || 'temp-id',
+                order: module.order || moduleIndex + 1,
+                chapters: module.chapters.map((chapter, chapterIndex) => ({
+                  ...chapter,
+                  id: chapter.id || chapterIndex + 1,
+                  moduleId: chapter.moduleId || moduleIndex + 1,
+                  order: chapter.order || chapterIndex + 1,
+                })),
+              }))}
             onUpdate={(modules) => {
               form.setValue('modules', modules, { shouldValidate: true });
             }}
           />
         );
       case 6:
+        return <Instructor control={form.control} />;
+      case 7:
         return <Preview watch={form.watch} />;
       default:
         return null;
@@ -182,60 +209,57 @@ export function CourseForm() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4">
-        <CourseStepper currentStep={currentStep} completedSteps={completedSteps} />
-        <div className="flex items-center justify-end gap-4 border-t pt-4">
-          {isSaving && (
-            <span className="text-muted-foreground text-sm">Saving...</span>
-          )}
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={history.undo}
-              disabled={!history.canUndo}
-            >
-              Undo
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={history.redo}
-              disabled={!history.canRedo}
-            >
-              Redo
-            </Button>
-          </div>
-        </div>
+        <CourseStepper
+          currentStep={currentStep}
+          completedSteps={completedSteps}
+        />
       </div>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          <Card>
-            <CardContent className="pt-6">
-              {renderCurrentStep()}
-            </CardContent>
-          </Card>
 
-          <div className="flex justify-end gap-2">
-            {currentStep > 0 && (
-              <Button type="button" variant="outline" onClick={handleBack}>
-                Back
-              </Button>
-            )}
-            {currentStep === 6 ? (
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Publishing...' : 'Publish Course'}
-              </Button>
-            ) : (
-              <Button type="button" onClick={handleNext}>
-                Next
-                <ChevronRight className="ml-2 h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </form>
-      </Form>
+      {/* Fixed saving indicator */}
+      <div
+        className={cn(
+          'fixed top-4 right-4 z-10 flex items-center gap-2 rounded-md border bg-background/80 px-3 py-2 shadow-sm backdrop-blur-sm transition-opacity duration-200',
+          isSaving ? 'opacity-100' : 'pointer-events-none opacity-0'
+        )}
+      >
+        <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
+        <span className="text-muted-foreground text-sm">Saving changes...</span>
+      </div>
+
+      {/* Main form content */}
+      <div className="mx-auto max-w-5xl space-y-8">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            <Card>
+              <CardContent className="pt-6">{renderCurrentStep()}</CardContent>
+            </Card>
+
+            <div className="-mx-4 md:-mx-6 sticky top-0 z-10 bg-background/80 px-4 py-4 backdrop-blur-sm md:px-6">
+              <div className="flex items-center justify-end">
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleBack}
+                    disabled={currentStep === 0}
+                  >
+                    Back
+                  </Button>
+                  {currentStep === steps.length - 1 ? (
+                    <Button type="submit" disabled={isSubmitting}>
+                      {isSubmitting ? 'Creating Course...' : 'Create Course'}
+                    </Button>
+                  ) : (
+                    <Button type="button" onClick={handleNext}>
+                      Next
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </form>
+        </Form>
+      </div>
     </div>
   );
 }

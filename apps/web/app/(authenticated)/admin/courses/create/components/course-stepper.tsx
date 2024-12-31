@@ -11,6 +11,7 @@ import {
   Info,
   ListTodo,
   Target,
+  User,
 } from 'lucide-react';
 
 interface CourseStepperProps {
@@ -50,6 +51,11 @@ const steps = [
     description: 'Content',
   },
   {
+    title: 'Instructor',
+    icon: User,
+    description: 'Details',
+  },
+  {
     title: 'Preview',
     icon: Eye,
     description: 'Review',
@@ -62,8 +68,8 @@ export function CourseStepper({
 }: CourseStepperProps) {
   return (
     <ScrollArea className="relative w-full">
-      <nav aria-label="Course creation progress" className="w-full py-2">
-        <ol className="grid grid-cols-7 gap-2">
+      <nav aria-label="Course creation progress" className="w-full p-4 md:py-2">
+        <ol className="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-8 md:gap-2">
           {steps.map((step, index) => {
             const Icon = step.icon;
             const isActive = currentStep === index;
@@ -76,17 +82,18 @@ export function CourseStepper({
                 className={cn(
                   'relative flex flex-col items-center gap-2',
                   index !== steps.length - 1 &&
-                    'after:absolute after:top-5 after:left-[calc(50%+1.25rem)] after:h-[2px] after:w-[calc(100%-2.5rem)] after:bg-muted-foreground/20',
+                    'after:absolute after:top-5 after:left-[calc(50%+1.25rem)] after:hidden after:h-[2px] after:w-[calc(100%-2.5rem)] after:bg-muted-foreground/20 md:after:block',
                   (isActive || isCompleted || isPrevious) &&
                     index !== steps.length - 1 &&
-                    'after:bg-primary'
+                    'after:bg-orange-500'
                 )}
               >
                 <div
                   className={cn(
                     'relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 bg-background transition-colors',
-                    isActive && 'border-primary ring-2 ring-primary/20',
-                    (isCompleted || isPrevious) && 'border-primary bg-primary',
+                    isActive && 'border-orange-500 ring-2 ring-orange-500/20',
+                    (isCompleted || isPrevious) &&
+                      'border-orange-500 bg-orange-500',
                     !isActive &&
                       !isCompleted &&
                       !isPrevious &&
@@ -99,20 +106,21 @@ export function CourseStepper({
                     <Icon
                       className={cn(
                         'h-5 w-5',
-                        isActive && 'text-primary',
+                        isActive && 'text-orange-500',
                         !isActive &&
                           !isCompleted &&
                           !isPrevious &&
-                          'text-muted-foreground'
+                          'text-muted-foreground/40'
                       )}
                     />
                   )}
                 </div>
-                <div className="hidden flex-col items-center text-center md:flex">
+                <div className="flex flex-col items-center gap-0.5">
                   <span
                     className={cn(
-                      'font-medium text-sm',
-                      (isActive || isCompleted || isPrevious) && 'text-primary',
+                      'font-medium text-xs md:text-sm',
+                      (isActive || isCompleted || isPrevious) &&
+                        'text-foreground',
                       !isActive &&
                         !isCompleted &&
                         !isPrevious &&
@@ -121,7 +129,7 @@ export function CourseStepper({
                   >
                     {step.title}
                   </span>
-                  <span className="text-muted-foreground text-xs">
+                  <span className="hidden text-muted-foreground text-xs md:block">
                     {step.description}
                   </span>
                 </div>

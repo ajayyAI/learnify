@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 export function useFormPersistence<T>(key: string, initialData: T) {
   const [data, setData] = useState<T>(() => {
     if (typeof window === 'undefined') return initialData;
-    
+
     try {
       const item = window.localStorage.getItem(key);
       return item ? JSON.parse(item) : initialData;

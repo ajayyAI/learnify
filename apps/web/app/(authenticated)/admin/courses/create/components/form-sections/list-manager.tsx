@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import {
@@ -11,8 +10,9 @@ import {
 } from '@learnify/design-system/components/ui/form';
 import { Input } from '@learnify/design-system/components/ui/input';
 import { PlusCircle, X } from 'lucide-react';
-import { type Control, type UseFormSetValue, type UseFormWatch } from 'react-hook-form';
-import { type CourseFormValues } from '../types';
+import { useState } from 'react';
+import type { Control, UseFormSetValue, UseFormWatch } from 'react-hook-form';
+import type { CourseFormValues } from '../../types';
 
 interface ListManagerProps {
   control: Control<CourseFormValues>;
@@ -74,11 +74,7 @@ export function ListManager({
                         }
                       }}
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={addItem}
-                    >
+                    <Button type="button" variant="outline" onClick={addItem}>
                       <PlusCircle className="h-4 w-4" />
                     </Button>
                   </div>

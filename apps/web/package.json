@@ -21,7 +21,6 @@
     "@learnify/observability": "workspace:*",
     "@learnify/seo": "workspace:*",
     "@learnify/tailwind-config": "workspace:*",
-    "@tanstack/react-virtual": "^3.11.2",
     "@tiptap/extension-image": "^2.11.0",
     "@tiptap/extension-link": "^2.11.0",
     "@tiptap/pm": "^2.11.0",
