@@ -27,7 +27,7 @@ export function Description({ control }: DescriptionProps) {
             <FormLabel>Course Description</FormLabel>
             <FormControl>
               <RichTextEditor
-                content={field.value}
+                value={field.value || ''}
                 onChange={field.onChange}
                 placeholder="Enter a detailed description of your course..."
               />
