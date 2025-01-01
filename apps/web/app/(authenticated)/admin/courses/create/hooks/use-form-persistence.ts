@@ -10,7 +10,8 @@ export function useFormPersistence<T>(key: string, initialData: T) {
       const item = window.localStorage.getItem(key);
       return item ? JSON.parse(item) : initialData;
     } catch (error) {
-      console.warn(`Error reading from localStorage:`, error);
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.warn('Error reading from localStorage:', error);
       return initialData;
     }
   });
@@ -21,7 +22,8 @@ export function useFormPersistence<T>(key: string, initialData: T) {
         window.localStorage.setItem(key, JSON.stringify(data));
       }
     } catch (error) {
-      console.warn(`Error writing to localStorage:`, error);
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.warn('Error writing to localStorage:', error);
     }
   }, [key, data, initialData]);
 
@@ -30,7 +32,8 @@ export function useFormPersistence<T>(key: string, initialData: T) {
       window.localStorage.removeItem(key);
       setData(initialData);
     } catch (error) {
-      console.warn(`Error clearing localStorage:`, error);
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.warn('Error clearing localStorage:', error);
     }
   };
 

@@ -11,7 +11,7 @@ import {
   User,
 } from 'lucide-react';
 import type { UseFormWatch } from 'react-hook-form';
-import type { CourseFormValues } from '../../types';
+import type { CourseFormValues } from '../types';
 
 interface PreviewProps {
   watch: UseFormWatch<CourseFormValues>;

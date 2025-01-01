@@ -12,7 +12,7 @@ import { Input } from '@learnify/design-system/components/ui/input';
 import { PlusCircle, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Control, UseFormSetValue, UseFormWatch } from 'react-hook-form';
-import type { CourseFormValues } from '../../types';
+import type { CourseFormValues } from '../types';
 
 interface ListManagerProps {
   control: Control<CourseFormValues>;

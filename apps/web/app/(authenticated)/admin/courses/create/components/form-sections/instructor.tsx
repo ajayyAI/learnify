@@ -11,7 +11,7 @@ import { Input } from '@learnify/design-system/components/ui/input';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
 import { Briefcase, FileText, Link as LinkIcon, User } from 'lucide-react';
 import type { Control } from 'react-hook-form';
-import type { CourseFormValues } from '../../types';
+import type { CourseFormValues } from '../types';
 
 interface InstructorProps {
   control: Control<CourseFormValues>;

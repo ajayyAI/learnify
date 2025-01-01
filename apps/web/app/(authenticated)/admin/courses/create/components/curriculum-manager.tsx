@@ -6,10 +6,10 @@ import { Card } from '@learnify/design-system/components/ui/card';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useCurriculum } from '../hooks/use-curriculum';
-import type { Chapter, Module } from '../types';
-import { ChapterModal } from './chapter-modal';
-import { ModuleCard } from './module-card';
-import { ModuleModal } from './module-modal';
+import { ChapterModal } from './chapter/chapter-modal';
+import type { Chapter, Module } from './types';
+import { ModuleCard } from './modules/module-card';
+import { ModuleModal } from './modules/module-modal';
 
 interface CurriculumManagerProps {
   courseId: string;

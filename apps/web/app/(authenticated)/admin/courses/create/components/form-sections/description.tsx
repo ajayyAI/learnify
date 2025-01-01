@@ -10,7 +10,7 @@ import {
   FormMessage,
 } from '@learnify/design-system/components/ui/form';
 import type { Control } from 'react-hook-form';
-import type { CourseFormValues } from '../../types';
+import type { CourseFormValues } from '../types';
 
 interface DescriptionProps {
   control: Control<CourseFormValues>;

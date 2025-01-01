@@ -24,7 +24,7 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import type { Control } from 'react-hook-form';
-import type { CourseFormValues } from '../../types';
+import type { CourseFormValues } from '../types';
 
 interface BasicInfoProps {
   control: Control<CourseFormValues>;

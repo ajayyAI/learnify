@@ -3,7 +3,7 @@
 import type { DropResult } from '@hello-pangea/dnd';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useCallback, useState } from 'react';
-import type { Chapter, Module } from '../types';
+import type { Chapter, Module } from '../components/types';
 
 interface UseCurriculumProps {
   courseId: string;

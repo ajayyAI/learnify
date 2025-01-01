@@ -12,11 +12,6 @@ import { Image } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useFormPersistence } from '../hooks/use-form-persistence';
-import {
-  type CourseFormValues,
-  courseFormSchema,
-  defaultValues,
-} from '../types';
 import { CourseStepper } from './course-stepper';
 import { CurriculumManager } from './curriculum-manager';
 import { BasicInfo } from './form-sections/basic-info';
@@ -24,6 +19,11 @@ import { Description } from './form-sections/description';
 import { Instructor } from './form-sections/instructor';
 import { ListManager } from './form-sections/list-manager';
 import { Preview } from './form-sections/preview';
+import {
+  type CourseFormValues,
+  courseFormSchema,
+  defaultValues,
+} from './types';
 
 export function CourseForm() {
   const [currentStep, setCurrentStep] = useState(0);
