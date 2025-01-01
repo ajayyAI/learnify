@@ -5,6 +5,7 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -77,6 +78,9 @@ export function ModuleForm({ module, onSubmit, onCancel }: ModuleFormProps) {
                   {...field}
                 />
               </FormControl>
+              <FormDescription>
+                Add details about what students will learn in this module
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

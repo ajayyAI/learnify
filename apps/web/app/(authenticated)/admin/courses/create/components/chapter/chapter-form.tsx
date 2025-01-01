@@ -14,7 +14,6 @@ import {
 import { Input } from '@learnify/design-system/components/ui/input';
 import { Switch } from '@learnify/design-system/components/ui/switch';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
-import { Save, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { Chapter } from '../types';
@@ -60,139 +59,67 @@ export function ChapterForm({
 
   return (
     <Form {...form}>
-      <div className="space-y-4 rounded-lg border bg-card p-4">
-        {/* Desktop Form */}
-        <div className="hidden space-y-4 sm:block">
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Title</FormLabel>
-                <FormControl>
-                  <Input {...field} placeholder="Chapter title" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+      <div className="space-y-4">
+        <FormField
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Title</FormLabel>
+              <FormControl>
+                <Input placeholder="Enter chapter title" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Description</FormLabel>
-                <FormControl>
-                  <Textarea {...field} placeholder="Chapter description" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description (Optional)</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Enter chapter description"
+                  className="min-h-[100px] resize-none"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="isPreview"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <FormLabel className="text-base">Preview Chapter</FormLabel>
-                  <FormDescription>
-                    Make this chapter available for preview
-                  </FormDescription>
-                </div>
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
+        <FormField
+          control={form.control}
+          name="isPreview"
+          render={({ field }) => (
+            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+              <div className="space-y-0.5">
+                <FormLabel className="text-base">Preview Chapter</FormLabel>
+                <FormDescription>
+                  Make this chapter available for preview
+                </FormDescription>
+              </div>
+              <FormControl>
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
 
-          <div className="flex items-center gap-2">
-            <Button type="button" onClick={form.handleSubmit(handleSubmit)}>
-              <Save className="mr-2 h-4 w-4" />
-              Save Chapter
-            </Button>
-            <Button type="button" variant="outline" onClick={onCancel}>
-              <X className="mr-2 h-4 w-4" />
-              Cancel
-            </Button>
-          </div>
-        </div>
-
-        {/* Mobile Form */}
-        <div className="space-y-3 sm:hidden">
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Input {...field} placeholder="Chapter title" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Textarea
-                    {...field}
-                    placeholder="Chapter description"
-                    className="min-h-[100px]"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="isPreview"
-            render={({ field }) => (
-              <FormItem className="flex items-center justify-between py-2">
-                <FormLabel className="font-normal text-sm">
-                  Preview Chapter
-                </FormLabel>
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-
-          <div className="flex flex-col gap-2 pt-2">
-            <Button
-              type="button"
-              onClick={form.handleSubmit(handleSubmit)}
-              className="w-full"
-            >
-              <Save className="mr-2 h-4 w-4" />
-              Save
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onCancel}
-              className="w-full"
-            >
-              <X className="mr-2 h-4 w-4" />
-              Cancel
-            </Button>
-          </div>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="button" onClick={form.handleSubmit(handleSubmit)}>
+            {initialData ? 'Update Chapter' : 'Add Chapter'}
+          </Button>
         </div>
       </div>
     </Form>

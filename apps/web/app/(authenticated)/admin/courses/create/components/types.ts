@@ -61,7 +61,7 @@ export const courseFormSchema = z.object({
   level: z.nativeEnum(CourseLevel),
   categoryId: z.number().min(1, 'Category is required'),
   language: z.string().min(1, 'Language is required'),
-  estimatedDuration: z.number().min(1, 'Duration is required'),
+  estimatedDuration: z.number().min(1, 'Duration is required').optional(),
   requirements: z.array(z.string()).min(1, 'Add at least one requirement'),
   whatYouLearn: z.array(z.string()).min(1, 'Add at least one learning outcome'),
   modules: z.array(moduleSchema),

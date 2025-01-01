@@ -4,8 +4,11 @@ import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Toggle } from '@learnify/design-system/components/ui/toggle';
 import { cn } from '@learnify/design-system/lib/utils';
 import type { Level } from '@tiptap/extension-heading';
+import Color from '@tiptap/extension-color';
+import Highlight from '@tiptap/extension-highlight';
 import Link from '@tiptap/extension-link';
-import Placeholder from '@tiptap/extension-placeholder';
+import TextStyle from '@tiptap/extension-text-style';
+import Typography from '@tiptap/extension-typography';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
@@ -18,32 +21,34 @@ import {
   ListOrdered,
   Quote,
   Redo,
+  Strikethrough,
   Undo,
+  Code,
+  Highlighter,
 } from 'lucide-react';
-import { useCallback, useEffect } from 'react';
+import { type ReactNode, useCallback, useEffect } from 'react';
 
 const EDITOR_STYLES = {
-  base: 'prose prose-gray dark:prose-invert max-w-none focus:outline-none min-h-[150px] px-3 py-2',
+  base: 'prose prose-gray dark:prose-invert prose-sm sm:prose-base lg:prose-lg max-w-none focus:outline-none min-h-[150px] px-3 py-2',
   headings: 'prose-headings:font-medium prose-headings:tracking-tight',
-  h1: 'prose-h1:text-2xl prose-h1:font-semibold prose-h1:mt-6 prose-h1:mb-3',
-  h2: 'prose-h2:text-xl prose-h2:font-semibold prose-h2:mt-4 prose-h2:mb-2',
-  paragraph:
-    'prose-p:text-base prose-p:leading-normal [&_p:not(:first-child)]:mt-1',
-  list: 'prose-ul:list-disc prose-ul:list-outside prose-ul:ml-4 prose-ol:list-decimal prose-ol:list-outside prose-ol:ml-4 [&_ul]:mt-1 [&_ol]:mt-1 [&_li]:mt-0.5',
-  blockquote:
-    'prose-blockquote:border-l-2 prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:my-3',
+  h1: 'prose-h1:text-3xl prose-h1:font-semibold prose-h1:mt-6 prose-h1:mb-4',
+  h2: 'prose-h2:text-2xl prose-h2:font-semibold prose-h2:mt-5 prose-h2:mb-3',
+  paragraph: 'prose-p:text-base prose-p:leading-relaxed [&_p:not(:first-child)]:mt-2',
+  list: 'prose-ul:list-disc prose-ul:list-outside prose-ul:ml-5 prose-ol:list-decimal prose-ol:list-outside prose-ol:ml-5 [&_ul]:mt-2 [&_ol]:mt-2 [&_li]:mt-1',
+  blockquote: 'prose-blockquote:border-l-2 prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:my-4 prose-blockquote:text-gray-700 dark:prose-blockquote:text-gray-300',
   link: 'prose-a:text-primary prose-a:underline prose-a:underline-offset-4 hover:prose-a:text-primary/80',
+  code: 'prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-mono before:content-none after:content-none',
+  highlight: 'prose-mark:bg-yellow-200 dark:prose-mark:bg-yellow-800',
 } as const;
 
 interface RichTextEditorProps {
   value?: string;
   onChange: (value: string) => void;
-  placeholder?: string;
   error?: string;
 }
 
 interface ToolbarButtonProps {
-  icon: React.ReactNode;
+  icon: ReactNode;
   isActive?: boolean;
   onClick: () => void;
   disabled?: boolean;
@@ -80,7 +85,6 @@ const createListExtension = () => ({
 export function RichTextEditor({
   value = '',
   onChange,
-  placeholder = 'Start writing...',
   error,
 }: RichTextEditorProps) {
   const extensions = [
@@ -91,11 +95,16 @@ export function RichTextEditor({
     }),
     Link.configure({
       openOnClick: false,
+      HTMLAttributes: {
+        class: 'cursor-pointer',
+      },
     }),
-    Placeholder.configure({
-      placeholder,
-      includeChildren: true,
+    TextStyle,
+    Color,
+    Highlight.configure({
+      multicolor: true,
     }),
+    Typography,
   ];
 
   const editor = useEditor({
@@ -111,7 +120,9 @@ export function RichTextEditor({
           EDITOR_STYLES.paragraph,
           EDITOR_STYLES.list,
           EDITOR_STYLES.blockquote,
-          EDITOR_STYLES.link
+          EDITOR_STYLES.link,
+          EDITOR_STYLES.code,
+          EDITOR_STYLES.highlight
         ),
       },
     },
@@ -152,7 +163,7 @@ export function RichTextEditor({
         error && 'border-destructive'
       )}
     >
-      <div className="flex flex-wrap items-center gap-1 border-b bg-muted/50 p-1">
+      <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/50 p-1.5">
         <ToolbarButton
           icon={<Bold className="h-4 w-4" />}
           isActive={editor.isActive('bold')}
@@ -165,8 +176,26 @@ export function RichTextEditor({
           onClick={() => editor.chain().focus().toggleItalic().run()}
           label="Italic"
         />
+        <ToolbarButton
+          icon={<Strikethrough className="h-4 w-4" />}
+          isActive={editor.isActive('strike')}
+          onClick={() => editor.chain().focus().toggleStrike().run()}
+          label="Strikethrough"
+        />
+        <ToolbarButton
+          icon={<Code className="h-4 w-4" />}
+          isActive={editor.isActive('code')}
+          onClick={() => editor.chain().focus().toggleCode().run()}
+          label="Code"
+        />
+        <ToolbarButton
+          icon={<Highlighter className="h-4 w-4" />}
+          isActive={editor.isActive('highlight')}
+          onClick={() => editor.chain().focus().toggleHighlight().run()}
+          label="Highlight"
+        />
 
-        <Separator orientation="vertical" className="mx-1 h-6" />
+        <Separator orientation="vertical" className="mx-1.5 h-6" />
 
         <ToolbarButton
           icon={<Heading1 className="h-4 w-4" />}
@@ -181,7 +210,7 @@ export function RichTextEditor({
           label="Heading 2"
         />
 
-        <Separator orientation="vertical" className="mx-1 h-6" />
+        <Separator orientation="vertical" className="mx-1.5 h-6" />
 
         <ToolbarButton
           icon={<List className="h-4 w-4" />}
@@ -227,7 +256,7 @@ export function RichTextEditor({
       <EditorContent editor={editor} />
 
       {error && (
-        <p className="mt-2 font-medium text-destructive text-sm">{error}</p>
+        <p className='mt-2 font-medium text-destructive text-sm'>{error}</p>
       )}
     </div>
   );

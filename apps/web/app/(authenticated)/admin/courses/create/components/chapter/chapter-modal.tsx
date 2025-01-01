@@ -3,6 +3,7 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@learnify/design-system/components/ui/dialog';
@@ -35,6 +36,11 @@ export function ChapterModal({
           <DialogTitle>
             {chapter ? 'Edit Chapter' : 'Add New Chapter'}
           </DialogTitle>
+          <DialogDescription>
+            {chapter
+              ? 'Update the content and settings of your existing chapter.'
+              : 'Create a new chapter and configure its settings.'}
+          </DialogDescription>
         </DialogHeader>
         <ChapterForm
           moduleId={moduleId}

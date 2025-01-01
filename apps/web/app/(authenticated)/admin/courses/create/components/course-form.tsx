@@ -25,6 +25,24 @@ import {
   defaultValues,
 } from './types';
 
+
+  const steps = [
+    {
+      label: 'Basic Info',
+      validation: ['title', 'level', 'categoryId', 'language'],
+    },
+    { label: 'Description', validation: ['description'] },
+    { label: 'Media', validation: [] },
+    { label: 'Requirements', validation: ['requirements'] },
+    { label: 'What You Learn', validation: ['whatYouLearn'] },
+    { label: 'Curriculum', validation: ['modules'] },
+    {
+      label: 'Instructor',
+      validation: ['instructor.name', 'instructor.title', 'instructor.bio'],
+    },
+    { label: 'Preview', validation: [] },
+  ];
+
 export function CourseForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
@@ -47,6 +65,7 @@ export function CourseForm() {
         const { data } = await getCategories();
         setCategories(Array.isArray(data.items) ? data.items : []);
       } catch (error) {
+        // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Error fetching categories:', error);
         setCategories([]);
       }
@@ -76,28 +95,6 @@ export function CourseForm() {
     return () => subscription.unsubscribe();
   }, [form, setPersistedData]);
 
-  const steps = [
-    {
-      label: 'Basic Info',
-      validation: [
-        'title',
-        'level',
-        'categoryId',
-        'language',
-        'estimatedDuration',
-      ],
-    },
-    { label: 'Description', validation: ['description'] },
-    { label: 'Media', validation: [] },
-    { label: 'Requirements', validation: ['requirements'] },
-    { label: 'What You Learn', validation: ['whatYouLearn'] },
-    { label: 'Curriculum', validation: ['modules'] },
-    {
-      label: 'Instructor',
-      validation: ['instructor.name', 'instructor.title', 'instructor.bio'],
-    },
-    { label: 'Preview', validation: [] },
-  ];
 
   const handleNext = async () => {
     const validationFields = steps[currentStep]?.validation;

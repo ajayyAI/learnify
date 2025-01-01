@@ -26,14 +26,9 @@ export function Description({ control }: DescriptionProps) {
           <FormItem>
             <FormLabel>Course Description</FormLabel>
             <FormControl>
-              <RichTextEditor
-                value={field.value || ''}
-                onChange={field.onChange}
-                placeholder="Enter a detailed description of your course..."
-              />
+              <RichTextEditor value={field.value || ''} onChange={field.onChange} />
             </FormControl>
             <FormDescription>
-              Use the editor to create a rich description of your course.
               Include what students will learn, your teaching approach, and why
               they should take this course.
             </FormDescription>

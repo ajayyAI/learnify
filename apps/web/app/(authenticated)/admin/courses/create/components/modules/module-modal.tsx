@@ -3,6 +3,7 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@learnify/design-system/components/ui/dialog';
@@ -27,6 +28,11 @@ export function ModuleModal({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{module ? 'Edit Module' : 'Add New Module'}</DialogTitle>
+          <DialogDescription>
+            {module
+              ? 'Update the details of your existing module.'
+              : 'Add a new module to organize your course content.'}
+          </DialogDescription>
         </DialogHeader>
         <ModuleForm
           module={module}

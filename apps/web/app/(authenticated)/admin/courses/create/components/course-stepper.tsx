@@ -91,7 +91,7 @@ export function CourseStepper({
                 <div
                   className={cn(
                     'relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 bg-background transition-colors',
-                    isActive && 'border-orange-500 ring-2 ring-orange-500/20',
+                    isActive && 'border-orange-500 ring-2 ring-orange-200',
                     (isCompleted || isPrevious) &&
                       'border-orange-500 bg-orange-500',
                     !isActive &&
