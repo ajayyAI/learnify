@@ -70,9 +70,9 @@ export function AdminSidebar() {
     if (main) {
       // Only apply padding on larger screens
       const updatePadding = () => {
-        if (window.innerWidth >= 768) {
+        if (window.innerWidth >= 784) {
           // md breakpoint
-          main.style.paddingLeft = collapsed ? '5rem' : '18rem';
+          main.style.paddingLeft = collapsed ? '5rem' : '14rem';
         } else {
           main.style.paddingLeft = '0';
         }
@@ -97,7 +97,7 @@ export function AdminSidebar() {
       className={cn(
         'flex h-screen flex-col bg-card transition-all duration-300',
         {
-          'w-72': !collapsed,
+          'w-56': !collapsed,
           'w-20': collapsed,
         }
       )}
