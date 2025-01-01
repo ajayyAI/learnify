@@ -11,7 +11,6 @@ import type { CourseCategory } from '@learnify/types';
 import { Image } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useFormPersistence } from '../hooks/use-form-persistence';
 import { CourseStepper } from './course-stepper';
 import { CurriculumManager } from './curriculum-manager';
 import { BasicInfo } from './form-sections/basic-info';
@@ -25,11 +24,18 @@ import {
   courseFormSchema,
   defaultValues,
 } from './types';
+import { useFormPersistence } from '@/hooks/use-form-persistence';
 
 const steps = [
   {
     label: 'Basic Info',
-    validation: ['title', 'level', 'categoryId', 'language', 'estimatedDuration'],
+    validation: [
+      'title',
+      'level',
+      'categoryId',
+      'language',
+      'estimatedDuration',
+    ],
   },
   { label: 'Description', validation: ['description'] },
   { label: 'Requirements', validation: ['requirements'] },

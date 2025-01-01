@@ -1,9 +1,9 @@
 'use client';
 
+import type { Chapter, Module } from '@/app/(authenticated)/admin/courses/create/components/types';
 import type { DropResult } from '@hello-pangea/dnd';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Chapter, Module } from '../components/types';
 
 interface UseCurriculumProps {
   courseId: string;
@@ -90,7 +90,10 @@ export function useCurriculum({
             order: currentModules.length + 1,
             chapters: [],
           };
-          const updatedModules = updateModuleOrders([...currentModules, newModule]);
+          const updatedModules = updateModuleOrders([
+            ...currentModules,
+            newModule,
+          ]);
           debouncedUpdate(updatedModules);
           return updatedModules;
         });
@@ -114,7 +117,11 @@ export function useCurriculum({
         setModules((currentModules) => {
           const updatedModules = currentModules.map((m) =>
             m.id === moduleId
-              ? { ...m, title: data.title.trim(), description: data.description?.trim() }
+              ? {
+                  ...m,
+                  title: data.title.trim(),
+                  description: data.description?.trim(),
+                }
               : m
           );
           debouncedUpdate(updatedModules);
@@ -124,7 +131,9 @@ export function useCurriculum({
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Error updating module:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to update module');
+        toast.error(
+          error instanceof Error ? error.message : 'Failed to update module'
+        );
       }
     },
     [debouncedUpdate]
@@ -149,7 +158,9 @@ export function useCurriculum({
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Error deleting module:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to delete module');
+        toast.error(
+          error instanceof Error ? error.message : 'Failed to delete module'
+        );
       }
     },
     [debouncedUpdate, updateModuleOrders]
@@ -166,7 +177,9 @@ export function useCurriculum({
         }
 
         setModules((currentModules) => {
-          const moduleIndex = currentModules.findIndex((m) => m.id === moduleId);
+          const moduleIndex = currentModules.findIndex(
+            (m) => m.id === moduleId
+          );
           if (moduleIndex === -1) {
             throw new Error('Module not found');
           }
@@ -195,7 +208,9 @@ export function useCurriculum({
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Error adding chapter:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to add chapter');
+        toast.error(
+          error instanceof Error ? error.message : 'Failed to add chapter'
+        );
       }
     },
     [debouncedUpdate, generateId, updateChapterOrders]
@@ -213,7 +228,9 @@ export function useCurriculum({
         }
 
         setModules((currentModules) => {
-          const moduleIndex = currentModules.findIndex((m) => m.id === moduleId);
+          const moduleIndex = currentModules.findIndex(
+            (m) => m.id === moduleId
+          );
           if (moduleIndex === -1) {
             throw new Error('Module not found');
           }
@@ -242,7 +259,9 @@ export function useCurriculum({
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Error updating chapter:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to update chapter');
+        toast.error(
+          error instanceof Error ? error.message : 'Failed to update chapter'
+        );
       }
     },
     [debouncedUpdate]
@@ -252,7 +271,9 @@ export function useCurriculum({
     (moduleId: number, chapterId: number) => {
       try {
         setModules((currentModules) => {
-          const moduleIndex = currentModules.findIndex((m) => m.id === moduleId);
+          const moduleIndex = currentModules.findIndex(
+            (m) => m.id === moduleId
+          );
           if (moduleIndex === -1) {
             throw new Error('Module not found');
           }
@@ -274,7 +295,9 @@ export function useCurriculum({
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Error deleting chapter:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to delete chapter');
+        toast.error(
+          error instanceof Error ? error.message : 'Failed to delete chapter'
+        );
       }
     },
     [debouncedUpdate, updateChapterOrders]
@@ -309,10 +332,8 @@ export function useCurriculum({
 
             // Validate indices
             if (
-              Number.
-              isNaN(sourceModuleIndex) ||
-              Number.
-              isNaN(destModuleIndex) ||
+              Number.isNaN(sourceModuleIndex) ||
+              Number.isNaN(destModuleIndex) ||
               sourceModuleIndex < 0 ||
               destModuleIndex < 0 ||
               sourceModuleIndex >= updatedModules.length ||
@@ -335,7 +356,10 @@ export function useCurriculum({
             }
 
             // Remove chapter from source
-            const [movedChapter] = sourceModule.chapters.splice(source.index, 1);
+            const [movedChapter] = sourceModule.chapters.splice(
+              source.index,
+              1
+            );
             if (!movedChapter) {
               throw new Error('Chapter not found');
             }
@@ -363,7 +387,9 @@ export function useCurriculum({
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Error updating order:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to update order');
+        toast.error(
+          error instanceof Error ? error.message : 'Failed to update order'
+        );
       }
     },
     [debouncedUpdate, updateModuleOrders, updateChapterOrders]
