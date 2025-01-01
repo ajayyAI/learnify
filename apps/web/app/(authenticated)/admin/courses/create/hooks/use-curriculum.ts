@@ -2,7 +2,7 @@
 
 import type { DropResult } from '@hello-pangea/dnd';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Chapter, Module } from '../components/types';
 
 interface UseCurriculumProps {
@@ -17,6 +17,25 @@ export function useCurriculum({
   onUpdate,
 }: UseCurriculumProps) {
   const [modules, setModules] = useState<Module[]>(initialModules);
+  const updateTimeoutRef = useRef<NodeJS.Timeout>();
+
+  // Sync with initialModules when they change
+  useEffect(() => {
+    setModules(initialModules);
+  }, [initialModules]);
+
+  // Debounced update function
+  const debouncedUpdate = useCallback(
+    (updatedModules: Module[]) => {
+      if (updateTimeoutRef.current) {
+        clearTimeout(updateTimeoutRef.current);
+      }
+      updateTimeoutRef.current = setTimeout(() => {
+        onUpdate(updatedModules);
+      }, 300);
+    },
+    [onUpdate]
+  );
 
   const handleModuleAdd = useCallback(
     (data: { title: string; description?: string }) => {
@@ -31,7 +50,7 @@ export function useCurriculum({
             chapters: [],
           };
           const updatedModules = [...currentModules, newModule];
-          onUpdate(updatedModules);
+          debouncedUpdate(updatedModules);
           return updatedModules;
         });
         toast.success('Module added successfully');
@@ -40,7 +59,7 @@ export function useCurriculum({
         toast.error('Failed to add module');
       }
     },
-    [courseId, onUpdate]
+    [courseId, debouncedUpdate]
   );
 
   const handleModuleEdit = useCallback(
@@ -52,7 +71,7 @@ export function useCurriculum({
               ? { ...m, title: data.title, description: data.description }
               : m
           );
-          onUpdate(updatedModules);
+          debouncedUpdate(updatedModules);
           return updatedModules;
         });
         toast.success('Module updated successfully');
@@ -61,7 +80,7 @@ export function useCurriculum({
         toast.error('Failed to update module');
       }
     },
-    [onUpdate]
+    [debouncedUpdate]
   );
 
   const handleModuleDelete = useCallback(
@@ -71,7 +90,7 @@ export function useCurriculum({
           const updatedModules = currentModules
             .filter((m) => m.id !== moduleId)
             .map((m, index) => ({ ...m, order: index + 1 }));
-          onUpdate(updatedModules);
+          debouncedUpdate(updatedModules);
           return updatedModules;
         });
         toast.success('Module deleted successfully');
@@ -80,7 +99,7 @@ export function useCurriculum({
         toast.error('Failed to delete module');
       }
     },
-    [onUpdate]
+    [debouncedUpdate]
   );
 
   const handleChapterAdd = useCallback(
@@ -111,7 +130,7 @@ export function useCurriculum({
               ? { ...m, chapters: [...m.chapters, newChapter] }
               : m
           );
-          onUpdate(updatedModules);
+          debouncedUpdate(updatedModules);
           return updatedModules;
         });
         toast.success('Chapter added successfully');
@@ -120,7 +139,7 @@ export function useCurriculum({
         toast.error('Failed to add chapter');
       }
     },
-    [onUpdate]
+    [debouncedUpdate]
   );
 
   const handleChapterEdit = useCallback(
@@ -141,7 +160,7 @@ export function useCurriculum({
                 }
               : m
           );
-          onUpdate(updatedModules);
+          debouncedUpdate(updatedModules);
           return updatedModules;
         });
         toast.success('Chapter updated successfully');
@@ -150,7 +169,7 @@ export function useCurriculum({
         toast.error('Failed to update chapter');
       }
     },
-    [onUpdate]
+    [debouncedUpdate]
   );
 
   const handleChapterDelete = useCallback(
@@ -167,7 +186,7 @@ export function useCurriculum({
                 }
               : m
           );
-          onUpdate(updatedModules);
+          debouncedUpdate(updatedModules);
           return updatedModules;
         });
         toast.success('Chapter deleted successfully');
@@ -176,7 +195,7 @@ export function useCurriculum({
         toast.error('Failed to delete chapter');
       }
     },
-    [onUpdate]
+    [debouncedUpdate]
   );
 
   const handleDragEnd = useCallback(
@@ -199,7 +218,7 @@ export function useCurriculum({
               order: index + 1,
             }));
 
-            onUpdate(reorderedModules);
+            debouncedUpdate(reorderedModules);
             return reorderedModules;
           }
 
@@ -246,7 +265,7 @@ export function useCurriculum({
               order: index + 1,
             }));
 
-            onUpdate(newModules);
+            debouncedUpdate(newModules);
             return newModules;
           }
 
@@ -258,8 +277,17 @@ export function useCurriculum({
         toast.error('Failed to update order');
       }
     },
-    [onUpdate]
+    [debouncedUpdate]
   );
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (updateTimeoutRef.current) {
+        clearTimeout(updateTimeoutRef.current);
+      }
+    };
+  }, []);
 
   return {
     modules,

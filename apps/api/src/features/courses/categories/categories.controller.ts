@@ -52,7 +52,7 @@ export class CategoriesController {
     status: HttpStatus.OK,
     description: "Categories retrieved successfully",
   })
-    @ApiQuery({
+  @ApiQuery({
     name: "page",
     required: false,
     type: Number,
@@ -68,7 +68,7 @@ export class CategoriesController {
     const skip = (Number(page) - 1) * Number(limit);
     const take = Number(limit);
     const result = await this.categoryService.findAll({ skip, take });
-     return {
+    return {
       items: result.items,
       meta: {
         page: Number(page),

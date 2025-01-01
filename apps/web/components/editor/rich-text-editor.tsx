@@ -3,8 +3,8 @@
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Toggle } from '@learnify/design-system/components/ui/toggle';
 import { cn } from '@learnify/design-system/lib/utils';
-import type { Level } from '@tiptap/extension-heading';
 import Color from '@tiptap/extension-color';
+import type { Level } from '@tiptap/extension-heading';
 import Highlight from '@tiptap/extension-highlight';
 import Link from '@tiptap/extension-link';
 import TextStyle from '@tiptap/extension-text-style';
@@ -13,8 +13,10 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
   Bold,
+  Code,
   Heading1,
   Heading2,
+  Highlighter,
   Italic,
   Link as LinkIcon,
   List,
@@ -23,8 +25,6 @@ import {
   Redo,
   Strikethrough,
   Undo,
-  Code,
-  Highlighter,
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect } from 'react';
 
@@ -33,9 +33,11 @@ const EDITOR_STYLES = {
   headings: 'prose-headings:font-medium prose-headings:tracking-tight',
   h1: 'prose-h1:text-3xl prose-h1:font-semibold prose-h1:mt-6 prose-h1:mb-4',
   h2: 'prose-h2:text-2xl prose-h2:font-semibold prose-h2:mt-5 prose-h2:mb-3',
-  paragraph: 'prose-p:text-base prose-p:leading-relaxed [&_p:not(:first-child)]:mt-2',
+  paragraph:
+    'prose-p:text-base prose-p:leading-relaxed [&_p:not(:first-child)]:mt-2',
   list: 'prose-ul:list-disc prose-ul:list-outside prose-ul:ml-5 prose-ol:list-decimal prose-ol:list-outside prose-ol:ml-5 [&_ul]:mt-2 [&_ol]:mt-2 [&_li]:mt-1',
-  blockquote: 'prose-blockquote:border-l-2 prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:my-4 prose-blockquote:text-gray-700 dark:prose-blockquote:text-gray-300',
+  blockquote:
+    'prose-blockquote:border-l-2 prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:my-4 prose-blockquote:text-gray-700 dark:prose-blockquote:text-gray-300',
   link: 'prose-a:text-primary prose-a:underline prose-a:underline-offset-4 hover:prose-a:text-primary/80',
   code: 'prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-mono before:content-none after:content-none',
   highlight: 'prose-mark:bg-yellow-200 dark:prose-mark:bg-yellow-800',
@@ -256,7 +258,7 @@ export function RichTextEditor({
       <EditorContent editor={editor} />
 
       {error && (
-        <p className='mt-2 font-medium text-destructive text-sm'>{error}</p>
+        <p className="mt-2 font-medium text-destructive text-sm">{error}</p>
       )}
     </div>
   );

@@ -9,7 +9,7 @@ import { toast } from '@learnify/design-system/components/ui/sonner';
 import { cn } from '@learnify/design-system/lib/utils';
 import type { CourseCategory } from '@learnify/types';
 import { Image } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useFormPersistence } from '../hooks/use-form-persistence';
 import { CourseStepper } from './course-stepper';
@@ -21,27 +21,27 @@ import { ListManager } from './form-sections/list-manager';
 import { Preview } from './form-sections/preview';
 import {
   type CourseFormValues,
+  type Module,
   courseFormSchema,
   defaultValues,
 } from './types';
 
-
-  const steps = [
-    {
-      label: 'Basic Info',
-      validation: ['title', 'level', 'categoryId', 'language'],
-    },
-    { label: 'Description', validation: ['description'] },
-    { label: 'Media', validation: [] },
-    { label: 'Requirements', validation: ['requirements'] },
-    { label: 'What You Learn', validation: ['whatYouLearn'] },
-    { label: 'Curriculum', validation: ['modules'] },
-    {
-      label: 'Instructor',
-      validation: ['instructor.name', 'instructor.title', 'instructor.bio'],
-    },
-    { label: 'Preview', validation: [] },
-  ];
+const steps = [
+  {
+    label: 'Basic Info',
+    validation: ['title', 'level', 'categoryId', 'language'],
+  },
+  { label: 'Description', validation: ['description'] },
+  { label: 'Media', validation: [] },
+  { label: 'Requirements', validation: ['requirements'] },
+  { label: 'What You Learn', validation: ['whatYouLearn'] },
+  { label: 'Curriculum', validation: ['modules'] },
+  {
+    label: 'Instructor',
+    validation: ['instructor.name', 'instructor.title', 'instructor.bio'],
+  },
+  { label: 'Preview', validation: [] },
+];
 
 export function CourseForm() {
   const [currentStep, setCurrentStep] = useState(0);
@@ -95,7 +95,6 @@ export function CourseForm() {
     return () => subscription.unsubscribe();
   }, [form, setPersistedData]);
 
-
   const handleNext = async () => {
     const validationFields = steps[currentStep]?.validation;
     if (
@@ -141,6 +140,13 @@ export function CourseForm() {
     </div>
   );
 
+  const handleCurriculumUpdate = useCallback(
+    (modules: Module[]) => {
+      form.setValue('modules', modules, { shouldValidate: true });
+    },
+    [form]
+  );
+
   const renderCurrentStep = () => {
     switch (currentStep) {
       case 0:
@@ -175,23 +181,8 @@ export function CourseForm() {
         return (
           <CurriculumManager
             courseId="temp-id"
-            initialModules={form
-              .getValues('modules')
-              .map((module, moduleIndex) => ({
-                ...module,
-                id: module.id || moduleIndex + 1,
-                courseId: module.courseId || 'temp-id',
-                order: module.order || moduleIndex + 1,
-                chapters: module.chapters.map((chapter, chapterIndex) => ({
-                  ...chapter,
-                  id: chapter.id || chapterIndex + 1,
-                  moduleId: chapter.moduleId || moduleIndex + 1,
-                  order: chapter.order || chapterIndex + 1,
-                })),
-              }))}
-            onUpdate={(modules) => {
-              form.setValue('modules', modules, { shouldValidate: true });
-            }}
+            initialModules={form.getValues('modules')}
+            onUpdate={handleCurriculumUpdate}
           />
         );
       case 6:

@@ -7,9 +7,9 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useCurriculum } from '../hooks/use-curriculum';
 import { ChapterModal } from './chapter/chapter-modal';
-import type { Chapter, Module } from './types';
 import { ModuleCard } from './modules/module-card';
 import { ModuleModal } from './modules/module-modal';
+import type { Chapter, Module } from './types';
 
 interface CurriculumManagerProps {
   courseId: string;

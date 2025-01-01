@@ -26,7 +26,10 @@ export function Description({ control }: DescriptionProps) {
           <FormItem>
             <FormLabel>Course Description</FormLabel>
             <FormControl>
-              <RichTextEditor value={field.value || ''} onChange={field.onChange} />
+              <RichTextEditor
+                value={field.value || ''}
+                onChange={field.onChange}
+              />
             </FormControl>
             <FormDescription>
               Include what students will learn, your teaching approach, and why
