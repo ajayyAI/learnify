@@ -1,6 +1,7 @@
 'use client';
 
 import { getCategories } from '@/app/actions/courses';
+import { useFormPersistence } from '@/hooks/use-form-persistence';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card, CardContent } from '@learnify/design-system/components/ui/card';
@@ -24,7 +25,6 @@ import {
   courseFormSchema,
   defaultValues,
 } from './types';
-import { useFormPersistence } from '@/hooks/use-form-persistence';
 
 const steps = [
   {
@@ -221,14 +221,14 @@ export function CourseForm() {
       </div>
 
       {/* Main form content */}
-      <div className="mx-auto max-w-5xl space-y-8">
+      <div className='mx-auto max-w-6xl space-y-8'>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <Card>
-              <CardContent className="pt-6">{renderCurrentStep()}</CardContent>
+              <CardContent className="p-6">{renderCurrentStep()}</CardContent>
             </Card>
 
-            <div className="-mx-4 md:-mx-6 sticky top-0 z-10 bg-background/80 px-4 py-4 backdrop-blur-sm md:px-6">
+            <div className="-mx-4 md:-mx-6 sticky bottom-0 z-10 bg-background/80 px-4 py-4 backdrop-blur-sm md:px-6">
               <div className="flex items-center justify-end">
                 <div className="flex items-center gap-2">
                   <Button
