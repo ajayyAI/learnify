@@ -29,17 +29,17 @@ import {
 const steps = [
   {
     label: 'Basic Info',
-    validation: ['title', 'level', 'categoryId', 'language'],
+    validation: ['title', 'level', 'categoryId', 'language', 'estimatedDuration'],
   },
   { label: 'Description', validation: ['description'] },
-  { label: 'Media', validation: [] },
   { label: 'Requirements', validation: ['requirements'] },
   { label: 'What You Learn', validation: ['whatYouLearn'] },
-  { label: 'Curriculum', validation: ['modules'] },
   {
     label: 'Instructor',
     validation: ['instructor.name', 'instructor.title', 'instructor.bio'],
   },
+  { label: 'Media', validation: [] },
+  { label: 'Curriculum', validation: ['modules'] },
   { label: 'Preview', validation: [] },
 ];
 
@@ -154,8 +154,6 @@ export function CourseForm() {
       case 1:
         return <Description control={form.control} />;
       case 2:
-        return renderMedia();
-      case 3:
         return (
           <ListManager
             control={form.control}
@@ -166,7 +164,7 @@ export function CourseForm() {
             placeholder="e.g., Basic understanding of HTML & CSS"
           />
         );
-      case 4:
+      case 3:
         return (
           <ListManager
             control={form.control}
@@ -177,7 +175,11 @@ export function CourseForm() {
             placeholder="e.g., Build responsive web applications"
           />
         );
+      case 4:
+        return <Instructor control={form.control} />;
       case 5:
+        return renderMedia();
+      case 6:
         return (
           <CurriculumManager
             courseId="temp-id"
@@ -185,8 +187,6 @@ export function CourseForm() {
             onUpdate={handleCurriculumUpdate}
           />
         );
-      case 6:
-        return <Instructor control={form.control} />;
       case 7:
         return <Preview watch={form.watch} />;
       default:

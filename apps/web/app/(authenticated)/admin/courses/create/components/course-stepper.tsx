@@ -31,11 +31,6 @@ const steps = [
     description: 'Overview',
   },
   {
-    title: 'Media',
-    icon: Image,
-    description: 'Thumbnail',
-  },
-  {
     title: 'Requirements',
     icon: ListTodo,
     description: 'Prerequisites',
@@ -46,14 +41,19 @@ const steps = [
     description: 'Goals',
   },
   {
-    title: 'Curriculum',
-    icon: BookOpen,
-    description: 'Content',
-  },
-  {
     title: 'Instructor',
     icon: User,
     description: 'Details',
+  },
+  {
+    title: 'Media',
+    icon: Image,
+    description: 'Preview',
+  },
+  {
+    title: 'Curriculum',
+    icon: BookOpen,
+    description: 'Content',
   },
   {
     title: 'Preview',
