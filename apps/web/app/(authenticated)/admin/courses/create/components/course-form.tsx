@@ -40,10 +40,7 @@ const steps = [
   { label: 'Description', validation: ['description'] },
   { label: 'Requirements', validation: ['requirements'] },
   { label: 'What You Learn', validation: ['whatYouLearn'] },
-  {
-    label: 'Instructor',
-    validation: ['instructor.name', 'instructor.title', 'instructor.bio'],
-  },
+  { label: 'Instructor', validation: ['instructorId'] },
   { label: 'Media', validation: [] },
   { label: 'Curriculum', validation: ['modules'] },
   { label: 'Preview', validation: [] },

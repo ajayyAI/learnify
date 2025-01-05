@@ -79,9 +79,10 @@ model User {
   isActive Boolean  @default(true)
 
   // Relationships
-  accounts    Account[]
-  courses     Course[]
-  enrollments Enrollment[]
+  accounts          Account[]
+  courses           Course[]
+  enrollments       Enrollment[]
+  instructorProfile InstructorProfile?
 
   // Audit Trails
   createdAt    DateTime       @default(now()) @db.Timestamp(6)
@@ -340,5 +341,24 @@ model CourseReview {
 
   @@unique([userId, courseId])
   @@index([courseId, rating])
+  @@index([userId])
+}
+
+model InstructorProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  bio           String   @db.Text
+  expertise     String[] @default([])
+  qualification String   @db.VarChar(255)
+  experience    Int      @default(0)
+
+  // Relationships
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Audit Trails
+  createdAt DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt DateTime? @db.Timestamp(6)
+
   @@index([userId])
 }

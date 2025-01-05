@@ -29,12 +29,7 @@ export interface CourseFormValues {
   requirements: string[];
   whatYouLearn: string[];
   modules: Module[];
-  instructor: {
-    name: string;
-    title: string;
-    bio: string;
-    website?: string;
-  };
+  instructorId: string;
 }
 
 export const defaultValues: CourseFormValues = {
@@ -47,12 +42,7 @@ export const defaultValues: CourseFormValues = {
   requirements: [],
   whatYouLearn: [],
   modules: [],
-  instructor: {
-    name: '',
-    title: '',
-    bio: '',
-    website: '',
-  },
+  instructorId: '',
 };
 
 export const courseFormSchema = z.object({
@@ -68,12 +58,7 @@ export const courseFormSchema = z.object({
   requirements: z.array(z.string()).min(1, 'Add at least one requirement'),
   whatYouLearn: z.array(z.string()).min(1, 'Add at least one learning outcome'),
   modules: z.array(moduleSchema),
-  instructor: z.object({
-    name: z.string().min(1, 'Name is required'),
-    title: z.string().min(1, 'Title is required'),
-    bio: z.string().min(1, 'Bio is required'),
-    website: z.string().optional(),
-  }),
+  instructorId: z.string().min(1, 'Instructor is required'),
 });
 
 export interface Chapter {
