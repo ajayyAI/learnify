@@ -37,12 +37,12 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 
 const navigation = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
   { name: 'Courses', href: '/admin/courses', icon: BookOpen },
-  { name: 'Students', href: '/admin/students', icon: Users },
+  { name: 'Users', href: '/admin/users', icon: Users },
   { name: 'Instructors', href: '/admin/instructors', icon: GraduationCap },
   { name: 'Analytics', href: '/admin/analytics', icon: BarChart2 },
   { name: 'Reviews', href: '/admin/reviews', icon: FileText },
@@ -64,38 +64,17 @@ export function AdminSidebar() {
     }
   }, [signOut]);
 
-  // Update main content padding when sidebar collapses
   useEffect(() => {
-    const main = document.getElementById('main-content');
-    if (main) {
-      // Only apply padding on larger screens
-      const updatePadding = () => {
-        if (window.innerWidth >= 784) {
-          // md breakpoint
-          main.style.paddingLeft = collapsed ? '5rem' : '14rem';
-        } else {
-          main.style.paddingLeft = '0';
-        }
-      };
-
-      // Initial update
-      updatePadding();
-
-      // Update on window resize
-      window.addEventListener('resize', updatePadding);
-
-      // Set transition
-      main.style.transition = 'padding-left 300ms';
-
-      // Cleanup
-      return () => window.removeEventListener('resize', updatePadding);
-    }
+    document.documentElement.style.setProperty(
+      '--sidebar-width',
+      collapsed ? '5rem' : '14rem'
+    );
   }, [collapsed]);
 
   const NavContent = (
     <div
       className={cn(
-        'flex h-screen flex-col bg-card transition-all duration-300',
+        'flex h-screen flex-col bg-card transition-[width] duration-300',
         {
           'w-56': !collapsed,
           'w-20': collapsed,
