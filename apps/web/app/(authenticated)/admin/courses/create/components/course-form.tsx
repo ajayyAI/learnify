@@ -221,7 +221,7 @@ export function CourseForm() {
       </div>
 
       {/* Main form content */}
-      <div className='mx-auto max-w-6xl space-y-8'>
+      <div className="mx-auto max-w-6xl space-y-8">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <Card>

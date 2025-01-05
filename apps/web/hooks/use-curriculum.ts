@@ -1,6 +1,9 @@
 'use client';
 
-import type { Chapter, Module } from '@/app/(authenticated)/admin/courses/create/components/types';
+import type {
+  Chapter,
+  Module,
+} from '@/app/(authenticated)/admin/courses/create/components/types';
 import type { DropResult } from '@hello-pangea/dnd';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';

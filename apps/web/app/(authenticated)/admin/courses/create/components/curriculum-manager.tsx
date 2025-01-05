@@ -1,5 +1,6 @@
 'use client';
 
+import { useCurriculum } from '@/hooks/use-curriculum';
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card } from '@learnify/design-system/components/ui/card';
@@ -9,7 +10,6 @@ import { ChapterModal } from './chapter/chapter-modal';
 import { ModuleCard } from './modules/module-card';
 import { ModuleModal } from './modules/module-modal';
 import type { Chapter, Module } from './types';
-import { useCurriculum } from '@/hooks/use-curriculum';
 
 interface CurriculumManagerProps {
   courseId: string;
