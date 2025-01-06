@@ -6,9 +6,7 @@ import {
   Clock,
   Globe2,
   GraduationCap,
-  Link as LinkIcon,
   ListTodo,
-  User,
 } from 'lucide-react';
 import type { UseFormWatch } from 'react-hook-form';
 import type { CourseFormValues } from '../types';
@@ -97,45 +95,6 @@ export function Preview({ watch }: PreviewProps) {
           ))}
         </div>
       </section>
-
-      {/* Instructor */}
-      <section className="space-y-4">
-        <h2 className="font-medium text-lg">About the Instructor</h2>
-        <Card className="p-6">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                <User className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <div>
-                <h3 className="font-medium">{watch('instructor.name')}</h3>
-                <p className="text-muted-foreground text-sm">
-                  {watch('instructor.title')}
-                </p>
-              </div>
-            </div>
-
-            <div className="prose prose-sm max-w-none">
-              {watch('instructor.bio')}
-            </div>
-
-            {watch('instructor.website') && (
-              <div className="flex items-center gap-2 text-sm">
-                <LinkIcon className="h-4 w-4 text-muted-foreground" />
-                <a
-                  href={watch('instructor.website')}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  {watch('instructor.website')}
-                </a>
-              </div>
-            )}
-          </div>
-        </Card>
-      </section>
-
       {/* Course Content */}
       <section className="space-y-4">
         <h2 className="font-medium text-lg">Course Content</h2>
