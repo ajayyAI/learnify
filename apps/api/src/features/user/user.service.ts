@@ -47,4 +47,8 @@ export class UserService {
   async updateInstructorProfile(userId: string, data: UpdateInstructorProfileDto) {
     return await this.userRepository.updateInstructorProfile(userId, data);
   }
+
+  async getUserProfile(userId: string) {
+    return await this.userRepository.findById(userId);
+  }
 }

@@ -38,6 +38,15 @@ export class UserRepository {
         emailVerified: true,
         role: true,
         createdAt: true,
+        instructorProfile: {
+          select: {
+            fullName: true,
+            headline: true,
+            biography: true,
+            yearsOfExperience: true,
+            qualification: true,
+          },
+        }
       },
     });
   }

@@ -67,6 +67,39 @@ export class UserController {
     return await this.userService.searchUsers(dto.query, dto.page, dto.limit);
   }
 
+  @Get(":userId/profile")
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get User profile" })
+  @ApiParam({
+    name: "userId",
+    required: true,
+    type: String,
+    description: "The ID of the user to get profile for",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "User profile retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid user ID",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "User or User profile not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: "User is not authenticated",
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have required permissions",
+  })
+  async getUserProfile(@Param("userId") userId: string) {
+    return await this.userService.getUserProfile(userId);
+  }
 
   @Put(":userId/profile")
   @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)

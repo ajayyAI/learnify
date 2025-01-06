@@ -18,7 +18,6 @@ export async function searchUsers(
 ): Promise<SearchUsersResponse> {
   try {
     const { query } = searchUsersSchema.parse(formData);
-
     const response = await fetchClient(
       `/api/v1/users/search?query=${encodeURIComponent(query)}`
     );

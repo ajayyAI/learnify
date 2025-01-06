@@ -7,6 +7,7 @@ export type TUser = {
   image?: string;
   instructorProfile: {
     id: string;
+    fullName: string;
     headline: string;
     biography: string;
     yearsOfExperience: number;
