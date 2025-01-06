@@ -46,7 +46,7 @@ export class UserRepository {
             yearsOfExperience: true,
             qualification: true,
           },
-        }
+        },
       },
     });
   }
@@ -127,9 +127,13 @@ export class UserRepository {
     });
   }
 
-  async updateInstructorProfile(userId: string, data: UpdateInstructorProfileDto) {
-    const { fullName, headline, biography, yearsOfExperience, qualification } = data;
-    
+  async updateInstructorProfile(
+    userId: string,
+    data: UpdateInstructorProfileDto,
+  ) {
+    const { fullName, headline, biography, yearsOfExperience, qualification } =
+      data;
+
     return await this.prisma.user.update({
       where: {
         id: userId,
@@ -152,7 +156,7 @@ export class UserRepository {
               qualification,
             },
           },
-        }
+        },
       },
       select: {
         id: true,
@@ -170,8 +174,8 @@ export class UserRepository {
             yearsOfExperience: true,
             qualification: true,
           },
-        }
-      }
+        },
+      },
     });
   }
 }

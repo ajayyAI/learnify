@@ -3,15 +3,16 @@
 import { fetchClient } from '@/lib/http/fetch-client';
 import type { ApiResponse, TUser } from '@learnify/types/src';
 
-type GetUserProfileResponse = ApiResponse<
-  TUser
->;
+type GetUserProfileResponse = ApiResponse<TUser>;
 
-export async function getUserProfile(userId: string): Promise<GetUserProfileResponse> {
+export async function getUserProfile(
+  userId: string
+): Promise<GetUserProfileResponse> {
   try {
     const response = await fetchClient(`/api/v1/users/${userId}/profile`);
     return response;
   } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: <explanation>
     console.error('Error fetching user profile:', error);
     return {
       success: false,

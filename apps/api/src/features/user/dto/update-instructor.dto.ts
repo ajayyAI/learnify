@@ -1,6 +1,8 @@
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
+const WORD_SPLIT_REGEX = /\s+/;
+
 const UpdateInstructorProfileSchema = z.object({
   userId: z.string().min(1).describe("The ID of the user to update"),
   fullName: z
@@ -17,7 +19,7 @@ const UpdateInstructorProfileSchema = z.object({
     .string()
     .min(100, "Bio must be at least 100 characters")
     .max(1000, "Bio must not exceed 1000 characters")
-    .refine((val) => val.split(/\s+/).length >= 20, {
+    .refine((val) => val.split(WORD_SPLIT_REGEX).length >= 20, {
       message: "Biography should contain at least 20 words",
     }),
   yearsOfExperience: z
@@ -31,7 +33,9 @@ const UpdateInstructorProfileSchema = z.object({
     .max(255, "Qualification must not exceed 255 characters"),
 });
 
-export class UpdateInstructorProfileDto extends createZodDto(UpdateInstructorProfileSchema) {
+export class UpdateInstructorProfileDto extends createZodDto(
+  UpdateInstructorProfileSchema,
+) {
   fullName: string;
   headline?: string;
   biography?: string;

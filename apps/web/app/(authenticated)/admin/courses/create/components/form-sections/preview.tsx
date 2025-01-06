@@ -1,13 +1,7 @@
 'use client';
 
 import { Card } from '@learnify/design-system/components/ui/card';
-import {
-  BookOpen,
-  Clock,
-  Globe2,
-  GraduationCap,
-  ListTodo,
-} from 'lucide-react';
+import { BookOpen, Clock, Globe2, GraduationCap, ListTodo } from 'lucide-react';
 import type { UseFormWatch } from 'react-hook-form';
 import type { CourseFormValues } from '../types';
 
