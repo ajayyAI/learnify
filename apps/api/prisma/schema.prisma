@@ -218,13 +218,13 @@ model Course {
   enrollmentCount     Int          @default(0)
 
   // Relationships
-  instructor   User           @relation(fields: [instructorId], references: [id])
-  category     CourseCategory @relation(fields: [categoryId], references: [id])
-  thumbnail    Asset?         @relation("CourseThumbnail", fields: [thumbnailAssetId], references: [id])
-  previewVideo VideoAsset?    @relation("CourseVideo", fields: [previewVideoAssetId], references: [id])
-  modules      Module[]
-  enrollments  Enrollment[]
-  reviews      CourseReview[]
+  instructor        User                @relation(fields: [instructorId], references: [id])
+  category          CourseCategory      @relation(fields: [categoryId], references: [id])
+  thumbnail         Asset?              @relation("CourseThumbnail", fields: [thumbnailAssetId], references: [id])
+  previewVideo      VideoAsset?         @relation("CourseVideo", fields: [previewVideoAssetId], references: [id])
+  modules           Module[]
+  enrollments       Enrollment[]
+  reviews           CourseReview[]
   instructorProfile InstructorProfile[]
 
   // Audit Trails
@@ -345,27 +345,26 @@ model CourseReview {
   @@index([userId])
 }
 
-
 model InstructorProfile {
-  id                String    @id @default(cuid())
-  userId            String    @unique
-  
-  fullName          String    @db.VarChar(100)
-  headline          String    @db.VarChar(100)
-  biography         String    @db.Text
-  avatarUrl         String?   @db.Text
-  
-  yearsOfExperience Int      @default(0)
-  qualification     String    @db.VarChar(255)
-  
+  id     String @id @default(cuid())
+  userId String @unique
+
+  fullName  String  @db.VarChar(100)
+  headline  String  @db.VarChar(100)
+  biography String  @db.Text
+  avatarUrl String? @db.Text
+
+  yearsOfExperience Int    @default(0)
+  qualification     String @db.VarChar(255)
+
   // Audit Trails
-  createdAt         DateTime  @default(now()) @db.Timestamp(6)
-  updatedAt         DateTime  @updatedAt @db.Timestamp(6)
-  deletedAt         DateTime? @db.Timestamp(6)
+  createdAt DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt DateTime? @db.Timestamp(6)
 
   // Relationships
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courses           Course[]
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses Course[]
 
   @@index([userId])
   @@index([createdAt])

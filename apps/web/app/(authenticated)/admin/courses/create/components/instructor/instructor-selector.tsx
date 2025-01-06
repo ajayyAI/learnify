@@ -104,7 +104,7 @@ export function InstructorSelector({
       setLoading(true);
       const {
         success,
-        data: updatedData,
+        data: userData,
         error,
       } = await updateInstructorProfile({
         userId: selectedUser.id,
@@ -115,8 +115,8 @@ export function InstructorSelector({
         qualification: data.qualification,
       });
 
-      if (success && updatedData?.user) {
-        onChange(updatedData.user.id);
+      if (success && userData) {
+        onChange(userData.id);
         setModalOpen(false);
         setOpen(false);
       } else {

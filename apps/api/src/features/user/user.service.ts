@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { hash } from "argon2";
 import { AuthProvider, TUser } from "../../shared/types/user.types";
 import { UserRepository } from "./user.repository";
+import { UpdateInstructorProfileDto } from "./dto/update-instructor.dto";
 
 @Injectable()
 export class UserService {
@@ -41,5 +42,9 @@ export class UserService {
       },
       tx,
     );
+  }
+
+  async updateInstructorProfile(userId: string, data: UpdateInstructorProfileDto) {
+    return await this.userRepository.updateInstructorProfile(userId, data);
   }
 }

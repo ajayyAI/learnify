@@ -2,7 +2,7 @@
 
 import { ApiError as HttpApiError } from '@/lib/http/errors';
 import { fetchClient } from '@/lib/http/fetch-client';
-import type { ApiResponse, User } from '@learnify/types';
+import type { ApiResponse, TUser } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';
 import { z } from 'zod';
 
@@ -40,9 +40,9 @@ export type UpdateInstructorProfileData = z.infer<
   typeof updateInstructorProfileSchema
 >;
 
-type UpdateInstructorProfileResponse = ApiResponse<{
-  user: User;
-}>;
+type UpdateInstructorProfileResponse = ApiResponse<
+  TUser & Omit<UpdateInstructorProfileData, 'userId'>
+>;
 
 export async function updateInstructorProfile(
   formData: UpdateInstructorProfileData
@@ -52,7 +52,7 @@ export async function updateInstructorProfile(
     const data = updateInstructorProfileSchema.parse(formData);
 
     const response = await fetchClient(
-      `/api/v1/users/${data.userId}/instructor-profile`,
+      `/api/v1/users/${data.userId}/profile`,
       {
         method: 'PUT',
         headers: {
@@ -77,7 +77,7 @@ export async function updateInstructorProfile(
       meta: {
         timestamp: new Date().toISOString(),
         requestId: 'client-error',
-        path: `/api/v1/users/${formData.userId}/instructor-profile`,
+        path: `/api/v1/users/${formData.userId}/profile`,
         method: 'PUT',
         statusCode: 500,
         processingTime: 0,
