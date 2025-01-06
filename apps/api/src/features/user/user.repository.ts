@@ -41,6 +41,47 @@ export class UserRepository {
     });
   }
 
+  async searchUsers(query: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          OR: [
+            { name: { contains: query, mode: "insensitive" } },
+            { email: { contains: query, mode: "insensitive" } },
+          ],
+        },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          image: true,
+          role: true,
+        },
+        orderBy: {
+          name: "asc",
+        },
+        skip,
+        take,
+      }),
+      this.prisma.user.count({
+        where: {
+          OR: [
+            { name: { contains: query, mode: "insensitive" } },
+            { email: { contains: query, mode: "insensitive" } },
+          ],
+        },
+      }),
+    ]);
+
+    return {
+      items,
+      meta: {
+        query,
+        total,
+      },
+    };
+  }
+
   // don't provide emailVerified - This function using before email verification
   async create(
     data: {

@@ -6,10 +6,11 @@ export type TUser = {
   emailVerified: Date;
   image?: string;
   instructorProfile: {
-    bio: string;
-    expertise: string[];
+    id: string;
+    headline: string;
+    biography: string;
+    yearsOfExperience: number;
     qualification: string;
-    experience: number;
   };
   createdAt: string;
   updatedAt: string;

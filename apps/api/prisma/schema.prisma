@@ -225,6 +225,7 @@ model Course {
   modules      Module[]
   enrollments  Enrollment[]
   reviews      CourseReview[]
+  instructorProfile InstructorProfile[]
 
   // Audit Trails
   createdAt   DateTime  @default(now()) @db.Timestamp(6)
@@ -344,21 +345,31 @@ model CourseReview {
   @@index([userId])
 }
 
+
 model InstructorProfile {
-  id            String   @id @default(cuid())
-  userId        String   @unique
-  bio           String   @db.Text
-  expertise     String[] @default([])
-  qualification String   @db.VarChar(255)
-  experience    Int      @default(0)
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  
+  fullName          String    @db.VarChar(100)
+  headline          String    @db.VarChar(100)
+  biography         String    @db.Text
+  avatarUrl         String?   @db.Text
+  
+  yearsOfExperience Int      @default(0)
+  qualification     String    @db.VarChar(255)
+  
+  // Audit Trails
+  createdAt         DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt         DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt         DateTime? @db.Timestamp(6)
 
   // Relationships
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // Audit Trails
-  createdAt DateTime  @default(now()) @db.Timestamp(6)
-  updatedAt DateTime  @updatedAt @db.Timestamp(6)
-  deletedAt DateTime? @db.Timestamp(6)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses           Course[]
 
   @@index([userId])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@index([yearsOfExperience])
+  @@index([userId, deletedAt])
 }

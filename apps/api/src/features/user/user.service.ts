@@ -19,6 +19,11 @@ export class UserService {
     return await this.userRepository.findById(id);
   }
 
+  async searchUsers(query: string, page = 1, limit = 10) {
+    const skip = (page - 1) * limit;
+    return await this.userRepository.searchUsers(query, skip, limit);
+  }
+
   async create(
     data: {
       email: string;
