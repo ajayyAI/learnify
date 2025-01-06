@@ -12,6 +12,7 @@ import {
 } from '@learnify/design-system/components/ui/form';
 import { Input } from '@learnify/design-system/components/ui/input';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
+import type React from 'react';
 import { useForm } from 'react-hook-form';
 import {
   type InstructorProfileFormData,
@@ -45,9 +46,39 @@ export function InstructorProfileForm({
     },
   });
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const isValid = await form.trigger();
+    if (!isValid) return;
+
+    const values = form.getValues();
+    try {
+      await onSubmit(values);
+    } catch (error) {
+      console.error('Error submitting form:', error);
+    }
+  };
+
+  const handleCancel = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onCancel?.();
+  };
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-6"
+        onClick={(e) => e.stopPropagation()}
+        onKeyUp={(e) => {
+          if (e.key === 'Enter') {
+            e.stopPropagation();
+          }
+        }}
+      >
         <FormField
           control={form.control}
           name="fullName"
@@ -142,12 +173,12 @@ export function InstructorProfileForm({
           />
         </div>
 
-        <div className="flex justify-end space-x-2">
+        <div className="flex justify-end gap-4">
           {onCancel && (
             <Button
               type="button"
               variant="outline"
-              onClick={onCancel}
+              onClick={handleCancel}
               disabled={loading}
             >
               Cancel

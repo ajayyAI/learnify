@@ -29,7 +29,7 @@ export function InstructorProfileModal({
 }: InstructorProfileModalProps) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
           <DialogTitle>Complete Instructor Profile</DialogTitle>
           <DialogDescription>

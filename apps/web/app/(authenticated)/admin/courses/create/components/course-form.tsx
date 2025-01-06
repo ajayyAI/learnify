@@ -119,10 +119,16 @@ export function CourseForm() {
       // TODO: Implement course creation
       console.log('Form submitted:', data);
       clearPersistedData();
-      toast.success('Course created successfully!');
+      toast.success('Course created successfully', {
+        description:
+          'Your new course has been created and is ready for content.',
+      });
     } catch (error) {
       console.error('Error submitting form:', error);
-      toast.error('Failed to create course. Please try again.');
+      toast.error('Failed to create course', {
+        description:
+          'There was an error creating your course. Please try again.',
+      });
     } finally {
       setIsSubmitting(false);
     }

@@ -29,6 +29,7 @@ import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { Pencil, User } from 'lucide-react';
 import { AlertCircle } from 'lucide-react';
+import type React from 'react';
 import { useState } from 'react';
 import type { Control } from 'react-hook-form';
 import { InstructorProfileModal } from '../instructor/components/instructor-profile-modal';
@@ -55,12 +56,30 @@ export function Instructor({ control }: InstructorProps) {
   const handleProfileSubmit = async (data: InstructorProfileFormData) => {
     try {
       await updateProfile(data);
-      toast.success('Instructor profile updated successfully');
+      toast.success('Instructor profile updated', {
+        description: 'Profile information has been successfully saved.',
+      });
       setIsEditModalOpen(false);
     } catch (err) {
-      toast.error('Failed to update profile');
+      toast.error('Failed to update instructor profile', {
+        description:
+          'Please try again or contact support if the issue persists.',
+      });
       console.error('Error updating profile:', err);
+      throw err; // Re-throw to be handled by the form
     }
+  };
+
+  const handleModalClose = (e?: React.MouseEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
+    setIsEditModalOpen(false);
+  };
+
+  const handleEditClick = (e: React.MouseEvent) => {
+    e.preventDefault(); // Prevent form submission
+    e.stopPropagation(); // Stop event bubbling
+    setIsEditModalOpen(true);
   };
 
   return (
@@ -130,7 +149,8 @@ export function Instructor({ control }: InstructorProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => setIsEditModalOpen(true)}
+                  onClick={handleEditClick}
+                  type="button"
                 >
                   <Pencil className="h-4 w-4" />
                 </Button>
@@ -170,7 +190,7 @@ export function Instructor({ control }: InstructorProps) {
       {instructorData && (
         <InstructorProfileModal
           open={isEditModalOpen}
-          onClose={() => setIsEditModalOpen(false)}
+          onClose={handleModalClose}
           onSubmit={handleProfileSubmit}
           defaultValues={{
             fullName:
