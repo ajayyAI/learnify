@@ -38,14 +38,17 @@ import { MediaType, generateMediaKey } from "./utils/media.utils";
 
 @ApiTags("Media")
 @ApiBearerAuth("access-token")
-@Controller("media")
+@Controller({
+  path: "media",
+  version: "1",
+})
 export class MediaController {
   constructor(
     private readonly awsService: AwsService,
     private readonly muxService: MuxService,
   ) {}
 
-  @Post("image/upload-url")
+  @Post("image/generate-url")
   @Roles(UserRole.INSTRUCTOR, UserRole.USER)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get pre-signed URL for image upload" })
@@ -59,16 +62,20 @@ export class MediaController {
   ) {
     const key = generateMediaKey({
       type: MediaType.USER_IMAGES,
-      filename: dto.key,
+      filename: dto.fileName,
       userId: user.id,
     });
 
-    return await this.awsService.generateUploadUrl({
+    const url = await this.awsService.generateUploadUrl({
       key,
       contentType: dto.contentType,
       expiresIn: 3600, // 1 hour
       isPublic: true,
     });
+
+    return {
+      url,
+    };
   }
 
   @Post("course/video/upload-url")

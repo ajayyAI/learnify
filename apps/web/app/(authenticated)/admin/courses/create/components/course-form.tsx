@@ -9,7 +9,6 @@ import { Form } from '@learnify/design-system/components/ui/form';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { cn } from '@learnify/design-system/lib/utils';
 import type { CourseCategory } from '@learnify/types';
-import { Image } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { CourseStepper } from './course-stepper';
@@ -18,6 +17,7 @@ import { BasicInfo } from './form-sections/basic-info';
 import { Description } from './form-sections/description';
 import { Instructor } from './form-sections/instructor';
 import { ListManager } from './form-sections/list-manager';
+import { Media } from './form-sections/media';
 import { Preview } from './form-sections/preview';
 import {
   type CourseFormValues,
@@ -134,21 +134,6 @@ export function CourseForm() {
     }
   };
 
-  const renderMedia = () => (
-    <div className="space-y-4">
-      <div className="rounded-lg border-2 border-dashed p-12 text-center">
-        <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-            <Image className="h-5 w-5" />
-          </div>
-          <p className="mt-4 text-muted-foreground text-sm">
-            Course thumbnail upload coming soon
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-
   const handleCurriculumUpdate = useCallback(
     (modules: Module[]) => {
       form.setValue('modules', modules, { shouldValidate: true });
@@ -187,7 +172,7 @@ export function CourseForm() {
       case 4:
         return <Instructor control={form.control} />;
       case 5:
-        return renderMedia();
+        return <Media control={form.control} setValue={form.setValue} />;
       case 6:
         return (
           <CurriculumManager

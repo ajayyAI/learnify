@@ -13,21 +13,50 @@ const MuxTokensSchema = z.object({
   thumbnail: MuxTokenResponseSchema,
 });
 
-// Image Upload URL DTO
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB in bytes
+const SUPPORTED_FILE_TYPES = [
+  "video/mp4",
+  "video/webm",
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "application/pdf",
+  "application/octet-stream",
+  "application/x-mpegURL",
+  "application/vnd.apple.mpegurl",
+] as const;
+
+// Enhanced Image Upload URL Schema
 const ImageUploadUrlSchema = z.object({
-  key: z
+  fileName: z
     .string()
     .min(1, "Filename is required")
     .regex(
-      /^[a-zA-Z0-9-_]+\.(jpg|jpeg|png|gif)$/i,
-      "Invalid image filename format",
+      /^[a-zA-Z0-9-_]+\.(jpg|jpeg|png|gif|mp4|webm|pdf|m3u8|m3u)$/i,
+      "Invalid file name or extension format",
     )
-    .describe("Original filename with extension"),
+    .describe("Original filename with extension"), // e.g., 'example.png'
+
+  fileType: z
+    .enum(["image", "document", "video", "stream"])
+    .describe("Type of the file (e.g., image, document, video, stream)"),
+
+  fileSize: z
+    .number()
+    .int()
+    .positive("File size must be a positive integer")
+    .max(
+      MAX_FILE_SIZE,
+      `File size must not exceed ${MAX_FILE_SIZE / 1024 / 1024}MB`,
+    )
+    .describe("Size of the file in bytes"), // e.g., 5242880 for 5MB
+
   contentType: z
-    .enum(["image/jpeg", "image/png", "image/gif"])
-    .describe("Image content type"),
+    .enum(SUPPORTED_FILE_TYPES)
+    .describe(`Allowed MIME types: ${SUPPORTED_FILE_TYPES.join(", ")}`), // e.g., "image/jpeg"
 });
 
+// Updated ImageUploadUrlDto
 export class ImageUploadUrlDto extends createZodDto(ImageUploadUrlSchema) {}
 
 // Create Video Asset DTO

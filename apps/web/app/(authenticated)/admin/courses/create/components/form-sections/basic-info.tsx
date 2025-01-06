@@ -91,9 +91,9 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                 Category
               </FormLabel>
               <Select
-                onValueChange={(value) => field.onChange(Number(value))}
-                value={field.value ? String(field.value) : 'undefined'}
-                defaultValue={'1'}
+                onValueChange={field.onChange}
+                value={field.value}
+                defaultValue="1"
               >
                 <FormControl>
                   <SelectTrigger>
