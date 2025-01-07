@@ -1,4 +1,4 @@
-import { VideoAssetStatus } from "@prisma/client";
+import { AssetStatus } from "@prisma/client";
 
 /** Raw status values returned by Mux API */
 export type MuxRawStatus = "preparing" | "ready" | "errored";
@@ -22,7 +22,7 @@ export interface MuxTokens {
 
 export interface CreateAssetResponse {
   assetId: string;
-  status: VideoAssetStatus;
+  status: AssetStatus;
   playbackId: string;
   streamingUrl: string;
   thumbnailUrl: string;
@@ -31,7 +31,7 @@ export interface CreateAssetResponse {
 
 export interface AssetDetails {
   id: string;
-  status: VideoAssetStatus;
+  status: AssetStatus;
   muxAssetId: string;
   muxPlaybackId: string;
   duration: number;

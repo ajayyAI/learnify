@@ -1,36 +1,48 @@
+import { randomUUID } from "crypto";
 import {
+  DeleteObjectCommand,
+  GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
-  S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl as getCloudFrontSignedUrl } from "@aws-sdk/cloudfront-signer";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { getSignedUrl as getS3SignedUrl } from "@aws-sdk/s3-request-presigner";
 import { retry } from "@lifeomic/attempt";
 import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
   OnModuleInit,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { AwsConfig, IAwsService, SignedUrlOptions } from "./aws.types";
+import { Asset, AssetStatus, AssetType } from "@prisma/client";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import {
+  AwsConfig,
+  IAwsService,
+  SignedUrlOptions,
+  SignedUrlResponse,
+} from "./aws.types";
+import { format } from "date-fns";
 
-const MAX_KEY_LENGTH = 1024; // AWS S3 key length limit
-const VALID_CONTENT_TYPES = [
-  "video/mp4",
-  "video/webm",
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "application/pdf",
-  "application/octet-stream",
-  "application/x-mpegURL", // HLS streaming
-  "application/vnd.apple.mpegurl", // MIME type for m3u8
-] as const;
+const MAX_FILE_SIZE = {
+  VIDEO: 500 * 1024 * 1024, // 500MB
+  IMAGE: 5 * 1024 * 1024, // 5MB
+} as const;
 
-type ValidContentType = (typeof VALID_CONTENT_TYPES)[number];
+const VALID_CONTENT_TYPES: Record<"VIDEO" | "IMAGE", readonly string[]> = {
+  VIDEO: ["video/mp4", "video/webm"] as const,
+  IMAGE: ["image/jpeg", "image/png", "image/webp"] as const,
+} as const;
+
+const URL_EXPIRATION = {
+  UPLOAD: 3600, // 1 hour for upload URLs
+  DOWNLOAD: 7200, // 2 hours for download URLs
+  PUBLIC_CONTENT: 31536000, // 1 year for public content
+};
 
 @Injectable()
 export class AwsService implements IAwsService, OnModuleInit {
@@ -39,7 +51,10 @@ export class AwsService implements IAwsService, OnModuleInit {
   private readonly config: AwsConfig;
   private isHealthy = false;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {
     const config = this.validateConfig();
     this.config = config;
     this.s3Client = this.createS3Client(config);
@@ -47,31 +62,30 @@ export class AwsService implements IAwsService, OnModuleInit {
 
   private validateConfig(): AwsConfig {
     try {
-      const config: AwsConfig = {
+      return {
         region: this.configService.getOrThrow<string>("AWS_REGION"),
         bucketName: this.configService.getOrThrow<string>("AWS_BUCKET_NAME"),
-        cloudFrontUrl: this.configService.getOrThrow<string>("CLOUDFRONT_URL"),
+        accessKeyId: this.configService.getOrThrow<string>("AWS_ACCESS_KEY_ID"),
+        secretAccessKey: this.configService.getOrThrow<string>(
+          "AWS_SECRET_ACCESS_KEY",
+        ),
+        cloudFrontUrl: this.configService.getOrThrow<string>(
+          "CLOUDFRONT_DISTRIBUTION_URL",
+        ),
         cloudFrontKeyPairId: this.configService.getOrThrow<string>(
           "CLOUDFRONT_KEY_PAIR_ID",
         ),
         cloudFrontPrivateKey: this.configService.getOrThrow<string>(
           "CLOUDFRONT_PRIVATE_KEY",
         ),
-        accessKeyId: this.configService.getOrThrow<string>("AWS_ACCESS_KEY_ID"),
-        secretAccessKey: this.configService.getOrThrow<string>(
-          "AWS_SECRET_ACCESS_KEY",
-        ),
+        maxUploadSize: {
+          video: MAX_FILE_SIZE.VIDEO,
+          image: MAX_FILE_SIZE.IMAGE,
+        },
       };
-
-      // Validate CloudFront URL format
-      new URL(config.cloudFrontUrl);
-
-      return config;
     } catch (error) {
       this.logger.error("Invalid AWS configuration", error);
-      throw new Error(
-        "Invalid AWS configuration. Please check your environment variables.",
-      );
+      throw new Error("Invalid AWS configuration");
     }
   }
 
@@ -94,7 +108,6 @@ export class AwsService implements IAwsService, OnModuleInit {
     } catch (error) {
       this.isHealthy = false;
       this.logger.error("Failed to connect to AWS S3", error);
-      // Don't throw - allow the app to start even if S3 is temporarily unavailable
     }
   }
 
@@ -103,107 +116,103 @@ export class AwsService implements IAwsService, OnModuleInit {
       await this.s3Client.send(
         new ListObjectsV2Command({
           Bucket: this.config.bucketName,
-          MaxKeys: 1, // Only fetch one object to minimize data transfer
+          MaxKeys: 1,
         }),
       );
     } catch (error) {
       this.logger.error("Failed to check S3 access", error);
-      if (error instanceof S3ServiceException) {
-        this.logger.error(`S3 Service Error: ${error.name} - ${error.message}`);
-      }
       throw error;
     }
   }
 
-  private validateKey(key: string): void {
-    if (!key || typeof key !== "string") {
-      throw new BadRequestException(
-        "Invalid key: Key must be a non-empty string",
-      );
-    }
-    if (key.length > MAX_KEY_LENGTH) {
-      throw new BadRequestException(
-        `Key length exceeds maximum limit of ${MAX_KEY_LENGTH} characters`,
-      );
-    }
-    if (key.includes("..") || key.startsWith("/")) {
-      throw new BadRequestException(
-        "Invalid key: Key contains invalid characters or path traversal",
-      );
-    }
-  }
-
-  private validateContentType(
+  private validateUpload(
     contentType: string,
-  ): asserts contentType is ValidContentType {
-    if (!VALID_CONTENT_TYPES.includes(contentType as ValidContentType)) {
+    fileSize: number,
+    type: AssetType,
+  ): void {
+    if (!VALID_CONTENT_TYPES[type].includes(contentType)) {
       throw new BadRequestException(
-        `Invalid content type. Allowed types: ${VALID_CONTENT_TYPES.join(", ")}`,
+        `Invalid content type. Allowed types: ${VALID_CONTENT_TYPES[type].join(", ")}`,
+      );
+    }
+
+    if (fileSize > MAX_FILE_SIZE[type]) {
+      throw new BadRequestException(
+        `File size exceeds maximum limit of ${MAX_FILE_SIZE[type] / (1024 * 1024)}MB`,
       );
     }
   }
 
-  async generateUploadUrl({
-    key,
-    contentType,
-    expiresIn = 3600,
-    isPublic = false,
-  }: SignedUrlOptions): Promise<string> {
+  async generateS3UploadUrl(
+    options: SignedUrlOptions,
+  ): Promise<SignedUrlResponse> {
     try {
-      this.validateKey(key);
-      this.validateContentType(contentType);
+      const {
+        contentType,
+        fileSize,
+        fileType,
+        fileName,
+        metadata = {},
+      } = options;
 
-      if (!this.isHealthy) {
-        await this.checkS3Access();
-      }
+      // Convert fileType to uppercase for validation
+      const type = fileType.toUpperCase() as AssetType;
 
+      this.validateUpload(contentType, fileSize, type);
+
+      // Generate unique key with proper path structure
+      const key = `${type.toLowerCase()}/${format(new Date(), "yyyy/MM/dd")}/${randomUUID()}/${fileName}`;
+
+      // Create asset record
+      const asset = await this.prisma.$transaction(async (tx) => {
+        const asset = await tx.asset.create({
+          data: {
+            bucket: this.config.bucketName,
+            key,
+            filename: fileName,
+            mimeType: contentType,
+            size: fileSize,
+            type,
+            status: AssetStatus.PENDING,
+            metadata: metadata,
+          },
+        });
+
+        if (type === AssetType.VIDEO) {
+          await tx.videoAssetDetails.create({
+            data: {
+              assetId: asset.id,
+              muxAssetId: '', // Will be updated after processing
+              duration: 0,    // Will be updated after processing
+            },
+          });
+        } else if (type === AssetType.IMAGE) {
+          await tx.imageAssetDetails.create({
+            data: {
+              assetId: asset.id,
+            },
+          });
+        }
+
+        return asset;
+      });
+
+      // Generate presigned URL for upload
       const command = new PutObjectCommand({
         Bucket: this.config.bucketName,
         Key: key,
         ContentType: contentType,
         Metadata: {
-          "upload-timestamp": new Date().toISOString(),
-          "public-access": isPublic.toString(),
+          assetId: asset.id,
+          ...metadata,
         },
+        CacheControl: "max-age=31536000", // 1 year cache for assets
       });
 
-      return await retry(
-        async () => getSignedUrl(this.s3Client, command, { expiresIn }),
-        {
-          maxAttempts: 3,
-          delay: 1000,
-          factor: 2,
-          handleError: (error, context) => {
-            this.logger.warn(
-              `Retry attempt ${context.attemptNum} for key: ${key} - ${error.message}`,
-            );
-          },
-        },
-      );
-    } catch (error) {
-      this.logger.error(`Failed to generate upload URL for key: ${key}`, error);
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      throw new InternalServerErrorException("Failed to generate upload URL");
-    }
-  }
-
-  async generateCloudFrontUrl(key: string, expiresIn = 3600): Promise<string> {
-    try {
-      this.validateKey(key);
-
-      const url = new URL(key, this.config.cloudFrontUrl);
-      const dateLessThan = new Date();
-      dateLessThan.setSeconds(dateLessThan.getSeconds() + expiresIn);
-
-      return await retry(
+      const url = await retry(
         async () =>
-          getCloudFrontSignedUrl({
-            url: url.toString(),
-            keyPairId: this.config.cloudFrontKeyPairId,
-            privateKey: this.config.cloudFrontPrivateKey,
-            dateLessThan: dateLessThan.toISOString(),
+          getS3SignedUrl(this.s3Client, command, {
+            expiresIn: URL_EXPIRATION.UPLOAD,
           }),
         {
           maxAttempts: 3,
@@ -216,43 +225,143 @@ export class AwsService implements IAwsService, OnModuleInit {
           },
         },
       );
+
+      return { url, assetId: asset.id };
+    } catch (error) {
+      this.logger.error("Failed to generate upload URL", error);
+      throw new InternalServerErrorException("Failed to generate upload URL");
+    }
+  }
+
+  async getAssetUrl(assetId: string, expiresIn?: number): Promise<string> {
+    try {
+      const asset = await this.prisma.asset.findUnique({
+        where: { id: assetId },
+        include: {
+          videoDetails: true,
+        },
+      });
+
+      if (!asset) {
+        throw new NotFoundException("Asset not found");
+      }
+
+      // For video assets, return Mux playback URL if available
+      if (asset.type === AssetType.VIDEO && asset.videoDetails?.muxPlaybackId) {
+        const cloudFrontPath = `/video/${asset.videoDetails.muxPlaybackId}`;
+        const url = new URL(cloudFrontPath, this.config.cloudFrontUrl);
+        const dateLessThan = new Date();
+        dateLessThan.setSeconds(
+          dateLessThan.getSeconds() + (expiresIn || URL_EXPIRATION.DOWNLOAD),
+        );
+
+        return await retry(
+          async () =>
+            getCloudFrontSignedUrl({
+              url: url.toString(),
+              keyPairId: this.config.cloudFrontKeyPairId,
+              privateKey: this.config.cloudFrontPrivateKey,
+              dateLessThan: dateLessThan.toISOString(),
+            }),
+          {
+            maxAttempts: 3,
+            delay: 1000,
+            factor: 2,
+          },
+        );
+      }
+
+      // For other assets, return S3 URL
+      const command = new GetObjectCommand({
+        Bucket: asset.bucket,
+        Key: asset.key,
+      });
+
+      return await getS3SignedUrl(this.s3Client, command, {
+        expiresIn: expiresIn || URL_EXPIRATION.DOWNLOAD,
+      });
     } catch (error) {
       this.logger.error(
-        `Failed to generate CloudFront URL for key: ${key}`,
+        `Failed to generate URL for asset: ${assetId}`,
         error,
       );
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      throw new InternalServerErrorException(
-        "Failed to generate CloudFront URL",
-      );
+      throw new InternalServerErrorException("Failed to generate asset URL");
     }
   }
 
-  getPublicUrl(key: string): string {
+
+  async verifyUpload(assetId: string): Promise<Asset> {
     try {
-      this.validateKey(key);
-      const url = new URL(key, this.config.cloudFrontUrl);
-      return url.toString();
+      const asset = await this.prisma.asset.findUnique({
+        where: { id: assetId },
+      });
+
+      if (!asset) {
+        throw new NotFoundException("Asset not found");
+      }
+
+      // Verify the asset exists in S3
+      try {
+        await this.s3Client.send(
+          new GetObjectCommand({
+            Bucket: asset.bucket,
+            Key: asset.key,
+          })
+        );
+      } catch (error) {
+        throw new BadRequestException("Asset file not found in storage");
+      }
+
+      // Update asset status to READY if it's an image
+      // For videos, the status will be updated by Mux webhook
+      if (asset.type === AssetType.IMAGE) {
+        await this.prisma.asset.update({
+          where: { id: assetId },
+          data: { status: AssetStatus.READY },
+        });
+      }
+
+      return asset;
     } catch (error) {
-      this.logger.error(`Failed to generate public URL for key: ${key}`, error);
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      throw new InternalServerErrorException("Failed to generate public URL");
+      this.logger.error(`Failed to verify upload for asset: ${assetId}`, error);
+      throw error;
     }
   }
 
-  // Health check method for monitoring
-  async isServiceHealthy(): Promise<boolean> {
+
+  async deleteAsset(assetId: string): Promise<void> {
     try {
-      await this.checkS3Access();
-      this.isHealthy = true;
-      return true;
-    } catch (_error) {
-      this.isHealthy = false;
-      return false;
+      const asset = await this.prisma.asset.findUnique({
+        where: { id: assetId },
+        include: {
+          videoDetails: true,
+        },
+      });
+
+      if (!asset) {
+        throw new NotFoundException("Asset not found");
+      }
+
+      // Delete from storage
+      await this.s3Client.send(
+        new DeleteObjectCommand({
+          Bucket: asset.bucket,
+          Key: asset.key,
+        }),
+      );
+
+      // Delete from Mux if it's a video asset
+      if (asset.type === AssetType.VIDEO && asset.videoDetails?.muxAssetId) {
+        // TODO: Implement Mux asset deletion
+      }
+
+      // Delete from database (will cascade to details)
+      await this.prisma.asset.delete({
+        where: { id: assetId },
+      });
+    } catch (error) {
+      this.logger.error(`Failed to delete asset: ${assetId}`, error);
+      throw error;
     }
   }
 }

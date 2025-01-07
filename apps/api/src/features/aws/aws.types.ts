@@ -1,3 +1,5 @@
+import { Asset } from "@prisma/client";
+
 export interface AwsConfig {
   region: string;
   bucketName: string;
@@ -6,18 +8,28 @@ export interface AwsConfig {
   cloudFrontPrivateKey: string;
   accessKeyId: string;
   secretAccessKey: string;
+  maxUploadSize: {
+    video: number;
+    image: number;
+  };
 }
 
 export interface SignedUrlOptions {
-  key: string;
+  fileName: string;
   contentType: string;
-  expiresIn?: number;
-  isPublic?: boolean;
+  fileSize: number;
+  fileType: "VIDEO" | "IMAGE";
+  metadata?: Record<string, string>;
+}
+
+export interface SignedUrlResponse {
+  url: string;
+  assetId: string;
 }
 
 export interface IAwsService {
-  generateUploadUrl(options: SignedUrlOptions): Promise<string>;
-  generateCloudFrontUrl(key: string, expiresIn?: number): Promise<string>;
-  getPublicUrl(key: string): string;
-  isServiceHealthy(): Promise<boolean>;
+  generateS3UploadUrl(options: SignedUrlOptions): Promise<SignedUrlResponse>;
+  getAssetUrl(assetId: string, expiresIn?: number): Promise<string>;
+  deleteAsset(assetId: string): Promise<void>;
+  verifyUpload(assetId: string): Promise<Asset>;
 }

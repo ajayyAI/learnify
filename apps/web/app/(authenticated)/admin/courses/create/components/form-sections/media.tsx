@@ -71,12 +71,13 @@ export function Media({ control, setValue }: MediaProps) {
         setProgress({ progress: 0, status: 'uploading' });
 
         // Get upload URL
-        const uploadUrlResponse = await getUploadUrl(
-          fileType,
-          file.name,
-          file.size,
-          file.type
-        );
+        const uploadUrlResponse = await getUploadUrl({
+          filename: file.name,
+          contentType: file.type,
+          fileSize: file.size,
+          type: fileType.toUpperCase() as 'VIDEO' | 'IMAGE',
+          purpose: fileType === 'video' ? 'COURSE_PREVIEW' : 'COURSE_THUMBNAIL',
+        });
 
         if (!uploadUrlResponse.success || !uploadUrlResponse.data) {
           toast.error('Upload failed', {
@@ -114,7 +115,7 @@ export function Media({ control, setValue }: MediaProps) {
         }
 
         // Complete upload
-        const completeResponse = await completeUpload(assetId, fileType);
+        const completeResponse = await completeUpload(assetId);
         if (!completeResponse.success) {
           toast.error('Upload failed', {
             description:

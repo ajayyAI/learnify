@@ -3,29 +3,36 @@
 import { fetchClient } from '@/lib/http/fetch-client';
 import type { ApiResponse } from '@learnify/types';
 
+type UploadRequestDto = {
+  filename: string;
+  contentType: string;
+  fileSize: number;
+  type: 'VIDEO' | 'IMAGE';
+  purpose:
+    | 'COURSE_THUMBNAIL'
+    | 'COURSE_PREVIEW'
+    | 'COURSE_CHAPTER'
+    | 'USER_AVATAR'
+    | 'USER_CONTENT';
+};
+
 type UploadMediaResponse = {
   assetId: string;
   url: string;
 };
 
+type AssetResponseDto = {
+  assetId: string;
+};
+
 export async function getUploadUrl(
-  fileType: 'video' | 'image',
-  fileName: string,
-  fileSize: number,
-  contentType: string
+  request: UploadRequestDto
 ): Promise<ApiResponse<UploadMediaResponse>> {
   try {
-    const response = await fetchClient('/api/v1/media/image/generate-url', {
+    return await fetchClient('/api/v1/media/upload/request', {
       method: 'POST',
-      body: JSON.stringify({
-        fileType,
-        fileName,
-        fileSize,
-        contentType,
-      }),
+      body: JSON.stringify(request),
     });
-
-    return response;
   } catch (error) {
     return {
       success: false,
@@ -37,7 +44,7 @@ export async function getUploadUrl(
       meta: {
         timestamp: new Date().toISOString(),
         requestId: 'client-error',
-        path: '/api/v1/courses/media/upload-url',
+        path: '/api/v1/media/upload/request',
         method: 'POST',
         statusCode: 500,
         processingTime: 0,
@@ -47,16 +54,11 @@ export async function getUploadUrl(
 }
 
 export async function completeUpload(
-  uploadId: string,
-  fileType: 'video' | 'image'
-): Promise<ApiResponse<{ assetId: string }>> {
+  assetId: string
+): Promise<ApiResponse<AssetResponseDto>> {
   try {
-    return await fetchClient('/api/v1/courses/media/complete-upload', {
+    return await fetchClient(`/api/v1/media/upload/${assetId}/complete`, {
       method: 'POST',
-      body: JSON.stringify({
-        uploadId,
-        fileType,
-      }),
     });
   } catch (error) {
     return {
@@ -69,7 +71,7 @@ export async function completeUpload(
       meta: {
         timestamp: new Date().toISOString(),
         requestId: 'client-error',
-        path: '/api/v1/courses/media/complete-upload',
+        path: `/api/v1/media/upload/${assetId}/complete`,
         method: 'POST',
         statusCode: 500,
         processingTime: 0,

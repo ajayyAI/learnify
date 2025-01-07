@@ -61,10 +61,10 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                 <GraduationCap className="h-4 w-4" />
                 Level
               </FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select onValueChange={field.onChange} value={field.value ?? ''}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select level" />
+                    <SelectValue defaultValue="" placeholder="Select level" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -90,14 +90,13 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                 <LayoutGrid className="h-4 w-4" />
                 Category
               </FormLabel>
-              <Select
-                onValueChange={field.onChange}
-                value={field.value}
-                defaultValue="1"
-              >
+              <Select onValueChange={field.onChange} value={field.value ?? ''}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
+                    <SelectValue
+                      defaultValue=""
+                      placeholder="Select category"
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -128,10 +127,13 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                 <Globe2 className="h-4 w-4" />
                 Language
               </FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select onValueChange={field.onChange} value={field.value ?? ''}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select language" />
+                    <SelectValue
+                      defaultValue=""
+                      placeholder="Select language"
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
