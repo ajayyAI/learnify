@@ -112,12 +112,12 @@ export function InstructorSelector({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="p-0" align="start">
-          <Command>
+          <Command key={instructors.length}>
             <CommandInput
               placeholder="Search instructor..."
               onValueChange={setSearchQuery}
             />
-            <CommandList>
+            <CommandList id="instructor-search-list">
               <CommandEmpty>No instructors found.</CommandEmpty>
               <CommandGroup>
                 {loading ? (
@@ -126,35 +126,37 @@ export function InstructorSelector({
                     <Skeleton className="mt-2 h-8 w-full" />
                   </div>
                 ) : (
-                  instructors.map((instructor) => (
-                    <CommandItem
-                      key={instructor.id}
-                      value={instructor.id}
-                      onSelect={() => handleSelect(instructor.id)}
-                    >
-                      <div className="flex items-center gap-2">
-                        {instructor.image ? (
-                          <Image
-                            src={instructor.image}
-                            alt={instructor.name}
-                            className="h-6 w-6 rounded-full"
-                            width={24}
-                            height={24}
-                          />
-                        ) : (
-                          <User className="h-4 w-4" />
-                        )}
-                        <div>
-                          <div>{instructor.name}</div>
-                          {instructor.instructorProfile?.headline && (
-                            <div className="text-muted-foreground text-sm">
-                              {instructor.instructorProfile.headline}
-                            </div>
+                  <>
+                    {instructors.map((instructor) => (
+                      <CommandItem
+                        key={instructor.id}
+                        value={instructor.id}
+                        onSelect={() => handleSelect(instructor.id)}
+                      >
+                        <div className="flex items-center gap-2">
+                          {instructor.image ? (
+                            <Image
+                              src={instructor.image}
+                              alt={instructor.name}
+                              className="h-6 w-6 rounded-full"
+                              width={24}
+                              height={24}
+                            />
+                          ) : (
+                            <User className="h-4 w-4" />
                           )}
+                          <div>
+                            <div>{instructor.name}</div>
+                            {instructor.instructorProfile?.headline && (
+                              <div className="text-muted-foreground text-sm">
+                                {instructor.instructorProfile.headline}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </CommandItem>
-                  ))
+                      </CommandItem>
+                    ))}
+                  </>
                 )}
               </CommandGroup>
             </CommandList>
