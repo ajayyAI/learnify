@@ -1,6 +1,6 @@
 'use client';
 
-import { deleteSession, getClientSession } from '@/app/actions/auth/session';
+import { deleteSession } from '@/app/actions/auth/session';
 import type { ClientSession } from '@learnify/types/src/auth/types';
 import { useRouter } from 'next/navigation';
 import {
@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 import useSWR from 'swr';
+import { useAuth } from './useAuth';
 
 interface SessionContextType {
   session: ClientSession | null;
@@ -37,11 +38,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const initialLoadRef = useRef(true);
   const retryCountRef = useRef(0);
   const [isInitialized, setIsInitialized] = useState(false);
+  const { checkSession } = useAuth();
 
   // Memoize the fetch function to avoid infinite loops
   const fetchSession = useCallback(async () => {
     try {
-      const session = await getClientSession();
+      const session = await checkSession();
       retryCountRef.current = 0; // Reset retry count on success
       return session;
     } catch (error) {
@@ -54,7 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       throw error;
     }
-  }, []);
+  }, [checkSession]);
 
   const {
     data: sessionData,

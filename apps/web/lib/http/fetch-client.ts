@@ -81,6 +81,7 @@ export async function fetchClient(
       const newSession = await refreshPromise;
 
       if (!newSession) {
+        // Don't call deleteSession here, just throw the error
         throw new AuthenticationError('Session expired');
       }
 
