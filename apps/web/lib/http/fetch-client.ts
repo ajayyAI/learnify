@@ -1,5 +1,5 @@
 import { refreshSession } from '@/app/actions/auth/refresh';
-import { getClientSession } from '@/app/actions/auth/session';
+import { getAuthenticatedSession } from '@/app/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import type { ClientSession } from '@learnify/types';
 import {
@@ -54,7 +54,7 @@ export async function fetchClient(
     ...config
   } = options;
 
-  const session = await getClientSession();
+  const session = await getAuthenticatedSession();
 
   const fullUrl = url.startsWith('http') ? url : `${baseURL}${url}`;
 

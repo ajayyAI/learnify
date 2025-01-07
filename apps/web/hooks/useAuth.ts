@@ -1,5 +1,9 @@
 import { useCallback } from 'react';
-import { deleteSession, getClientSession } from '@/app/actions/auth/session';
+
+import {
+  getAuthenticatedSession,
+  terminateSession,
+} from '@/app/actions/auth/session';
 import { useRouter } from 'next/navigation';
 
 export function useAuth() {
@@ -7,8 +11,8 @@ export function useAuth() {
 
   const logout = useCallback(async () => {
     try {
-      await deleteSession();
-      router.push('/login'); // or your login route
+      await terminateSession();
+      router.push('/signin');
       router.refresh();
     } catch (error) {
       console.error('Logout failed:', error);
@@ -17,7 +21,7 @@ export function useAuth() {
 
   const checkSession = useCallback(async () => {
     try {
-      const session = await getClientSession();
+      const session = await getAuthenticatedSession();
       return session;
     } catch (error) {
       console.error('Session check failed:', error);

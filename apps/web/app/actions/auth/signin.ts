@@ -1,6 +1,6 @@
 'use server';
 
-import { createSession } from '@/app/actions/auth/session';
+import { initializeSession } from '@/app/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import { ApiError as HttpApiError } from '@/lib/http/errors';
 import type { LoginFormData } from '@/lib/validations/auth';
@@ -29,7 +29,7 @@ export async function signIn(
 
     // Create session with tokens if login successful
     if (data.success && data.data?.tokens) {
-      await createSession({
+      await initializeSession({
         user: {
           id: data.data.user.id,
           name: data.data.user.name,

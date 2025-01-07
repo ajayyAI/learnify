@@ -1,4 +1,4 @@
-import { createSession } from '@/app/actions/auth/session';
+import { initializeSession } from '@/app/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import { UserRole as Role } from '@learnify/types';
 import type { NextRequest } from 'next/server';
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     const res = await response.json();
     const user = res.data;
 
-    await createSession({
+    await initializeSession({
       user: {
         id: user.id,
         name: user.name,
