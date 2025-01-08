@@ -1,5 +1,7 @@
 'use server';
 
+import 'server-only';
+
 import type { ClientSession, Session } from '@learnify/types/src/auth/types';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
@@ -89,31 +91,6 @@ export async function getAuthenticatedSession(): Promise<ClientSession | null> {
     user: session.user,
     accessToken: session.accessToken,
   };
-}
-
-/**
- * Extends the current session duration
- * @returns Success status of session extension
- */
-export async function extendSession(): Promise<boolean> {
-  const sessionToken = (await cookies()).get(
-    SESSION_CONFIG.COOKIE_OPTIONS.name
-  )?.value;
-  const session = await verifySessionToken(sessionToken);
-
-  if (!sessionToken || !session) {
-    return false;
-  }
-
-  const extendedExpiry = new Date(
-    Date.now() + SESSION_CONFIG.DURATION.EXTENDED
-  );
-  (await cookies()).set(SESSION_CONFIG.COOKIE_OPTIONS.name, sessionToken, {
-    ...SESSION_CONFIG.COOKIE_OPTIONS,
-    expires: extendedExpiry,
-  });
-
-  return true;
 }
 
 /**

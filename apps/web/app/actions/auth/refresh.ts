@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { SESSION_CONFIG } from '@/lib/config/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
@@ -8,11 +8,8 @@ import type {
   RefreshResponseData,
 } from '@learnify/types/src/auth/types';
 import { cookies } from 'next/headers';
-import {
-  terminateSession,
-  updateSessionTokens,
-  verifySessionToken,
-} from './session';
+import { clearSessionCookie } from './cookies';
+import { updateSessionTokens, verifySessionToken } from './session';
 
 export async function refreshSession(): Promise<ClientSession | null> {
   try {
@@ -22,7 +19,7 @@ export async function refreshSession(): Promise<ClientSession | null> {
     const currentSession = await verifySessionToken(token);
 
     if (!currentSession?.refreshToken) {
-      (await cookies()).delete(SESSION_CONFIG.COOKIE_OPTIONS.name);
+      await clearSessionCookie();
       return null;
     }
 
@@ -37,14 +34,14 @@ export async function refreshSession(): Promise<ClientSession | null> {
     );
 
     if (!response.ok) {
-      (await cookies()).delete(SESSION_CONFIG.COOKIE_OPTIONS.name);
+      await clearSessionCookie();
       return null;
     }
 
     const data = (await response.json()) as ApiResponse<RefreshResponseData>;
 
     if (!data.success || !data.data) {
-      (await cookies()).delete(SESSION_CONFIG.COOKIE_OPTIONS.name);
+      await clearSessionCookie();
       return null;
     }
 
@@ -52,19 +49,18 @@ export async function refreshSession(): Promise<ClientSession | null> {
 
     try {
       await updateSessionTokens({ accessToken, refreshToken });
-
       return {
         user: currentSession.user,
         accessToken,
       };
     } catch (error) {
       console.error('[refreshSession] Failed to update tokens:', error);
-      await terminateSession();
+      await clearSessionCookie();
       return null;
     }
   } catch (error) {
     console.error('[refreshSession] Error:', error);
-    await terminateSession();
+    await clearSessionCookie();
     return null;
   }
 }
