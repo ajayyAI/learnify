@@ -95,5 +95,6 @@ export const config = {
     '/signup/:path*',
     '/reset-password/:path*',
     '/verify-email/:path*',
+    '/((?!_next/static|_next/image|ingest|favicon.ico).*)',
   ],
 };

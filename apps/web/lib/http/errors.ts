@@ -26,6 +26,13 @@ export class NotFoundError extends Error {
   }
 }
 
+export class BadrequestError extends Error {
+  constructor(message = 'Bad request') {
+    super(message);
+    this.name = 'BadrequestError';
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   data?: unknown;

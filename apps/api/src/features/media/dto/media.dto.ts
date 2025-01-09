@@ -1,49 +1,59 @@
-import { AssetStatus } from "@prisma/client";
+import { AssetStatus, AssetType } from "@prisma/client";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
+import { AssetPurpose, FILE_VALIDATION_RULES, SUPPORTED_FILE_TYPES, SupportedFileType, VALID_FILE_EXTENSIONS } from "../media.types";
 
-const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500MB
-const SUPPORTED_FILE_TYPES = [
-  "video/mp4",
-  "video/webm",
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-] as const;
+// Filename validation helper
+const VALID_FILENAME_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9-_. ]+$/;
 
-// Upload Request Schema
+// Upload Request Schema with fixed type validation
 const UploadRequestSchema = z.object({
   filename: z
     .string()
     .min(1, "Filename is required")
-    .regex(
-      /^[a-zA-Z0-9-_]+\.(jpg|jpeg|png|gif|mp4|webm|pdf|m3u8|m3u)$/i,
-      "Invalid file name or extension format",
+    .max(255, "Filename is too long")
+    .transform((val) => val.trim())
+    .refine(
+      (val) => VALID_FILENAME_REGEX.test(val),
+      "Filename can only contain letters, numbers, hyphens, underscores, and spaces"
     )
-    .describe("Original filename with extension"),
+    .refine(
+      (val) => {
+        const ext = val.split(".").pop()?.toLowerCase();
+        return ext && VALID_FILE_EXTENSIONS.includes(ext as any);
+      },
+      `File extension must be one of: ${VALID_FILE_EXTENSIONS.join(", ")}`
+    ),
   contentType: z
     .enum(SUPPORTED_FILE_TYPES)
     .describe(`Allowed MIME types: ${SUPPORTED_FILE_TYPES.join(", ")}`),
   fileSize: z
     .number()
     .int()
-    .positive("File size must be a positive integer")
-    .max(
-      MAX_FILE_SIZE,
-      `File size must not exceed ${MAX_FILE_SIZE / 1024 / 1024}MB`,
-    ),
-  type: z
-    .enum(["VIDEO", "IMAGE"])
-    .describe("Type of the file (VIDEO or IMAGE)"),
-  purpose: z
-    .enum([
-      "COURSE_THUMBNAIL",
-      "COURSE_PREVIEW",
-      "COURSE_CHAPTER",
-      "USER_AVATAR",
-      "USER_CONTENT",
-    ])
-    .describe("Purpose of the upload"),
+    .positive("File size must be a positive integer"),
+  type: z.nativeEnum(AssetType).describe("Type of the file (VIDEO or IMAGE)"),
+  purpose: z.nativeEnum(AssetPurpose).describe("Purpose of the upload"),
+}).superRefine((data, ctx) => {
+  // File size validation
+  const rules = FILE_VALIDATION_RULES[data.purpose];
+  const maxSize = rules.maxSize;
+  
+  if (data.fileSize > maxSize) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `File size must not exceed ${maxSize / 1024 / 1024}MB for ${data.purpose}`,
+      path: ["fileSize"]
+    });
+  }
+
+  // Content type validation
+  if (!rules.acceptedTypes.includes(data.contentType as SupportedFileType)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Invalid content type for ${data.purpose}. Allowed types: ${rules.acceptedTypes.join(", ")}`,
+      path: ["contentType"]
+    });
+  }
 });
 
 export class UploadRequestDto extends createZodDto(UploadRequestSchema) {}
@@ -63,97 +73,12 @@ const AssetResponseSchema = z.object({
 
 export class AssetResponseDto extends createZodDto(AssetResponseSchema) {}
 
-// Course Video Upload Schema
-const CourseVideoUploadSchema = z
-  .object({
-    courseId: z
-      .string()
-      .uuid("Invalid course ID format")
-      .describe("UUID of the course"),
-    chapterId: z
-      .string()
-      .uuid("Invalid chapter ID format")
-      .optional()
-      .describe("UUID of the chapter (optional for preview videos)"),
-    isCoursePreview: z
-      .boolean()
-      .default(false)
-      .describe("Whether this is a course preview video"),
-    filename: z
-      .string()
-      .min(1, "Filename is required")
-      .regex(
-        /^[a-zA-Z0-9-_]+$/,
-        "Filename can only contain letters, numbers, hyphens, and underscores",
-      )
-      .describe("Original filename without extension"),
-    contentType: z
-      .enum(["video/mp4", "video/quicktime", "video/x-msvideo"])
-      .default("video/mp4")
-      .describe("Video content type (mp4, mov, or avi)"),
-  })
-  .refine((data) => data.isCoursePreview || data.chapterId, {
-    message: "chapterId is required for chapter videos",
-    path: ["chapterId"],
-  });
-
-export class CourseVideoUploadDto extends createZodDto(
-  CourseVideoUploadSchema,
-) {}
-
-// Create Video Asset Schema
-const CreateVideoAssetSchema = z.object({
-  url: z.string().url("Invalid URL format").describe("URL of the video file"),
-  isPublic: z
-    .boolean()
-    .default(false)
-    .describe("Whether the video is publicly accessible"),
+// Asset URL Response Schema
+const AssetUrlResponseSchema = z.object({
+  url: z.string().url().describe("Signed URL for accessing the asset"),
 });
 
-export class CreateVideoAssetDto extends createZodDto(CreateVideoAssetSchema) {}
-
-// Create Asset Response Schema
-const CreateAssetResponseSchema = z.object({
-  assetId: z.string().describe("Unique identifier for the Mux asset"),
-  status: z
-    .nativeEnum(AssetStatus)
-    .describe("Current status of the asset processing"),
-  playbackId: z.string().describe("Unique identifier for playing the video"),
-  streamingUrl: z
-    .string()
-    .url()
-    .describe("Complete URL for streaming the video"),
-  thumbnailUrl: z.string().url().describe("Complete URL for thumbnail"),
-  tokens: z
-    .union([
-      z.object({
-        playback: z.object({
-          token: z.string(),
-          exp: z.number(),
-        }),
-        thumbnail: z.object({
-          token: z.string(),
-          exp: z.number(),
-        }),
-      }),
-      z.null(),
-    ])
-    .describe("Playback and thumbnail tokens, or null for public videos"),
-});
-
-export class CreateAssetResponseDto extends createZodDto(
-  CreateAssetResponseSchema,
-) {}
-
-// Playback Token Schema
-const PlaybackTokenSchema = z.object({
-  expiresIn: z
-    .string()
-    .optional()
-    .describe("Token expiration time (e.g., '1h', '2d')"),
-});
-
-export class PlaybackTokenDto extends createZodDto(PlaybackTokenSchema) {}
+export class AssetUrlResponseDto extends createZodDto(AssetUrlResponseSchema) {}
 
 // Asset Details Schema
 const AssetDetailsSchema = z.object({

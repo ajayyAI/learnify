@@ -13,7 +13,8 @@
       "packages/design-system/lib/**",
       "packages/design-system/hooks/**",
       "apps/docs/**/*.json",
-      "**/*.spec.ts"
+      "**/*.spec.ts",
+      "**/*.pem"
     ]
   },
   "formatter": {

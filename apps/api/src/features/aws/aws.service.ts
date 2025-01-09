@@ -62,6 +62,11 @@ export class AwsService implements IAwsService, OnModuleInit {
 
   private validateConfig(): AwsConfig {
     try {
+      const privateKey = this.configService
+        .getOrThrow<string>("CLOUDFRONT_PRIVATE_KEY")
+        .replace(/\\n/g, "\n")
+        .replace(/"/g, "");
+
       return {
         region: this.configService.getOrThrow<string>("AWS_REGION"),
         bucketName: this.configService.getOrThrow<string>("AWS_BUCKET_NAME"),
@@ -75,9 +80,7 @@ export class AwsService implements IAwsService, OnModuleInit {
         cloudFrontKeyPairId: this.configService.getOrThrow<string>(
           "CLOUDFRONT_KEY_PAIR_ID",
         ),
-        cloudFrontPrivateKey: this.configService.getOrThrow<string>(
-          "CLOUDFRONT_PRIVATE_KEY",
-        ),
+        cloudFrontPrivateKey: privateKey,
         maxUploadSize: {
           video: MAX_FILE_SIZE.VIDEO,
           image: MAX_FILE_SIZE.IMAGE,
@@ -143,7 +146,7 @@ export class AwsService implements IAwsService, OnModuleInit {
     }
   }
 
-  async generateS3UploadUrl(
+  async generateUploadUrl(
     options: SignedUrlOptions,
   ): Promise<SignedUrlResponse> {
     try {
@@ -182,8 +185,8 @@ export class AwsService implements IAwsService, OnModuleInit {
           await tx.videoAssetDetails.create({
             data: {
               assetId: asset.id,
-              muxAssetId: '', // Will be updated after processing
-              duration: 0,    // Will be updated after processing
+              muxAssetId: '',
+              duration: 0,
             },
           });
         } else if (type === AssetType.IMAGE) {
@@ -246,49 +249,49 @@ export class AwsService implements IAwsService, OnModuleInit {
         throw new NotFoundException("Asset not found");
       }
 
-      // For video assets, return Mux playback URL if available
+      let cloudFrontPath: string;
+      
       if (asset.type === AssetType.VIDEO && asset.videoDetails?.muxPlaybackId) {
-        const cloudFrontPath = `/video/${asset.videoDetails.muxPlaybackId}`;
-        const url = new URL(cloudFrontPath, this.config.cloudFrontUrl);
-        const dateLessThan = new Date();
-        dateLessThan.setSeconds(
-          dateLessThan.getSeconds() + (expiresIn || URL_EXPIRATION.DOWNLOAD),
-        );
-
-        return await retry(
-          async () =>
-            getCloudFrontSignedUrl({
-              url: url.toString(),
-              keyPairId: this.config.cloudFrontKeyPairId,
-              privateKey: this.config.cloudFrontPrivateKey,
-              dateLessThan: dateLessThan.toISOString(),
-            }),
-          {
-            maxAttempts: 3,
-            delay: 1000,
-            factor: 2,
-          },
-        );
+        cloudFrontPath = `/video/${asset.videoDetails.muxPlaybackId}`;
+      } else {
+        // For images and other assets, use the S3 key directly
+        cloudFrontPath = asset.key;
       }
 
-      // For other assets, return S3 URL
-      const command = new GetObjectCommand({
-        Bucket: asset.bucket,
-        Key: asset.key,
-      });
+      const url = new URL(cloudFrontPath, this.config.cloudFrontUrl);
+      const dateLessThan = new Date();
+      dateLessThan.setSeconds(
+        dateLessThan.getSeconds() + (expiresIn || URL_EXPIRATION.DOWNLOAD),
+      );
 
-      return await getS3SignedUrl(this.s3Client, command, {
-        expiresIn: expiresIn || URL_EXPIRATION.DOWNLOAD,
-      });
+      return await retry(
+        async () =>
+          getCloudFrontSignedUrl({
+            url: url.toString(),
+            keyPairId: this.config.cloudFrontKeyPairId,
+            privateKey: this.config.cloudFrontPrivateKey,
+            dateLessThan: dateLessThan.toISOString(),
+          }),
+        {
+          maxAttempts: 2,
+          delay: 1000,
+          factor: 2,
+          handleError: (error, context) => {
+            this.logger.warn(
+              `Retry attempt ${context.attemptNum} for asset: ${assetId} - ${error.message}`,
+              { error },
+            );
+          },
+        },
+      );
     } catch (error) {
       this.logger.error(
         `Failed to generate URL for asset: ${assetId}`,
-        error,
+        { error },
       );
       throw new InternalServerErrorException("Failed to generate asset URL");
     }
   }
-
 
   async verifyUpload(assetId: string): Promise<Asset> {
     try {
@@ -327,7 +330,6 @@ export class AwsService implements IAwsService, OnModuleInit {
       throw error;
     }
   }
-
 
   async deleteAsset(assetId: string): Promise<void> {
     try {

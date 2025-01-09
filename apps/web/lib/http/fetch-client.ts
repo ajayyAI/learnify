@@ -5,6 +5,7 @@ import type { ClientSession } from '@learnify/types';
 import {
   ApiError,
   AuthenticationError,
+  BadrequestError,
   ForbiddenError,
   NetworkError,
   NotFoundError,
@@ -23,10 +24,10 @@ async function handleResponse(response: Response) {
   if (response.ok) {
     return response.json();
   }
-
   const errorData = await response.json().catch(() => ({}));
-
   switch (response.status) {
+    case 400:
+      throw new BadrequestError(errorData.error.errors[0].message || errorData.error.errors.message || errorData.error.message || 'Bad request');
     case 401:
       throw new UnauthorizedError(errorData.message);
     case 403:
