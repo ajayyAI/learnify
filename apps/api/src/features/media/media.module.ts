@@ -1,12 +1,11 @@
 import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
-import { AwsModule } from "../aws/aws.module";
 import { MuxService } from "../mux/mux.service";
 import { MediaController } from "./media.controller";
+import { MediaService } from "./media.service";
 
 @Module({
   imports: [
-    AwsModule,
     JwtModule.register({
       global: true,
       signOptions: {
@@ -14,7 +13,7 @@ import { MediaController } from "./media.controller";
       },
     }),
   ],
-  providers: [MuxService],
+  providers: [MuxService, MediaService],
   controllers: [MediaController],
 })
 export class MediaModule {}

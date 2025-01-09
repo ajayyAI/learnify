@@ -3,7 +3,7 @@ import { AspectRatio } from '@learnify/design-system/components/ui/aspect-ratio'
 import { cn } from '@learnify/design-system/lib/utils';
 import { Loader2 } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useAssetUrl } from '../hooks/use-asset-url';
 import type { AssetPreviewProps } from '../types';
 
@@ -15,12 +15,26 @@ export function AssetPreview({
 }: AssetPreviewProps) {
   const { url, isLoading, error, setError, setIsLoading } =
     useAssetUrl(assetId);
+  const hasCalledError = useRef(false);
+
+  const handleError = useCallback(() => {
+    if (!hasCalledError.current) {
+      hasCalledError.current = true;
+      setError();
+      onError?.();
+    }
+  }, [onError, setError]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
+  useEffect(() => {
+    hasCalledError.current = false;
+  }, [assetId]);
 
   useEffect(() => {
     if (error) {
-      onError?.();
+      handleError();
     }
-  }, [error, onError]);
+  }, [error, handleError]);
 
   if (!assetId || error) return null;
 
@@ -51,10 +65,7 @@ export function AssetPreview({
               isLoading ? 'opacity-0' : 'opacity-100'
             )}
             onCanPlay={() => setIsLoading(false)}
-            onError={() => {
-              setError();
-              onError?.();
-            }}
+            onError={handleError}
           />
         )}
         {type === 'image' && url && (
@@ -68,10 +79,7 @@ export function AssetPreview({
               isLoading ? 'opacity-0' : 'opacity-100'
             )}
             onLoad={() => setIsLoading(false)}
-            onError={() => {
-              setError();
-              onError?.();
-            }}
+            onError={handleError}
           />
         )}
       </AspectRatio>

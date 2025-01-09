@@ -22,10 +22,10 @@ import { Asset, AssetStatus, AssetType } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import {
   AwsConfig,
-  IAwsService,
+  IMediaService,
   SignedUrlOptions,
   SignedUrlResponse,
-} from "./aws.types";
+} from "./media.types";
 import { format } from "date-fns";
 
 const MAX_FILE_SIZE = {
@@ -45,8 +45,8 @@ const URL_EXPIRATION = {
 };
 
 @Injectable()
-export class AwsService implements IAwsService, OnModuleInit {
-  private readonly logger = new Logger(AwsService.name);
+export class MediaService implements IMediaService, OnModuleInit {
+  private readonly logger = new Logger(MediaService.name);
   private readonly s3Client: S3Client;
   private readonly config: AwsConfig;
   private isHealthy = false;
@@ -160,7 +160,6 @@ export class AwsService implements IAwsService, OnModuleInit {
 
       // Convert fileType to uppercase for validation
       const type = fileType.toUpperCase() as AssetType;
-
       this.validateUpload(contentType, fileSize, type);
 
       // Generate unique key with proper path structure
@@ -168,6 +167,7 @@ export class AwsService implements IAwsService, OnModuleInit {
 
       // Create asset record
       const asset = await this.prisma.$transaction(async (tx) => {
+
         const asset = await tx.asset.create({
           data: {
             bucket: this.config.bucketName,
@@ -185,7 +185,7 @@ export class AwsService implements IAwsService, OnModuleInit {
           await tx.videoAssetDetails.create({
             data: {
               assetId: asset.id,
-              muxAssetId: '',
+              muxAssetId: randomUUID(),
               duration: 0,
             },
           });
@@ -196,7 +196,6 @@ export class AwsService implements IAwsService, OnModuleInit {
             },
           });
         }
-
         return asset;
       });
 

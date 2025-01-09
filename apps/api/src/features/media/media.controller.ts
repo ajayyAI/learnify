@@ -17,13 +17,13 @@ import {
 } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { Roles } from 'src/core/decorators/roles.decorator';
-import { AwsService } from '../aws/aws.service';
 import {
   UploadRequestDto,
   UploadResponseDto,
   AssetResponseDto,
   AssetUrlResponseDto,
 } from './dto/media.dto';
+import { MediaService } from './media.service';
 
 @ApiTags('Media')
 @ApiBearerAuth('access-token')
@@ -32,7 +32,7 @@ import {
   version: '1',
 })
 export class MediaController {
-  constructor(private readonly awsService: AwsService) {}
+  constructor(private readonly mediaService: MediaService) {}
 
   @Post('upload/request')
   @Roles(UserRole.INSTRUCTOR, UserRole.USER)
@@ -48,7 +48,7 @@ export class MediaController {
     description: 'Invalid request parameters',
   })
   async getUploadUrl(@Body() dto: UploadRequestDto): Promise<UploadResponseDto> {
-      const { url, assetId } = await this.awsService.generateUploadUrl({
+      const { url, assetId } = await this.mediaService.generateUploadUrl({
         contentType: dto.contentType,
         fileSize: dto.fileSize,
         fileType: dto.type,
@@ -81,7 +81,7 @@ export class MediaController {
   async completeUpload(
     @Param('assetId') assetId: string,
   ): Promise<AssetResponseDto> {
-      const asset = await this.awsService.verifyUpload(assetId);
+      const asset = await this.mediaService.verifyUpload(assetId);
       return { assetId: asset.id };
   }
 
@@ -106,7 +106,7 @@ export class MediaController {
   async getAssetUrl(
     @Param('assetId') assetId: string,
   ): Promise<AssetUrlResponseDto> {
-      const url = await this.awsService.getAssetUrl(assetId);
+      const url = await this.mediaService.getAssetUrl(assetId);
       return { url };
   }
 
@@ -130,6 +130,6 @@ export class MediaController {
   async deleteAsset(
     @Param('assetId') assetId: string,
   ): Promise<void> {
-      await this.awsService.deleteAsset(assetId);
+      await this.mediaService.deleteAsset(assetId);
   }
 }

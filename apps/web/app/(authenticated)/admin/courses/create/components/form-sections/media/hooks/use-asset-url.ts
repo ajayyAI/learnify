@@ -1,6 +1,6 @@
 import { getAssetUrl } from '@/app/actions/course/upload-media';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CACHE_DURATION } from '../constants';
 import type { AssetCache } from '../types';
 
@@ -17,8 +17,12 @@ export function useAssetUrl(assetId: string | undefined) {
     error: false,
   });
 
+  const isMounted = useRef(true);
+  const errorRef = useRef(false);
+
   useEffect(() => {
-    let isMounted = true;
+    isMounted.current = true;
+    errorRef.current = false;
 
     async function fetchUrl() {
       if (!assetId) {
@@ -42,7 +46,7 @@ export function useAssetUrl(assetId: string | undefined) {
 
         const response = await getAssetUrl(assetId);
 
-        if (!isMounted) return;
+        if (!isMounted.current) return;
 
         if (!response.success || !response.data) {
           toast.error('Failed to fetch asset URL', {
@@ -51,7 +55,10 @@ export function useAssetUrl(assetId: string | undefined) {
               response.error?.message ||
               'Something went wrong',
           });
-          setState((prev) => ({ ...prev, error: true }));
+          if (!errorRef.current) {
+            errorRef.current = true;
+            setState((prev) => ({ ...prev, error: true }));
+          }
           return;
         }
 
@@ -67,11 +74,14 @@ export function useAssetUrl(assetId: string | undefined) {
           isLoading: false,
         }));
       } catch (err) {
-        if (!isMounted) return;
+        if (!isMounted.current) return;
         console.error('Failed to fetch asset URL:', err);
-        setState((prev) => ({ ...prev, error: true }));
+        if (!errorRef.current) {
+          errorRef.current = true;
+          setState((prev) => ({ ...prev, error: true }));
+        }
       } finally {
-        if (isMounted) {
+        if (isMounted.current) {
           setState((prev) => ({ ...prev, isLoading: false }));
         }
       }
@@ -79,12 +89,15 @@ export function useAssetUrl(assetId: string | undefined) {
 
     fetchUrl();
     return () => {
-      isMounted = false;
+      isMounted.current = false;
     };
   }, [assetId]);
 
   const setError = useCallback(() => {
-    setState((prev) => ({ ...prev, error: true }));
+    if (!errorRef.current) {
+      errorRef.current = true;
+      setState((prev) => ({ ...prev, error: true }));
+    }
   }, []);
 
   const setIsLoading = useCallback((loading: boolean) => {

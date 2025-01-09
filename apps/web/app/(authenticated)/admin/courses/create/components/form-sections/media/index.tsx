@@ -12,6 +12,7 @@ import {
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { ImageIcon, Video } from 'lucide-react';
 import { useRef, useState } from 'react';
+import type React from 'react';
 import type { UploadProgress as ProgressType } from '../../types';
 import {
   AssetPreview,
