@@ -3,7 +3,7 @@ export const ACCEPTED_VIDEO_TYPES = ['video/mp4', 'video/webm'];
 
 export const MAX_FILE_SIZE = {
   image: 5 * 1024 * 1024, // 5MB
-  video: 100 * 1024 * 1024, // 100MB
+  video: 500 * 1024 * 1024, // 500MB
 } as const;
 
 export const UPLOAD_MESSAGES = {
