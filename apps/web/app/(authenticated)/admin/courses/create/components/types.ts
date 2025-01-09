@@ -37,8 +37,6 @@ export interface CourseFormValues {
 export interface CourseMedia {
   previewVideoId?: string;
   thumbnailId?: string;
-  previewVideoUrl?: string;
-  thumbnailUrl?: string;
 }
 
 export interface UploadProgress {
@@ -76,6 +74,8 @@ export const defaultValues: CourseFormValues = {
   whatYouLearn: [],
   modules: [],
   instructorId: '',
+  previewVideoId: undefined,
+  thumbnailId: undefined,
 };
 
 export const courseFormSchema = z.object({

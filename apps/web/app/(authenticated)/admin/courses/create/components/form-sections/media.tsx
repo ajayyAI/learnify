@@ -16,7 +16,6 @@ import {
   FormMessage,
 } from '@learnify/design-system/components/ui/form';
 import { Progress } from '@learnify/design-system/components/ui/progress';
-import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { cn } from '@learnify/design-system/lib/utils';
 import { ImageIcon, Loader2, RefreshCw, Upload, Video, X } from 'lucide-react';
@@ -24,7 +23,10 @@ import Image from 'next/image';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Control, UseFormSetValue } from 'react-hook-form';
-import type { CourseFormValues, UploadProgress } from '../types';
+import type {
+  CourseFormValues,
+  UploadProgress as ProgressType,
+} from '../types';
 
 interface MediaProps {
   control: Control<CourseFormValues>;
@@ -35,6 +37,106 @@ interface AssetPreviewProps {
   assetId: string | undefined;
   type: 'video' | 'image';
   onError?: () => void;
+  className?: string;
+}
+
+interface AssetCache {
+  [key: string]: {
+    url: string;
+    timestamp: number;
+  };
+}
+
+// Cache URLs for 5 minutes
+const CACHE_DURATION = 5 * 60 * 1000;
+const assetUrlCache: AssetCache = {};
+
+function useAssetUrl(assetId: string | undefined) {
+  const [state, setState] = useState<{
+    url?: string;
+    isLoading: boolean;
+    error: boolean;
+  }>({
+    url: undefined,
+    isLoading: true,
+    error: false,
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchUrl() {
+      if (!assetId) {
+        setState((prev) => ({ ...prev, isLoading: false }));
+        return;
+      }
+
+      try {
+        setState((prev) => ({ ...prev, isLoading: true, error: false }));
+
+        // Check cache first
+        const cached = assetUrlCache[assetId];
+        if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+          setState((prev) => ({
+            ...prev,
+            url: cached.url,
+            isLoading: false,
+          }));
+          return;
+        }
+
+        const response = await getAssetUrl(assetId);
+
+        if (!isMounted) return;
+
+        if (!response.success || !response.data) {
+          toast.error('Failed to fetch asset URL', {
+            description:
+              response.error?.errors?.[0].message ||
+              response.error?.message ||
+              'Something went wrong',
+          });
+          setState((prev) => ({ ...prev, error: true }));
+          return;
+        }
+
+        // Cache the URL
+        assetUrlCache[assetId] = {
+          url: response.data.url,
+          timestamp: Date.now(),
+        };
+
+        setState((prev) => ({
+          ...prev,
+          url: response?.data?.url,
+          isLoading: false,
+        }));
+      } catch (err) {
+        if (!isMounted) return;
+        console.error('Failed to fetch asset URL:', err);
+        setState((prev) => ({ ...prev, error: true }));
+      } finally {
+        if (isMounted) {
+          setState((prev) => ({ ...prev, isLoading: false }));
+        }
+      }
+    }
+
+    fetchUrl();
+    return () => {
+      isMounted = false;
+    };
+  }, [assetId]);
+
+  const setError = useCallback(() => {
+    setState((prev) => ({ ...prev, error: true }));
+  }, []);
+
+  const setIsLoading = useCallback((loading: boolean) => {
+    setState((prev) => ({ ...prev, isLoading: loading }));
+  }, []);
+
+  return { ...state, setError, setIsLoading };
 }
 
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -44,51 +146,153 @@ const MAX_FILE_SIZE = {
   image: 5 * 1024 * 1024, // 5MB
 };
 
-function AssetPreview({ assetId, type, onError }: AssetPreviewProps) {
-  const [url, setUrl] = useState<string>();
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(false);
+const UPLOAD_MESSAGES = {
+  UPLOADING: 'Uploading your file...',
+  PROCESSING: 'Processing your file...',
+  COMPLETE: 'Upload complete!',
+  ERROR: 'Upload failed',
+  SIZE_ERROR: (type: 'video' | 'image') =>
+    `File too large. Maximum size: ${MAX_FILE_SIZE[type] / (1024 * 1024)}MB`,
+  TYPE_ERROR: (types: string[]) =>
+    `Invalid file type. Accepted types: ${types.join(', ')}`,
+};
+
+type FileType = 'video' | 'image';
+
+interface FileValidation {
+  type: FileType;
+  maxSize: number;
+  acceptedTypes: string[];
+}
+
+const FILE_VALIDATIONS: Record<FileType, FileValidation> = {
+  video: {
+    type: 'video',
+    maxSize: MAX_FILE_SIZE.video,
+    acceptedTypes: ACCEPTED_VIDEO_TYPES,
+  },
+  image: {
+    type: 'image',
+    maxSize: MAX_FILE_SIZE.image,
+    acceptedTypes: ACCEPTED_IMAGE_TYPES,
+  },
+};
+
+function validateFile(file: File, validation: FileValidation): string | null {
+  if (!validation.acceptedTypes.includes(file.type)) {
+    return UPLOAD_MESSAGES.TYPE_ERROR(validation.acceptedTypes);
+  }
+  if (file.size > validation.maxSize) {
+    return UPLOAD_MESSAGES.SIZE_ERROR(validation.type);
+  }
+  return null;
+}
+
+interface DropZoneProps {
+  type: FileType;
+  onFileDrop: (file: File) => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}
+
+function DropZone({ type, onFileDrop, disabled, children }: DropZoneProps) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleDrag = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (disabled) return;
+
+      if (e.type === 'dragenter' || e.type === 'dragover') {
+        setIsDragging(true);
+      } else if (e.type === 'dragleave') {
+        setIsDragging(false);
+      }
+    },
+    [disabled]
+  );
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (disabled) return;
+
+      setIsDragging(false);
+
+      const file = e.dataTransfer.files?.[0];
+      if (!file) return;
+
+      const validation = FILE_VALIDATIONS[type];
+      const error = validateFile(file, validation);
+
+      if (error) {
+        toast.error('Invalid file', { description: error });
+        return;
+      }
+
+      onFileDrop(file);
+    },
+    [type, onFileDrop, disabled]
+  );
+
+  return (
+    // biome-ignore lint/nursery/noStaticElementInteractions: <explanation>
+    <div
+      onDragEnter={handleDrag}
+      onDragLeave={handleDrag}
+      onDragOver={handleDrag}
+      onDrop={handleDrop}
+      className={cn(
+        'relative rounded-lg border-2 border-dashed transition-colors duration-200',
+        isDragging
+          ? 'border-primary bg-muted/50'
+          : 'border-muted-foreground/25',
+        disabled && 'cursor-not-allowed opacity-60'
+      )}
+    >
+      {isDragging && (
+        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-primary/10 backdrop-blur-sm">
+          <p className="font-medium text-sm">Drop your file here</p>
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function AssetPreview({
+  assetId,
+  type,
+  onError,
+  className,
+}: AssetPreviewProps) {
+  const { url, isLoading, error, setError, setIsLoading } =
+    useAssetUrl(assetId);
 
   useEffect(() => {
-    async function fetchUrl() {
-      if (!assetId) return;
-
-      try {
-        setIsLoading(true);
-        setError(false);
-        const response = await getAssetUrl(assetId);
-
-        if (!response.success || !response.data) {
-          toast.error('Failed to fetch asset URL', {
-            description:
-              response.error?.errors?.[0].message ||
-              response.error?.message ||
-              'Something went wrong',
-          });
-          setError(true);
-          onError?.();
-          return;
-        }
-
-        setUrl(response.data.url);
-      } catch (err) {
-        console.error('Failed to fetch asset URL:', err);
-        setError(true);
-        onError?.();
-      } finally {
-        setIsLoading(false);
-      }
+    if (error) {
+      onError?.();
     }
-
-    fetchUrl();
-  }, [assetId, onError]);
+  }, [error, onError]);
 
   if (!assetId || error) return null;
 
   return (
-    <div className="relative mt-4 overflow-hidden rounded-lg border bg-muted/20">
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-lg border bg-muted/20',
+        !url && 'min-h-[200px]',
+        className
+      )}
+    >
       <AspectRatio ratio={16 / 9}>
-        {isLoading && <Skeleton className="absolute inset-0 h-full w-full" />}
+        {isLoading && (
+          <div className="absolute inset-0 flex items-center justify-center bg-muted/20">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        )}
         {type === 'video' && url && (
           <MuxPlayer
             streamType="on-demand"
@@ -103,7 +307,7 @@ function AssetPreview({ assetId, type, onError }: AssetPreviewProps) {
             )}
             onCanPlay={() => setIsLoading(false)}
             onError={() => {
-              setError(true);
+              setError();
               onError?.();
             }}
           />
@@ -120,7 +324,7 @@ function AssetPreview({ assetId, type, onError }: AssetPreviewProps) {
             )}
             onLoad={() => setIsLoading(false)}
             onError={() => {
-              setError(true);
+              setError();
               onError?.();
             }}
           />
@@ -130,12 +334,120 @@ function AssetPreview({ assetId, type, onError }: AssetPreviewProps) {
   );
 }
 
+interface UploadButtonProps {
+  type: FileType;
+  field: { value: string | undefined };
+  isUploading: boolean;
+  onClick: () => void;
+  onClear: () => void;
+  disabled?: boolean;
+}
+
+function UploadButton({
+  type,
+  field,
+  isUploading,
+  onClick,
+  onClear,
+  disabled,
+}: UploadButtonProps) {
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        type="button"
+        variant={field.value ? 'secondary' : 'outline'}
+        className={cn(
+          'flex-1 transition-all duration-200',
+          isUploading && 'opacity-50'
+        )}
+        onClick={onClick}
+        disabled={disabled || isUploading}
+      >
+        <div className="flex w-full items-center justify-center">
+          {type === 'image' ? (
+            <ImageIcon className="mr-2 h-4 w-4" />
+          ) : (
+            <Video className="mr-2 h-4 w-4" />
+          )}
+          {!field.value && !isUploading && <Upload className="mr-2 h-4 w-4" />}
+          {isUploading ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : null}
+          <span>
+            {field.value
+              ? `Change ${type === 'video' ? 'Video' : 'Thumbnail'}`
+              : `Upload ${type === 'video' ? 'Video' : 'Thumbnail'}`}
+          </span>
+        </div>
+      </Button>
+      {field.value && (
+        <Button
+          type="button"
+          variant="destructive"
+          size="icon"
+          onClick={onClear}
+          disabled={disabled}
+          className="transition-all duration-200 hover:bg-destructive/90"
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface UploadProgressProps {
+  progress: ProgressType;
+  type: FileType;
+  onRetry: () => void;
+}
+
+function UploadProgress({ progress, onRetry }: UploadProgressProps) {
+  if (progress.status === 'idle') return null;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-muted-foreground">
+          {progress.status === 'uploading'
+            ? UPLOAD_MESSAGES.UPLOADING
+            : progress.status === 'completed'
+              ? UPLOAD_MESSAGES.COMPLETE
+              : progress.error}
+        </span>
+        {progress.status === 'uploading' && (
+          <span className="font-medium">{progress.progress}%</span>
+        )}
+      </div>
+      <Progress
+        value={progress.progress}
+        className={cn(
+          'h-1.5 transition-colors duration-200',
+          progress.status === 'completed' && 'bg-green-500'
+        )}
+      />
+      {progress.status === 'error' && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onRetry}
+          className="mt-2"
+        >
+          <RefreshCw className="mr-2 h-4 w-4" />
+          Try Again
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function Media({ control, setValue }: MediaProps) {
-  const [thumbnailProgress, setThumbnailProgress] = useState<UploadProgress>({
+  const [thumbnailProgress, setThumbnailProgress] = useState<ProgressType>({
     progress: 0,
     status: 'idle',
   });
-  const [videoProgress, setVideoProgress] = useState<UploadProgress>({
+  const [videoProgress, setVideoProgress] = useState<ProgressType>({
     progress: 0,
     status: 'idle',
   });
@@ -151,32 +463,26 @@ export function Media({ control, setValue }: MediaProps) {
   const handleFileUpload = useCallback(
     async (
       file: File,
-      fileType: 'video' | 'image',
-      setProgress: (progress: UploadProgress) => void,
+      fileType: FileType,
+      setProgress: (progress: ProgressType) => void,
       onComplete: (assetId: string | undefined) => void
     ) => {
       try {
-        // Validate file type
-        const acceptedTypes =
-          fileType === 'video' ? ACCEPTED_VIDEO_TYPES : ACCEPTED_IMAGE_TYPES;
-        if (!acceptedTypes.includes(file.type)) {
-          toast.error('Invalid file type', {
-            description: `Accepted types: ${acceptedTypes.join(', ')}`,
-          });
-          return;
-        }
+        const validation = FILE_VALIDATIONS[fileType];
+        const error = validateFile(file, validation);
 
-        // Validate file size
-        if (file.size > MAX_FILE_SIZE[fileType]) {
-          toast.error('File too large', {
-            description: `Maximum size: ${MAX_FILE_SIZE[fileType] / (1024 * 1024)}MB`,
+        if (error) {
+          toast.error('Invalid file', { description: error });
+          setProgress({
+            progress: 0,
+            status: 'error',
+            error,
           });
           return;
         }
 
         setProgress({ progress: 0, status: 'uploading' });
 
-        // Get upload URL
         const uploadUrlResponse = await getUploadUrl({
           filename: file.name,
           contentType: file.type,
@@ -186,22 +492,21 @@ export function Media({ control, setValue }: MediaProps) {
         });
 
         if (!uploadUrlResponse.success || !uploadUrlResponse.data) {
-          toast.error('Upload failed', {
-            description:
-              uploadUrlResponse.error?.errors?.[0].message ||
-              uploadUrlResponse.error?.message ||
-              'Failed to get upload URL',
-          });
+          const error =
+            uploadUrlResponse.error?.errors?.[0].message ||
+            uploadUrlResponse.error?.message ||
+            'Failed to get upload URL';
+
+          toast.error('Upload failed', { description: error });
           setProgress({
             progress: 0,
             status: 'error',
-            error: 'Failed to get upload URL',
+            error,
           });
           return;
         }
-        // Upload file with progress tracking
-        const { url, assetId } = uploadUrlResponse.data;
 
+        const { url, assetId } = uploadUrlResponse.data;
         const xhr = new XMLHttpRequest();
 
         xhr.upload.addEventListener('progress', (event) => {
@@ -220,31 +525,29 @@ export function Media({ control, setValue }: MediaProps) {
             }
           });
           xhr.addEventListener('error', () =>
-            reject(new Error('Upload failed'))
+            reject(new Error('Network error occurred'))
           );
           xhr.open('PUT', url);
           xhr.setRequestHeader('Content-Type', file.type);
           xhr.send(file);
         });
 
-        // Complete upload
         const completeResponse = await completeUpload(assetId);
         if (!completeResponse.success) {
-          toast.error('Upload failed', {
-            description:
-              completeResponse.error?.errors?.[0].message ||
-              completeResponse.error?.message ||
-              'Failed to complete upload',
-          });
+          const error =
+            completeResponse.error?.errors?.[0].message ||
+            completeResponse.error?.message ||
+            'Failed to complete upload';
+
+          toast.error('Upload failed', { description: error });
           setProgress({
             progress: 0,
             status: 'error',
-            error: 'Failed to complete upload',
+            error,
           });
           return;
         }
 
-        // Clear the stored file on successful upload
         if (fileType === 'image') {
           lastThumbnailFile.current = null;
         } else {
@@ -266,9 +569,7 @@ export function Media({ control, setValue }: MediaProps) {
           status: 'error',
           error: message,
         });
-        toast.error('Upload failed', {
-          description: message,
-        });
+        toast.error('Upload failed', { description: message });
         onComplete(undefined);
       }
     },
@@ -305,157 +606,101 @@ export function Media({ control, setValue }: MediaProps) {
     [setValue, handleFileUpload]
   );
 
-  const handleRetry = useCallback(
-    async (type: 'video' | 'image') => {
-      const file =
-        type === 'image' ? lastThumbnailFile.current : lastVideoFile.current;
-      if (!file) return;
-
-      if (type === 'image') {
-        await handleFileUpload(
-          file,
-          'image',
-          setThumbnailProgress,
-          (assetId) => {
-            if (assetId) {
-              setValue('thumbnailId', assetId, { shouldValidate: true });
-            }
-          }
-        );
-      } else {
-        await handleFileUpload(file, 'video', setVideoProgress, (assetId) => {
-          if (assetId) {
-            setValue('previewVideoId', assetId, { shouldValidate: true });
-          }
-        });
-      }
-    },
-    [handleFileUpload, setValue]
-  );
-
-  const renderUploadProgress = (
-    progress: UploadProgress,
-    type: 'video' | 'image'
-  ) => {
-    if (progress.status === 'idle') return null;
-
-    return (
-      <div className="mt-2 space-y-2">
-        <Progress value={progress.progress} className="h-2" />
-        <div className="flex items-center gap-2">
-          {progress.status === 'uploading' && (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          )}
-          <span className="text-muted-foreground text-sm">
-            {progress.status === 'uploading'
-              ? `Uploading... ${progress.progress}%`
-              : progress.status === 'completed'
-                ? 'Upload complete'
-                : progress.error}
-          </span>
-          {progress.status === 'error' && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => handleRetry(type)}
-              className="ml-2"
-            >
-              <RefreshCw className="mr-1 h-4 w-4" />
-              Retry
-            </Button>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  interface UploadButtonProps {
-    type: 'video' | 'image';
-    field: { value: string | undefined };
-    isUploading: boolean;
-    onClick: () => void;
-    onClear: () => void;
-  }
-
-  const renderUploadButton = ({
-    type,
-    field,
-    isUploading,
-    onClick,
-    onClear,
-  }: UploadButtonProps) => (
-    <div className="flex items-center gap-4">
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
-        onClick={onClick}
-        disabled={isUploading}
-      >
-        {type === 'image' ? (
-          <ImageIcon className="mr-2 h-4 w-4" />
-        ) : (
-          <Video className="mr-2 h-4 w-4" />
-        )}
-        {!field.value && !isUploading && <Upload className="mr-2 h-4 w-4" />}
-        {field.value
-          ? `Change ${type === 'video' ? 'Video' : 'Thumbnail'}`
-          : `Upload ${type === 'video' ? 'Video' : 'Thumbnail'}`}
-      </Button>
-      {field.value && (
-        <Button type="button" variant="ghost" size="icon" onClick={onClear}>
-          <X className="h-4 w-4" />
-        </Button>
-      )}
-    </div>
-  );
-
   return (
-    <div className="space-y-8">
+    <div className="grid gap-8 md:grid-cols-2">
       <FormField
         control={control}
         name="thumbnailId"
         render={({ field }) => (
-          <FormItem>
-            <FormLabel>Course Thumbnail</FormLabel>
+          <FormItem className="space-y-4">
+            <FormLabel className="flex items-center gap-2">
+              Course Thumbnail
+              <span className="text-muted-foreground text-xs">
+                (Max {MAX_FILE_SIZE.image / (1024 * 1024)}MB)
+              </span>
+            </FormLabel>
             <FormControl>
-              <div className="space-y-4">
-                {renderUploadButton({
-                  type: 'image',
-                  field,
-                  isUploading: thumbnailProgress.status === 'uploading',
-                  onClick: () => thumbnailInputRef.current?.click(),
-                  onClear: () => {
-                    field.onChange('');
-                    setThumbnailProgress({ progress: 0, status: 'idle' });
-                    lastThumbnailFile.current = null;
-                    if (thumbnailInputRef.current) {
-                      thumbnailInputRef.current.value = '';
+              <DropZone
+                type="image"
+                onFileDrop={(file) => {
+                  lastThumbnailFile.current = file;
+                  handleFileUpload(
+                    file,
+                    'image',
+                    setThumbnailProgress,
+                    (assetId) => {
+                      if (assetId) {
+                        setValue('thumbnailId', assetId, {
+                          shouldValidate: true,
+                        });
+                      }
                     }
-                  },
-                })}
-                <input
-                  ref={thumbnailInputRef}
-                  type="file"
-                  accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                  className="hidden"
-                  onChange={handleThumbnailChange}
-                />
-                {renderUploadProgress(thumbnailProgress, 'image')}
-                <AssetPreview
-                  assetId={field.value}
-                  type="image"
-                  onError={() => {
-                    field.onChange('');
-                    setThumbnailProgress({ progress: 0, status: 'idle' });
-                    lastThumbnailFile.current = null;
-                    if (thumbnailInputRef.current) {
-                      thumbnailInputRef.current.value = '';
+                  );
+                }}
+                disabled={thumbnailProgress.status === 'uploading'}
+              >
+                <div className="space-y-3 p-3">
+                  <UploadButton
+                    type="image"
+                    field={field}
+                    isUploading={thumbnailProgress.status === 'uploading'}
+                    onClick={() => thumbnailInputRef.current?.click()}
+                    onClear={() => {
+                      field.onChange('');
+                      setThumbnailProgress({ progress: 0, status: 'idle' });
+                      lastThumbnailFile.current = null;
+                      if (thumbnailInputRef.current) {
+                        thumbnailInputRef.current.value = '';
+                      }
+                    }}
+                  />
+                  <input
+                    ref={thumbnailInputRef}
+                    type="file"
+                    accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                    className="hidden"
+                    onChange={handleThumbnailChange}
+                  />
+                  <UploadProgress
+                    progress={thumbnailProgress}
+                    type="image"
+                    onRetry={() =>
+                      lastThumbnailFile.current &&
+                      handleFileUpload(
+                        lastThumbnailFile.current,
+                        'image',
+                        setThumbnailProgress,
+                        (assetId) => {
+                          if (assetId) {
+                            setValue('thumbnailId', assetId, {
+                              shouldValidate: true,
+                            });
+                          }
+                        }
+                      )
                     }
-                  }}
-                />
-              </div>
+                  />
+                  {!field.value && !thumbnailProgress.status && (
+                    <div className="flex flex-col items-center justify-center py-4 text-muted-foreground text-sm">
+                      <ImageIcon className="mb-2 h-8 w-8" />
+                      <p>Drag and drop your thumbnail here</p>
+                      <p className="text-xs">or click to browse</p>
+                    </div>
+                  )}
+                  <AssetPreview
+                    assetId={field.value}
+                    type="image"
+                    onError={() => {
+                      field.onChange('');
+                      setThumbnailProgress({ progress: 0, status: 'idle' });
+                      lastThumbnailFile.current = null;
+                      if (thumbnailInputRef.current) {
+                        thumbnailInputRef.current.value = '';
+                      }
+                    }}
+                  />
+                </div>
+              </DropZone>
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -466,45 +711,95 @@ export function Media({ control, setValue }: MediaProps) {
         control={control}
         name="previewVideoId"
         render={({ field }) => (
-          <FormItem>
-            <FormLabel>Preview Video</FormLabel>
+          <FormItem className="space-y-4">
+            <FormLabel className="flex items-center gap-2">
+              Preview Video
+              <span className="text-muted-foreground text-xs">
+                (Max {MAX_FILE_SIZE.video / (1024 * 1024)}MB)
+              </span>
+            </FormLabel>
             <FormControl>
-              <div className="space-y-4">
-                {renderUploadButton({
-                  type: 'video',
-                  field,
-                  isUploading: videoProgress.status === 'uploading',
-                  onClick: () => videoInputRef.current?.click(),
-                  onClear: () => {
-                    field.onChange('');
-                    setVideoProgress({ progress: 0, status: 'idle' });
-                    lastVideoFile.current = null;
-                    if (videoInputRef.current) {
-                      videoInputRef.current.value = '';
+              <DropZone
+                type="video"
+                onFileDrop={(file) => {
+                  lastVideoFile.current = file;
+                  handleFileUpload(
+                    file,
+                    'video',
+                    setVideoProgress,
+                    (assetId) => {
+                      if (assetId) {
+                        setValue('previewVideoId', assetId, {
+                          shouldValidate: true,
+                        });
+                      }
                     }
-                  },
-                })}
-                <input
-                  ref={videoInputRef}
-                  type="file"
-                  accept={ACCEPTED_VIDEO_TYPES.join(',')}
-                  className="hidden"
-                  onChange={handleVideoChange}
-                />
-                {renderUploadProgress(videoProgress, 'video')}
-                <AssetPreview
-                  assetId={field.value}
-                  type="video"
-                  onError={() => {
-                    field.onChange('');
-                    setVideoProgress({ progress: 0, status: 'idle' });
-                    lastVideoFile.current = null;
-                    if (videoInputRef.current) {
-                      videoInputRef.current.value = '';
+                  );
+                }}
+                disabled={videoProgress.status === 'uploading'}
+              >
+                <div className="space-y-3 p-3">
+                  <UploadButton
+                    type="video"
+                    field={field}
+                    isUploading={videoProgress.status === 'uploading'}
+                    onClick={() => videoInputRef.current?.click()}
+                    onClear={() => {
+                      field.onChange('');
+                      setVideoProgress({ progress: 0, status: 'idle' });
+                      lastVideoFile.current = null;
+                      if (videoInputRef.current) {
+                        videoInputRef.current.value = '';
+                      }
+                    }}
+                  />
+                  <input
+                    ref={videoInputRef}
+                    type="file"
+                    accept={ACCEPTED_VIDEO_TYPES.join(',')}
+                    className="hidden"
+                    onChange={handleVideoChange}
+                  />
+                  <UploadProgress
+                    progress={videoProgress}
+                    type="video"
+                    onRetry={() =>
+                      lastVideoFile.current &&
+                      handleFileUpload(
+                        lastVideoFile.current,
+                        'video',
+                        setVideoProgress,
+                        (assetId) => {
+                          if (assetId) {
+                            setValue('previewVideoId', assetId, {
+                              shouldValidate: true,
+                            });
+                          }
+                        }
+                      )
                     }
-                  }}
-                />
-              </div>
+                  />
+                  {!field.value && !videoProgress.status && (
+                    <div className="flex flex-col items-center justify-center py-4 text-muted-foreground text-sm">
+                      <Video className="mb-2 h-8 w-8" />
+                      <p>Drag and drop your video here</p>
+                      <p className="text-xs">or click to browse</p>
+                    </div>
+                  )}
+                  <AssetPreview
+                    assetId={field.value}
+                    type="video"
+                    onError={() => {
+                      field.onChange('');
+                      setVideoProgress({ progress: 0, status: 'idle' });
+                      lastVideoFile.current = null;
+                      if (videoInputRef.current) {
+                        videoInputRef.current.value = '';
+                      }
+                    }}
+                  />
+                </div>
+              </DropZone>
             </FormControl>
             <FormMessage />
           </FormItem>

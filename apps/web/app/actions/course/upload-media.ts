@@ -42,7 +42,7 @@ const handleApiError = (
   success: false,
   error: {
     message:
-      error instanceof Error ? error.message :'An unexpected error occurred',
+      error instanceof Error ? error.message : 'An unexpected error occurred',
     code: 'NETWORK_ERROR',
   },
   meta: {

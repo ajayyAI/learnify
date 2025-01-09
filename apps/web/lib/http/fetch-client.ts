@@ -27,7 +27,12 @@ async function handleResponse(response: Response) {
   const errorData = await response.json().catch(() => ({}));
   switch (response.status) {
     case 400:
-      throw new BadrequestError(errorData.error.errors[0].message || errorData.error.errors.message || errorData.error.message || 'Bad request');
+      throw new BadrequestError(
+        errorData.error.errors[0].message ||
+          errorData.error.errors.message ||
+          errorData.error.message ||
+          'Bad request'
+      );
     case 401:
       throw new UnauthorizedError(errorData.message);
     case 403:

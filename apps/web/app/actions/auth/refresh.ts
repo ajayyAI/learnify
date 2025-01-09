@@ -1,4 +1,4 @@
-'use server'
+'use server';
 import 'server-only';
 
 import { SESSION_CONFIG } from '@/lib/config/session';

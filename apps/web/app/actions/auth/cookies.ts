@@ -1,4 +1,4 @@
-"use server";
+'use server';
 
 import { SESSION_CONFIG } from '@/lib/config/session';
 import { cookies } from 'next/headers';
