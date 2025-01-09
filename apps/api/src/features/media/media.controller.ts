@@ -57,7 +57,6 @@ export class MediaController {
           purpose: dto.purpose,
         },
       });
-
       return { url, assetId };
   }
 
