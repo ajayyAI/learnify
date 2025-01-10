@@ -2,7 +2,7 @@ import MuxPlayer from '@mux/mux-player-react';
 import { cn } from '@learnify/design-system/lib/utils';
 import { Loader2 } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAssetUrl } from '../hooks/use-asset-url';
 import type { AssetPreviewProps } from '../types';
 
@@ -17,19 +17,31 @@ export function AssetPreview({
     type
   );
   const [key, setKey] = useState(0);
+  const hasErrored = useRef(false);
 
   // Reset video player when URL changes
   useEffect(() => {
     if (url && type === 'video') {
       setKey((prev) => prev + 1);
+      // Reset error state when URL changes
+      hasErrored.current = false;
     }
   }, [url, type]);
 
-  useEffect(() => {
-    if (error && onError) {
+  // Handle errors
+  const handleError = useCallback(() => {
+    // Only call onError once per error instance
+    if (!hasErrored.current && onError) {
+      hasErrored.current = true;
       onError();
     }
-  }, [error, onError]);
+  }, [onError]);
+
+  useEffect(() => {
+    if (error) {
+      handleError();
+    }
+  }, [error, handleError]);
 
   if (!assetId || error) return null;
 
@@ -50,6 +62,7 @@ export function AssetPreview({
           playbackId={url}
           metadata={{
             video_title: 'Course Preview',
+            player_name: 'Course Preview Player',
           }}
           thumbnailTime={1}
           className="h-full w-full"
@@ -58,6 +71,7 @@ export function AssetPreview({
             playback: tokens?.playback.token,
             thumbnail: tokens?.thumbnail.token,
           }}
+          onError={onError}
         />
       )}
 
@@ -69,6 +83,7 @@ export function AssetPreview({
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           priority
+          onError={handleError}
         />
       )}
 

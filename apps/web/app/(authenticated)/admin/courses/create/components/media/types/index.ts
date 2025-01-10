@@ -1,7 +1,7 @@
 import type { AssetStatus, AssetType } from '@/app/actions/course/types';
 import type React from 'react';
 import type { Control, UseFormSetValue } from 'react-hook-form';
-import type { CourseFormValues } from '../../../types';
+import type { CourseFormValues } from '../../types';
 
 export type FileType = 'video' | 'image';
 

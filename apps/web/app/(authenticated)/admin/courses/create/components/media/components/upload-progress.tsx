@@ -2,7 +2,7 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { Progress } from '@learnify/design-system/components/ui/progress';
 import { cn } from '@learnify/design-system/lib/utils';
 import { RefreshCw } from 'lucide-react';
-import type { UploadProgress as ProgressType } from '../../../types';
+import type { UploadProgress as ProgressType } from '../../types';
 import { UPLOAD_MESSAGES } from '../constants';
 
 interface UploadProgressProps {

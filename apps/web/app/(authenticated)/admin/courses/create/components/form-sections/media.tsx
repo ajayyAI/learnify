@@ -11,21 +11,21 @@ import {
 } from '@learnify/design-system/components/ui/form';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { ImageIcon, Video } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type React from 'react';
-import type { UploadProgress as ProgressType } from '../../types';
 import {
   AssetPreview,
   DropZone,
   UploadButton,
   UploadProgress,
-} from './components';
+} from '../media/components';
 import {
   ACCEPTED_IMAGE_TYPES,
   ACCEPTED_VIDEO_TYPES,
   MAX_FILE_SIZE,
-} from './constants';
-import type { MediaProps } from './types';
+} from '../media/constants';
+import type { MediaProps } from '../media/types';
+import type { UploadProgress as ProgressType } from '../types';
 
 export function Media({ control, setValue }: MediaProps) {
   const [thumbnailProgress, setThumbnailProgress] = useState<ProgressType>({
@@ -166,6 +166,24 @@ export function Media({ control, setValue }: MediaProps) {
     });
   };
 
+  const handleThumbnailError = useCallback(() => {
+    setValue('thumbnailId', '', { shouldValidate: true });
+    setThumbnailProgress({ progress: 0, status: 'idle' });
+    lastThumbnailFile.current = null;
+    if (thumbnailInputRef.current) {
+      thumbnailInputRef.current.value = '';
+    }
+  }, [setValue]);
+
+  const handleVideoError = useCallback(() => {
+    setValue('previewVideoId', '', { shouldValidate: true });
+    setVideoProgress({ progress: 0, status: 'idle' });
+    lastVideoFile.current = null;
+    if (videoInputRef.current) {
+      videoInputRef.current.value = '';
+    }
+  }, [setValue]);
+
   return (
     <div className="grid gap-8 md:grid-cols-2">
       <FormField
@@ -205,14 +223,7 @@ export function Media({ control, setValue }: MediaProps) {
                     field={field}
                     isUploading={thumbnailProgress.status === 'uploading'}
                     onClick={() => thumbnailInputRef.current?.click()}
-                    onClear={() => {
-                      field.onChange('');
-                      setThumbnailProgress({ progress: 0, status: 'idle' });
-                      lastThumbnailFile.current = null;
-                      if (thumbnailInputRef.current) {
-                        thumbnailInputRef.current.value = '';
-                      }
-                    }}
+                    onClear={handleThumbnailError}
                   />
                   <input
                     ref={thumbnailInputRef}
@@ -249,14 +260,7 @@ export function Media({ control, setValue }: MediaProps) {
                   <AssetPreview
                     assetId={field.value}
                     type="image"
-                    onError={() => {
-                      field.onChange('');
-                      setThumbnailProgress({ progress: 0, status: 'idle' });
-                      lastThumbnailFile.current = null;
-                      if (thumbnailInputRef.current) {
-                        thumbnailInputRef.current.value = '';
-                      }
-                    }}
+                    onError={handleThumbnailError}
                   />
                 </div>
               </DropZone>
@@ -303,14 +307,7 @@ export function Media({ control, setValue }: MediaProps) {
                     field={field}
                     isUploading={videoProgress.status === 'uploading'}
                     onClick={() => videoInputRef.current?.click()}
-                    onClear={() => {
-                      field.onChange('');
-                      setVideoProgress({ progress: 0, status: 'idle' });
-                      lastVideoFile.current = null;
-                      if (videoInputRef.current) {
-                        videoInputRef.current.value = '';
-                      }
-                    }}
+                    onClear={handleVideoError}
                   />
                   <input
                     ref={videoInputRef}
@@ -347,14 +344,7 @@ export function Media({ control, setValue }: MediaProps) {
                   <AssetPreview
                     assetId={field.value}
                     type="video"
-                    onError={() => {
-                      field.onChange('');
-                      setVideoProgress({ progress: 0, status: 'idle' });
-                      lastVideoFile.current = null;
-                      if (videoInputRef.current) {
-                        videoInputRef.current.value = '';
-                      }
-                    }}
+                    onError={handleVideoError}
                   />
                 </div>
               </DropZone>
