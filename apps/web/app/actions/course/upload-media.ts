@@ -2,36 +2,12 @@
 
 import { http } from '@/lib/http/fetch-client';
 import type { ApiResponse } from '@learnify/types';
-
-// Types
-type AssetType = 'VIDEO' | 'IMAGE';
-type AssetPurpose =
-  | 'COURSE_PREVIEW'
-  | 'COURSE_THUMBNAIL'
-  | 'COURSE_CHAPTER'
-  | 'USER_AVATAR'
-  | 'USER_CONTENT';
-
-interface UploadRequestDto {
-  filename: string;
-  contentType: string;
-  fileSize: number;
-  type: AssetType;
-  purpose: AssetPurpose;
-}
-
-interface UploadResponseDto {
-  url: string;
-  assetId: string;
-}
-
-interface AssetResponseDto {
-  assetId: string;
-}
-
-interface AssetUrlResponseDto {
-  url: string;
-}
+import type {
+  AssetResponseDto,
+  AssetUrlResponseDto,
+  UploadRequestDto,
+  UploadResponseDto,
+} from './types';
 
 // Error handling utility
 const handleApiError = (

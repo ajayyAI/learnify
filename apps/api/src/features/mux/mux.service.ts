@@ -3,6 +3,7 @@ import Mux from "@mux/mux-node";
 import {
   Injectable,
   Logger,
+  NotFoundException,
   OnModuleInit,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -11,13 +12,12 @@ import { JwtService as NestJwtService } from "@nestjs/jwt";
 import { AssetStatus, AssetType } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import {
-  AssetDetails,
   CreateAssetOptions,
   CreateAssetResponse,
   MuxTokens,
 } from "./mux.types";
 
-const MUX_STATUS_MAP: Record<string, AssetStatus> = {
+export const MUX_STATUS_MAP: Record<string, AssetStatus> = {
   preparing: AssetStatus.PROCESSING,
   ready: AssetStatus.READY,
   errored: AssetStatus.FAILED,
@@ -138,17 +138,16 @@ export class MuxService implements OnModuleInit {
       });
 
       const playbackId = asset.playback_ids?.[0]?.id;
+
       if (!playbackId) {
-        throw new Error("No playback ID found for created asset");
+        throw new NotFoundException("No playback ID found for created asset");
       }
 
-      let streamingUrl = this.generateStreamingUrl(playbackId);
       let thumbnailUrl = `https://image.mux.com/${playbackId}/thumbnail.jpg`;
       let tokens: MuxTokens | null = null;
 
       if (!isPublic) {
         tokens = await this.generateTokens(playbackId);
-        streamingUrl = `${streamingUrl}?token=${tokens.playback.token}`;
         thumbnailUrl = `${thumbnailUrl}?token=${tokens.thumbnail.token}`;
       }
 
@@ -156,7 +155,6 @@ export class MuxService implements OnModuleInit {
         assetId: asset.id,
         status: MUX_STATUS_MAP[asset.status] || AssetStatus.PENDING,
         playbackId,
-        streamingUrl,
         thumbnailUrl,
         tokens,
       };
@@ -164,38 +162,6 @@ export class MuxService implements OnModuleInit {
       this.logger.error("Error creating Mux asset", error);
       throw error;
     }
-  }
-
-  async getAssetDetails(assetId: string): Promise<AssetDetails> {
-    const videoDetails = await this.prisma.videoAssetDetails.findUnique({
-      where: { muxAssetId: assetId },
-      include: {
-        asset: true,
-      },
-    });
-
-    if (!videoDetails) {
-      throw new Error(`Video asset not found: ${assetId}`);
-    }
-
-    const tokens = await this.generateTokens(videoDetails.muxPlaybackId);
-    const streamingUrl = `${this.generateStreamingUrl(videoDetails.muxPlaybackId)}?token=${tokens.playback.token}`;
-    const thumbnailUrl = `https://image.mux.com/${videoDetails.muxPlaybackId}/thumbnail.jpg?token=${tokens.thumbnail.token}`;
-
- return {
-  id: videoDetails.asset.id,
-  status: videoDetails.asset.status,
-  muxAssetId: videoDetails.muxAssetId,
-  muxPlaybackId: videoDetails.muxPlaybackId,
-  duration: videoDetails.duration,
-  streamingUrl,
-  thumbnailUrl,
-  tokens,
-};
-  }
-
-  generateStreamingUrl(playbackId: string): string {
-    return `https://stream.mux.com/${playbackId}.m3u8?max_resolution=1080p`;
   }
 
   generateThumbnailUrl(playbackId: string, time?: number): string {
@@ -355,5 +321,14 @@ private async handleAssetError(assetId: string) {
       },
     });
   });
+}
+
+async deleteAsset(assetId: string): Promise<void> {
+  try {
+    await this.muxClient.video.assets.delete(assetId);
+  } catch (error) {
+    this.logger.error(`Failed to delete Mux asset: ${assetId}`, error);
+    throw error;
+  }
 }
 }

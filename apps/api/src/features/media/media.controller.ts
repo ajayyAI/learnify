@@ -81,7 +81,7 @@ export class MediaController {
   async completeUpload(
     @Param('assetId') assetId: string,
   ): Promise<AssetResponseDto> {
-      const asset = await this.mediaService.verifyUpload(assetId);
+      const asset = await this.mediaService.completeUpload(assetId);
       return { assetId: asset.id };
   }
 
@@ -96,7 +96,6 @@ export class MediaController {
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    type: AssetUrlResponseDto,
     description: 'Asset URL generated successfully',
   })
   @ApiResponse({
@@ -106,8 +105,7 @@ export class MediaController {
   async getAssetUrl(
     @Param('assetId') assetId: string,
   ): Promise<AssetUrlResponseDto> {
-      const url = await this.mediaService.getAssetUrl(assetId);
-      return { url };
+      return await this.mediaService.getAssetUrl(assetId);
   }
 
   @Delete('assets/:assetId')

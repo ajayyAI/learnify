@@ -1,108 +1,168 @@
+import {
+  AssetStatus,
+  type AssetUrlResponseDto,
+} from '@/app/actions/course/types';
 import { getAssetUrl } from '@/app/actions/course/upload-media';
-import { toast } from '@learnify/design-system/components/ui/sonner';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { CACHE_DURATION } from '../constants';
-import type { AssetCache } from '../types';
+import { useEffect, useRef, useState } from 'react';
 
-const assetUrlCache: AssetCache = {};
+const POLLING_INTERVAL = 5000; // 5 seconds
+const MAX_POLLING_ATTEMPTS = 60; // 5 minutes (60 * 5000ms = 5 minutes)
 
-export function useAssetUrl(assetId: string | undefined) {
-  const [state, setState] = useState<{
-    url?: string;
-    isLoading: boolean;
-    error: boolean;
-  }>({
-    url: undefined,
-    isLoading: true,
-    error: false,
-  });
+interface AssetUrlState {
+  url: string;
+  isLoading: boolean;
+  error: string | null;
+  isProcessing: boolean;
+  tokens?: MuxTokens;
+}
 
-  const isMounted = useRef(true);
-  const errorRef = useRef(false);
+export interface MuxTokenResponse {
+  token: string;
+  exp: number;
+}
+
+export interface MuxTokens {
+  playback: MuxTokenResponse;
+  thumbnail: MuxTokenResponse;
+}
+
+const initialState: AssetUrlState = {
+  url: '',
+  isLoading: false,
+  error: null,
+  isProcessing: false,
+  tokens: undefined,
+};
+
+export function useAssetUrl(assetId?: string, type?: 'video' | 'image') {
+  const [state, setState] = useState<AssetUrlState>(initialState);
+  const pollingAttemptsRef = useRef(0);
+  const mountedRef = useRef(true);
+  const pollingTimeoutRef = useRef<NodeJS.Timeout>();
+
+  // Track component mount state
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
-    isMounted.current = true;
-    errorRef.current = false;
-
-    async function fetchUrl() {
-      if (!assetId) {
-        setState((prev) => ({ ...prev, isLoading: false }));
-        return;
-      }
+    async function fetchAssetUrl() {
+      if (!assetId || !mountedRef.current) return;
 
       try {
-        setState((prev) => ({ ...prev, isLoading: true, error: false }));
+        setState((prev) => ({ ...prev, isLoading: true, error: null }));
+        const response = await getAssetUrl(assetId);
 
-        // Check cache first
-        const cached = assetUrlCache[assetId];
-        if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+        if (!mountedRef.current) return;
+
+        if (!response.success) {
           setState((prev) => ({
             ...prev,
-            url: cached.url,
+            error: response.error?.message || 'Failed to get asset URL',
             isLoading: false,
           }));
           return;
         }
 
-        const response = await getAssetUrl(assetId);
+        const {
+          url: assetUrl,
+          status,
+          tokens,
+        } = response.data as AssetUrlResponseDto;
 
-        if (!isMounted.current) return;
+        switch (status) {
+          case AssetStatus.PROCESSING: {
+            setState((prev) => ({
+              ...prev,
+              isProcessing: true,
+              isLoading: false,
+            }));
 
-        if (!response.success || !response.data) {
-          toast.error('Failed to fetch asset URL', {
-            description:
-              response.error?.errors?.[0].message ||
-              response.error?.message ||
-              'Something went wrong',
-          });
-          if (!errorRef.current) {
-            errorRef.current = true;
-            setState((prev) => ({ ...prev, error: true }));
+            // Only poll for videos and if we haven't exceeded max attempts
+            if (
+              type === 'video' &&
+              pollingAttemptsRef.current < MAX_POLLING_ATTEMPTS
+            ) {
+              pollingAttemptsRef.current += 1;
+              pollingTimeoutRef.current = setTimeout(
+                fetchAssetUrl,
+                POLLING_INTERVAL
+              );
+            } else if (pollingAttemptsRef.current >= MAX_POLLING_ATTEMPTS) {
+              setState((prev) => ({
+                ...prev,
+                error: 'Video processing timeout exceeded',
+                isProcessing: false,
+              }));
+            }
+            break;
           }
-          return;
+
+          case AssetStatus.READY:
+            setState((prev) => ({
+              ...prev,
+              url: assetUrl,
+              tokens,
+              isProcessing: false,
+              isLoading: false,
+            }));
+            break;
+
+          case AssetStatus.FAILED:
+            setState((prev) => ({
+              ...prev,
+              error: 'Asset processing failed',
+              isProcessing: false,
+              isLoading: false,
+            }));
+            break;
+
+          default:
+            setState((prev) => ({
+              ...prev,
+              error: `Unknown asset status: ${status}`,
+              isProcessing: false,
+              isLoading: false,
+            }));
         }
-
-        // Cache the URL
-        assetUrlCache[assetId] = {
-          url: response.data.url,
-          timestamp: Date.now(),
-        };
-
+      } catch (err) {
+        if (!mountedRef.current) return;
         setState((prev) => ({
           ...prev,
-          url: response.data?.url,
+          error: err instanceof Error ? err.message : 'Failed to get asset URL',
           isLoading: false,
         }));
-      } catch (err) {
-        if (!isMounted.current) return;
-        console.error('Failed to fetch asset URL:', err);
-        if (!errorRef.current) {
-          errorRef.current = true;
-          setState((prev) => ({ ...prev, error: true }));
-        }
-      } finally {
-        if (isMounted.current) {
-          setState((prev) => ({ ...prev, isLoading: false }));
-        }
       }
     }
 
-    fetchUrl();
-    return () => {
-      isMounted.current = false;
-    };
-  }, [assetId]);
+    // Reset state and polling when assetId changes
+    setState(initialState);
+    pollingAttemptsRef.current = 0;
 
-  const setError = useCallback(() => {
-    if (!errorRef.current) {
-      errorRef.current = true;
-      setState((prev) => ({ ...prev, error: true }));
+    if (pollingTimeoutRef.current) {
+      clearTimeout(pollingTimeoutRef.current);
     }
-  }, []);
 
-  const setIsLoading = useCallback((loading: boolean) => {
-    setState((prev) => ({ ...prev, isLoading: loading }));
-  }, []);
+    if (assetId) {
+      fetchAssetUrl();
+    }
 
-  return { ...state, setError, setIsLoading };
+    // Cleanup function
+    return () => {
+      if (pollingTimeoutRef.current) {
+        clearTimeout(pollingTimeoutRef.current);
+      }
+    };
+  }, [assetId, type]);
+
+  return {
+    ...state,
+    setError: (error: string | null) =>
+      setState((prev) => ({ ...prev, error })),
+    setIsLoading: (isLoading: boolean) =>
+      setState((prev) => ({ ...prev, isLoading })),
+  };
 }

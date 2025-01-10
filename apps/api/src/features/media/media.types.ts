@@ -1,3 +1,6 @@
+import { AssetStatus, AssetType } from "@prisma/client";
+import { MuxTokens } from "../mux/mux.types";
+
 export const SUPPORTED_FILE_TYPES = [
   "video/mp4",
   "video/webm",
@@ -28,7 +31,7 @@ export const FILE_VALIDATION_RULES: Record<AssetPurpose, FileValidationRules> = 
     acceptedExtensions: ["jpg", "jpeg", "png", "webp"] as ValidFileExtension[],
   },
   COURSE_PREVIEW: {
-    maxSize: 100 * 1024 * 1024, // 100MB
+    maxSize: 1024 * 1024 * 1024, // 1GB
     acceptedTypes: ["video/mp4", "video/webm"] as SupportedFileType[],
     acceptedExtensions: ["mp4", "webm"] as ValidFileExtension[],
   },
@@ -67,7 +70,8 @@ export interface UploadRequestBody {
 
 export interface AwsConfig {
   region: string;
-  bucketName: string;
+  publicAssetBucket: string;
+  privateAssetBucket: string;
   accessKeyId: string;
   secretAccessKey: string;
   cloudFrontUrl: string;
@@ -97,4 +101,11 @@ export interface IMediaService {
   getAssetUrl(assetId: string, expiresIn?: number): Promise<string>;
   verifyUpload(assetId: string): Promise<any>;
   deleteAsset(assetId: string): Promise<void>;
+}
+
+export interface AssetUrlResponseDto {
+  url: string;
+  status: AssetStatus;
+  type: AssetType;
+  tokens?: MuxTokens;
 }

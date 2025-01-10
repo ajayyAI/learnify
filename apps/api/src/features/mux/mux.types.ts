@@ -24,18 +24,6 @@ export interface CreateAssetResponse {
   assetId: string;
   status: AssetStatus;
   playbackId: string;
-  streamingUrl: string;
   thumbnailUrl: string;
   tokens: MuxTokens | null;
-}
-
-export interface AssetDetails {
-  id: string;
-  status: AssetStatus;
-  muxAssetId: string;
-  muxPlaybackId: string;
-  duration: number;
-  streamingUrl: string;
-  thumbnailUrl: string;
-  tokens: MuxTokens;
 }

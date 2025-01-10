@@ -1,3 +1,4 @@
+import type { AssetStatus, AssetType } from '@/app/actions/course/types';
 import type React from 'react';
 import type { Control, UseFormSetValue } from 'react-hook-form';
 import type { CourseFormValues } from '../../../types';
@@ -20,6 +21,8 @@ export interface AssetCache {
   [key: string]: {
     url: string;
     timestamp: number;
+    status: AssetStatus;
+    type: AssetType;
   };
 }
 

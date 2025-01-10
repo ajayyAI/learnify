@@ -1,9 +1,8 @@
 import MuxPlayer from '@mux/mux-player-react';
-import { AspectRatio } from '@learnify/design-system/components/ui/aspect-ratio';
 import { cn } from '@learnify/design-system/lib/utils';
 import { Loader2 } from 'lucide-react';
 import Image from 'next/image';
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useAssetUrl } from '../hooks/use-asset-url';
 import type { AssetPreviewProps } from '../types';
 
@@ -13,76 +12,76 @@ export function AssetPreview({
   onError,
   className,
 }: AssetPreviewProps) {
-  const { url, isLoading, error, setError, setIsLoading } =
-    useAssetUrl(assetId);
-  const hasCalledError = useRef(false);
+  const { url, isLoading, error, isProcessing, tokens } = useAssetUrl(
+    assetId,
+    type
+  );
+  const [key, setKey] = useState(0);
 
-  const handleError = useCallback(() => {
-    if (!hasCalledError.current) {
-      hasCalledError.current = true;
-      setError();
-      onError?.();
-    }
-  }, [onError, setError]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
+  // Reset video player when URL changes
   useEffect(() => {
-    hasCalledError.current = false;
-  }, [assetId]);
+    if (url && type === 'video') {
+      setKey((prev) => prev + 1);
+    }
+  }, [url, type]);
 
   useEffect(() => {
-    if (error) {
-      handleError();
+    if (error && onError) {
+      onError();
     }
-  }, [error, handleError]);
+  }, [error, onError]);
 
   if (!assetId || error) return null;
+
+  // Don't render media elements until we have a valid URL
+  const showMedia = !isLoading && !isProcessing && url;
 
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-lg border bg-muted/20',
-        !url && 'min-h-[200px]',
+        'relative aspect-video w-full overflow-hidden rounded-lg bg-muted/20',
         className
       )}
     >
-      <AspectRatio ratio={16 / 9}>
-        {isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-muted/20">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        )}
-        {type === 'video' && url && (
-          <MuxPlayer
-            streamType="on-demand"
-            playbackId={url}
-            metadata={{
-              video_title: 'Course Preview',
-            }}
-            thumbnailTime={0}
-            className={cn(
-              'h-full w-full object-cover transition-opacity duration-300',
-              isLoading ? 'opacity-0' : 'opacity-100'
-            )}
-            onCanPlay={() => setIsLoading(false)}
-            onError={handleError}
-          />
-        )}
-        {type === 'image' && url && (
-          <Image
-            src={url}
-            alt="Course thumbnail"
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className={cn(
-              'h-full w-full object-cover transition-opacity duration-300',
-              isLoading ? 'opacity-0' : 'opacity-100'
-            )}
-            onLoad={() => setIsLoading(false)}
-            onError={handleError}
-          />
-        )}
-      </AspectRatio>
+      {showMedia && type === 'video' && (
+        <MuxPlayer
+          key={key}
+          streamType="on-demand"
+          playbackId={url}
+          metadata={{
+            video_title: 'Course Preview',
+          }}
+          thumbnailTime={1}
+          className="h-full w-full"
+          placeholder="Course Preview"
+          tokens={{
+            playback: tokens?.playback.token,
+            thumbnail: tokens?.thumbnail.token,
+          }}
+        />
+      )}
+
+      {showMedia && type === 'image' && url && (
+        <Image
+          src={url}
+          alt="Course thumbnail"
+          className="object-cover"
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          priority
+        />
+      )}
+
+      {(isLoading || isProcessing) && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-muted/20">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          {isProcessing && type === 'video' && (
+            <p className="text-center text-muted-foreground text-sm">
+              Processing video... This may take a few minutes.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
