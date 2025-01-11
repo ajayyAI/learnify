@@ -4,59 +4,30 @@ import { getCategories } from '@/app/actions/courses';
 import { useFormPersistence } from '@/hooks/use-form-persistence';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
-import { Card, CardContent } from '@learnify/design-system/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@learnify/design-system/components/ui/card';
 import { Form } from '@learnify/design-system/components/ui/form';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { cn } from '@learnify/design-system/lib/utils';
 import type { CourseCategory } from '@learnify/types';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { CourseStepper } from './course-stepper';
 import { CurriculumManager } from './curriculum-manager';
 import { BasicInfo } from './form-sections/basic-info';
 import { Description } from './form-sections/description';
 import { Instructor } from './form-sections/instructor';
 import { ListManager } from './form-sections/list-manager';
 import { Media } from './form-sections/media';
-import { Preview } from './form-sections/preview';
-import {
-  type CourseFormValues,
-  type Module,
-  courseFormSchema,
-  defaultValues,
-} from './types';
-
-const steps = [
-  {
-    label: 'Basic Info',
-    validation: [
-      'title',
-      'level',
-      'categoryId',
-      'language',
-      'estimatedDuration',
-      'discountedPrice',
-      'price',
-    ],
-  },
-  { label: 'Description', validation: ['description'] },
-  { label: 'Requirements', validation: ['requirements'] },
-  { label: 'What You Learn', validation: ['whatYouLearn'] },
-  { label: 'Instructor', validation: ['instructorId'] },
-  { label: 'Media', validation: [] },
-  { label: 'Curriculum', validation: ['modules'] },
-  { label: 'Preview', validation: [] },
-];
+import { type CourseFormValues, Module, courseFormSchema, defaultValues } from './types';
 
 export function CourseForm() {
-  const [currentStep, setCurrentStep] = useState(0);
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const [persistedData, setPersistedData, clearPersistedData] =
-    useFormPersistence('course-form-draft', defaultValues);
+  const [persistedData, setPersistedData, clearPersistedData] = useFormPersistence(
+    'course-form-draft',
+    defaultValues
+  );
 
   const form = useForm<CourseFormValues>({
     resolver: zodResolver(courseFormSchema),
@@ -100,21 +71,6 @@ export function CourseForm() {
     return () => subscription.unsubscribe();
   }, [form, setPersistedData]);
 
-  const handleNext = async () => {
-    const validationFields = steps[currentStep]?.validation;
-    if (
-      !validationFields ||
-      (await form.trigger(validationFields as Array<keyof CourseFormValues>))
-    ) {
-      setCurrentStep((prev) => Math.min(prev + 1, steps.length - 1));
-      setCompletedSteps((prev) => [...prev, currentStep]);
-    }
-  };
-
-  const handleBack = () => {
-    setCurrentStep((prev) => prev - 1);
-  };
-
   const onSubmit = async (data: CourseFormValues) => {
     try {
       setIsSubmitting(true);
@@ -143,107 +99,122 @@ export function CourseForm() {
     [form]
   );
 
-  const renderCurrentStep = () => {
-    switch (currentStep) {
-      case 0:
-        return <BasicInfo control={form.control} categories={categories} />;
-      case 1:
-        return <Description control={form.control} />;
-      case 2:
-        return (
-          <ListManager
-            control={form.control}
-            watch={form.watch}
-            setValue={form.setValue}
-            fieldName="requirements"
-            label="Course Requirements"
-            placeholder="e.g., Basic understanding of HTML & CSS"
-          />
-        );
-      case 3:
-        return (
-          <ListManager
-            control={form.control}
-            watch={form.watch}
-            setValue={form.setValue}
-            fieldName="whatYouLearn"
-            label="What Students Will Learn"
-            placeholder="e.g., Build responsive web applications"
-          />
-        );
-      case 4:
-        return <Instructor control={form.control} />;
-      case 5:
-        return <Media control={form.control} setValue={form.setValue} />;
-      case 6:
-        return (
-          <CurriculumManager
-            courseId="temp-id"
-            initialModules={form.getValues('modules')}
-            onUpdate={handleCurriculumUpdate}
-          />
-        );
-      case 7:
-        return <Preview watch={form.watch} />;
-      default:
-        return null;
-    }
-  };
-
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4">
-        <CourseStepper
-          currentStep={currentStep}
-          completedSteps={completedSteps}
-        />
-      </div>
+    <div className="container max-w-6xl py-8">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* Auto-save indicator */}
+          <div
+            className={cn(
+              'fixed top-4 right-4 z-10 flex items-center gap-2 rounded-md border bg-background/80 px-3 py-2 shadow-sm backdrop-blur-sm transition-opacity duration-200',
+              isSaving ? 'opacity-100' : 'pointer-events-none opacity-0'
+            )}
+          >
+            <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
+            <span className="text-muted-foreground text-sm">Saving changes...</span>
+          </div>
 
-      {/* Fixed saving indicator */}
-      <div
-        className={cn(
-          'fixed top-4 right-4 z-10 flex items-center gap-2 rounded-md border bg-background/80 px-3 py-2 shadow-sm backdrop-blur-sm transition-opacity duration-200',
-          isSaving ? 'opacity-100' : 'pointer-events-none opacity-0'
-        )}
-      >
-        <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
-        <span className="text-muted-foreground text-sm">Saving changes...</span>
-      </div>
-
-      {/* Main form content */}
-      <div className="mx-auto max-w-6xl space-y-8">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          {/* Course Sections */}
+          <div className="grid gap-6">
+            {/* Basic Information */}
             <Card>
-              <CardContent className="p-6">{renderCurrentStep()}</CardContent>
+              <CardHeader>
+                <CardTitle>Basic Information</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <BasicInfo control={form.control} categories={categories} />
+              </CardContent>
             </Card>
 
-            <div className="-mx-4 md:-mx-6 sticky bottom-0 z-10 bg-background/80 px-4 py-4 backdrop-blur-sm md:px-6">
-              <div className="flex items-center justify-end">
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleBack}
-                    disabled={currentStep === 0}
-                  >
-                    Back
-                  </Button>
-                  {currentStep === steps.length - 1 ? (
-                    <Button type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? 'Creating Course...' : 'Create Course'}
-                    </Button>
-                  ) : (
-                    <Button type="button" onClick={handleNext}>
-                      Next
-                    </Button>
-                  )}
-                </div>
-              </div>
+            {/* Course Details */}
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Course Description</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Description control={form.control} />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Instructor Details</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Instructor control={form.control} />
+                </CardContent>
+              </Card>
             </div>
-          </form>
-        </Form>
-      </div>
+
+            {/* Requirements and Outcomes */}
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Course Requirements</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ListManager
+                    control={form.control}
+                    watch={form.watch}
+                    setValue={form.setValue}
+                    fieldName="requirements"
+                    label="Prerequisites"
+                    placeholder="e.g., Basic understanding of HTML & CSS"
+                  />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Learning Outcomes</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ListManager
+                    control={form.control}
+                    watch={form.watch}
+                    setValue={form.setValue}
+                    fieldName="whatYouLearn"
+                    label="What Students Will Learn"
+                    placeholder="e.g., Build responsive web applications"
+                  />
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Media Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Course Media</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Media control={form.control} setValue={form.setValue} />
+              </CardContent>
+            </Card>
+
+            {/* Curriculum Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Course Curriculum</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CurriculumManager
+                  courseId="temp-id"
+                  initialModules={form.getValues('modules')}
+                  onUpdate={handleCurriculumUpdate}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Submit Button */}
+          <div className="sticky bottom-0 z-10 flex justify-end bg-background/80 px-4 py-4 backdrop-blur-sm">
+            <Button type="submit" size="lg" disabled={isSubmitting}>
+              {isSubmitting ? 'Creating Course...' : 'Create Course'}
+            </Button>
+          </div>
+        </form>
+      </Form>
     </div>
   );
 }
