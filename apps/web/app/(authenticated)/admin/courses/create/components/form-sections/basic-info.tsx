@@ -21,7 +21,9 @@ import {
   FileText,
   Globe2,
   GraduationCap,
+  IndianRupee,
   LayoutGrid,
+  Tags,
 } from 'lucide-react';
 import type { Control } from 'react-hook-form';
 import type { CourseFormValues } from '../types';
@@ -161,6 +163,58 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                   type="number"
                   min="1"
                   placeholder="Enter duration"
+                  {...field}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
+                  value={field.value || ''}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <FormField
+          control={control}
+          name="price"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center gap-2">
+                <IndianRupee className="h-4 w-4" />
+                Price
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Enter price"
+                  {...field}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
+                  value={field.value || ''}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={control}
+          name="discountedPrice"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center gap-2">
+                <Tags className="h-4 w-4" />
+                Discount Price (Optional)
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Enter discount price"
                   {...field}
                   onChange={(e) => field.onChange(Number(e.target.value))}
                   value={field.value || ''}

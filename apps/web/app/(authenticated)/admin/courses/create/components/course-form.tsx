@@ -35,6 +35,8 @@ const steps = [
       'categoryId',
       'language',
       'estimatedDuration',
+      'discountedPrice',
+      'price',
     ],
   },
   { label: 'Description', validation: ['description'] },
