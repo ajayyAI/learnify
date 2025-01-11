@@ -4,7 +4,12 @@ import { getCategories } from '@/app/actions/courses';
 import { useFormPersistence } from '@/hooks/use-form-persistence';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@learnify/design-system/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@learnify/design-system/components/ui/card';
 import { Form } from '@learnify/design-system/components/ui/form';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { cn } from '@learnify/design-system/lib/utils';
@@ -17,17 +22,20 @@ import { Description } from './form-sections/description';
 import { Instructor } from './form-sections/instructor';
 import { ListManager } from './form-sections/list-manager';
 import { Media } from './form-sections/media';
-import { type CourseFormValues, Module, courseFormSchema, defaultValues } from './types';
+import {
+  type CourseFormValues,
+  type Module,
+  courseFormSchema,
+  defaultValues,
+} from './types';
 
 export function CourseForm() {
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const [persistedData, setPersistedData, clearPersistedData] = useFormPersistence(
-    'course-form-draft',
-    defaultValues
-  );
+  const [persistedData, setPersistedData, clearPersistedData] =
+    useFormPersistence('course-form-draft', defaultValues);
 
   const form = useForm<CourseFormValues>({
     resolver: zodResolver(courseFormSchema),
@@ -100,7 +108,7 @@ export function CourseForm() {
   );
 
   return (
-    <div className="container max-w-6xl py-8">
+    <div className="max-w-6xl py-8">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {/* Auto-save indicator */}
@@ -111,7 +119,9 @@ export function CourseForm() {
             )}
           >
             <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
-            <span className="text-muted-foreground text-sm">Saving changes...</span>
+            <span className="text-muted-foreground text-sm">
+              Saving changes...
+            </span>
           </div>
 
           {/* Course Sections */}

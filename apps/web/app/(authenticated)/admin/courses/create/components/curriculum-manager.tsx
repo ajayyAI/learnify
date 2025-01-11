@@ -58,7 +58,7 @@ export function CurriculumManager({
               className="gap-2"
             >
               <Plus className="h-4 w-4" />
-              Add Module
+              <span className="hidden sm:block">Add Module</span>
             </Button>
           </div>
         </Card>

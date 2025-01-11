@@ -9,7 +9,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from '@learnify/design-system/components/ui/avatar';
-import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Card,
@@ -130,31 +129,27 @@ export function Instructor({ control }: InstructorProps) {
       ) : instructorData ? (
         <Card>
           <CardHeader>
-            <div className="flex items-center space-x-4">
-              <Avatar className="h-12 w-12">
-                <AvatarImage
-                  src={instructorData.image}
-                  alt={instructorData.name}
-                />
-                <AvatarFallback>
-                  <User className="h-6 w-6" />
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <CardTitle>{instructorData.name}</CardTitle>
-                <CardDescription>{instructorData.email}</CardDescription>
+            <div className="flex items-center justify-between space-x-4">
+              <div className="flex items-center space-x-4">
+                <Avatar className="h-12 w-12">
+                  <AvatarImage src={instructorData.image} />
+                  <AvatarFallback>
+                    <User />
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <CardTitle>{instructorData.name}</CardTitle>
+                  <CardDescription>{instructorData.email}</CardDescription>
+                </div>
               </div>
-              <div className="ml-auto flex items-center gap-2">
-                <Badge variant="secondary">Instructor</Badge>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleEditClick}
-                  type="button"
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleEditClick}
+                className="ml-auto"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
