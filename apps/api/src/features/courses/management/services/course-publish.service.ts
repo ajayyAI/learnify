@@ -4,7 +4,7 @@ import {
   Injectable,
   Logger,
 } from "@nestjs/common";
-import { CourseStatus, UserRole } from "@prisma/client";
+import { CourseStatus, EnrollmentStatus, UserRole } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { TUser } from "src/shared/types/user.types";
 import { CourseValidationService } from "./course-validation.service";
@@ -49,18 +49,25 @@ export class CoursePublishService {
         );
       }
 
-      const errors: string[] = [];
-      this.validationService.validatePrice(course, errors);
-      this.validationService.validateMedia(course, errors);
-      this.validationService.validateModules(course, errors);
-
-      if (errors.length > 0) {
-        throw new BadRequestException(errors);
-      }
+      // Use the new validateForPublish method
+      await this.validationService.validateForPublish(course);
 
       const publishedCourse = await this.prisma.course.update({
         where: { id },
-        data: { status: CourseStatus.PUBLISHED },
+        data: { 
+          status: CourseStatus.PUBLISHED,
+          publishedAt: new Date(),
+        },
+        include: {
+          category: true,
+          instructor: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+            },
+          },
+        },
       });
 
       this.logger.log(`Successfully published course ${id}`);
@@ -78,11 +85,38 @@ export class CoursePublishService {
     this.logger.log(`Unpublishing course ${id} by instructor ${user.id}`);
 
     try {
-      await this.validationService.validateCourseExists(id, user);
+      const _course = await this.validationService.validateCourseExists(id, user);
+
+      // Check if course has active enrollments
+      const enrollmentCount = await this.prisma.enrollment.count({
+        where: {
+          courseId: id,
+          status: { not: EnrollmentStatus.CANCELED },
+        },
+      });
+
+      if (enrollmentCount > 0) {
+        throw new BadRequestException(
+          "Cannot unpublish course with active enrollments"
+        );
+      }
 
       const unpublishedCourse = await this.prisma.course.update({
         where: { id },
-        data: { status: CourseStatus.DRAFT },
+        data: { 
+          status: CourseStatus.DRAFT,
+          publishedAt: null,
+        },
+        include: {
+          category: true,
+          instructor: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+            },
+          },
+        },
       });
 
       this.logger.log(`Successfully unpublished course ${id}`);

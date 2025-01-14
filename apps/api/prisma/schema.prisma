@@ -38,6 +38,7 @@ enum EnrollmentStatus {
   ACTIVE
   COMPLETED
   EXPIRED
+  CANCELED
 }
 
 enum ModuleStatus {
@@ -209,23 +210,24 @@ model ImageAssetDetails {
 }
 
 model Course {
-  id                  String       @id @default(cuid())
-  instructorId        String
-  categoryId          Int
-  title               String       @db.VarChar(100)
-  slug                String       @unique @db.VarChar(150)
-  description         String       @db.Text
-  whatYouLearn        String[]     @default([])
-  requirements        String[]     @default([])
+  id                String       @id @default(cuid())
+  instructorId      String
+  categoryId        Int
+  title             String       @db.VarChar(100)
+  slug              String?      @unique @db.VarChar(150)
+  description       String?      @db.Text
+  whatYouLearn      String[]     @default([])
+  requirements      String[]     @default([])
+  price             Decimal      @default(0) @db.Decimal(10, 2)
+  discountedPrice   Decimal?     @db.Decimal(10, 2)
+  status            CourseStatus @default(DRAFT)
+  language          String       @default("en") @db.VarChar(35)
+  level             CourseLevel  @default(ALL_LEVELS)
+  estimatedDuration Int?
+  enrollmentCount   Int          @default(0)
+
   thumbnailAssetId    String?
   previewVideoAssetId String?
-  price               Decimal      @db.Decimal(10, 2)
-  discountedPrice     Decimal?     @db.Decimal(10, 2)
-  status              CourseStatus @default(DRAFT)
-  language            String       @default("en") @db.VarChar(35)
-  level               CourseLevel  @default(ALL_LEVELS)
-  estimatedDuration   Int?
-  enrollmentCount     Int          @default(0)
 
   // Relationships
   instructor        User                @relation(fields: [instructorId], references: [id])

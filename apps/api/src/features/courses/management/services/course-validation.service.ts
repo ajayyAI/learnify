@@ -49,6 +49,7 @@ export class CourseValidationService {
       throw new BadRequestException("Invalid category ID");
     }
   }
+
   async validateAssets(
     thumbnailAssetId?: string,
     previewVideoAssetId?: string,
@@ -145,6 +146,76 @@ export class CourseValidationService {
 
     if (!hasPublishedChapter) {
       errors.push("At least one published chapter is required");
+    }
+  }
+
+  async validateForPublish(course: CourseWithModules) {
+    const errors: string[] = [];
+
+    // Validate required fields
+    if (!course.title) {
+      errors.push("Course title is required");
+    }
+    if (!course.description) {
+      errors.push("Course description is required");
+    }
+    if (!course.categoryId) {
+      errors.push("Course category is required");
+    }
+
+    // Validate content requirements
+    if (!course.whatYouLearn || course.whatYouLearn.length < 3) {
+      errors.push("At least three learning outcomes are required");
+    }
+    if (!course.requirements || course.requirements.length < 1) {
+      errors.push("At least one course requirement is required");
+    }
+
+    // Validate modules and chapters
+    if (!course.modules || course.modules.length === 0) {
+      errors.push("At least one module is required");
+    } else {
+      let hasPublicChapter = false;
+      for (const module of course.modules) {
+        if (!module.chapters || module.chapters.length === 0) {
+          errors.push(`Module "${module.title}" must have at least one chapter`);
+        } else {
+          hasPublicChapter = hasPublicChapter || module.chapters.some(ch => ch.isPreview);
+        }
+      }
+      if (!hasPublicChapter) {
+        errors.push("At least one preview chapter is required");
+      }
+    }
+
+    if (errors.length > 0) {
+      throw new BadRequestException({
+        message: "Course cannot be published",
+        errors,
+      });
+    }
+  }
+
+  async validateForDraft(course: Partial<CourseWithModules>) {
+    // Minimal validation for draft state
+    const errors: string[] = [];
+
+    if (course.title && course.title.length < 3) {
+      errors.push("Title must be at least 3 characters long");
+    }
+    if (course.description && course.description.length < 20) {
+      errors.push("Description must be at least 20 characters long");
+    }
+        
+    if (course.price && course.price.toNumber() < 0) {
+      errors.push("Price cannot be negative");
+    }
+
+    if (errors.length > 0) {
+      throw new BadRequestException({
+        message: "Invalid draft data",
+        errors,
+      });
     }
   }
 

@@ -63,6 +63,7 @@ export const defaultValues: CourseFormValues = {
   thumbnailId: undefined,
   discountedPrice: undefined,
   price: 1499,
+  courseId: undefined,
 };
 
 export const courseFormSchema = z
@@ -95,6 +96,7 @@ export const courseFormSchema = z
         .nonnegative('Discount price cannot be negative'),
       z.undefined(),
     ]),
+    courseId: z.string().optional(),
   })
   .refine(
     (data) => {
