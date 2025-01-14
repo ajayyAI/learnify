@@ -5,6 +5,20 @@ import type { NextConfig } from 'next';
 
 let nextConfig: NextConfig = {
   ...config,
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'lh3.googleusercontent.com',
+        pathname: '/a/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'dqsd3q5beulcz.cloudfront.net',
+        pathname: '/image/**',
+      },
+    ],
+  },
 };
 
 if (process.env.NODE_ENV === 'production') {

@@ -16,8 +16,9 @@ export const validationSchema = z.object({
   AWS_ACCESS_KEY_ID: z.string(),
   AWS_SECRET_ACCESS_KEY: z.string(),
   AWS_SES_FROM_EMAIL: z.string().email(),
-  AWS_BUCKET_NAME: z.string(),
-  CLOUDFRONT_URL: z.string().url(),
+  AWS_PUBLIC_ASSET_BUCKET: z.string(),
+  AWS_PRIVATE_ASSET_BUCKET: z.string(),
+  CLOUDFRONT_DISTRIBUTION_URL: z.string().url(),
   CLOUDFRONT_KEY_PAIR_ID: z.string(),
   CLOUDFRONT_PRIVATE_KEY: z.string(),
 

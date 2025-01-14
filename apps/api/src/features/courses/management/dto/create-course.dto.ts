@@ -21,6 +21,7 @@ const CreateCourseSchema = z
         /^[\w\s\-'.]+$/i,
         "Title can only contain letters, numbers, spaces, and basic punctuation",
       )
+      .optional()
       .describe("Course title"),
 
     description: z
@@ -28,6 +29,7 @@ const CreateCourseSchema = z
       .trim()
       .min(20, "Description must be at least 20 characters long")
       .max(5000, "Description cannot exceed 5000 characters")
+      .optional()
       .describe("Course description"),
 
     categoryId: z
@@ -54,7 +56,7 @@ const CreateCourseSchema = z
       .max(1000000, "Price cannot exceed 1,000,000")
       .multipleOf(0.01, "Price must have at most 2 decimal places")
       .transform((val) => Number.parseFloat(val.toFixed(2))) // Ensure 2 decimal places
-      .default(1499)
+      .default(0)
       .describe("Course price"),
 
     discountedPrice: z
@@ -64,7 +66,7 @@ const CreateCourseSchema = z
       .multipleOf(0.01, "Discounted price must have at most 2 decimal places")
       .transform((val) => Number.parseFloat(val.toFixed(2))) // Ensure 2 decimal places
       .nullable()
-      .default(null)
+      .optional()
       .describe("Optional discounted price"),
 
     whatYouLearn: z
@@ -75,8 +77,7 @@ const CreateCourseSchema = z
           .min(5, "Each learning outcome must be at least 5 characters")
           .max(200, "Each learning outcome cannot exceed 200 characters"),
       )
-      .min(3, "At least three learning outcomes are required")
-      .max(15, "Cannot exceed 15 learning outcomes")
+      .default([])
       .describe("List of learning outcomes"),
 
     requirements: z
@@ -87,8 +88,7 @@ const CreateCourseSchema = z
           .min(5, "Each requirement must be at least 5 characters")
           .max(200, "Each requirement cannot exceed 200 characters"),
       )
-      .min(1, "At least one requirement is required")
-      .max(10, "Cannot exceed 10 requirements")
+      .default([])
       .describe("List of course requirements"),
 
     language: z
@@ -105,46 +105,22 @@ const CreateCourseSchema = z
     estimatedDuration: z
       .number()
       .int()
-      .min(5, "Duration must be at least 5 minutes")
-      .max(18000, "Duration cannot exceed 300 hours (18,000 minutes)")
+      .positive("Duration must be a positive number")
+      .safe("Duration must be within safe integer limits")
+      .optional()
       .describe("Estimated course duration in minutes"),
   })
-  .strict()
-  .superRefine((data, ctx) => {
-    // Price validations
-    if (data.discountedPrice !== null) {
-      if (data.discountedPrice >= data.price) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Discounted price must be less than the regular price",
-          path: ["discountedPrice"],
-        });
+  .refine(
+    (data) => {
+      if (data.discountedPrice !== null && data.discountedPrice !== undefined) {
+        return data.discountedPrice < data.price;
       }
-
-      // Ensure minimum discount percentage (e.g., at least 5% discount)
-      const discountPercentage =
-        ((data.price - data.discountedPrice) / data.price) * 100;
-      if (discountPercentage < 5) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Discount must be at least 5% of the regular price",
-          path: ["discountedPrice"],
-        });
-      }
-    }
-
-    // Validate estimated duration is reasonable
-    if (data.estimatedDuration) {
-      const maxDurationHours = 300; // Maximum 300 hours
-      const durationHours = data.estimatedDuration / 60;
-      if (durationHours > maxDurationHours) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Course duration cannot exceed ${maxDurationHours} hours`,
-          path: ["estimatedDuration"],
-        });
-      }
-    }
-  });
+      return true;
+    },
+    {
+      message: "Discounted price must be less than regular price",
+      path: ["discountedPrice"],
+    },
+  );
 
 export class CreateCourseDto extends createZodDto(CreateCourseSchema) {}

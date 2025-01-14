@@ -6,37 +6,86 @@ import type { ClientSession, Session } from '@learnify/types/src/auth/types';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 
+import { SESSION_CONFIG } from '@/lib/config/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import { SESSION_SECRET_KEY } from '@/lib/constants/server';
+import {
+  AuthenticationError,
+  SessionError,
+  TokenVerificationError,
+} from '@/lib/http/errors';
 
-const encodedKey = new TextEncoder().encode(SESSION_SECRET_KEY);
+const jwtKey = new TextEncoder().encode(SESSION_SECRET_KEY);
 
-// Session cookie will expire in 30 days
-const SESSION_EXPIRY = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
+/**
+ * Creates and signs a new session token
+ * @param session - Session data containing user information and tokens
+ */
 
-const TOKEN_EXPIRY = '20d';
+// biome-ignore lint/suspicious/useAwait: <explanation>
+async function createSessionToken(session: Session): Promise<string> {
+  if (!SESSION_SECRET_KEY) {
+    throw new SessionError('Session secret key is not configured');
+  }
 
-export async function createSession(payload: Session) {
-  const expiredAt = new Date(Date.now() + SESSION_EXPIRY);
-
-  const session = await new SignJWT(payload)
+  return new SignJWT(session)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(TOKEN_EXPIRY)
-    .sign(encodedKey);
-
-  (await cookies()).set('session', session, {
-    httpOnly: true,
-    secure: true,
-    expires: expiredAt,
-    sameSite: 'lax',
-    path: '/',
-  });
+    .setExpirationTime('30d')
+    .sign(jwtKey);
 }
 
-export async function getClientSession(): Promise<ClientSession | null> {
-  const session = await getSession();
-  if (!session) return null;
+/**
+ * Validates and decodes a session token
+ * @param token - JWT session token
+ */
+export async function verifySessionToken(
+  token?: string
+): Promise<Session | null> {
+  if (!token) return null;
+
+  try {
+    const { payload } = await jwtVerify(token, jwtKey, {
+      algorithms: ['HS256'],
+    });
+    return payload as Session;
+  } catch (error) {
+    console.error('Session verification failed:', error);
+    return null;
+  }
+}
+
+/**
+ * Initializes a new authenticated session
+ * @param sessionData - Session information including user details and tokens
+ */
+export async function initializeSession(sessionData: Session): Promise<void> {
+  try {
+    const expiresAt = new Date(Date.now() + SESSION_CONFIG.DURATION.DEFAULT);
+    const sessionToken = await createSessionToken(sessionData);
+
+    (await cookies()).set(SESSION_CONFIG.COOKIE_OPTIONS.name, sessionToken, {
+      ...SESSION_CONFIG.COOKIE_OPTIONS,
+      expires: expiresAt,
+    });
+  } catch (_error) {
+    throw new SessionError('Failed to initialize session');
+  }
+}
+
+/**
+ * Retrieves and validates the current session
+ * @returns Authenticated session data or null
+ */
+export async function getAuthenticatedSession(): Promise<ClientSession | null> {
+  const sessionToken = (await cookies()).get(
+    SESSION_CONFIG.COOKIE_OPTIONS.name
+  )?.value;
+  const session = await verifySessionToken(sessionToken);
+
+  if (!session?.user?.id || !session.accessToken) {
+    return null;
+  }
 
   return {
     user: session.user,
@@ -44,72 +93,56 @@ export async function getClientSession(): Promise<ClientSession | null> {
   };
 }
 
-export async function getSession() {
-  const cookie = (await cookies()).get('session')?.value;
-
-  if (!cookie) {
-    return null;
-  }
-
-  try {
-    const { payload } = await jwtVerify(cookie, encodedKey, {
-      algorithms: ['HS256'],
-    });
-
-    return payload as Session;
-  } catch (err) {
-    // biome-ignore lint/suspicious/noConsole: <explanation>
-    console.error('Failed to verify the session', err);
-    return null;
-  }
-}
-
-export async function deleteSession() {
-  const session = await getSession();
-  if (!session) {
-    return;
-  }
-  (await cookies()).delete('session');
-
-  // api call to logout
-  await fetch(`${CLIENT_CONSTANTS.BACKEND_URL}/api/v1/auth/logout`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.refreshToken}`,
-    },
-  });
-}
-
-export async function updateTokens({
-  accessToken,
-  refreshToken,
-}: {
+/**
+ * Updates session tokens after refresh
+ * @param tokens - New access and refresh tokens
+ */
+export async function updateSessionTokens(tokens: {
   accessToken: string;
   refreshToken: string;
-}) {
-  const cookie = (await cookies()).get('session')?.value;
-  if (!cookie) {
-    return null;
+}): Promise<void> {
+  try {
+    const currentToken = (await cookies()).get(
+      SESSION_CONFIG.COOKIE_OPTIONS.name
+    )?.value;
+    const currentSession = await verifySessionToken(currentToken);
+
+    if (!currentSession) {
+      throw new AuthenticationError('Invalid session');
+    }
+
+    const updatedSession: Session = {
+      user: currentSession.user,
+      ...tokens,
+    };
+
+    await initializeSession(updatedSession);
+  } catch (error) {
+    if (error instanceof AuthenticationError) throw error;
+    throw new TokenVerificationError('Failed to update session tokens');
   }
-
-  const { payload } = await jwtVerify<Session>(cookie, encodedKey);
-
-  if (!payload) {
-    throw new Error('Session not found');
-  }
-
-  const newPayload: Session = {
-    user: {
-      ...payload.user,
-    },
-    accessToken,
-    refreshToken,
-  };
-
-  await createSession(newPayload);
 }
 
-export async function clearSessionCookie() {
-  (await cookies()).delete('session');
+/**
+ * Terminates the current session and performs logout
+ */
+export async function terminateSession(): Promise<void> {
+  try {
+    const session = await verifySessionToken(
+      (await cookies()).get(SESSION_CONFIG.COOKIE_OPTIONS.name)?.value
+    );
+
+    if (session?.refreshToken) {
+      await fetch(`${CLIENT_CONSTANTS.BACKEND_URL}/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.refreshToken}`,
+        },
+      });
+    }
+  } catch (error) {
+    console.error('Logout failed:', error);
+  } finally {
+    (await cookies()).delete(SESSION_CONFIG.COOKIE_OPTIONS.name);
+  }
 }

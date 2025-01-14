@@ -4,7 +4,7 @@ import {
   Injectable,
   Logger,
 } from "@nestjs/common";
-import { CourseStatus, Prisma, UserRole } from "@prisma/client";
+import { CourseLevel, CourseStatus, Prisma, UserRole } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { TUser } from "src/shared/types/user.types";
 import { CreateCourseDto } from "./dto/create-course.dto";
@@ -13,6 +13,7 @@ import { CoursePublishService } from "./services/course-publish.service";
 import { CourseUpdateService } from "./services/course-update.service";
 import { CourseValidationService } from "./services/course-validation.service";
 import { SlugService } from "./services/slug.service";
+import { Decimal } from "@prisma/client/runtime/library";
 
 @Injectable()
 export class CoursesService {
@@ -41,28 +42,40 @@ export class CoursesService {
         await this.validationService.validateInstructor(dto.instructorId);
       }
 
-      // Generate a base slug
-      const slug = await this.slugService.ensureUniqueSlug(dto.title);
+      // Generate slug only if title is provided
+      let slug: string | undefined;
+      if (dto.title) {
+        slug = await this.slugService.ensureUniqueSlug(dto.title);
+      }
 
-      // Validate category
-      await this.validationService.validateCategory(Number(dto.categoryId));
+      // Validate category if provided
+      if (dto.categoryId) {
+        await this.validationService.validateCategory(Number(dto.categoryId));
+      }
 
-      // Create course with provided or default instructor
+      // Create initial course data
+      const courseData = {
+        instructorId: dto?.instructorId ?? user.id,
+        title: dto.title,
+        slug,
+        description: dto.description,
+        categoryId: dto.categoryId,
+        whatYouLearn: dto.whatYouLearn || [],
+        requirements: dto.requirements || [],
+        price: new Decimal(dto.price),
+        discountedPrice: new Decimal(dto.discountedPrice),
+        language: dto.language || "en",
+        level: dto.level || CourseLevel.ALL_LEVELS,
+        estimatedDuration: dto.estimatedDuration,
+        status: CourseStatus.DRAFT,
+      };
+
+      // Validate draft data
+      await this.validationService.validateForDraft(courseData);
+
+      // Create course
       const course = await this.prisma.course.create({
-        data: {
-          instructorId: dto?.instructorId ?? user.id,
-          title: dto.title,
-          slug,
-          description: dto.description,
-          categoryId: dto.categoryId,
-          whatYouLearn: dto.whatYouLearn,
-          requirements: dto.requirements,
-          price: dto.price,
-          discountedPrice: dto.discountedPrice,
-          language: dto.language,
-          level: dto.level,
-          estimatedDuration: dto.estimatedDuration,
-        },
+        data: courseData,
         include: {
           category: true,
           instructor: {
@@ -211,49 +224,17 @@ export class CoursesService {
     this.logger.log(`Updating course ${id} by instructor ${user.id}`);
 
     try {
-      const course = await this.validationService.validateCourseExists(
-        id,
-        user,
-      );
+      const course = await this.validationService.validateCourseExists(id, user);
 
-      await this.validationService.validateCategory(Number(dto.categoryId));
+      // Build update data
+      const updateData = await this.updateService.buildUpdateData(dto, course);
 
-      if (dto.thumbnailAssetId || dto.previewVideoAssetId) {
-        await this.validationService.validateAssets(
-          dto.thumbnailAssetId,
-          dto.previewVideoAssetId,
-        );
-      }
+      // Update course
+      const updatedCourse = await this.updateService.updateCourse(id, updateData);
 
-      if (dto.price !== undefined || dto.discountedPrice !== undefined) {
-        const newPrice = Number(dto.price ?? course.price);
-        const newDiscountedPrice =
-          dto.discountedPrice === null
-            ? null
-            : Number(dto.discountedPrice ?? course.discountedPrice);
-
-        this.validationService.validatePricing(newPrice, newDiscountedPrice);
-      }
-
-      let slug: string | undefined;
-      if (dto.title) {
-        slug = await this.slugService.ensureUniqueSlug(dto.title);
-      }
-
-      const updateData = this.updateService.buildUpdateData(dto, slug);
-
-      const updatedCourse = await this.updateService.updateCourse(
-        id,
-        updateData,
-      );
-
-      this.logger.log(`Successfully updated course ${id}`);
       return updatedCourse;
     } catch (error) {
-      this.logger.error(
-        `Error updating course ${id}: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`Error updating course: ${error.message}`, error.stack);
       throw error;
     }
   }

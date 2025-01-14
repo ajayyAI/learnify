@@ -24,7 +24,7 @@ export default function SignInPage() {
           // First update the session
           await mutateSession();
 
-          // Then redirect
+          // Then redirect based on user role
           if (response.data?.user?.role === UserRole.ADMIN) {
             router.push('/admin');
           } else {

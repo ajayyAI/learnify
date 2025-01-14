@@ -24,7 +24,10 @@ export default function AdminLayout({ children }: PropsWithChildren) {
           <AdminSidebar />
         </div>
         {/* Main Content */}
-        <div id="main-content" className="flex-1 transition-all duration-300">
+        <div
+          id="main-content"
+          className="flex-1 transition-[padding-left] duration-300 md:pl-[var(--sidebar-width,14rem)]"
+        >
           <main className="container mx-auto p-6 lg:p-8">{children}</main>
         </div>
       </div>

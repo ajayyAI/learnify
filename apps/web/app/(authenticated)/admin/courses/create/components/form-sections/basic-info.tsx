@@ -21,7 +21,9 @@ import {
   FileText,
   Globe2,
   GraduationCap,
+  IndianRupee,
   LayoutGrid,
+  Tags,
 } from 'lucide-react';
 import type { Control } from 'react-hook-form';
 import type { CourseFormValues } from '../types';
@@ -61,10 +63,10 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                 <GraduationCap className="h-4 w-4" />
                 Level
               </FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select onValueChange={field.onChange} value={field.value ?? ''}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select level" />
+                    <SelectValue defaultValue="" placeholder="Select level" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -90,14 +92,13 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                 <LayoutGrid className="h-4 w-4" />
                 Category
               </FormLabel>
-              <Select
-                onValueChange={(value) => field.onChange(Number(value))}
-                value={field.value ? String(field.value) : 'undefined'}
-                defaultValue={'1'}
-              >
+              <Select onValueChange={field.onChange} value={field.value ?? ''}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
+                    <SelectValue
+                      defaultValue=""
+                      placeholder="Select category"
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -128,10 +129,13 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                 <Globe2 className="h-4 w-4" />
                 Language
               </FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select onValueChange={field.onChange} value={field.value ?? ''}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select language" />
+                    <SelectValue
+                      defaultValue=""
+                      placeholder="Select language"
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -159,6 +163,58 @@ export function BasicInfo({ control, categories }: BasicInfoProps) {
                   type="number"
                   min="1"
                   placeholder="Enter duration"
+                  {...field}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
+                  value={field.value || ''}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <FormField
+          control={control}
+          name="price"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center gap-2">
+                <IndianRupee className="h-4 w-4" />
+                Price
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Enter price"
+                  {...field}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
+                  value={field.value || ''}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={control}
+          name="discountedPrice"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center gap-2">
+                <Tags className="h-4 w-4" />
+                Discount Price (Optional)
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Enter discount price"
                   {...field}
                   onChange={(e) => field.onChange(Number(e.target.value))}
                   value={field.value || ''}

@@ -5,13 +5,6 @@ export class NetworkError extends Error {
   }
 }
 
-export class AuthenticationError extends Error {
-  constructor(message = 'Authentication failed') {
-    super(message);
-    this.name = 'AuthenticationError';
-  }
-}
-
 export class UnauthorizedError extends Error {
   constructor(message = 'Unauthorized access') {
     super(message);
@@ -33,6 +26,13 @@ export class NotFoundError extends Error {
   }
 }
 
+export class BadrequestError extends Error {
+  constructor(message = 'Bad request') {
+    super(message);
+    this.name = 'BadrequestError';
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   data?: unknown;
@@ -42,5 +42,27 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.data = data;
+  }
+}
+
+// Custom error classes for better error handling
+export class SessionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SessionError';
+  }
+}
+
+export class AuthenticationError extends SessionError {
+  constructor(message = 'Authentication failed') {
+    super(message);
+    this.name = 'AuthenticationError';
+  }
+}
+
+export class TokenVerificationError extends SessionError {
+  constructor(message = 'Token verification failed') {
+    super(message);
+    this.name = 'TokenVerificationError';
   }
 }

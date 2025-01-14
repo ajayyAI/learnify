@@ -3,24 +3,24 @@ import Mux from "@mux/mux-node";
 import {
   Injectable,
   Logger,
+  NotFoundException,
   OnModuleInit,
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService as NestJwtService } from "@nestjs/jwt";
-import { VideoAssetStatus } from "@prisma/client";
+import { AssetStatus, AssetType } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import {
-  AssetDetails,
   CreateAssetOptions,
   CreateAssetResponse,
   MuxTokens,
 } from "./mux.types";
 
-const MUX_STATUS_MAP: Record<string, VideoAssetStatus> = {
-  preparing: VideoAssetStatus.PREPARING,
-  ready: VideoAssetStatus.READY,
-  errored: VideoAssetStatus.ERRORED,
+export const MUX_STATUS_MAP: Record<string, AssetStatus> = {
+  preparing: AssetStatus.PROCESSING,
+  ready: AssetStatus.READY,
+  errored: AssetStatus.FAILED,
 };
 
 @Injectable()
@@ -138,25 +138,23 @@ export class MuxService implements OnModuleInit {
       });
 
       const playbackId = asset.playback_ids?.[0]?.id;
+
       if (!playbackId) {
-        throw new Error("No playback ID found for created asset");
+        throw new NotFoundException("No playback ID found for created asset");
       }
 
-      let streamingUrl = this.generateStreamingUrl(playbackId);
       let thumbnailUrl = `https://image.mux.com/${playbackId}/thumbnail.jpg`;
       let tokens: MuxTokens | null = null;
 
       if (!isPublic) {
         tokens = await this.generateTokens(playbackId);
-        streamingUrl = `${streamingUrl}?token=${tokens.playback.token}`;
         thumbnailUrl = `${thumbnailUrl}?token=${tokens.thumbnail.token}`;
       }
 
       return {
         assetId: asset.id,
-        status: MUX_STATUS_MAP[asset.status] || VideoAssetStatus.ERRORED,
+        status: MUX_STATUS_MAP[asset.status] || AssetStatus.PENDING,
         playbackId,
-        streamingUrl,
         thumbnailUrl,
         tokens,
       };
@@ -164,35 +162,6 @@ export class MuxService implements OnModuleInit {
       this.logger.error("Error creating Mux asset", error);
       throw error;
     }
-  }
-
-  async getAssetDetails(assetId: string): Promise<AssetDetails> {
-    const asset = await this.prisma.videoAsset.findUnique({
-      where: { muxAssetId: assetId },
-    });
-
-    if (!asset) {
-      throw new Error(`Video asset not found: ${assetId}`);
-    }
-
-    const tokens = await this.generateTokens(asset.muxPlaybackId);
-    const streamingUrl = `${this.generateStreamingUrl(asset.muxPlaybackId)}?token=${tokens.playback.token}`;
-    const thumbnailUrl = `https://image.mux.com/${asset.muxPlaybackId}/thumbnail.jpg?token=${tokens.thumbnail.token}`;
-
-    return {
-      id: asset.id,
-      status: asset.status,
-      muxAssetId: asset.muxAssetId,
-      muxPlaybackId: asset.muxPlaybackId,
-      duration: asset.duration,
-      streamingUrl,
-      thumbnailUrl,
-      tokens,
-    };
-  }
-
-  generateStreamingUrl(playbackId: string): string {
-    return `https://stream.mux.com/${playbackId}.m3u8?max_resolution=1080p`;
   }
 
   generateThumbnailUrl(playbackId: string, time?: number): string {
@@ -269,71 +238,97 @@ export class MuxService implements OnModuleInit {
 
     const playbackId = playback_ids?.[0]?.id;
 
-    // Find the video asset by the temporary ID pattern
-    const videoAsset = await this.prisma.videoAsset.findFirst({
-      where: {
-        muxAssetId: {
-          startsWith: "temp_",
-        },
-        sourceKey: {
-          not: null,
-        },
-        status: VideoAssetStatus.PREPARING,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+   const videoDetails = await this.prisma.videoAssetDetails.findFirst({
+  where: {
+    muxAssetId: {
+      startsWith: "temp_",
+    },
+    asset: {
+      status: AssetStatus.PROCESSING,
+      type: AssetType.VIDEO,
+    },
+  },
+  include: {
+    asset: true,
+  },
+  orderBy: {
+    asset: {
+      createdAt: "desc",
+    },
+  },
+});
 
-    if (!videoAsset) {
-      this.logger.error(
-        `No matching video asset found for Mux asset: ${assetId}`,
-      );
-      return;
-    }
+// Use transaction to update both asset and videoDetails
+await this.prisma.$transaction(async (tx) => {
+  await tx.asset.update({
+    where: { id: videoDetails.asset.id },
+    data: {
+      status: MUX_STATUS_MAP[status] || AssetStatus.FAILED,
+    },
+  });
 
-    // Update with real Mux asset ID and other details
-    await this.prisma.videoAsset.update({
-      where: { id: videoAsset.id },
-      data: {
-        muxAssetId: assetId,
-        status: MUX_STATUS_MAP[status] || VideoAssetStatus.ERRORED,
-        muxPlaybackId: playbackId,
-        duration: Math.round(duration),
-      },
-    });
+  await tx.videoAssetDetails.update({
+    where: { id: videoDetails.id },
+    data: {
+      muxAssetId: assetId,
+      muxPlaybackId: playbackId,
+      duration: Math.round(duration),
+    },
+  });
+});
   }
 
-  private async handleAssetError(assetId: string) {
-    // Find by temporary ID pattern
-    const videoAsset = await this.prisma.videoAsset.findFirst({
-      where: {
-        muxAssetId: {
-          startsWith: "temp_",
-        },
-        sourceKey: {
-          not: null,
-        },
-        status: VideoAssetStatus.PREPARING,
+private async handleAssetError(assetId: string) {
+  const videoDetails = await this.prisma.videoAssetDetails.findFirst({
+    where: {
+      muxAssetId: {
+        startsWith: "temp_",
       },
-      orderBy: {
+      asset: {
+        status: AssetStatus.PROCESSING,
+        type: AssetType.VIDEO,
+      },
+    },
+    include: {
+      asset: true,
+    },
+    orderBy: {
+      asset: {
         createdAt: "desc",
       },
-    });
+    },
+  });
 
-    if (!videoAsset) {
-      this.logger.error(
-        `No matching video asset found for Mux asset: ${assetId}`,
-      );
-      return;
-    }
+  if (!videoDetails || !videoDetails.asset) {
+    this.logger.error(
+      `No matching video asset found for Mux asset: ${assetId}`,
+    );
+    return;
+  }
 
-    await this.prisma.videoAsset.update({
-      where: { id: videoAsset.id },
+  await this.prisma.$transaction(async (tx) => {
+    await tx.asset.update({
+      where: { id: videoDetails.asset.id },
       data: {
-        muxAssetId: assetId,
-        status: VideoAssetStatus.ERRORED,
+        status: AssetStatus.FAILED,
       },
     });
+
+    await tx.videoAssetDetails.update({
+      where: { id: videoDetails.id },
+      data: {
+        muxAssetId: assetId,
+      },
+    });
+  });
+}
+
+async deleteAsset(assetId: string): Promise<void> {
+  try {
+    await this.muxClient.video.assets.delete(assetId);
+  } catch (error) {
+    this.logger.error(`Failed to delete Mux asset: ${assetId}`, error);
+    throw error;
   }
+}
 }

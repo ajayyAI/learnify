@@ -27,6 +27,10 @@ export class JwtStrategy extends PassportStrategy(Strategy, JWT_ACCESS) {
       throw new UnauthorizedException();
     }
 
+    if (user.role !== payload.role) {
+      throw new UnauthorizedException("Invalid role. Please log in again.");
+    }
+
     if (!user?.emailVerified) {
       throw new UnauthorizedException("Please verify your email");
     }

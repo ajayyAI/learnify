@@ -21,7 +21,7 @@ export class ChapterPublishService {
         video: {
           select: {
             id: true,
-            muxPlaybackId: true,
+            videoDetails: true,
           },
         },
         module: {
@@ -46,7 +46,7 @@ export class ChapterPublishService {
         video: {
           select: {
             id: true,
-            muxPlaybackId: true,
+            videoDetails: true,
           },
         },
         module: {

@@ -1,10 +1,11 @@
 import { refreshSession } from '@/app/actions/auth/refresh';
-import { getClientSession } from '@/app/actions/auth/session';
+import { getAuthenticatedSession } from '@/app/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import type { ClientSession } from '@learnify/types';
 import {
   ApiError,
   AuthenticationError,
+  BadrequestError,
   ForbiddenError,
   NetworkError,
   NotFoundError,
@@ -23,10 +24,15 @@ async function handleResponse(response: Response) {
   if (response.ok) {
     return response.json();
   }
-
   const errorData = await response.json().catch(() => ({}));
-
   switch (response.status) {
+    case 400:
+      throw new BadrequestError(
+        errorData.error.errors[0].message ||
+          errorData.error.errors.message ||
+          errorData.error.message ||
+          'Bad request'
+      );
     case 401:
       throw new UnauthorizedError(errorData.message);
     case 403:
@@ -54,7 +60,7 @@ export async function fetchClient(
     ...config
   } = options;
 
-  const session = await getClientSession();
+  const session = await getAuthenticatedSession();
 
   const fullUrl = url.startsWith('http') ? url : `${baseURL}${url}`;
 
@@ -81,6 +87,7 @@ export async function fetchClient(
       const newSession = await refreshPromise;
 
       if (!newSession) {
+        // Don't call deleteSession here, just throw the error
         throw new AuthenticationError('Session expired');
       }
 

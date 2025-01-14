@@ -1,23 +1,26 @@
 'use server';
+import 'server-only';
 
-import {
-  deleteSession,
-  getClientSession,
-  getSession,
-  updateTokens,
-} from '@/app/actions/auth/session';
+import { SESSION_CONFIG } from '@/lib/config/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import type { ApiResponse } from '@learnify/types/src';
 import type {
   ClientSession,
   RefreshResponseData,
 } from '@learnify/types/src/auth/types';
+import { cookies } from 'next/headers';
+import { clearSessionCookie } from './cookies';
+import { updateSessionTokens, verifySessionToken } from './session';
 
 export async function refreshSession(): Promise<ClientSession | null> {
   try {
-    const currentSession = await getSession();
+    const token = (await cookies()).get(
+      SESSION_CONFIG.COOKIE_OPTIONS.name
+    )?.value;
+    const currentSession = await verifySessionToken(token);
 
     if (!currentSession?.refreshToken) {
+      await clearSessionCookie();
       return null;
     }
 
@@ -26,35 +29,39 @@ export async function refreshSession(): Promise<ClientSession | null> {
       {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${currentSession.refreshToken}`,
         },
       }
     );
 
     if (!response.ok) {
-      // If refresh fails, clear the session
-      await deleteSession();
+      await clearSessionCookie();
       return null;
     }
 
-    const data: ApiResponse<RefreshResponseData> = await response.json();
+    const data = (await response.json()) as ApiResponse<RefreshResponseData>;
 
     if (!data.success || !data.data) {
-      await deleteSession();
+      await clearSessionCookie();
       return null;
     }
+
     const { accessToken, refreshToken } = data.data.tokens;
 
-    // Update the session with new tokens
-    await updateTokens({ accessToken, refreshToken });
-
-    // Get and return the sanitized session
-    return getClientSession();
+    try {
+      await updateSessionTokens({ accessToken, refreshToken });
+      return {
+        user: currentSession.user,
+        accessToken,
+      };
+    } catch (error) {
+      console.error('[refreshSession] Failed to update tokens:', error);
+      await clearSessionCookie();
+      return null;
+    }
   } catch (error) {
-    // biome-ignore lint/suspicious/noConsole: <explanation>
-    console.error('Failed to refresh session:', error);
-    await deleteSession();
+    console.error('[refreshSession] Error:', error);
+    await clearSessionCookie();
     return null;
   }
 }

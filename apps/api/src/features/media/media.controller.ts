@@ -1,170 +1,133 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   Param,
   Post,
-  Query,
-  Req,
-} from "@nestjs/common";
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
-  ApiQuery,
   ApiResponse,
   ApiTags,
-} from "@nestjs/swagger";
-import { UserRole } from "@prisma/client";
-import { type User } from "@prisma/client";
-import { type Request } from "express";
-import { CurrentUser } from "src/core/decorators/current-user.decorator";
-import { Public } from "src/core/decorators/public.decorator";
-import { Roles } from "src/core/decorators/roles.decorator";
-import { AwsService } from "../aws/aws.service";
-import { MuxService } from "../mux/mux.service";
-import { MuxTokens } from "../mux/mux.types";
+  ApiParam,
+} from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
+import { Roles } from 'src/core/decorators/roles.decorator';
 import {
-  AssetDetailsDto,
-  CourseVideoUploadDto,
-  CreateAssetResponseDto,
-  CreateVideoAssetDto,
-  ImageUploadUrlDto,
-  PlaybackTokenDto,
-} from "./dto/media.dto";
-import { MediaType, generateMediaKey } from "./utils/media.utils";
+  UploadRequestDto,
+  UploadResponseDto,
+  AssetResponseDto,
+  AssetUrlResponseDto,
+} from './dto/media.dto';
+import { MediaService } from './media.service';
 
-@ApiTags("Media")
-@ApiBearerAuth("access-token")
-@Controller("media")
+@ApiTags('Media')
+@ApiBearerAuth('access-token')
+@Controller({
+  path: 'media',
+  version: '1',
+})
 export class MediaController {
-  constructor(
-    private readonly awsService: AwsService,
-    private readonly muxService: MuxService,
-  ) {}
+  constructor(private readonly mediaService: MediaService) {}
 
-  @Post("image/upload-url")
+  @Post('upload/request')
   @Roles(UserRole.INSTRUCTOR, UserRole.USER)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get pre-signed URL for image upload" })
+  @ApiOperation({ summary: 'Get pre-signed URL for file upload' })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Pre-signed URL generated successfully",
-  })
-  async getImageUploadUrl(
-    @Body() dto: ImageUploadUrlDto,
-    @CurrentUser() user: User,
-  ) {
-    const key = generateMediaKey({
-      type: MediaType.USER_IMAGES,
-      filename: dto.key,
-      userId: user.id,
-    });
-
-    return await this.awsService.generateUploadUrl({
-      key,
-      contentType: dto.contentType,
-      expiresIn: 3600, // 1 hour
-      isPublic: true,
-    });
-  }
-
-  @Post("course/video/upload-url")
-  @Roles(UserRole.INSTRUCTOR)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Get pre-signed URL for course video upload (preview or chapter)",
+    type: UploadResponseDto,
+    description: 'Upload URL generated successfully',
   })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Pre-signed URL generated successfully",
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid request parameters',
   })
-  async getCourseVideoUploadUrl(@Body() dto: CourseVideoUploadDto) {
-    const key = generateMediaKey({
-      type: dto.isCoursePreview
-        ? MediaType.COURSE_PREVIEW
-        : MediaType.COURSE_CHAPTER,
-      filename: dto.filename,
-      courseId: dto.courseId,
-      chapterId: dto.chapterId,
-    });
-
-    // Generate upload URL
-    return await this.awsService.generateUploadUrl({
-      key,
-      contentType: dto.contentType,
-      expiresIn: 3600, // 1 hour
-      isPublic: false, // Original videos should be private
-    });
+  async getUploadUrl(@Body() dto: UploadRequestDto): Promise<UploadResponseDto> {
+      const { url, assetId } = await this.mediaService.generateUploadUrl({
+        contentType: dto.contentType,
+        fileSize: dto.fileSize,
+        fileType: dto.type,
+        fileName: dto.filename,
+        metadata: {
+          purpose: dto.purpose,
+        },
+      });
+      return { url, assetId };
   }
 
-  @Post("video/create-from-url")
-  @Roles(UserRole.INSTRUCTOR)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Create video asset from URL" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Video asset created successfully",
-    type: CreateAssetResponseDto,
-  })
-  async createVideoFromUrl(
-    @Body() dto: CreateVideoAssetDto,
-  ): Promise<CreateAssetResponseDto> {
-    return await this.muxService.createAssetFromUrl({
-      url: dto.url,
-      isPublic: dto.isPublic,
-    });
-  }
-
-  @Get("video/:assetId/status")
-  @Roles(UserRole.INSTRUCTOR)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get video asset status" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Video asset status retrieved successfully",
-    type: AssetDetailsDto,
-  })
-  async getVideoStatus(
-    @Param("assetId") assetId: string,
-  ): Promise<AssetDetailsDto> {
-    return await this.muxService.getAssetDetails(assetId);
-  }
-
-  @Get("video/:playbackId/token/refresh")
+  @Post('upload/:assetId/complete')
   @Roles(UserRole.INSTRUCTOR, UserRole.USER)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Refresh video playback token" })
+  @ApiOperation({ summary: 'Complete file upload' })
+  @ApiParam({
+    name: 'assetId',
+    type: String,
+    description: 'Asset ID',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Playback token refreshed successfully",
+    type: AssetResponseDto,
+    description: 'Upload completed successfully',
   })
-  @ApiQuery({ name: "expiresIn", required: false, type: String })
-  async refreshPlaybackToken(
-    @Param("playbackId") playbackId: string,
-    @Query() dto: PlaybackTokenDto,
-  ): Promise<MuxTokens> {
-    return await this.muxService.refreshPlaybackToken(
-      playbackId,
-      dto.expiresIn,
-    );
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Asset not found',
+  })
+  async completeUpload(
+    @Param('assetId') assetId: string,
+  ): Promise<AssetResponseDto> {
+      const asset = await this.mediaService.completeUpload(assetId);
+      return { assetId: asset.id };
   }
 
-  @Post("webhooks/mux")
-  @Public()
+  @Get(':assetId/url')
+  @Roles(UserRole.INSTRUCTOR, UserRole.USER)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Handle Mux webhooks" })
+  @ApiOperation({ summary: 'Get signed URL for asset access' })
+  @ApiParam({
+    name: 'assetId',
+    type: String,
+    description: 'Asset ID',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Webhook handled successfully",
+    description: 'Asset URL generated successfully',
   })
-  async handleMuxWebhook(
-    @Req() request: Request,
-    @Headers("mux-signature") signature: string,
-  ) {
-    await this.muxService.handleWebhook(request.body, signature);
-    return { received: true };
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Asset not found',
+  })
+  async getAssetUrl(
+    @Param('assetId') assetId: string,
+  ): Promise<AssetUrlResponseDto> {
+      return await this.mediaService.getAssetUrl(assetId);
+  }
+
+  @Delete('assets/:assetId')
+  @Roles(UserRole.INSTRUCTOR, UserRole.USER)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete an asset' })
+  @ApiParam({
+    name: 'assetId',
+    type: String,
+    description: 'Asset ID',
+  })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Asset deleted successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Asset not found',
+  })
+  async deleteAsset(
+    @Param('assetId') assetId: string,
+  ): Promise<void> {
+      await this.mediaService.deleteAsset(assetId);
   }
 }

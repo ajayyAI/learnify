@@ -38,6 +38,7 @@ enum EnrollmentStatus {
   ACTIVE
   COMPLETED
   EXPIRED
+  CANCELED
 }
 
 enum ModuleStatus {
@@ -52,18 +53,19 @@ enum ChapterStatus {
   ARCHIVED
 }
 
-enum AssetType {
-  IMAGE
-  PDF
-  DOCUMENT
-  SPREADSHEET
-  OTHER
+enum AssetStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
 }
 
-enum VideoAssetStatus {
-  PREPARING
-  READY
-  ERRORED
+enum AssetType {
+  IMAGE
+  VIDEO
+  DOCUMENT
+  AUDIO
+  OTHER
 }
 
 model User {
@@ -79,9 +81,10 @@ model User {
   isActive Boolean  @default(true)
 
   // Relationships
-  accounts    Account[]
-  courses     Course[]
-  enrollments Enrollment[]
+  accounts          Account[]
+  courses           Course[]
+  enrollments       Enrollment[]
+  instructorProfile InstructorProfile?
 
   // Audit Trails
   createdAt    DateTime       @default(now()) @db.Timestamp(6)
@@ -154,76 +157,87 @@ model CourseCategory {
 }
 
 model Asset {
-  id       String    @id @default(cuid())
-  bucket   String    @db.VarChar(255)
-  key      String    @db.Text
-  filename String    @db.VarChar(255)
-  mimeType String    @db.VarChar(100)
+  id       String      @id @default(cuid())
+  bucket   String      @db.VarChar(255)
+  key      String      @db.Text
+  filename String      @db.VarChar(255)
+  mimeType String      @db.VarChar(100)
   size     Int
-  type     AssetType @default(OTHER)
+  type     AssetType   @default(OTHER)
+  status   AssetStatus @default(PENDING)
+  metadata Json?       @db.JsonB
 
-  // Relationships
-  courseThumbnails Course[] @relation("CourseThumbnail")
+  videoDetails VideoAssetDetails?
+  imageDetails ImageAssetDetails?
 
-  // Audit Trails
+  // relationships
+  courseThumbnails Course[]  @relation("CourseThumbnail")
+  courseVideos     Course[]  @relation("CourseVideo")
+  chapterVideos    Chapter[] @relation("ChapterVideo")
+
+  // Audit trails
   createdAt DateTime  @default(now()) @db.Timestamp(6)
   updatedAt DateTime  @updatedAt @db.Timestamp(6)
   deletedAt DateTime? @db.Timestamp(6)
 
   @@index([bucket])
   @@index([type])
-}
-
-model VideoAsset {
-  id            String           @id @default(cuid())
-  muxAssetId    String           @unique @db.VarChar(255)
-  muxPlaybackId String?          @db.VarChar(255)
-  duration      Int              @default(0) // Duration in seconds
-  status        VideoAssetStatus @default(PREPARING)
-
-  sourceKey    String? @db.Text // S3 source file key
-  sourceBucket String? @db.VarChar(255) // S3 bucket name
-
-  // Relationships
-  courseVideos  Course[]  @relation("CourseVideo")
-  chapterVideos Chapter[] @relation("ChapterVideo")
-
-  // Audit Trails
-  createdAt DateTime  @default(now()) @db.Timestamp(6)
-  updatedAt DateTime  @updatedAt @db.Timestamp(6)
-  deletedAt DateTime? @db.Timestamp(6)
-
-  @@index([muxAssetId])
   @@index([status])
 }
 
+model VideoAssetDetails {
+  id            String  @id @default(cuid())
+  assetId       String  @unique
+  muxAssetId    String  @unique @db.VarChar(255)
+  muxPlaybackId String? @db.VarChar(255)
+  duration      Int     @default(0)
+  quality       String? @db.VarChar(50)
+  resolution    String? @db.VarChar(50)
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([muxAssetId])
+}
+
+model ImageAssetDetails {
+  id      String  @id @default(cuid())
+  assetId String  @unique
+  width   Int?
+  height  Int?
+  format  String? @db.VarChar(50)
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+
 model Course {
-  id                  String       @id @default(cuid())
-  instructorId        String
-  categoryId          Int
-  title               String       @db.VarChar(100)
-  slug                String       @unique @db.VarChar(150)
-  description         String       @db.Text
-  whatYouLearn        String[]     @default([])
-  requirements        String[]     @default([])
+  id                String       @id @default(cuid())
+  instructorId      String
+  categoryId        Int
+  title             String       @db.VarChar(100)
+  slug              String?      @unique @db.VarChar(150)
+  description       String?      @db.Text
+  whatYouLearn      String[]     @default([])
+  requirements      String[]     @default([])
+  price             Decimal      @default(0) @db.Decimal(10, 2)
+  discountedPrice   Decimal?     @db.Decimal(10, 2)
+  status            CourseStatus @default(DRAFT)
+  language          String       @default("en") @db.VarChar(35)
+  level             CourseLevel  @default(ALL_LEVELS)
+  estimatedDuration Int?
+  enrollmentCount   Int          @default(0)
+
   thumbnailAssetId    String?
   previewVideoAssetId String?
-  price               Decimal      @db.Decimal(10, 2)
-  discountedPrice     Decimal?     @db.Decimal(10, 2)
-  status              CourseStatus @default(DRAFT)
-  language            String       @default("en") @db.VarChar(35)
-  level               CourseLevel  @default(ALL_LEVELS)
-  estimatedDuration   Int?
-  enrollmentCount     Int          @default(0)
 
   // Relationships
-  instructor   User           @relation(fields: [instructorId], references: [id])
-  category     CourseCategory @relation(fields: [categoryId], references: [id])
-  thumbnail    Asset?         @relation("CourseThumbnail", fields: [thumbnailAssetId], references: [id])
-  previewVideo VideoAsset?    @relation("CourseVideo", fields: [previewVideoAssetId], references: [id])
-  modules      Module[]
-  enrollments  Enrollment[]
-  reviews      CourseReview[]
+  instructor        User                @relation(fields: [instructorId], references: [id])
+  category          CourseCategory      @relation(fields: [categoryId], references: [id])
+  thumbnail         Asset?              @relation("CourseThumbnail", fields: [thumbnailAssetId], references: [id])
+  previewVideo      Asset?              @relation("CourseVideo", fields: [previewVideoAssetId], references: [id])
+  modules           Module[]
+  enrollments       Enrollment[]
+  reviews           CourseReview[]
+  instructorProfile InstructorProfile[]
 
   // Audit Trails
   createdAt   DateTime  @default(now()) @db.Timestamp(6)
@@ -276,8 +290,8 @@ model Chapter {
   isPreview    Boolean       @default(false)
 
   // Relationships
-  module Module      @relation("ModuleToChapter", fields: [moduleId], references: [id], onDelete: Cascade)
-  video  VideoAsset? @relation("ChapterVideo", fields: [videoAssetId], references: [id])
+  module Module @relation("ModuleToChapter", fields: [moduleId], references: [id], onDelete: Cascade)
+  video  Asset? @relation("ChapterVideo", fields: [videoAssetId], references: [id])
 
   // Audit Trails
   createdAt DateTime  @default(now()) @db.Timestamp(6)
@@ -341,4 +355,32 @@ model CourseReview {
   @@unique([userId, courseId])
   @@index([courseId, rating])
   @@index([userId])
+}
+
+model InstructorProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  fullName  String  @db.VarChar(100)
+  headline  String  @db.VarChar(100)
+  biography String  @db.Text
+  avatarUrl String? @db.Text
+
+  yearsOfExperience Int    @default(0)
+  qualification     String @db.VarChar(255)
+
+  // Audit Trails
+  createdAt DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt DateTime  @updatedAt @db.Timestamp(6)
+  deletedAt DateTime? @db.Timestamp(6)
+
+  // Relationships
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses Course[]
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@index([yearsOfExperience])
+  @@index([userId, deletedAt])
 }
