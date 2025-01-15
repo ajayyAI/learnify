@@ -11,8 +11,10 @@
     "test": "turbo test",
     "analyze": "turbo analyze",
     "bump-deps": "npx npm-check-updates --deep -u -x react-day-picker && pnpm install",
-    "migrate": "cd apps/api && npx prisma format && npx prisma generate && npx prisma db push"
-  },
+    "migrate": "cd apps/api && npx prisma format && npx prisma generate && npx prisma db push",
+    "migrate:dev": "cd apps/api && npx prisma format && npx prisma generate && npx prisma migrate dev",
+    "migrate:prod": "cd apps/api && npx prisma format && npx prisma generate && npx prisma migrate deploy"
+    },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
     "@learnify/typescript-config": "workspace:*",
