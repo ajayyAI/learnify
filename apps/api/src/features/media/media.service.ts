@@ -143,7 +143,7 @@ export class MediaService {
         if (type === AssetType.VIDEO) {
           // For videos, create a temporary video asset details record
           // We'll update this with actual Mux details after the upload is complete
-          await tx.videoAssetDetails.create({
+          await tx.videoAsset.create({
             data: {
               assetId: asset.id,
               muxAssetId: `temp_${randomUUID()}`, // Temporary ID to track processing
@@ -151,13 +151,7 @@ export class MediaService {
               duration: 0,
             },
           });
-        } else if (type === AssetType.IMAGE) {
-          await tx.imageAssetDetails.create({
-            data: {
-              assetId: asset.id,
-            },
-          });
-        }
+        } 
         return asset;
       });
 
@@ -222,7 +216,7 @@ export class MediaService {
         });
 
         // Update the video details with Mux information
-        await this.prisma.videoAssetDetails.update({
+        await this.prisma.videoAsset.update({
           where: { assetId },
           data: {
             muxAssetId: muxAsset.assetId,

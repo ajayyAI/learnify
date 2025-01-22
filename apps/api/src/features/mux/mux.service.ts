@@ -238,7 +238,7 @@ export class MuxService implements OnModuleInit {
 
     const playbackId = playback_ids?.[0]?.id;
 
-   const videoDetails = await this.prisma.videoAssetDetails.findFirst({
+   const videoDetails = await this.prisma.videoAsset.findFirst({
   where: {
     muxAssetId: {
       startsWith: "temp_",
@@ -267,7 +267,7 @@ await this.prisma.$transaction(async (tx) => {
     },
   });
 
-  await tx.videoAssetDetails.update({
+  await tx.videoAsset.update({
     where: { id: videoDetails.id },
     data: {
       muxAssetId: assetId,
@@ -279,7 +279,7 @@ await this.prisma.$transaction(async (tx) => {
   }
 
 private async handleAssetError(assetId: string) {
-  const videoDetails = await this.prisma.videoAssetDetails.findFirst({
+  const videoDetails = await this.prisma.videoAsset.findFirst({
     where: {
       muxAssetId: {
         startsWith: "temp_",
@@ -314,7 +314,7 @@ private async handleAssetError(assetId: string) {
       },
     });
 
-    await tx.videoAssetDetails.update({
+    await tx.videoAsset.update({
       where: { id: videoDetails.id },
       data: {
         muxAssetId: assetId,

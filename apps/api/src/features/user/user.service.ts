@@ -2,7 +2,6 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { hash } from "argon2";
 import { AuthProvider, TUser } from "../../shared/types/user.types";
-import { UpdateInstructorProfileDto } from "./dto/update-instructor.dto";
 import { UserRepository } from "./user.repository";
 
 @Injectable()
@@ -42,13 +41,6 @@ export class UserService {
       },
       tx,
     );
-  }
-
-  async updateInstructorProfile(
-    userId: string,
-    data: UpdateInstructorProfileDto,
-  ) {
-    return await this.userRepository.updateInstructorProfile(userId, data);
   }
 
   async getUserProfile(userId: string) {

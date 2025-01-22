@@ -26,6 +26,7 @@ enum AuthProvider {
 enum ContentState {
   DRAFT
   PUBLISHED
+  UNPUBLISHED
   ARCHIVED
 }
 
@@ -191,20 +192,20 @@ model CourseCategory {
 }
 
 model Course {
-  id          String       @id @default(cuid())
-  categoryId  Int
-  slug        String       @unique @db.VarChar(150)
-  title       String       @db.VarChar(100)
-  subtitle    String?      @db.VarChar(200)
-  description String?      @db.Text
-  status      ContentState @default(DRAFT)
-  price       Decimal      @default(0) @db.Decimal(10, 2)
-
+  id            String       @id @default(cuid())
+  categoryId    Int
+  slug          String       @unique @db.VarChar(150)
+  title         String       @db.VarChar(100)
+  subtitle      String?      @db.VarChar(200)
+  description   String?      @db.Text
+  status        ContentState @default(DRAFT)
+  price         Decimal      @default(0) @db.Decimal(10, 2)
+  discountPrice Decimal?     @db.Decimal(10, 2)
   // Course details
-  language      String      @default("en") @db.VarChar(35)
-  level         CourseLevel @default(ALL_LEVELS)
-  learningGoals String[]    @default([])
-  requirements  String[]    @default([])
+  language      String       @default("en") @db.VarChar(35)
+  level         CourseLevel  @default(ALL_LEVELS)
+  learningGoals String[]     @default([])
+  requirements  String[]     @default([])
 
   // Media
   thumbnailId    String?
@@ -217,10 +218,10 @@ model Course {
   rating          Float @default(0)
 
   // Relationships
-  category     CourseCategory     @relation(fields: [categoryId], references: [id])
+  category     CourseCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   instructors  CourseInstructor[]
-  thumbnail    Asset?             @relation("CourseThumbnail", fields: [thumbnailId], references: [id])
-  previewVideo Asset?             @relation("CoursePreviewVideo", fields: [previewVideoId], references: [id])
+  thumbnail    Asset?             @relation("CourseThumbnail", fields: [thumbnailId], references: [id], onDelete: SetNull)
+  previewVideo Asset?             @relation("CoursePreviewVideo", fields: [previewVideoId], references: [id], onDelete: SetNull)
   sections     Section[]
   enrollments  Enrollment[]
   reviews      CourseReview[]
