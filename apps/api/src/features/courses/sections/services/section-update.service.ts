@@ -29,7 +29,6 @@ export class SectionUpdateService {
         data: {
           title: dto.title,
           description: dto.description || null,
-          isPublished: dto.isPublished || false,
           position,
           courseId,
         },
@@ -59,7 +58,6 @@ export class SectionUpdateService {
         data: {
           title: dto.title,
           description: dto.description,
-          isPublished: dto.isPublished,
         },
         include: {
           contents: true,

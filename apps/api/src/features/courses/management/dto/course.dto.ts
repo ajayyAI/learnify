@@ -1,4 +1,4 @@
-import { ContentState, CourseLevel } from "@prisma/client";
+import { CourseLevel } from "@prisma/client";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 import { COURSE_VALIDATION_RULES } from "../types/course.types";
@@ -100,7 +100,6 @@ const instructorSchema = z.lazy(() =>
 );
 
 const courseLevelEnum = z.nativeEnum(CourseLevel);
-const contentStateEnum = z.nativeEnum(ContentState);
 
 // Course ID Schema with strict CUID validation
 export const CourseIdSchema = z.object({
@@ -151,7 +150,6 @@ export const UpdateCourseSchema = z.object({
     .regex(COURSE_VALIDATION_RULES.ASSET_ID_PATTERN, "Invalid asset ID format")
     .optional()
     .describe("Course preview video asset ID"),
-  status: contentStateEnum.optional(),
 }).strict().partial();
 
 // Create DTOs from schemas with performance optimization

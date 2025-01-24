@@ -1,24 +1,22 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
 import { 
   COURSE_VALIDATION_RULES, 
   CourseIncludes,
   ValidationResult 
 } from '../types/course.types';
-import { AssetsService } from 'src/features/assets/assets.service';
-import { UserRole } from '@prisma/client';
+import { ContentState, UserRole } from '@prisma/client';
+import { MediaService } from 'src/features/media/media.service';
 
 @Injectable()
 export class CourseValidationService {
-  private readonly logger = new Logger(CourseValidationService.name);
-
   constructor(
     private readonly prisma: PrismaService,
-    private readonly assetsService: AssetsService,
+    private readonly mediaService: MediaService,
   ) {}
 
   async validateAsset(assetId: string): Promise<void> {
-    const asset = await this.assetsService.findOne(assetId);
+    const asset = await this.mediaService.findAssetWithId(assetId);
     if (!asset) {
       throw new BadRequestException(`Asset with ID ${assetId} not found`);
     }
@@ -177,6 +175,10 @@ export class CourseValidationService {
 
     if (!course) {
       throw new BadRequestException(`Course with ID ${courseId} not found`);
+    }
+
+    if (course.status !== ContentState.PUBLISHED) {
+      throw new BadRequestException('Cannot unpublish a course that is not published');
     }
 
     const errors: string[] = [];

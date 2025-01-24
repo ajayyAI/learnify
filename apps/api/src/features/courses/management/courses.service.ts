@@ -123,7 +123,7 @@ export class CoursesService {
   }
 
   async update(id: string, dto: UpdateCourseDto): Promise<CourseWithInstructors> {
-    return this.courseUpdateService.updateCourse(id, dto);
+    return await this.courseUpdateService.updateCourse(id, dto);
   }
 
   async remove(id: string): Promise<CourseWithInstructors> {
@@ -155,10 +155,10 @@ export class CoursesService {
   }
 
   async publish(id: string): Promise<CourseWithInstructors> {
-    return this.coursePublishService.publish(id);
+    return await this.coursePublishService.publish(id);
   }
 
   async unpublish(id: string): Promise<CourseWithInstructors> {
-    return this.coursePublishService.unpublish(id);
+    return await this.coursePublishService.unpublish(id);
   }
 }

@@ -58,11 +58,13 @@ export class CourseUpdateService {
   }
 
   private async findCourseById(id: string) {
+    this.logger.debug(`Finding course ${id}`);
     const course = await this.prisma.course.findUnique({
       where: { id },
       include: CourseIncludes,
     });
 
+    this.logger.debug(`Found course ${id}: ${JSON.stringify(course)}`);
     if (!course) {
       throw new BadRequestException(`Course with ID ${id} not found`);
     }

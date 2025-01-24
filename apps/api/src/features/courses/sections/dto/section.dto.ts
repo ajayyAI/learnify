@@ -22,12 +22,6 @@ const SectionBaseSchema = z.object({
     .optional()
     .nullable()
     .describe("Section description"),
-
-  isPublished: z
-    .boolean()
-    .optional()
-    .default(false)
-    .describe("Section publish status"),
 }).strict();
 
 // Schema for creating a new section
@@ -36,16 +30,18 @@ export const CreateSectionSchema = SectionBaseSchema;
 // Schema for updating an existing section
 export const UpdateSectionSchema = SectionBaseSchema.partial();
 
+const SECTION_ID_PATTERN =  /^c[a-z0-9]{24}$/;
+
 // Schema for reordering sections
 export const ReorderSectionSchema = z.object({
   sourceSectionId: z
     .string()
-    .uuid()
+    .regex(SECTION_ID_PATTERN, "Invalid source section ID format")
     .describe("ID of the section to be moved"),
     
   targetSectionId: z
     .string()
-    .uuid()
+    .regex(SECTION_ID_PATTERN, "Invalid target section ID format")
     .describe("ID of the section to move relative to"),
     
   position: z
