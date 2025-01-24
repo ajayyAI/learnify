@@ -24,8 +24,7 @@ export default async function middleware(req: NextRequest) {
     let session;
     try {
       session = await verifySessionToken(sessionToken);
-    } catch (error) {
-      console.error('Session verification failed:', error);
+    } catch (_error) {
       // Clear invalid session cookie
       const response = handleUnauthenticated(req);
       response.cookies.delete(SESSION_CONFIG.COOKIE_OPTIONS.name);
@@ -65,8 +64,7 @@ export default async function middleware(req: NextRequest) {
     }
 
     return NextResponse.next();
-  } catch (error) {
-    console.error('Middleware error:', error);
+  } catch (_error) {
     // For any unexpected errors, redirect to error page
     return NextResponse.redirect(new URL('/error', req.url));
   }

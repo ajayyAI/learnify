@@ -52,9 +52,7 @@ export function ChapterForm({
     try {
       onSubmit(data);
       form.reset();
-    } catch (error) {
-      console.error('Error submitting chapter form:', error);
-    }
+    } catch (_error) {}
   };
 
   return (

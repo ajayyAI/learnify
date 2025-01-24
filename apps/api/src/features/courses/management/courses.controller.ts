@@ -22,7 +22,11 @@ import { ContentState, UserRole } from "@prisma/client";
 import { Public } from "src/core/decorators/public.decorator";
 import { Roles } from "src/core/decorators/roles.decorator";
 import { CoursesService } from "./courses.service";
-import { CourseIdDto, CreateCourseDto, UpdateCourseDto } from "./dto/course.dto";
+import {
+  CourseIdDto,
+  CreateCourseDto,
+  UpdateCourseDto,
+} from "./dto/course.dto";
 
 @ApiTags("Courses")
 @ApiBearerAuth("access-token")
@@ -36,9 +40,10 @@ export class CoursesController {
   @Post()
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ 
+  @ApiOperation({
     summary: "Initialize a new course (Admin only)",
-    description: "Creates a new course with basic details. Returns the course ID and slug for further updates."
+    description:
+      "Creates a new course with basic details. Returns the course ID and slug for further updates.",
   })
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -46,7 +51,7 @@ export class CoursesController {
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: "Invalid input or course creation failed"
+    description: "Invalid input or course creation failed",
   })
   async create(@Body() dto: CreateCourseDto) {
     return await this.coursesService.create(dto);
@@ -173,10 +178,7 @@ export class CoursesController {
     status: HttpStatus.OK,
     description: "Course updated successfully",
   })
-  async update(
-    @Param() params: CourseIdDto,
-    @Body() dto: UpdateCourseDto,
-  ) {
+  async update(@Param() params: CourseIdDto, @Body() dto: UpdateCourseDto) {
     return await this.coursesService.update(params.id, dto);
   }
 

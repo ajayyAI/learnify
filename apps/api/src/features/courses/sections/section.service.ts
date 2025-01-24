@@ -1,12 +1,12 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { Section, UserRole } from "@prisma/client";
-import { SectionPublishService } from "./services/section-publish.service";
-import { SectionValidationService } from "./services/section-validation.service";
-import { SectionUpdateService } from './services/section-update.service';
-import { SectionOrderService } from "./services/section-order.service";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { TUser } from "src/shared/types/user.types";
 import { CreateSectionDto, UpdateSectionDto } from "./dto/section.dto";
+import { SectionOrderService } from "./services/section-order.service";
+import { SectionPublishService } from "./services/section-publish.service";
+import { SectionUpdateService } from "./services/section-update.service";
+import { SectionValidationService } from "./services/section-validation.service";
 
 @Injectable()
 export class SectionService {
@@ -23,10 +23,7 @@ export class SectionService {
   /**
    * Create a new section in a course
    */
-  async create(
-    courseId: string,
-    dto: CreateSectionDto,
-  ): Promise<Section> {
+  async create(courseId: string, dto: CreateSectionDto): Promise<Section> {
     this.logger.log(`Creating section in course ${courseId}`);
     const section = await this.updateService.create(courseId, dto);
 
@@ -53,16 +50,18 @@ export class SectionService {
         include: {
           contents: {
             orderBy: {
-              position: 'asc',
+              position: "asc",
             },
           },
         },
         orderBy: {
-          position: 'asc',
+          position: "asc",
         },
       });
 
-      this.logger.log(`Found ${sections.length} sections for course ${courseId}`);
+      this.logger.log(
+        `Found ${sections.length} sections for course ${courseId}`,
+      );
       return sections;
     } catch (error) {
       this.logger.error(
@@ -104,10 +103,12 @@ export class SectionService {
     courseId: string,
     dto: UpdateSectionDto,
   ): Promise<Section> {
-    this.logger.log(
-      `Updating section ${sectionId} in course ${courseId}`,
+    this.logger.log(`Updating section ${sectionId} in course ${courseId}`);
+    const updatedSection = await this.updateService.update(
+      sectionId,
+      courseId,
+      dto,
     );
-    const updatedSection = await this.updateService.update(sectionId, courseId, dto);
 
     this.logger.log(`Updated section ${sectionId} successfully`);
     return updatedSection;
@@ -125,7 +126,7 @@ export class SectionService {
     } catch (error) {
       this.logger.error(
         `Failed to remove section ${sectionId} from course ${courseId}`,
-        error.stack
+        error.stack,
       );
       throw error;
     }
@@ -137,21 +138,26 @@ export class SectionService {
   async reorder(
     sourceSectionId: string,
     targetSectionId: string,
-    position: 'before' | 'after',
+    position: "before" | "after",
     courseId: string,
   ): Promise<void> {
     try {
       this.logger.log(
-        `Reordering section ${sourceSectionId} ${position} ${targetSectionId} in course ${courseId}`
+        `Reordering section ${sourceSectionId} ${position} ${targetSectionId} in course ${courseId}`,
       );
-      
-      await this.orderService.reorder(courseId, sourceSectionId, targetSectionId, position);
-      
-      this.logger.log(`Section reordered successfully`);
+
+      await this.orderService.reorder(
+        courseId,
+        sourceSectionId,
+        targetSectionId,
+        position,
+      );
+
+      this.logger.log("Section reordered successfully");
     } catch (error) {
       this.logger.error(
         `Failed to reorder section ${sourceSectionId} ${position} ${targetSectionId}`,
-        error.stack
+        error.stack,
       );
       throw error;
     }
@@ -161,18 +167,17 @@ export class SectionService {
    * Publish a section and all its contents
    * Validates section exists and meets publishing requirements
    */
-  async publish(
-    sectionId: string,
-    courseId: string,
-  ): Promise<void> {
+  async publish(sectionId: string, courseId: string): Promise<void> {
     try {
       this.logger.log(`Publishing section ${sectionId} in course ${courseId}`);
       await this.publishService.publish(sectionId, courseId);
-      this.logger.log(`Published section ${sectionId} and its contents successfully`);
+      this.logger.log(
+        `Published section ${sectionId} and its contents successfully`,
+      );
     } catch (error) {
       this.logger.error(
         `Failed to publish section ${sectionId} in course ${courseId}`,
-        error.stack
+        error.stack,
       );
       throw error;
     }
@@ -182,18 +187,19 @@ export class SectionService {
    * Unpublish a section and all its contents
    * Validates section exists in the course
    */
-  async unpublish(
-    sectionId: string,
-    courseId: string,
-  ): Promise<void> {
+  async unpublish(sectionId: string, courseId: string): Promise<void> {
     try {
-      this.logger.log(`Unpublishing section ${sectionId} in course ${courseId}`);
+      this.logger.log(
+        `Unpublishing section ${sectionId} in course ${courseId}`,
+      );
       await this.publishService.unpublish(sectionId, courseId);
-      this.logger.log(`Unpublished section ${sectionId} and its contents successfully`);
+      this.logger.log(
+        `Unpublished section ${sectionId} and its contents successfully`,
+      );
     } catch (error) {
       this.logger.error(
         `Failed to unpublish section ${sectionId} in course ${courseId}`,
-        error.stack
+        error.stack,
       );
       throw error;
     }

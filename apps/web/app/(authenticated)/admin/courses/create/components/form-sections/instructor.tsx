@@ -64,7 +64,6 @@ export function Instructor({ control }: InstructorProps) {
         description:
           'Please try again or contact support if the issue persists.',
       });
-      console.error('Error updating profile:', err);
       throw err; // Re-throw to be handled by the form
     }
   };

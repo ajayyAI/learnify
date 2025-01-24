@@ -40,8 +40,7 @@ export function useInstructorProfile({
             response.error?.message || 'Failed to load instructor profile'
           );
         }
-      } catch (error) {
-        console.error('Error loading instructor:', error);
+      } catch (_error) {
         setError('An unexpected error occurred while loading profile');
       } finally {
         setLoading(false);

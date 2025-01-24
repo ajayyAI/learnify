@@ -1,13 +1,19 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
-import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
-import { Content, ContentType, AssetType, AssetStatus, Section } from '@prisma/client';
-import { MediaService } from 'src/features/media/media.service';
-import { CreateContentDto } from '../dto/content.dto';
+} from "@nestjs/common";
+import {
+  AssetStatus,
+  AssetType,
+  Content,
+  ContentType,
+  Section,
+} from "@prisma/client";
+import { MediaService } from "src/features/media/media.service";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { CreateContentDto } from "../dto/content.dto";
 
 export interface ContentValidationResult {
   isValid: boolean;
@@ -28,13 +34,16 @@ export class ContentValidationService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly mediaService: MediaService
+    private readonly mediaService: MediaService,
   ) {}
 
   /**
    * Validate that a content exists and belongs to the given section
    */
-  async validateContentExists(contentId: string, sectionId: string): Promise<ContentWithSection> {
+  async validateContentExists(
+    contentId: string,
+    sectionId: string,
+  ): Promise<ContentWithSection> {
     try {
       const content = await this.prisma.content.findFirst({
         where: {
@@ -47,13 +56,15 @@ export class ContentValidationService {
       });
 
       if (!content) {
-        throw new NotFoundException(`Content ${contentId} not found in section ${sectionId}`);
+        throw new NotFoundException(
+          `Content ${contentId} not found in section ${sectionId}`,
+        );
       }
 
       return content;
     } catch (error) {
       this.logger.error(
-        `Error validating content ${contentId} in section ${sectionId}: ${error.message}`
+        `Error validating content ${contentId} in section ${sectionId}: ${error.message}`,
       );
       throw error;
     }
@@ -73,7 +84,7 @@ export class ContentValidationService {
       }
     } catch (error) {
       this.logger.error(
-        `Error validating section ${sectionId}: ${error.message}`
+        `Error validating section ${sectionId}: ${error.message}`,
       );
       throw error;
     }
@@ -87,34 +98,40 @@ export class ContentValidationService {
       // Validate video if present
       if (content.type === ContentType.VIDEO) {
         if (!content.videoId) {
-          throw new BadRequestException('Video content must have a videoId');
+          throw new BadRequestException("Video content must have a videoId");
         }
-        const videoAsset = await this.mediaService.findAssetWithId(content.videoId);
+        const videoAsset = await this.mediaService.findAssetWithId(
+          content.videoId,
+        );
         if (videoAsset.type !== AssetType.VIDEO) {
-          throw new BadRequestException('Asset must be a video');
+          throw new BadRequestException("Asset must be a video");
         }
         if (videoAsset.status !== AssetStatus.READY) {
-          throw new BadRequestException('Video must be processed before using');
+          throw new BadRequestException("Video must be processed before using");
         }
       }
 
       // Validate attachments if present
-      if (content.attachments?.length) {
+      if (content.attachments?.length > 0) {
         await Promise.all(
           content.attachments.map(async (assetId: string) => {
             const asset = await this.mediaService.findAssetWithId(assetId);
             if (asset.type !== AssetType.DOCUMENT) {
-              throw new BadRequestException(`Asset ${assetId} must be a document`);
+              throw new BadRequestException(
+                `Asset ${assetId} must be a document`,
+              );
             }
             if (asset.status !== AssetStatus.READY) {
-              throw new BadRequestException(`Asset ${assetId} must be processed before using`);
+              throw new BadRequestException(
+                `Asset ${assetId} must be processed before using`,
+              );
             }
-          })
+          }),
         );
       }
     } catch (error) {
       this.logger.error(
-        `Error validating assets for content: ${error.message}`
+        `Error validating assets for content: ${error.message}`,
       );
       throw error;
     }
@@ -123,7 +140,11 @@ export class ContentValidationService {
   /**
    * Validate content for publishing
    */
-  async validateForPublish(contentId: string, sectionId: string): Promise<ContentValidationResult> {
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ignore
+  async validateForPublish(
+    contentId: string,
+    sectionId: string,
+  ): Promise<ContentValidationResult> {
     try {
       const content = await this.prisma.content.findFirst({
         where: {
@@ -150,100 +171,136 @@ export class ContentValidationService {
       });
 
       if (!content) {
-        throw new NotFoundException(`Content ${contentId} not found in section ${sectionId}`);
+        throw new NotFoundException(
+          `Content ${contentId} not found in section ${sectionId}`,
+        );
       }
 
       const errors: string[] = [];
-      const metadata: ContentValidationResult['metadata'] = {};
+      const metadata: ContentValidationResult["metadata"] = {};
 
       // Validate basic content fields
       if (!content.title?.trim()) {
-        errors.push('Content must have a title');
+        errors.push("Content must have a title");
       }
 
       if (!content.description?.trim()) {
-        errors.push('Content must have a description');
+        errors.push("Content must have a description");
       }
 
       // Type-specific validation
-      const contentData = content.content as any;
+      interface ContentTypeData {
+        body?: string;
+        attachments?: Array<{ id: string }>;
+        questions?: Array<{
+          question?: string;
+          options?: string[];
+          correctOption?: number;
+        }>;
+        passingScore?: number;
+        maxAttempts?: number;
+        instructions?: string;
+      }
+
+      const contentData = content.content as ContentTypeData;
       switch (content.type) {
-        case ContentType.VIDEO:
+        case ContentType.VIDEO: {
           if (!content.videoId) {
-            errors.push('Video content must have a video');
-          } else if (!content.video?.videoDetails?.duration) {
-            errors.push('Video must have a duration');
-          } else {
+            errors.push("Video content must have a video");
+          } else if (content.video?.videoDetails?.duration) {
             metadata.duration = content.video.videoDetails.duration;
+          } else {
+            errors.push("Video must have a duration");
           }
           break;
-
-        case ContentType.DOCUMENT:
+        }
+        case ContentType.DOCUMENT: {
           if (!contentData?.body?.trim()) {
-            errors.push('Document must have content');
+            errors.push("Document must have content");
           }
-          if (contentData?.attachments?.length) {
+          if (contentData?.attachments?.length > 0) {
             metadata.attachmentsCount = contentData.attachments.length;
             // Validate all attachments exist and are ready
             await Promise.all(
-              contentData.attachments.map(async (attachment: any) => {
-                const asset = await this.mediaService.findAssetWithId(attachment.id);
+              contentData.attachments.map(async (attachment) => {
+                const asset = await this.mediaService.findAssetWithId(
+                  attachment.id,
+                );
                 if (asset.status !== AssetStatus.READY) {
-                  errors.push(`Attachment ${attachment.id} must be processed before publishing`);
+                  errors.push(
+                    `Document attachment ${attachment.id} is not ready`,
+                  );
                 }
-              })
+              }),
             );
           }
           break;
-
-        case ContentType.QUIZ:
-          if (!contentData?.questions?.length) {
-            errors.push('Quiz must have at least one question');
-          } else {
+        }
+        case ContentType.QUIZ: {
+          if (contentData?.questions?.length > 0) {
             const invalidQuestions = contentData.questions.filter(
-              (q: any) => !q.question?.trim() || !q.options?.length || q.correctOption === undefined
+              (q) =>
+                !(q.question?.trim() && q.options?.length > 0) ||
+                q.correctOption === undefined,
             );
             if (invalidQuestions.length > 0) {
-              errors.push('All quiz questions must have a question, options, and correct answer');
+              errors.push(
+                `Quiz has ${invalidQuestions.length} invalid question(s)`,
+              );
             }
+          } else {
+            errors.push("Quiz must have at least one question");
           }
           if (!contentData?.passingScore || contentData.passingScore <= 0) {
-            errors.push('Quiz must have a valid passing score');
+            errors.push("Quiz must have a valid passing score");
           }
-          if (contentData?.attachments?.length) {
+          if (contentData?.attachments?.length > 0) {
             metadata.attachmentsCount = contentData.attachments.length;
             // Validate all attachments exist and are ready
             await Promise.all(
-              contentData.attachments.map(async (attachment: any) => {
-                const asset = await this.mediaService.findAssetWithId(attachment.id);
+              contentData.attachments.map(async (attachment) => {
+                const asset = await this.mediaService.findAssetWithId(
+                  attachment.id,
+                );
                 if (asset.status !== AssetStatus.READY) {
-                  errors.push(`Attachment ${attachment.id} must be processed before publishing`);
+                  errors.push(
+                    `Attachment ${attachment.id} must be processed before publishing`,
+                  );
                 }
-              })
+              }),
             );
           }
           break;
-
-        case ContentType.ASSIGNMENT:
+        }
+        case ContentType.ASSIGNMENT: {
           if (!contentData?.instructions?.trim()) {
-            errors.push('Assignment must have instructions');
+            errors.push("Assignment must have instructions");
           }
           if (!contentData?.maxAttempts || contentData.maxAttempts <= 0) {
-            errors.push('Assignment must have a valid maximum attempts value');
+            errors.push("Assignment must have a valid maximum attempts value");
           }
-          if (contentData?.attachments?.length) {
+          if (contentData?.attachments?.length > 0) {
             metadata.attachmentsCount = contentData.attachments.length;
             // Validate all attachments exist and are ready
             await Promise.all(
-              contentData.attachments.map(async (attachment: any) => {
-                const asset = await this.mediaService.findAssetWithId(attachment.id);
+              contentData.attachments.map(async (attachment) => {
+                const asset = await this.mediaService.findAssetWithId(
+                  attachment.id,
+                );
                 if (asset.status !== AssetStatus.READY) {
-                  errors.push(`Attachment ${attachment.id} must be processed before publishing`);
+                  errors.push(
+                    `Assignment attachment ${attachment.id} is not ready`,
+                  );
                 }
-              })
+              }),
             );
           }
           break;
+        }
+        default: {
+          errors.push(`Unsupported content type: ${content.type}`);
+          break;
+        }
       }
 
       return {
@@ -253,7 +310,7 @@ export class ContentValidationService {
       };
     } catch (error) {
       this.logger.error(
-        `Error validating content ${contentId} for publishing: ${error.message}`
+        `Error validating content ${contentId} for publishing: ${error.message}`,
       );
       throw error;
     }
@@ -262,7 +319,10 @@ export class ContentValidationService {
   /**
    * Validate content for unpublishing
    */
-  async validateForUnpublish(contentId: string, sectionId: string): Promise<void> {
+  async validateForUnpublish(
+    contentId: string,
+    sectionId: string,
+  ): Promise<void> {
     try {
       const content = await this.validateContentExists(contentId, sectionId);
 
@@ -272,11 +332,13 @@ export class ContentValidationService {
 
       // Check if section allows unpublishing
       if (content.section.isPublished) {
-        throw new BadRequestException('Cannot unpublish content in a published section');
+        throw new BadRequestException(
+          "Cannot unpublish content in a published section",
+        );
       }
     } catch (error) {
       this.logger.error(
-        `Error validating content ${contentId} for unpublishing: ${error.message}`
+        `Error validating content ${contentId} for unpublishing: ${error.message}`,
       );
       throw error;
     }

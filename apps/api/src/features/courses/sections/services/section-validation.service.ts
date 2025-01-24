@@ -1,6 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
-import { Content, ContentState, ContentType, Section } from '@prisma/client';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { Content, ContentState, ContentType, Section } from "@prisma/client";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 
 export interface SectionValidationResult {
   isValid: boolean;
@@ -17,14 +21,16 @@ export interface SectionWithContents extends Section {
 
 @Injectable()
 export class SectionValidationService {
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Validate a section for publishing
    */
-  async validateForPublish(sectionId: string, courseId: string): Promise<SectionValidationResult> {
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ignore
+  async validateForPublish(
+    sectionId: string,
+    courseId: string,
+  ): Promise<SectionValidationResult> {
     const section = await this.prisma.section.findFirst({
       where: {
         id: sectionId,
@@ -34,7 +40,7 @@ export class SectionValidationService {
         course: {
           select: {
             status: true,
-          }
+          },
         },
         contents: {
           select: {
@@ -44,13 +50,15 @@ export class SectionValidationService {
             duration: true,
             content: true,
             videoId: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
 
     if (!section) {
-      throw new NotFoundException(`Section ${sectionId} not found in course ${courseId}`);
+      throw new NotFoundException(
+        `Section ${sectionId} not found in course ${courseId}`,
+      );
     }
 
     // // Check if course is in draft state
@@ -63,13 +71,11 @@ export class SectionValidationService {
 
     // Validate section has a title
     if (!section.title?.trim()) {
-      errors.push('Section must have a title');
+      errors.push("Section must have a title");
     }
 
     // Validate contents
-    if (!section.contents?.length) {
-      errors.push('Section must have at least one content item');
-    } else {
+    if (section.contents?.length > 0) {
       for (const content of section.contents) {
         // Validate content title
         if (!content.title?.trim()) {
@@ -87,12 +93,19 @@ export class SectionValidationService {
         }
 
         // Validate quiz/assignment content
-        if (content.type === ContentType.QUIZ || content.type === ContentType.ASSIGNMENT) {
+        if (
+          content.type === ContentType.QUIZ ||
+          content.type === ContentType.ASSIGNMENT
+        ) {
           if (!content.content) {
-            errors.push(`${content.type} content ${content.id} must have content data`);
+            errors.push(
+              `${content.type} content ${content.id} must have content data`,
+            );
           }
         }
       }
+    } else {
+      errors.push("Section must have at least one content item");
     }
 
     return {
@@ -100,15 +113,18 @@ export class SectionValidationService {
       errors,
       metadata: {
         totalDuration,
-        contentCount: section.contents.length
-      }
+        contentCount: section.contents.length,
+      },
     };
   }
 
   /**
    * Validate a section for unpublishing
    */
-  async validateForUnpublish(sectionId: string, courseId: string): Promise<void> {
+  async validateForUnpublish(
+    sectionId: string,
+    courseId: string,
+  ): Promise<void> {
     const section = await this.prisma.section.findFirst({
       where: {
         id: sectionId,
@@ -118,13 +134,15 @@ export class SectionValidationService {
         course: {
           select: {
             status: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
 
     if (!section) {
-      throw new NotFoundException(`Section ${sectionId} not found in course ${courseId}`);
+      throw new NotFoundException(
+        `Section ${sectionId} not found in course ${courseId}`,
+      );
     }
 
     if (!section.isPublished) {
@@ -133,7 +151,9 @@ export class SectionValidationService {
 
     // Check if course is in draft state
     if (section.course.status === ContentState.PUBLISHED) {
-      throw new BadRequestException('Cannot modify sections of a published course');
+      throw new BadRequestException(
+        "Cannot modify sections of a published course",
+      );
     }
   }
 
@@ -142,13 +162,13 @@ export class SectionValidationService {
    */
   async validateCourseExists(courseId: string): Promise<void> {
     const course = await this.prisma.course.findUnique({
-      where: { 
+      where: {
         id: courseId,
       },
-      select: { 
+      select: {
         id: true,
-        status: true
-      }
+        status: true,
+      },
     });
 
     if (!course) {
@@ -166,24 +186,24 @@ export class SectionValidationService {
   async validateSectionExists(
     sectionId: string,
     courseId: string,
-    requirePublished = false
+    requirePublished = false,
   ): Promise<SectionWithContents> {
     const section = await this.prisma.section.findFirst({
       where: {
         id: sectionId,
         courseId,
-        ...(requirePublished && { isPublished: true })
+        ...(requirePublished && { isPublished: true }),
       },
       include: {
-        contents: true
-      }
+        contents: true,
+      },
     });
 
     if (!section) {
       throw new NotFoundException(
         requirePublished
           ? `Published section ${sectionId} not found in course ${courseId}`
-          : `Section ${sectionId} not found in course ${courseId}`
+          : `Section ${sectionId} not found in course ${courseId}`,
       );
     }
 

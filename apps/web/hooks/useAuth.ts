@@ -15,6 +15,7 @@ export function useAuth() {
       router.push('/signin');
       router.refresh();
     } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error('Logout failed:', error);
     }
   }, [router]);
@@ -23,8 +24,7 @@ export function useAuth() {
     try {
       const session = await getAuthenticatedSession();
       return session;
-    } catch (error) {
-      console.error('Session check failed:', error);
+    } catch (_error) {
       return null;
     }
   }, []);

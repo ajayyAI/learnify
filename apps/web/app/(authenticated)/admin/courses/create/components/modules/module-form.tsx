@@ -43,9 +43,7 @@ export function ModuleForm({ module, onSubmit, onCancel }: ModuleFormProps) {
     try {
       onSubmit(data);
       form.reset();
-    } catch (error) {
-      console.error('Error submitting module form:', error);
-    }
+    } catch (_error) {}
   };
 
   return (

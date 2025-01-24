@@ -49,6 +49,7 @@ export function useAssetUrl(assetId?: string, type?: 'video' | 'image') {
   }, []);
 
   useEffect(() => {
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     async function fetchAssetUrl() {
       if (!assetId || !mountedRef.current) return;
 

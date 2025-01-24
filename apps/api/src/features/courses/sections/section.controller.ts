@@ -17,12 +17,16 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { UserRole } from "@prisma/client";
-import { Roles } from "src/core/decorators/roles.decorator";
 import { Section } from "@prisma/client";
-import { SectionService } from "./section.service";
 import { CurrentUser } from "src/core/decorators/current-user.decorator";
+import { Roles } from "src/core/decorators/roles.decorator";
 import type { TUser } from "src/shared/types/user.types";
-import { CreateSectionDto, ReorderSectionDto, UpdateSectionDto } from "./dto/section.dto";
+import {
+  CreateSectionDto,
+  ReorderSectionDto,
+  UpdateSectionDto,
+} from "./dto/section.dto";
+import { SectionService } from "./section.service";
 
 @ApiTags("Course Section")
 @ApiBearerAuth("access-token")
@@ -46,7 +50,7 @@ export class SectionController {
     @Param("courseId") courseId: string,
     @Body() createSectionDto: CreateSectionDto,
   ): Promise<Section> {
-    return this.sectionService.create(courseId, createSectionDto);
+    return await this.sectionService.create(courseId, createSectionDto);
   }
 
   @Get()
@@ -61,7 +65,7 @@ export class SectionController {
     @Param("courseId") courseId: string,
     @CurrentUser() user: TUser,
   ): Promise<Section[]> {
-    return this.sectionService.findAll(courseId, user);
+    return await this.sectionService.findAll(courseId, user);
   }
 
   @Get(":id")
@@ -78,7 +82,7 @@ export class SectionController {
     @Param("courseId") courseId: string,
     @CurrentUser() user: TUser,
   ): Promise<Section> {
-    return this.sectionService.findOne(sectionId, courseId, user);
+    return await this.sectionService.findOne(sectionId, courseId, user);
   }
 
   @Patch(":id")
@@ -96,32 +100,37 @@ export class SectionController {
     @Param("courseId") courseId: string,
     @Body() updateSectionDto: UpdateSectionDto,
   ): Promise<Section> {
-    return this.sectionService.update(sectionId, courseId, updateSectionDto);
+    return await this.sectionService.update(
+      sectionId,
+      courseId,
+      updateSectionDto,
+    );
   }
 
   @Delete(":id")
   @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Delete a section" })
   @ApiParam({ name: "courseId", type: String })
   @ApiParam({ name: "id", type: String })
   @ApiResponse({
-    status: HttpStatus.OK,
+    status: HttpStatus.NO_CONTENT,
     description: "Section deleted successfully",
   })
   async remove(
     @Param("id") sectionId: string,
     @Param("courseId") courseId: string,
   ): Promise<void> {
-    return this.sectionService.remove(sectionId, courseId);
+    return await this.sectionService.remove(sectionId, courseId);
   }
 
   @Post("reorder")
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ 
+  @ApiOperation({
     summary: "Reorder a section relative to another section",
-    description: "Move a section before or after another section using lexicographical ordering"
+    description:
+      "Move a section before or after another section using lexicographical ordering",
   })
   @ApiParam({ name: "courseId", type: String })
   @ApiResponse({
@@ -132,11 +141,11 @@ export class SectionController {
     @Param("courseId") courseId: string,
     @Body() dto: ReorderSectionDto,
   ): Promise<void> {
-    return this.sectionService.reorder(
+    return await this.sectionService.reorder(
       dto.sourceSectionId,
       dto.targetSectionId,
       dto.position,
-      courseId
+      courseId,
     );
   }
 
@@ -154,7 +163,7 @@ export class SectionController {
     @Param("id") sectionId: string,
     @Param("courseId") courseId: string,
   ): Promise<void> {
-    return this.sectionService.publish(sectionId, courseId);
+    return await this.sectionService.publish(sectionId, courseId);
   }
 
   @Post(":id/unpublish")
@@ -171,6 +180,6 @@ export class SectionController {
     @Param("id") sectionId: string,
     @Param("courseId") courseId: string,
   ): Promise<void> {
-    return this.sectionService.unpublish(sectionId, courseId);
+    return await this.sectionService.unpublish(sectionId, courseId);
   }
 }

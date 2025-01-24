@@ -1,15 +1,29 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Asset, AssetStatus, AssetType } from '@prisma/client';
-import { DeleteObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { PutObjectCommand } from '@aws-sdk/client-s3';
-import { randomUUID } from 'crypto';
-import { format } from 'date-fns';
-import { retry } from '@lifeomic/attempt';
-import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
-import { MuxService } from '../mux/mux.service';
-import type { AssetUrlResponseDto, AwsConfig, SignedUrlOptions, SignedUrlResponse } from './media.types';
+import { randomUUID } from "node:crypto";
+import {
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+  S3Client,
+} from "@aws-sdk/client-s3";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { retry } from "@lifeomic/attempt";
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { Asset, AssetStatus, AssetType } from "@prisma/client";
+import { format } from "date-fns";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { MuxService } from "../mux/mux.service";
+import type {
+  AssetUrlResponseDto,
+  AwsConfig,
+  SignedUrlOptions,
+  SignedUrlResponse,
+} from "./media.types";
 
 const URL_EXPIRATION = {
   UPLOAD: 3600, // 1 hour for upload URLs
@@ -33,14 +47,24 @@ export class MediaService {
     private readonly muxService: MuxService,
   ) {
     this.config = {
-      region: this.configService.getOrThrow('AWS_REGION'),
-      publicAssetBucket: this.configService.getOrThrow('AWS_PUBLIC_ASSET_BUCKET'),
-      privateAssetBucket: this.configService.getOrThrow('AWS_PRIVATE_ASSET_BUCKET'),
-      accessKeyId: this.configService.getOrThrow('AWS_ACCESS_KEY_ID'),
-      secretAccessKey: this.configService.getOrThrow('AWS_SECRET_ACCESS_KEY'),
-      cloudFrontUrl: this.configService.getOrThrow('CLOUDFRONT_DISTRIBUTION_URL'),
-      cloudFrontKeyPairId: this.configService.getOrThrow('CLOUDFRONT_KEY_PAIR_ID'),
-      cloudFrontPrivateKey: this.configService.getOrThrow('CLOUDFRONT_PRIVATE_KEY'),
+      region: this.configService.getOrThrow("AWS_REGION"),
+      publicAssetBucket: this.configService.getOrThrow(
+        "AWS_PUBLIC_ASSET_BUCKET",
+      ),
+      privateAssetBucket: this.configService.getOrThrow(
+        "AWS_PRIVATE_ASSET_BUCKET",
+      ),
+      accessKeyId: this.configService.getOrThrow("AWS_ACCESS_KEY_ID"),
+      secretAccessKey: this.configService.getOrThrow("AWS_SECRET_ACCESS_KEY"),
+      cloudFrontUrl: this.configService.getOrThrow(
+        "CLOUDFRONT_DISTRIBUTION_URL",
+      ),
+      cloudFrontKeyPairId: this.configService.getOrThrow(
+        "CLOUDFRONT_KEY_PAIR_ID",
+      ),
+      cloudFrontPrivateKey: this.configService.getOrThrow(
+        "CLOUDFRONT_PRIVATE_KEY",
+      ),
       maxUploadSize: {
         video: MAX_UPLOAD_SIZE.VIDEO,
         image: MAX_UPLOAD_SIZE.IMAGE,
@@ -55,7 +79,6 @@ export class MediaService {
       },
     });
   }
-
 
   async onModuleInit(): Promise<void> {
     try {
@@ -81,11 +104,16 @@ export class MediaService {
     }
   }
 
-  private validateUpload(contentType: string, fileSize: number, type: AssetType) {
+  private validateUpload(
+    contentType: string,
+    fileSize: number,
+    type: AssetType,
+  ) {
     // Validate file size
-    const maxSize = type === AssetType.VIDEO
-      ? this.config.maxUploadSize.video
-      : this.config.maxUploadSize.image;
+    const maxSize =
+      type === AssetType.VIDEO
+        ? this.config.maxUploadSize.video
+        : this.config.maxUploadSize.image;
 
     if (fileSize > maxSize) {
       throw new BadRequestException(
@@ -94,14 +122,15 @@ export class MediaService {
     }
 
     // Validate content type
-    const validVideoTypes = ['video/mp4', 'video/quicktime'];
-    const validImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const validVideoTypes = ["video/mp4", "video/quicktime"];
+    const validImageTypes = ["image/jpeg", "image/png", "image/webp"];
 
-    const validTypes = type === AssetType.VIDEO ? validVideoTypes : validImageTypes;
+    const validTypes =
+      type === AssetType.VIDEO ? validVideoTypes : validImageTypes;
 
     if (!validTypes.includes(contentType.toLowerCase())) {
       throw new BadRequestException(
-        `Invalid content type. Must be one of: ${validTypes.join(', ')}`,
+        `Invalid content type. Must be one of: ${validTypes.join(", ")}`,
       );
     }
   }
@@ -147,11 +176,11 @@ export class MediaService {
             data: {
               assetId: asset.id,
               muxAssetId: `temp_${randomUUID()}`, // Temporary ID to track processing
-              muxPlaybackId: '', // Will be updated after Mux processing
+              muxPlaybackId: "", // Will be updated after Mux processing
               duration: 0,
             },
           });
-        } 
+        }
         return asset;
       });
 
@@ -168,9 +197,10 @@ export class MediaService {
       });
 
       const url = await retry(
-        async () => getSignedUrl(this.s3Client, command, {
-          expiresIn: URL_EXPIRATION.UPLOAD,
-        }),
+        async () =>
+          getSignedUrl(this.s3Client, command, {
+            expiresIn: URL_EXPIRATION.UPLOAD,
+          }),
         {
           maxAttempts: 3,
           delay: 1000,
@@ -190,14 +220,13 @@ export class MediaService {
     }
   }
 
-  async completeUpload(assetId: string, isPublic = false): Promise<any> {
+  async completeUpload(assetId: string, isPublic = false) {
     const asset = await this.prisma.asset.findUnique({
       where: { id: assetId },
       include: {
         videoDetails: true,
       },
     });
-
 
     if (!asset) {
       throw new NotFoundException(`Asset not found: ${assetId}`);
@@ -224,21 +253,21 @@ export class MediaService {
             asset: {
               update: {
                 status: muxAsset.status,
-              }
-            }
+              },
+            },
           },
         });
 
         return asset;
       } catch (error) {
         this.logger.error(`Failed to create Mux asset for ${assetId}`, error);
-        
+
         // Update asset status to failed
         await this.prisma.asset.update({
           where: { id: assetId },
           data: { status: AssetStatus.FAILED },
         });
-        
+
         throw error;
       }
     }
@@ -252,7 +281,10 @@ export class MediaService {
     return asset;
   }
 
-  async getAssetUrl(assetId: string, expiresIn = URL_EXPIRATION.DOWNLOAD): Promise<AssetUrlResponseDto> {
+  async getAssetUrl(
+    assetId: string,
+    expiresIn = URL_EXPIRATION.DOWNLOAD,
+  ): Promise<AssetUrlResponseDto> {
     const asset = await this.prisma.asset.findUnique({
       where: { id: assetId },
       include: {
@@ -270,7 +302,12 @@ export class MediaService {
         asset.videoDetails.muxPlaybackId,
         `${expiresIn}s`,
       );
-      return { url: asset.videoDetails.muxPlaybackId, status: asset.status, type: AssetType.VIDEO, tokens};
+      return {
+        url: asset.videoDetails.muxPlaybackId,
+        status: asset.status,
+        type: AssetType.VIDEO,
+        tokens,
+      };
     }
 
     const url = `${this.config.cloudFrontUrl}/${asset.key}`;
@@ -322,7 +359,7 @@ export class MediaService {
     if (!asset) {
       throw new NotFoundException(`Asset not found: ${assetId}`);
     }
-    
+
     return asset;
   }
 }

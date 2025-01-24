@@ -1,12 +1,12 @@
-import { 
-  Asset, 
-  Content, 
+import {
+  Asset,
+  Content,
   ContentType,
-  Course, 
+  Course,
   CourseCategory,
   CourseInstructor,
-  Prisma, 
-  Section
+  Prisma,
+  Section,
 } from "@prisma/client";
 import type { JsonValue } from "@prisma/client/runtime/library";
 
@@ -80,7 +80,7 @@ export interface ValidationResult {
 export interface CourseQueryParams {
   skip?: number;
   take?: number;
-  status?: Course['status'];
+  status?: Course["status"];
   categoryId?: number;
 }
 
@@ -110,15 +110,15 @@ export const CourseIncludes = {
           name: true,
           email: true,
           image: true,
-        }
+        },
       },
     },
   },
   sections: {
-    orderBy: { position: 'asc' as const },
+    orderBy: { position: "asc" as const },
     include: {
       contents: {
-        orderBy: { position: 'asc' as const },
+        orderBy: { position: "asc" as const },
         select: {
           id: true,
           title: true,
@@ -203,6 +203,9 @@ export type CourseCreateData = Prisma.CourseCreateInput;
 
 export interface InstructorChanges {
   create: InstructorUpdate[];
-  update: { where: { id: string }; data: Omit<InstructorUpdate, 'instructorId'> }[];
+  update: {
+    where: { id: string };
+    data: Omit<InstructorUpdate, "instructorId">;
+  }[];
   delete: string[];
 }

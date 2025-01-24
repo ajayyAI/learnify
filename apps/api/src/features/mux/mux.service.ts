@@ -238,97 +238,97 @@ export class MuxService implements OnModuleInit {
 
     const playbackId = playback_ids?.[0]?.id;
 
-   const videoDetails = await this.prisma.videoAsset.findFirst({
-  where: {
-    muxAssetId: {
-      startsWith: "temp_",
-    },
-    asset: {
-      status: AssetStatus.PROCESSING,
-      type: AssetType.VIDEO,
-    },
-  },
-  include: {
-    asset: true,
-  },
-  orderBy: {
-    asset: {
-      createdAt: "desc",
-    },
-  },
-});
-
-// Use transaction to update both asset and videoDetails
-await this.prisma.$transaction(async (tx) => {
-  await tx.asset.update({
-    where: { id: videoDetails.asset.id },
-    data: {
-      status: MUX_STATUS_MAP[status] || AssetStatus.FAILED,
-    },
-  });
-
-  await tx.videoAsset.update({
-    where: { id: videoDetails.id },
-    data: {
-      muxAssetId: assetId,
-      muxPlaybackId: playbackId,
-      duration: Math.round(duration),
-    },
-  });
-});
-  }
-
-private async handleAssetError(assetId: string) {
-  const videoDetails = await this.prisma.videoAsset.findFirst({
-    where: {
-      muxAssetId: {
-        startsWith: "temp_",
+    const videoDetails = await this.prisma.videoAsset.findFirst({
+      where: {
+        muxAssetId: {
+          startsWith: "temp_",
+        },
+        asset: {
+          status: AssetStatus.PROCESSING,
+          type: AssetType.VIDEO,
+        },
       },
-      asset: {
-        status: AssetStatus.PROCESSING,
-        type: AssetType.VIDEO,
+      include: {
+        asset: true,
       },
-    },
-    include: {
-      asset: true,
-    },
-    orderBy: {
-      asset: {
-        createdAt: "desc",
-      },
-    },
-  });
-
-  if (!videoDetails || !videoDetails.asset) {
-    this.logger.error(
-      `No matching video asset found for Mux asset: ${assetId}`,
-    );
-    return;
-  }
-
-  await this.prisma.$transaction(async (tx) => {
-    await tx.asset.update({
-      where: { id: videoDetails.asset.id },
-      data: {
-        status: AssetStatus.FAILED,
+      orderBy: {
+        asset: {
+          createdAt: "desc",
+        },
       },
     });
 
-    await tx.videoAsset.update({
-      where: { id: videoDetails.id },
-      data: {
-        muxAssetId: assetId,
+    // Use transaction to update both asset and videoDetails
+    await this.prisma.$transaction(async (tx) => {
+      await tx.asset.update({
+        where: { id: videoDetails.asset.id },
+        data: {
+          status: MUX_STATUS_MAP[status] || AssetStatus.FAILED,
+        },
+      });
+
+      await tx.videoAsset.update({
+        where: { id: videoDetails.id },
+        data: {
+          muxAssetId: assetId,
+          muxPlaybackId: playbackId,
+          duration: Math.round(duration),
+        },
+      });
+    });
+  }
+
+  private async handleAssetError(assetId: string) {
+    const videoDetails = await this.prisma.videoAsset.findFirst({
+      where: {
+        muxAssetId: {
+          startsWith: "temp_",
+        },
+        asset: {
+          status: AssetStatus.PROCESSING,
+          type: AssetType.VIDEO,
+        },
+      },
+      include: {
+        asset: true,
+      },
+      orderBy: {
+        asset: {
+          createdAt: "desc",
+        },
       },
     });
-  });
-}
 
-async deleteAsset(assetId: string): Promise<void> {
-  try {
-    await this.muxClient.video.assets.delete(assetId);
-  } catch (error) {
-    this.logger.error(`Failed to delete Mux asset: ${assetId}`, error);
-    throw error;
+    if (!videoDetails?.asset) {
+      this.logger.error(
+        `No matching video asset found for Mux asset: ${assetId}`,
+      );
+      return;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.asset.update({
+        where: { id: videoDetails.asset.id },
+        data: {
+          status: AssetStatus.FAILED,
+        },
+      });
+
+      await tx.videoAsset.update({
+        where: { id: videoDetails.id },
+        data: {
+          muxAssetId: assetId,
+        },
+      });
+    });
   }
-}
+
+  async deleteAsset(assetId: string): Promise<void> {
+    try {
+      await this.muxClient.video.assets.delete(assetId);
+    } catch (error) {
+      this.logger.error(`Failed to delete Mux asset: ${assetId}`, error);
+      throw error;
+    }
+  }
 }

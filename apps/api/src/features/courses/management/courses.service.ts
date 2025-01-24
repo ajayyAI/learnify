@@ -1,16 +1,16 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { ContentState, Prisma } from '@prisma/client';
-import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
-import { SlugService } from './services/slug.service';
-import { CourseUpdateService } from './services/course-update.service';
-import { CoursePublishService } from './services/course-publish.service';
-import { 
-  CourseIncludes, 
-  CourseQueryParams, 
-  CourseQueryResult, 
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { ContentState, Prisma } from "@prisma/client";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { CreateCourseDto, UpdateCourseDto } from "./dto/course.dto";
+import { CoursePublishService } from "./services/course-publish.service";
+import { CourseUpdateService } from "./services/course-update.service";
+import { SlugService } from "./services/slug.service";
+import {
+  CourseIncludes,
+  CourseQueryParams,
+  CourseQueryResult,
   CourseWithInstructors,
-} from './types/course.types';
-import { CreateCourseDto, UpdateCourseDto } from './dto/course.dto';
+} from "./types/course.types";
 
 @Injectable()
 export class CoursesService {
@@ -39,26 +39,22 @@ export class CoursesService {
         include: CourseIncludes,
       });
 
-      this.logger.debug(
-        `Created course: ${course.id}`,
-        {
-          courseId: course.id,
-          slug: course.slug,
-          status: course.status,
-        }
-      );
+      this.logger.debug(`Created course: ${course.id}`, {
+        courseId: course.id,
+        slug: course.slug,
+        status: course.status,
+      });
 
       return course;
     } catch (error) {
-      this.logger.error(
+      this.logger.error(`Failed to create course: ${error.message}`, {
+        error: error.stack,
+        title: dto.title,
+        categoryId: dto.categoryId,
+      });
+      throw new BadRequestException(
         `Failed to create course: ${error.message}`,
-        {
-          error: error.stack,
-          title: dto.title,
-          categoryId: dto.categoryId
-        }
       );
-      throw new BadRequestException(`Failed to create course: ${error.message}`);
     }
   }
 
@@ -77,7 +73,7 @@ export class CoursesService {
         skip,
         take,
         include: CourseIncludes,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
       }),
       this.prisma.course.count({ where }),
     ]);
@@ -122,7 +118,10 @@ export class CoursesService {
     return course;
   }
 
-  async update(id: string, dto: UpdateCourseDto): Promise<CourseWithInstructors> {
+  async update(
+    id: string,
+    dto: UpdateCourseDto,
+  ): Promise<CourseWithInstructors> {
     return await this.courseUpdateService.updateCourse(id, dto);
   }
 
@@ -130,27 +129,32 @@ export class CoursesService {
     const course = await this.findOne(id);
 
     if (course.status === ContentState.PUBLISHED) {
-      throw new BadRequestException('Cannot remove a published course');
+      throw new BadRequestException("Cannot remove a published course");
     }
 
     if (course.deletedAt) {
-      throw new BadRequestException('Course already deleted');
+      throw new BadRequestException("Course already deleted");
     }
 
     try {
       await this.prisma.course.update({
         where: { id },
-        data: { 
-        deletedAt: new Date() ,
-        status: ContentState.ARCHIVED, 
-        updatedAt: new Date(),
+        data: {
+          deletedAt: new Date(),
+          status: ContentState.ARCHIVED,
+          updatedAt: new Date(),
         },
       });
 
       return course;
     } catch (error) {
-      this.logger.error(`Failed to delete course: ${error.message}`, error.stack);
-      throw new BadRequestException(`Failed to delete course: ${error.message}`);
+      this.logger.error(
+        `Failed to delete course: ${error.message}`,
+        error.stack,
+      );
+      throw new BadRequestException(
+        `Failed to delete course: ${error.message}`,
+      );
     }
   }
 

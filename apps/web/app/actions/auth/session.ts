@@ -49,8 +49,7 @@ export async function verifySessionToken(
       algorithms: ['HS256'],
     });
     return payload as Session;
-  } catch (error) {
-    console.error('Session verification failed:', error);
+  } catch (_error) {
     return null;
   }
 }
@@ -140,8 +139,9 @@ export async function terminateSession(): Promise<void> {
         },
       });
     }
-  } catch (error) {
-    console.error('Logout failed:', error);
+  } catch (_error) {
+    // biome-ignore lint/suspicious/noConsole: <explanation>
+    console.error('Logout failed:', _error);
   } finally {
     (await cookies()).delete(SESSION_CONFIG.COOKIE_OPTIONS.name);
   }

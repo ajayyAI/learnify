@@ -1,8 +1,12 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
-import { CourseValidationService } from './course-validation.service';
-import { ContentState } from '@prisma/client';
-import { CourseIncludes, CourseWithInstructors, ValidationResult } from '../types/course.types';
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { ContentState } from "@prisma/client";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import {
+  CourseIncludes,
+  CourseWithInstructors,
+  ValidationResult,
+} from "../types/course.types";
+import { CourseValidationService } from "./course-validation.service";
 
 interface CourseWithValidation extends CourseWithInstructors {
   validationResult?: ValidationResult;
@@ -28,25 +32,26 @@ export class CoursePublishService {
     try {
       const course = await this.findCourseWithId(id);
       const validationResult = await this.validateCourseContent(course);
-      
+
       const publishedCourse = await this.executePublishTransaction(id, {
         ...course,
-        validationResult
+        validationResult,
       });
-      
+
       this.logger.debug(`Successfully published course ${id}`);
       return publishedCourse;
-
     } catch (error) {
       if (error instanceof BadRequestException) {
         throw error;
       }
-      
+
       this.logger.error(
         `Error publishing course ${id}: ${error.message}`,
         error.stack,
       );
-      throw new BadRequestException('Failed to publish course. Please try again later.');
+      throw new BadRequestException(
+        "Failed to publish course. Please try again later.",
+      );
     }
   }
 
@@ -62,10 +67,9 @@ export class CoursePublishService {
       await this.validationService.validateForUnpublish(id);
 
       const unpublishedCourse = await this.executeUnpublishTransaction(id);
-      
+
       this.logger.debug(`Successfully unpublished course ${id}`);
       return unpublishedCourse;
-
     } catch (error) {
       this.logger.error(
         `Error unpublishing course ${id}: ${error.message}`,
@@ -77,12 +81,12 @@ export class CoursePublishService {
 
   private async findCourseWithId(id: string): Promise<CourseWithInstructors> {
     const course = await this.prisma.course.findUnique({
-      where: { 
+      where: {
         id,
         deletedAt: null,
         status: {
-          not: ContentState.ARCHIVED
-        }
+          not: ContentState.ARCHIVED,
+        },
       },
       include: CourseIncludes,
     });
@@ -94,9 +98,13 @@ export class CoursePublishService {
     return course;
   }
 
-  private async validateCourseContent(course: CourseWithInstructors): Promise<ValidationResult> {
-    const validationResult = await this.validationService.validateForPublish(course.id);
-    
+  private async validateCourseContent(
+    course: CourseWithInstructors,
+  ): Promise<ValidationResult> {
+    const validationResult = await this.validationService.validateForPublish(
+      course.id,
+    );
+
     if (!validationResult.isValid) {
       throw new BadRequestException({
         message: "Course cannot be published",
@@ -107,7 +115,10 @@ export class CoursePublishService {
     return validationResult;
   }
 
-  private async executePublishTransaction(id: string, course: CourseWithValidation): Promise<CourseWithInstructors> {
+  private executePublishTransaction(
+    id: string,
+    course: CourseWithValidation,
+  ): Promise<CourseWithInstructors> {
     return this.prisma.$transaction(async (tx) => {
       // Batch update all contents and sections
       await Promise.all([
@@ -129,7 +140,7 @@ export class CoursePublishService {
           data: {
             isPublished: true,
           },
-        })
+        }),
       ]);
 
       // Update course status and metadata
@@ -147,7 +158,9 @@ export class CoursePublishService {
     });
   }
 
-  private async executeUnpublishTransaction(id: string): Promise<CourseWithInstructors> {
+  private executeUnpublishTransaction(
+    id: string,
+  ): Promise<CourseWithInstructors> {
     return this.prisma.$transaction(async (tx) => {
       // Check for active enrollments
       const activeEnrollments = await tx.enrollment.count({
@@ -159,7 +172,9 @@ export class CoursePublishService {
       });
 
       if (activeEnrollments > 0) {
-        throw new BadRequestException('Cannot unpublish course with active enrollments');
+        throw new BadRequestException(
+          "Cannot unpublish course with active enrollments",
+        );
       }
 
       // Batch update all contents and sections
@@ -182,7 +197,7 @@ export class CoursePublishService {
           data: {
             isPublished: false,
           },
-        })
+        }),
       ]);
 
       // Update course status
