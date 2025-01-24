@@ -5,7 +5,7 @@ import {
   CourseIncludes,
   ValidationResult 
 } from '../types/course.types';
-import { ContentState, UserRole } from '@prisma/client';
+import { AssetStatus, ContentState, UserRole } from '@prisma/client';
 import { MediaService } from 'src/features/media/media.service';
 
 @Injectable()
@@ -19,6 +19,10 @@ export class CourseValidationService {
     const asset = await this.mediaService.findAssetWithId(assetId);
     if (!asset) {
       throw new BadRequestException(`Asset with ID ${assetId} not found`);
+    }
+
+    if (asset.status !== AssetStatus.READY) {
+      throw new BadRequestException(`Asset ${assetId} must be processed before using`);
     }
   }
 

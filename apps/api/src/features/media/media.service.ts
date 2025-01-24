@@ -312,11 +312,17 @@ export class MediaService {
   }
 
   async findAssetWithId(assetId: string): Promise<Asset> {
-    return this.prisma.asset.findUnique({
+    const asset = await this.prisma.asset.findUnique({
       where: { id: assetId },
       include: {
         videoDetails: true,
       },
     });
+
+    if (!asset) {
+      throw new NotFoundException(`Asset not found: ${assetId}`);
+    }
+    
+    return asset;
   }
 }

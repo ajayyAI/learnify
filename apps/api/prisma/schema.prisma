@@ -286,10 +286,9 @@ model Content {
   isPreview   Boolean     @default(false)
   isFree      Boolean     @default(false)
 
-  videoId     String?
-  attachments Json?   @db.JsonB
-  duration    Int? // in seconds
-  content     Json?   @db.JsonB
+  videoId  String?
+  duration Int? // in seconds
+  content  Json?   @db.JsonB
 
   section  Section    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   video    Asset?     @relation("ContentVideo", fields: [videoId], references: [id])
