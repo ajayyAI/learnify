@@ -48,15 +48,10 @@ export class PasswordResetService extends BaseAuthService {
           );
 
         // Store reset token
-        await tx.passwordResetToken.upsert({
-          where: { email },
-          create: {
+        await tx.passwordResetToken.create({
+          data: {
             email,
             token: hashedToken, // store hashed token
-            expires,
-          },
-          update: {
-            token: hashedToken,
             expires,
           },
         });

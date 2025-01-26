@@ -39,9 +39,10 @@ export class TokenRepository {
   }
 
   async findVerificationTokenWithEmail(email: string) {
-    return await this.prisma.verificationToken.findUnique({
+    return await this.prisma.verificationToken.findFirst({
       where: {
         email,
+        expires: { gt: new Date() }, // Only retrieve unexpired tokens
       },
     });
   }

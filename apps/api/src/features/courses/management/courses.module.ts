@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { MediaModule } from "src/features/media/media.module";
 import { PrismaModule } from "src/infrastructure/prisma/prisma.module";
 import { CoursesController } from "./courses.controller";
 import { CoursesService } from "./courses.service";
@@ -8,7 +9,7 @@ import { CourseValidationService } from "./services/course-validation.service";
 import { SlugService } from "./services/slug.service";
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, MediaModule],
   controllers: [CoursesController],
   providers: [
     CoursesService,

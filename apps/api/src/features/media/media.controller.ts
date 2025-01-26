@@ -7,127 +7,127 @@ import {
   HttpStatus,
   Param,
   Post,
-} from '@nestjs/common';
+} from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiParam,
   ApiResponse,
   ApiTags,
-  ApiParam,
-} from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
-import { Roles } from 'src/core/decorators/roles.decorator';
+} from "@nestjs/swagger";
+import { UserRole } from "@prisma/client";
+import { Roles } from "src/core/decorators/roles.decorator";
 import {
-  UploadRequestDto,
-  UploadResponseDto,
   AssetResponseDto,
   AssetUrlResponseDto,
-} from './dto/media.dto';
-import { MediaService } from './media.service';
+  UploadRequestDto,
+  UploadResponseDto,
+} from "./dto/media.dto";
+import { MediaService } from "./media.service";
 
-@ApiTags('Media')
-@ApiBearerAuth('access-token')
+@ApiTags("Media")
+@ApiBearerAuth("access-token")
 @Controller({
-  path: 'media',
-  version: '1',
+  path: "media",
+  version: "1",
 })
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
-  @Post('upload/request')
+  @Post("upload/request")
   @Roles(UserRole.INSTRUCTOR, UserRole.USER)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get pre-signed URL for file upload' })
+  @ApiOperation({ summary: "Get pre-signed URL for file upload" })
   @ApiResponse({
     status: HttpStatus.OK,
     type: UploadResponseDto,
-    description: 'Upload URL generated successfully',
+    description: "Upload URL generated successfully",
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid request parameters',
+    description: "Invalid request parameters",
   })
-  async getUploadUrl(@Body() dto: UploadRequestDto): Promise<UploadResponseDto> {
-      const { url, assetId } = await this.mediaService.generateUploadUrl({
-        contentType: dto.contentType,
-        fileSize: dto.fileSize,
-        fileType: dto.type,
-        fileName: dto.filename,
-        metadata: {
-          purpose: dto.purpose,
-        },
-      });
-      return { url, assetId };
+  async getUploadUrl(
+    @Body() dto: UploadRequestDto,
+  ): Promise<UploadResponseDto> {
+    const { url, assetId } = await this.mediaService.generateUploadUrl({
+      contentType: dto.contentType,
+      fileSize: dto.fileSize,
+      fileType: dto.type,
+      fileName: dto.filename,
+      metadata: {
+        purpose: dto.purpose,
+      },
+    });
+    return { url, assetId };
   }
 
-  @Post('upload/:assetId/complete')
+  @Post("upload/:assetId/complete")
   @Roles(UserRole.INSTRUCTOR, UserRole.USER)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Complete file upload' })
+  @ApiOperation({ summary: "Complete file upload" })
   @ApiParam({
-    name: 'assetId',
+    name: "assetId",
     type: String,
-    description: 'Asset ID',
+    description: "Asset ID",
   })
   @ApiResponse({
     status: HttpStatus.OK,
     type: AssetResponseDto,
-    description: 'Upload completed successfully',
+    description: "Upload completed successfully",
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: 'Asset not found',
+    description: "Asset not found",
   })
   async completeUpload(
-    @Param('assetId') assetId: string,
+    @Param("assetId") assetId: string,
   ): Promise<AssetResponseDto> {
-      const asset = await this.mediaService.completeUpload(assetId);
-      return { assetId: asset.id };
+    const asset = await this.mediaService.completeUpload(assetId);
+    return { assetId: asset.id };
   }
 
-  @Get(':assetId/url')
+  @Get(":assetId/url")
   @Roles(UserRole.INSTRUCTOR, UserRole.USER)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get signed URL for asset access' })
+  @ApiOperation({ summary: "Get signed URL for asset access" })
   @ApiParam({
-    name: 'assetId',
+    name: "assetId",
     type: String,
-    description: 'Asset ID',
+    description: "Asset ID",
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Asset URL generated successfully',
+    description: "Asset URL generated successfully",
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: 'Asset not found',
+    description: "Asset not found",
   })
   async getAssetUrl(
-    @Param('assetId') assetId: string,
+    @Param("assetId") assetId: string,
   ): Promise<AssetUrlResponseDto> {
-      return await this.mediaService.getAssetUrl(assetId);
+    return await this.mediaService.getAssetUrl(assetId);
   }
 
-  @Delete('assets/:assetId')
+  @Delete("assets/:assetId")
   @Roles(UserRole.INSTRUCTOR, UserRole.USER)
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete an asset' })
+  @ApiOperation({ summary: "Delete an asset" })
   @ApiParam({
-    name: 'assetId',
+    name: "assetId",
     type: String,
-    description: 'Asset ID',
+    description: "Asset ID",
   })
   @ApiResponse({
     status: HttpStatus.NO_CONTENT,
-    description: 'Asset deleted successfully',
+    description: "Asset deleted successfully",
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: 'Asset not found',
+    description: "Asset not found",
   })
-  async deleteAsset(
-    @Param('assetId') assetId: string,
-  ): Promise<void> {
-      await this.mediaService.deleteAsset(assetId);
+  async deleteAsset(@Param("assetId") assetId: string): Promise<void> {
+    await this.mediaService.deleteAsset(assetId);
   }
 }

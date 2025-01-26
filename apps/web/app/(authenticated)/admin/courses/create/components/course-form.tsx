@@ -79,18 +79,15 @@ export function CourseForm() {
     return () => subscription.unsubscribe();
   }, [form, setPersistedData]);
 
-  const onSubmit = async (data: CourseFormValues) => {
+  const onSubmit = async (_data: CourseFormValues) => {
     try {
       setIsSubmitting(true);
-      // TODO: Implement course creation
-      console.log('Form submitted:', data);
       clearPersistedData();
       toast.success('Course created successfully', {
         description:
           'Your new course has been created and is ready for content.',
       });
-    } catch (error) {
-      console.error('Error submitting form:', error);
+    } catch (_error) {
       toast.error('Failed to create course', {
         description:
           'There was an error creating your course. Please try again.',

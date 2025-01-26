@@ -43,8 +43,7 @@ export function useInstructorSearch({
         } else {
           setError(response.error?.message || 'Failed to search instructors');
         }
-      } catch (error) {
-        console.error('Error searching instructors:', error);
+      } catch (_error) {
         setError('An unexpected error occurred while searching');
       } finally {
         setLoading(false);

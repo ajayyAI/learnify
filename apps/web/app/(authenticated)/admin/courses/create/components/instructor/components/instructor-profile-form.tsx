@@ -56,9 +56,7 @@ export function InstructorProfileForm({
     const values = form.getValues();
     try {
       await onSubmit(values);
-    } catch (error) {
-      console.error('Error submitting form:', error);
-    }
+    } catch (_error) {}
   };
 
   const handleCancel = (e: React.MouseEvent) => {

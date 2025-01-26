@@ -54,13 +54,11 @@ export async function refreshSession(): Promise<ClientSession | null> {
         user: currentSession.user,
         accessToken,
       };
-    } catch (error) {
-      console.error('[refreshSession] Failed to update tokens:', error);
+    } catch (_error) {
       await clearSessionCookie();
       return null;
     }
-  } catch (error) {
-    console.error('[refreshSession] Error:', error);
+  } catch (_error) {
     await clearSessionCookie();
     return null;
   }

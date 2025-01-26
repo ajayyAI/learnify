@@ -15,5 +15,6 @@ import { MediaService } from "./media.service";
   ],
   providers: [MuxService, MediaService],
   controllers: [MediaController],
+  exports: [MediaService],
 })
 export class MediaModule {}
