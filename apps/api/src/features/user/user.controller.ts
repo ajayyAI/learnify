@@ -30,7 +30,7 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get("search")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Search users by name or email" })
   @ApiQuery({
@@ -74,7 +74,7 @@ export class UserController {
   }
 
   @Get(":userId/profile")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get User profile" })
   @ApiParam({

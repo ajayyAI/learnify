@@ -1,5 +1,5 @@
-import { refreshSession } from '@/app/actions/auth/refresh';
-import { getAuthenticatedSession } from '@/app/actions/auth/session';
+import { refreshSession } from '@/app/(server)/actions/auth/refresh';
+import { getAuthenticatedSession } from '@/app/(server)/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import type { ClientSession } from '@learnify/types';
 import {

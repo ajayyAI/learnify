@@ -90,18 +90,99 @@ export const FILE_VALIDATION_RULES: Record<AssetPurpose, FileValidationRules> =
     },
   } as const;
 
-export enum AssetPurpose {
-  COURSE_THUMBNAIL = 'COURSE_THUMBNAIL',
-  COURSE_PREVIEW = 'COURSE_PREVIEW',
-  COURSE_CHAPTER = 'COURSE_CHAPTER',
-  USER_AVATAR = 'USER_AVATAR',
-  USER_CONTENT = 'USER_CONTENT',
-}
-
 export interface UploadRequestBody {
   filename: string;
   contentType: SupportedFileType;
   fileSize: number;
   type: 'VIDEO' | 'IMAGE';
   purpose: AssetPurpose;
+}
+
+// Video Asset Extension
+export interface VideoAsset extends Asset {
+  muxAssetId: string;
+  muxPlaybackId?: string;
+  duration: number;
+  thumbnailUrl?: string;
+  aspectRatio?: string;
+}
+
+// Asset Interface
+export interface Asset {
+  id: string;
+  type: AssetType;
+  status: AssetStatus;
+  url: string;
+  bucket: string;
+  key: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export enum AssetType {
+  IMAGE = 'IMAGE',
+  VIDEO = 'VIDEO',
+  DOCUMENT = 'DOCUMENT',
+  AUDIO = 'AUDIO',
+  OTHER = 'OTHER',
+}
+
+export enum AssetStatus {
+  PENDING = 'PENDING',
+  PROCESSING = 'PROCESSING',
+  READY = 'READY',
+  FAILED = 'FAILED',
+}
+
+export type AssetPurpose =
+  | 'COURSE_PREVIEW'
+  | 'COURSE_THUMBNAIL'
+  | 'COURSE_CHAPTER'
+  | 'USER_AVATAR'
+  | 'USER_CONTENT';
+
+export interface UploadRequestDto {
+  filename: string;
+  contentType: string;
+  fileSize: number;
+  type: AssetType;
+  purpose: AssetPurpose;
+}
+
+export interface UploadResponseDto {
+  url: string;
+  assetId: string;
+}
+
+export interface AssetResponseDto {
+  assetId: string;
+}
+
+export interface AssetUrlResponseDto {
+  url: string;
+  status: AssetStatus;
+  type: AssetType;
+  tokens?: MuxTokens;
+}
+
+export interface AssetUrlState {
+  url: string;
+  isLoading: boolean;
+  error: string | null;
+  isProcessing: boolean;
+  tokens?: MuxTokens;
+}
+
+export interface MuxTokenResponse {
+  token: string;
+  exp: number;
+}
+
+export interface MuxTokens {
+  playback: MuxTokenResponse;
+  thumbnail: MuxTokenResponse;
 }

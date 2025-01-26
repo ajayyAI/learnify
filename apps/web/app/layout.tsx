@@ -1,5 +1,5 @@
 import '@learnify/design-system/styles/globals.css';
-import './styles/web.css';
+import './web.css';
 import { SessionProvider } from '@/hooks/use-session';
 import { DesignSystemProvider } from '@learnify/design-system';
 import { fonts } from '@learnify/design-system/lib/fonts';

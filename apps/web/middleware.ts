@@ -1,98 +1,136 @@
 import { cookies } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
-import { verifySessionToken } from './app/actions/auth/session';
+import { verifySessionToken } from './app/(server)/actions/auth/session';
 import { SESSION_CONFIG } from './lib/config/session';
 
-const publicPaths = ['/signin', '/signup', '/reset-password', '/verify-email'];
-const adminRoles = ['ADMIN'];
-const instructorRoles = ['INSTRUCTOR'];
+const authPaths = ['/signin', '/signup', '/reset-password', '/verify-email'];
+const protectedPaths = ['/contact', '/admin', '/dashboard'];
+const adminPaths = ['/admin'];
 
+const adminRoles = new Set(['ADMIN']);
+const API_PREFIX = '/api/';
+
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 export default async function middleware(req: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const sessionToken = cookieStore.get(
-      SESSION_CONFIG.COOKIE_OPTIONS.name
-    )?.value;
+    const { pathname } = req.nextUrl;
+    const isApiRoute = pathname.startsWith(API_PREFIX);
+    const response = NextResponse.next();
 
-    // If there's no session token, treat as unauthenticated
-    if (!sessionToken) {
-      return handleUnauthenticated(req);
-    }
-
-    // biome-ignore lint/suspicious/noImplicitAnyLet: <explanation>
-    // biome-ignore lint/suspicious/noEvolvingTypes: <explanation>
-    let session;
-    try {
-      session = await verifySessionToken(sessionToken);
-    } catch (_error) {
-      // Clear invalid session cookie
-      const response = handleUnauthenticated(req);
-      response.cookies.delete(SESSION_CONFIG.COOKIE_OPTIONS.name);
+    // Skip middleware for static assets and public files
+    if (shouldSkipMiddleware(pathname)) {
       return response;
     }
 
-    // If session verification returned null or undefined, treat as unauthenticated
-    if (!session) {
-      return handleUnauthenticated(req);
+    const cookieStore = cookies();
+    const sessionToken = (await cookieStore).get(
+      SESSION_CONFIG.COOKIE_OPTIONS.name
+    )?.value;
+
+    // Check if the user is authenticated
+    // biome-ignore lint/suspicious/noEvolvingTypes: <explanation>
+    let session = null;
+    if (sessionToken) {
+      try {
+        session = await verifySessionToken(sessionToken);
+      } catch (error) {
+        // biome-ignore lint/suspicious/noConsole: <explanation>
+        console.error('Session verification error:', error);
+        return handleInvalidSession(req, isApiRoute, pathname);
+      }
     }
 
-    const { pathname } = req.nextUrl;
+    // Handle protected paths
+    if (protectedPaths.some((path) => pathname.startsWith(path))) {
+      if (!session?.user) {
+        return handleUnauthenticated(req, isApiRoute, pathname);
+      }
 
-    // Check path types
-    const isAuthPage = publicPaths.some((path) => pathname.startsWith(path));
-    const isAdminPage = pathname.startsWith('/admin');
-    const isInstructorPage = pathname.startsWith('/instructor');
+      // Additional check for admin paths
+      if (
+        adminPaths.some((path) => pathname.startsWith(path)) &&
+        !adminRoles.has(session.user.role)
+      ) {
+        return isApiRoute
+          ? NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+          : NextResponse.redirect(new URL('/', req.url));
+      }
 
-    // Handle authenticated user trying to access auth pages
-    if (session.user && isAuthPage) {
-      return NextResponse.redirect(new URL('/', req.url));
+      return response;
     }
 
-    // Handle role-based access
-    if (
-      isAdminPage &&
-      (!session.user?.role || !adminRoles.includes(session.user.role))
-    ) {
-      return NextResponse.redirect(new URL('/', req.url));
+    // Redirect authenticated users away from auth pages
+    if (session?.user && authPaths.some((path) => pathname.startsWith(path))) {
+      return isApiRoute
+        ? NextResponse.json({ error: 'Already authenticated' }, { status: 400 })
+        : NextResponse.redirect(new URL('/', req.url));
     }
 
-    if (
-      isInstructorPage &&
-      (!session.user?.role || !instructorRoles.includes(session.user.role))
-    ) {
-      return NextResponse.redirect(new URL('/', req.url));
-    }
-
-    return NextResponse.next();
-  } catch (_error) {
-    // For any unexpected errors, redirect to error page
-    return NextResponse.redirect(new URL('/error', req.url));
+    // Allow all other public paths
+    return response;
+  } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: <explanation>
+    console.error('Middleware error:', error);
+    return new NextResponse(null, {
+      status: 500,
+      headers: { 'Content-Type': 'text/plain' },
+    });
   }
 }
 
-// Helper function to handle unauthenticated users
-function handleUnauthenticated(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-  const isAuthPage = publicPaths.some((path) => pathname.startsWith(path));
-
-  if (!isAuthPage) {
-    const signInUrl = new URL('/signin', req.url);
-    signInUrl.searchParams.set('callbackUrl', pathname);
-    return NextResponse.redirect(signInUrl);
+function handleUnauthenticated(
+  req: NextRequest,
+  isApiRoute: boolean,
+  pathname: string
+) {
+  // Allow public assets and API routes
+  if (isPublicAsset(pathname)) {
+    return NextResponse.next();
   }
 
-  return NextResponse.next();
+  if (isApiRoute) {
+    return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
+  }
+
+  const signInUrl = new URL('/signin', req.url);
+  signInUrl.searchParams.set('redirectTo', pathname);
+  return NextResponse.redirect(signInUrl);
+}
+
+function handleInvalidSession(
+  req: NextRequest,
+  isApiRoute: boolean,
+  pathname: string
+) {
+  const response = handleUnauthenticated(req, isApiRoute, pathname);
+
+  response.cookies.set({
+    name: SESSION_CONFIG.COOKIE_OPTIONS.name,
+    value: '',
+    path: '/',
+    expires: new Date(0),
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+  });
+
+  return response;
+}
+
+function shouldSkipMiddleware(pathname: string): boolean {
+  return !!pathname.match(
+    // biome-ignore lint/performance/useTopLevelRegex: <explanation>
+    /(\.(svg|png|jpg|jpeg|ico|css|js|woff2|woff|ttf)$)|(_next\/static|_next\/image|api\/auth\/)/
+  );
+}
+
+function isPublicAsset(pathname: string): boolean {
+  // biome-ignore lint/performance/useTopLevelRegex: <explanation>
+  return !!pathname.match(/\.(svg|png|jpg|jpeg|ico|css|js|woff2|woff|ttf)$/);
 }
 
 export const config = {
   matcher: [
-    '/admin/:path*',
-    '/instructor/:path*',
-    '/contact/:path*',
-    '/signin/:path*',
-    '/signup/:path*',
-    '/reset-password/:path*',
-    '/verify-email/:path*',
-    '/((?!_next/static|_next/image|ingest|favicon.ico|api/auth/google/callback).*)',
+    '/((?!_next/static|_next/image|_next/data|favicon\\.ico|ingest|api/auth/|.*\\.(?:svg|png|jpg|jpeg|ico|css|js|woff2|woff|ttf)$).*)',
   ],
 };

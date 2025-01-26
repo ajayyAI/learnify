@@ -1,54 +1,66 @@
 import type { PaginationMeta } from '../api';
+import type { User } from '../auth';
+import type { Asset } from '../media';
+
+export enum ContentState {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+  UNPUBLISHED = 'UNPUBLISHED',
+  ARCHIVED = 'ARCHIVED',
+}
 
 export enum CourseLevel {
-  ALL_LEVELS = 'ALL_LEVELS',
   BEGINNER = 'BEGINNER',
   INTERMEDIATE = 'INTERMEDIATE',
   ADVANCED = 'ADVANCED',
+  ALL_LEVELS = 'ALL_LEVELS',
 }
 
-export type CourseStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-
+// Course Category
 export interface CourseCategory {
   id: number;
   name: string;
   slug: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
+// Course Instructor
 export interface CourseInstructor {
   id: string;
-  name: string;
-  email: string;
+  bio?: string;
+  title?: string;
+  featured: boolean;
+  instructor: User;
 }
 
-export interface Asset {
-  id: string;
-  url: string;
-  type: string;
-}
-
+// Course Interface
 export interface Course {
   id: string;
-  instructorId: string;
   categoryId: number;
-  title: string;
   slug: string;
-  description: string;
-  whatYouLearn: string[];
-  requirements: string[];
-  thumbnailAssetId?: string;
-  previewVideoAssetId?: string;
-  price: number;
-  discountedPrice?: number;
-  status: CourseStatus;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  status: ContentState;
+  price: string; // Decimal as string
+  discountPrice?: string;
   language: string;
   level: CourseLevel;
-  estimatedDuration?: number;
+  learningGoals: string[];
+  requirements: string[];
+  thumbnailId?: string;
+  previewVideoId?: string;
+  totalDuration: number;
+  totalLectures: number;
   enrollmentCount: number;
+  rating: number;
+  metadata?: Record<string, unknown>;
 
   // Relationships
-  instructor: CourseInstructor;
   category: CourseCategory;
+  instructors: CourseInstructor[];
   thumbnail?: Asset;
   previewVideo?: Asset;
 
@@ -59,6 +71,7 @@ export interface Course {
   deletedAt?: string;
 }
 
+// Response and Params
 export interface CourseListResponse {
   items: Course[];
   meta?: PaginationMeta;
