@@ -1,17 +1,28 @@
 'use client';
 
+import { Button } from '@learnify/design-system/components/ui/button';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Toggle } from '@learnify/design-system/components/ui/toggle';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@learnify/design-system/components/ui/tooltip';
 import { cn } from '@learnify/design-system/lib/utils';
 import Color from '@tiptap/extension-color';
 import type { Level } from '@tiptap/extension-heading';
 import Highlight from '@tiptap/extension-highlight';
 import Link from '@tiptap/extension-link';
+import TextAlign from '@tiptap/extension-text-align';
 import TextStyle from '@tiptap/extension-text-style';
 import Typography from '@tiptap/extension-typography';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Bold,
   Code,
   Heading1,
@@ -55,6 +66,7 @@ interface ToolbarButtonProps {
   onClick: () => void;
   disabled?: boolean;
   label: string;
+  variant?: 'ghost' | 'default';
 }
 
 const ToolbarButton = ({
@@ -63,16 +75,35 @@ const ToolbarButton = ({
   onClick,
   disabled,
   label,
+  variant = 'default',
 }: ToolbarButtonProps) => (
-  <Toggle
-    size="sm"
-    pressed={isActive}
-    onPressedChange={onClick}
-    disabled={disabled}
-    aria-label={label}
-  >
-    {icon}
-  </Toggle>
+  <Tooltip>
+    <TooltipTrigger asChild>
+      {variant === 'ghost' ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          type="button"
+          onClick={onClick}
+          disabled={disabled}
+          className={cn(isActive && 'bg-muted text-muted-foreground')}
+        >
+          {icon}
+        </Button>
+      ) : (
+        <Toggle
+          size="sm"
+          pressed={isActive}
+          onPressedChange={onClick}
+          disabled={disabled}
+          className={cn(isActive && 'bg-muted text-muted-foreground')}
+        >
+          {icon}
+        </Toggle>
+      )}
+    </TooltipTrigger>
+    <TooltipContent>{label}</TooltipContent>
+  </Tooltip>
 );
 
 const createHeadingExtension = () => ({
@@ -107,6 +138,9 @@ export function RichTextEditor({
       multicolor: true,
     }),
     Typography,
+    TextAlign.configure({
+      types: ['heading', 'paragraph'],
+    }),
   ];
 
   const editor = useEditor({
@@ -165,95 +199,137 @@ export function RichTextEditor({
         error && 'border-destructive'
       )}
     >
-      <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/50 p-1.5">
-        <ToolbarButton
-          icon={<Bold className="h-4 w-4" />}
-          isActive={editor.isActive('bold')}
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          label="Bold"
-        />
-        <ToolbarButton
-          icon={<Italic className="h-4 w-4" />}
-          isActive={editor.isActive('italic')}
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          label="Italic"
-        />
-        <ToolbarButton
-          icon={<Strikethrough className="h-4 w-4" />}
-          isActive={editor.isActive('strike')}
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-          label="Strikethrough"
-        />
-        <ToolbarButton
-          icon={<Code className="h-4 w-4" />}
-          isActive={editor.isActive('code')}
-          onClick={() => editor.chain().focus().toggleCode().run()}
-          label="Code"
-        />
-        <ToolbarButton
-          icon={<Highlighter className="h-4 w-4" />}
-          isActive={editor.isActive('highlight')}
-          onClick={() => editor.chain().focus().toggleHighlight().run()}
-          label="Highlight"
-        />
+      <TooltipProvider>
+        <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/50 p-1.5">
+          <div className="flex flex-wrap gap-1">
+            <ToolbarButton
+              icon={<Bold className="h-4 w-4" />}
+              isActive={editor.isActive('bold')}
+              onClick={() => editor.chain().focus().toggleBold().run()}
+              label="Bold"
+            />
+            <ToolbarButton
+              icon={<Italic className="h-4 w-4" />}
+              isActive={editor.isActive('italic')}
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+              label="Italic"
+            />
+            <ToolbarButton
+              icon={<Strikethrough className="h-4 w-4" />}
+              isActive={editor.isActive('strike')}
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+              label="Strikethrough"
+            />
+            <ToolbarButton
+              icon={<Code className="h-4 w-4" />}
+              isActive={editor.isActive('code')}
+              onClick={() => editor.chain().focus().toggleCode().run()}
+              label="Code"
+            />
+            <ToolbarButton
+              icon={<Highlighter className="h-4 w-4" />}
+              isActive={editor.isActive('highlight')}
+              onClick={() => editor.chain().focus().toggleHighlight().run()}
+              label="Highlight"
+            />
+          </div>
 
-        <Separator orientation="vertical" className="mx-1.5 h-6" />
+          <Separator orientation="vertical" className="mx-1.5 h-6" />
 
-        <ToolbarButton
-          icon={<Heading1 className="h-4 w-4" />}
-          isActive={editor.isActive('heading', { level: 1 })}
-          onClick={() => toggleHeading(1)}
-          label="Heading 1"
-        />
-        <ToolbarButton
-          icon={<Heading2 className="h-4 w-4" />}
-          isActive={editor.isActive('heading', { level: 2 })}
-          onClick={() => toggleHeading(2)}
-          label="Heading 2"
-        />
+          <div className="flex flex-wrap gap-1">
+            <ToolbarButton
+              icon={<Heading1 className="h-4 w-4" />}
+              isActive={editor.isActive('heading', { level: 1 })}
+              onClick={() => toggleHeading(1)}
+              label="Heading 1"
+            />
+            <ToolbarButton
+              icon={<Heading2 className="h-4 w-4" />}
+              isActive={editor.isActive('heading', { level: 2 })}
+              onClick={() => toggleHeading(2)}
+              label="Heading 2"
+            />
+          </div>
 
-        <Separator orientation="vertical" className="mx-1.5 h-6" />
+          <Separator orientation="vertical" className="mx-1.5 h-6" />
 
-        <ToolbarButton
-          icon={<List className="h-4 w-4" />}
-          isActive={editor.isActive('bulletList')}
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          label="Bullet List"
-        />
-        <ToolbarButton
-          icon={<ListOrdered className="h-4 w-4" />}
-          isActive={editor.isActive('orderedList')}
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          label="Ordered List"
-        />
-        <ToolbarButton
-          icon={<Quote className="h-4 w-4" />}
-          isActive={editor.isActive('blockquote')}
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          label="Quote"
-        />
-        <ToolbarButton
-          icon={<LinkIcon className="h-4 w-4" />}
-          isActive={editor.isActive('link')}
-          onClick={addLink}
-          label="Link"
-        />
+          <div className="flex flex-wrap gap-1">
+            <ToolbarButton
+              icon={<List className="h-4 w-4" />}
+              isActive={editor.isActive('bulletList')}
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+              label="Bullet List"
+            />
+            <ToolbarButton
+              icon={<ListOrdered className="h-4 w-4" />}
+              isActive={editor.isActive('orderedList')}
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              label="Ordered List"
+            />
+            <ToolbarButton
+              icon={<Quote className="h-4 w-4" />}
+              isActive={editor.isActive('blockquote')}
+              onClick={() => editor.chain().focus().toggleBlockquote().run()}
+              label="Quote"
+            />
+          </div>
 
-        <div className="flex-1" />
+          <Separator orientation="vertical" className="mx-1.5 h-6" />
 
-        <ToolbarButton
-          icon={<Undo className="h-4 w-4" />}
-          disabled={!editor.can().undo()}
-          onClick={() => editor.chain().focus().undo().run()}
-          label="Undo"
-        />
-        <ToolbarButton
-          icon={<Redo className="h-4 w-4" />}
-          disabled={!editor.can().redo()}
-          onClick={() => editor.chain().focus().redo().run()}
-          label="Redo"
-        />
-      </div>
+          <div className="flex flex-wrap gap-1">
+            <ToolbarButton
+              icon={<AlignLeft className="h-4 w-4" />}
+              isActive={editor.isActive({ textAlign: 'left' })}
+              onClick={() => editor.chain().focus().setTextAlign('left').run()}
+              label="Align Left"
+            />
+            <ToolbarButton
+              icon={<AlignCenter className="h-4 w-4" />}
+              isActive={editor.isActive({ textAlign: 'center' })}
+              onClick={() =>
+                editor.chain().focus().setTextAlign('center').run()
+              }
+              label="Align Center"
+            />
+            <ToolbarButton
+              icon={<AlignRight className="h-4 w-4" />}
+              isActive={editor.isActive({ textAlign: 'right' })}
+              onClick={() => editor.chain().focus().setTextAlign('right').run()}
+              label="Align Right"
+            />
+          </div>
+
+          <Separator orientation="vertical" className="mx-1.5 h-6" />
+
+          <div className="flex flex-wrap gap-1">
+            <ToolbarButton
+              icon={<LinkIcon className="h-4 w-4" />}
+              isActive={editor.isActive('link')}
+              onClick={addLink}
+              label="Add Link"
+            />
+          </div>
+
+          <Separator orientation="vertical" className="mx-1.5 h-6" />
+
+          <div className="flex flex-wrap gap-1">
+            <ToolbarButton
+              icon={<Undo className="h-4 w-4" />}
+              onClick={() => editor.chain().focus().undo().run()}
+              disabled={!editor.can().undo()}
+              label="Undo"
+              variant="ghost"
+            />
+            <ToolbarButton
+              icon={<Redo className="h-4 w-4" />}
+              onClick={() => editor.chain().focus().redo().run()}
+              disabled={!editor.can().redo()}
+              label="Redo"
+              variant="ghost"
+            />
+          </div>
+        </div>
+      </TooltipProvider>
 
       <EditorContent editor={editor} />
 

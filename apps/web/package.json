@@ -26,6 +26,7 @@
     "@tiptap/extension-heading": "^2.11.0",
     "@tiptap/extension-highlight": "^2.11.0",
     "@tiptap/extension-link": "^2.11.0",
+    "@tiptap/extension-text-align": "^2.11.3",
     "@tiptap/extension-text-style": "^2.11.0",
     "@tiptap/extension-typography": "^2.11.0",
     "@tiptap/pm": "^2.11.0",
