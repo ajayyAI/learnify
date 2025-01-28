@@ -63,6 +63,9 @@ export function useAssetUrl(assetId?: string, type?: 'video' | 'image') {
               ...prev,
               isProcessing: true,
               isLoading: false,
+              // Keep the URL if we have it, even during processing
+              url: type === 'video' ? assetUrl : prev.url,
+              tokens: type === 'video' ? tokens : prev.tokens,
             }));
 
             // Only poll for videos and if we haven't exceeded max attempts
@@ -85,7 +88,18 @@ export function useAssetUrl(assetId?: string, type?: 'video' | 'image') {
             break;
           }
 
-          case AssetStatus.READY:
+          case AssetStatus.READY: {
+            // Verify we have required data for videos
+            if (type === 'video' && (!assetUrl || !tokens)) {
+              setState((prev) => ({
+                ...prev,
+                error: 'Invalid video data received',
+                isProcessing: false,
+                isLoading: false,
+              }));
+              break;
+            }
+
             setState((prev) => ({
               ...prev,
               url: assetUrl,
@@ -94,6 +108,7 @@ export function useAssetUrl(assetId?: string, type?: 'video' | 'image') {
               isLoading: false,
             }));
             break;
+          }
 
           case AssetStatus.FAILED:
             setState((prev) => ({
