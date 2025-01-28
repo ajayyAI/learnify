@@ -27,7 +27,7 @@ import { CourseDetails } from './_components/course-details';
 import { Instructors } from './_components/instructors';
 import { Media } from './_components/media/media';
 import { Pricing } from './_components/pricing';
-import { Sections } from './_components/sections';
+import { Sections } from './_components/sections/sections';
 import { type EditCourseFormValues, formSchema } from './schema';
 
 export default function EditCoursePage() {
