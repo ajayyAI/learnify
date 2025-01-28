@@ -117,7 +117,7 @@ export const Header = () => {
   return (
     <>
       {/* Desktop Navigation */}
-      <nav className="-translate-x-1/2 fixed left-1/2 z-50 mt-4 hidden rounded-full border bg-white/10 p-2 px-8 shadow-lg backdrop-blur-lg sm:flex sm:h-[72px] sm:w-[95%] sm:items-center sm:justify-between md:w-4/5 lg:w-3/5">
+      <nav className="-translate-x-1/2 fixed left-1/2 z-50 mt-4 hidden rounded-full border bg-white/10 p-2 px-8 shadow-lg backdrop-blur-lg sm:flex sm:h-[60px] sm:w-[95%] sm:items-center sm:justify-between md:w-4/5 lg:w-3/5">
         <Link href="/" className="flex items-center gap-2">
           <Image
             src="/logo.svg"

@@ -1,5 +1,14 @@
-import { fetchClient } from '@/lib/http/fetch-client';
+import { getAdminCourses } from '@/app/(server)/actions/course/admin';
+import { getCategories } from '@/app/(server)/actions/course/categories';
+import { CreateCourseDialog } from '@/components/dialogs/create-course-dialog';
+import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@learnify/design-system/components/ui/dropdown-menu';
 import {
   Table,
   TableBody,
@@ -8,33 +17,48 @@ import {
   TableHeader,
   TableRow,
 } from '@learnify/design-system/components/ui/table';
-import type { Course } from '@learnify/types';
-import { Plus } from 'lucide-react';
+import { ContentState } from '@learnify/types';
+import { Edit2, MoreHorizontal, Trash } from 'lucide-react';
 import Link from 'next/link';
 
-async function getCourses() {
-  const res = await fetchClient('/api/v1/courses');
-  return res.data.items;
-}
-
 export default async function CoursesPage() {
-  const courses = await getCourses();
+  const [categoriesResponse, coursesResponse] = await Promise.all([
+    getCategories(),
+    getAdminCourses(),
+  ]);
+
+  if (!categoriesResponse.success || !coursesResponse.success) {
+    return (
+      <div className="p-4">
+        <p className="text-destructive">
+          {categoriesResponse.error?.message || coursesResponse.error?.message}
+        </p>
+      </div>
+    );
+  }
+
+  // Ensure data exists before destructuring
+  if (!coursesResponse.data || !categoriesResponse.data) {
+    return (
+      <div className="p-4">
+        <p className="text-destructive">Failed to load data</p>
+      </div>
+    );
+  }
+
+  const categories = categoriesResponse.data.items;
+  const { items: courses } = coursesResponse.data;
 
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-bold text-3xl">Courses</h1>
-          <p className="mt-2 text-muted-foreground">
-            Manage your courses and their content
+          <h2 className="font-bold text-3xl tracking-tight">Courses</h2>
+          <p className="text-muted-foreground">
+            Create and manage your courses here
           </p>
         </div>
-        <Button asChild>
-          <Link href="/admin/courses/create">
-            <Plus className="mr-2 h-4 w-4" />
-            Add Course
-          </Link>
-        </Button>
+        <CreateCourseDialog categories={categories} />
       </div>
 
       <div className="rounded-md border">
@@ -42,60 +66,54 @@ export default async function CoursesPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Title</TableHead>
-              <TableHead>Students</TableHead>
+              <TableHead>Category</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Last Updated</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead>Created At</TableHead>
+              <TableHead className="w-[100px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {courses.map((course: Course) => (
+            {courses.map((course) => (
               <TableRow key={course.id}>
-                <TableCell className="font-medium">{course.title}</TableCell>
-                <TableCell>{course.enrollmentCount}</TableCell>
+                <TableCell>{course.title}</TableCell>
                 <TableCell>
-                  <span
-                    className={`inline-flex rounded-full px-2 py-1 font-medium text-xs ${
-                      course.status === 'PUBLISHED'
-                        ? 'bg-success/20 text-success'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
+                  {categories.find((c) => c.id === course.categoryId)?.name}
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant={
+                      course.status === ContentState.PUBLISHED
+                        ? 'default'
+                        : 'secondary'
+                    }
                   >
-                    {course.status}
-                  </span>
-                </TableCell>
-                <TableCell>{course.price}</TableCell>
-                <TableCell>
-                  {new Date(course.updatedAt).toLocaleDateString()}
+                    {course.status.toLowerCase()}
+                  </Badge>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" asChild>
-                      <Link href={`/admin/courses/${course.id}/edit`}>
-                        Edit
-                      </Link>
-                    </Button>
-                    {course.status === 'PUBLISHED' ? (
-                      <form
-                        action={`/api/v1/courses/${course.id}/unpublish`}
-                        method="POST"
-                      >
-                        <Button variant="outline" size="sm" type="submit">
-                          Unpublish
-                        </Button>
-                      </form>
-                    ) : (
-                      <form
-                        action={`/api/v1/courses/${course.id}/publish`}
-                        method="POST"
-                      >
-                        <Button variant="outline" size="sm" type="submit">
-                          Publish
-                        </Button>
-                      </form>
-                    )}
-                  </div>
+                  {new Date(course.createdAt).toLocaleDateString()}
+                </TableCell>
+                <TableCell>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className="h-8 w-8 p-0">
+                        <span className="sr-only">Open menu</span>
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <Link href={`/admin/courses/${course.id}/edit`}>
+                          <Edit2 className="mr-2 h-4 w-4" />
+                          Edit
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive">
+                        <Trash className="mr-2 h-4 w-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </TableCell>
               </TableRow>
             ))}

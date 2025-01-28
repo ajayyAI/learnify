@@ -1,3 +1,4 @@
+// MIME Types
 export const SUPPORTED_FILE_TYPES = [
   'video/mp4',
   'video/webm',
@@ -10,6 +11,7 @@ export const SUPPORTED_FILE_TYPES = [
 
 export type SupportedFileType = (typeof SUPPORTED_FILE_TYPES)[number];
 
+// File Extensions
 export const VALID_FILE_EXTENSIONS = [
   'jpg',
   'jpeg',
@@ -19,10 +21,43 @@ export const VALID_FILE_EXTENSIONS = [
   'mp4',
   'webm',
 ] as const;
+
 export type ValidFileExtension = (typeof VALID_FILE_EXTENSIONS)[number];
 
-export const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500MB
+// Asset Types
+export const AssetType = {
+  IMAGE: 'IMAGE',
+  VIDEO: 'VIDEO',
+  DOCUMENT: 'DOCUMENT',
+  AUDIO: 'AUDIO',
+  OTHER: 'OTHER',
+} as const;
 
+export type AssetType = (typeof AssetType)[keyof typeof AssetType];
+
+export const AssetStatus = {
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  READY: 'READY',
+  FAILED: 'FAILED',
+} as const;
+
+export type AssetStatus = (typeof AssetStatus)[keyof typeof AssetStatus];
+
+export const AssetPurpose = {
+  COURSE_PREVIEW: 'COURSE_PREVIEW',
+  COURSE_THUMBNAIL: 'COURSE_THUMBNAIL',
+  COURSE_CHAPTER: 'COURSE_CHAPTER',
+  USER_AVATAR: 'USER_AVATAR',
+  USER_CONTENT: 'USER_CONTENT',
+} as const;
+
+export type AssetPurpose = (typeof AssetPurpose)[keyof typeof AssetPurpose];
+
+// Basic Types
+export type FileType = 'video' | 'image';
+
+// Validation Rules
 export interface FileValidationRules {
   maxSize: number;
   acceptedTypes: SupportedFileType[];
@@ -33,43 +68,23 @@ export const FILE_VALIDATION_RULES: Record<AssetPurpose, FileValidationRules> =
   {
     COURSE_THUMBNAIL: {
       maxSize: 5 * 1024 * 1024, // 5MB
-      acceptedTypes: [
-        'image/jpeg',
-        'image/jpg',
-        'image/png',
-        'image/webp',
-      ] as SupportedFileType[],
-      acceptedExtensions: [
-        'jpg',
-        'jpeg',
-        'png',
-        'webp',
-      ] as ValidFileExtension[],
+      acceptedTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'],
+      acceptedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
     },
     COURSE_PREVIEW: {
       maxSize: 100 * 1024 * 1024, // 100MB
-      acceptedTypes: ['video/mp4', 'video/webm'] as SupportedFileType[],
-      acceptedExtensions: ['mp4', 'webm'] as ValidFileExtension[],
+      acceptedTypes: ['video/mp4', 'video/webm'],
+      acceptedExtensions: ['mp4', 'webm'],
     },
     COURSE_CHAPTER: {
-      maxSize: MAX_FILE_SIZE,
-      acceptedTypes: ['video/mp4', 'video/webm'] as SupportedFileType[],
-      acceptedExtensions: ['mp4', 'webm'] as ValidFileExtension[],
+      maxSize: 500 * 1024 * 1024, // 500MB
+      acceptedTypes: ['video/mp4', 'video/webm'],
+      acceptedExtensions: ['mp4', 'webm'],
     },
     USER_AVATAR: {
       maxSize: 2 * 1024 * 1024, // 2MB
-      acceptedTypes: [
-        'image/jpeg',
-        'image/jpg',
-        'image/png',
-        'image/webp',
-      ] as SupportedFileType[],
-      acceptedExtensions: [
-        'jpg',
-        'jpeg',
-        'png',
-        'webp',
-      ] as ValidFileExtension[],
+      acceptedTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'],
+      acceptedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
     },
     USER_CONTENT: {
       maxSize: 10 * 1024 * 1024, // 10MB
@@ -79,75 +94,15 @@ export const FILE_VALIDATION_RULES: Record<AssetPurpose, FileValidationRules> =
         'image/png',
         'image/webp',
         'image/gif',
-      ] as SupportedFileType[],
-      acceptedExtensions: [
-        'jpg',
-        'jpeg',
-        'png',
-        'webp',
-        'gif',
-      ] as ValidFileExtension[],
+      ],
+      acceptedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
     },
   } as const;
 
-export interface UploadRequestBody {
-  filename: string;
-  contentType: SupportedFileType;
-  fileSize: number;
-  type: 'VIDEO' | 'IMAGE';
-  purpose: AssetPurpose;
-}
-
-// Video Asset Extension
-export interface VideoAsset extends Asset {
-  muxAssetId: string;
-  muxPlaybackId?: string;
-  duration: number;
-  thumbnailUrl?: string;
-  aspectRatio?: string;
-}
-
-// Asset Interface
-export interface Asset {
-  id: string;
-  type: AssetType;
-  status: AssetStatus;
-  url: string;
-  bucket: string;
-  key: string;
-  filename: string;
-  mimeType: string;
-  size: number;
-  metadata?: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export enum AssetType {
-  IMAGE = 'IMAGE',
-  VIDEO = 'VIDEO',
-  DOCUMENT = 'DOCUMENT',
-  AUDIO = 'AUDIO',
-  OTHER = 'OTHER',
-}
-
-export enum AssetStatus {
-  PENDING = 'PENDING',
-  PROCESSING = 'PROCESSING',
-  READY = 'READY',
-  FAILED = 'FAILED',
-}
-
-export type AssetPurpose =
-  | 'COURSE_PREVIEW'
-  | 'COURSE_THUMBNAIL'
-  | 'COURSE_CHAPTER'
-  | 'USER_AVATAR'
-  | 'USER_CONTENT';
-
+// DTOs and Response Types
 export interface UploadRequestDto {
   filename: string;
-  contentType: string;
+  contentType: SupportedFileType;
   fileSize: number;
   type: AssetType;
   purpose: AssetPurpose;
@@ -162,13 +117,6 @@ export interface AssetResponseDto {
   assetId: string;
 }
 
-export interface AssetUrlResponseDto {
-  url: string;
-  status: AssetStatus;
-  type: AssetType;
-  tokens?: MuxTokens;
-}
-
 export interface AssetUrlState {
   url: string;
   isLoading: boolean;
@@ -177,6 +125,14 @@ export interface AssetUrlState {
   tokens?: MuxTokens;
 }
 
+export interface AssetUrlResponseDto {
+  url: string;
+  status: AssetStatus;
+  type: AssetType;
+  tokens?: MuxTokens;
+}
+
+// Mux Types
 export interface MuxTokenResponse {
   token: string;
   exp: number;
@@ -186,3 +142,45 @@ export interface MuxTokens {
   playback: MuxTokenResponse;
   thumbnail: MuxTokenResponse;
 }
+
+// Frontend Types
+export interface UploadProgress {
+  progress: number;
+  status: 'idle' | 'uploading' | 'completed' | 'error';
+  error?: string;
+}
+
+export interface AssetCache {
+  [key: string]: {
+    url: string;
+    timestamp: number;
+    type: FileType;
+    status: AssetStatus;
+  };
+}
+
+// Constants
+export const MAX_FILE_SIZE = {
+  image: 5 * 1024 * 1024, // 5MB
+  video: 500 * 1024 * 1024, // 500MB
+} as const;
+
+export const ACCEPTED_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+];
+export const ACCEPTED_VIDEO_TYPES = ['video/mp4', 'video/webm'];
+
+export const UPLOAD_MESSAGES = {
+  UPLOADING: 'Uploading...',
+  COMPLETE: 'Upload complete',
+  SIZE_ERROR: (type: string) =>
+    `File too large. Maximum size: ${MAX_FILE_SIZE[type as keyof typeof MAX_FILE_SIZE] / (1024 * 1024)}MB`,
+  TYPE_ERROR: (types: string[]) =>
+    `Invalid file type. Accepted types: ${types.join(', ')}`,
+} as const;
+
+// Cache duration in milliseconds
+export const CACHE_DURATION = 5 * 60 * 1000;

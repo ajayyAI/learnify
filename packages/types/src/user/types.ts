@@ -18,21 +18,6 @@ export type TUser = {
   lastLoginAt?: Date;
 };
 
-// User Interface
-export interface User {
-  id: string;
-  name?: string;
-  email: string;
-  emailVerified?: string;
-  role: UserRole;
-  isActive: boolean;
-  bio?: string;
-  headline?: string;
-  website?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 // Core Enums
 export enum UserRole {
   ADMIN = 'ADMIN',
