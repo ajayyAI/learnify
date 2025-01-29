@@ -1,26 +1,36 @@
+export type CourseInstructor = {
+  courseId: string;
+  bio: string | null;
+  title: string | null;
+  featured: boolean;
+};
+
 export type TUser = {
   id: string;
   email: string;
-  name: string;
-  role: string;
-  emailVerified: Date;
-  image?: string;
-  instructorProfile: {
-    id: string;
-    fullName: string;
-    headline: string;
-    biography: string;
-    yearsOfExperience: number;
-    qualification: string;
-  };
+  name: string | null;
+  role: UserRole;
+  emailVerified: Date | null;
+  image: string | null;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  lastLoginAt?: Date;
+  lastLoginAt: Date | null;
+  courseInstructor?: CourseInstructor[];
 };
 
-// Core Enums
 export enum UserRole {
   ADMIN = 'ADMIN',
   INSTRUCTOR = 'INSTRUCTOR',
   USER = 'USER',
+}
+
+export interface InstructorSearchResult {
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+  role: UserRole;
+  createdAt: string;
+  courseInstructor?: CourseInstructor[];
 }

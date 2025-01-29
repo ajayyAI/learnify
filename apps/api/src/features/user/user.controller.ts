@@ -29,7 +29,7 @@ import { UserService } from "./user.service";
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
-  @Get("search")
+  @Get("instructors/search")
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Search users by name or email" })
@@ -67,10 +67,14 @@ export class UserController {
     status: HttpStatus.FORBIDDEN,
     description: "User does not have required permissions",
   })
-  async searchUsers(
+  async searchInstructors(
     @Query() dto: SearchUsersDto,
   ): Promise<TUserSearchResponse> {
-    return await this.userService.searchUsers(dto.query, dto.page, dto.limit);
+    return await this.userService.searchInstructors(
+      dto.query,
+      dto.page,
+      dto.limit,
+    );
   }
 
   @Get(":userId/profile")
@@ -104,6 +108,6 @@ export class UserController {
     description: "User does not have required permissions",
   })
   async getUserProfile(@Param("userId") userId: string) {
-    return await this.userService.getUserProfile(userId);
+    return await this.userService.findById(userId);
   }
 }

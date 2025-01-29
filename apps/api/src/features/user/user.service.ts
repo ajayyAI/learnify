@@ -19,9 +19,9 @@ export class UserService {
     return await this.userRepository.findById(id);
   }
 
-  async searchUsers(query: string, page = 1, limit = 10) {
+  async searchInstructors(query: string, page = 1, limit = 10) {
     const skip = (page - 1) * limit;
-    return await this.userRepository.searchUsers(query, skip, limit);
+    return await this.userRepository.searchInstructors(query, skip, limit);
   }
 
   async create(
@@ -41,9 +41,5 @@ export class UserService {
       },
       tx,
     );
-  }
-
-  async getUserProfile(userId: string) {
-    return await this.userRepository.findById(userId);
   }
 }

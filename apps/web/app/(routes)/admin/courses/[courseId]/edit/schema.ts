@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 // Cached regex patterns for better performance
 const TITLE_PATTERN = /^[\w\s\-.,!?&()]+$/;
-const LANGUAGE_PATTERN = /^[a-z]{2}(-[A-Z]{2})?$/;
 
 export const formSchema = z
   .object({
@@ -35,12 +34,6 @@ export const formSchema = z
       .max(9999999.99, 'Discount price cannot exceed 9,999,999.99')
       .transform((val) => Number(val.toFixed(2)))
       .nullable(),
-    language: z
-      .string()
-      .min(2, 'Language code must be at least 2 characters')
-      .max(35, 'Language code must not exceed 35 characters')
-      .regex(LANGUAGE_PATTERN, 'Invalid language format')
-      .default('en'),
     level: z.nativeEnum(CourseLevel).default(CourseLevel.ALL_LEVELS),
     learningGoals: z
       .array(
