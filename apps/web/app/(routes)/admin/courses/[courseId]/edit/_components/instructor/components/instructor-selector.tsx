@@ -1,9 +1,9 @@
 'use client';
 
-import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons';
 import {
   Avatar,
   AvatarFallback,
+  AvatarImage,
 } from '@learnify/design-system/components/ui/avatar';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
@@ -19,24 +19,28 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@learnify/design-system/components/ui/popover';
+import { ScrollArea } from '@learnify/design-system/components/ui/scroll-area';
+import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
-import { Loader2, User } from 'lucide-react';
-import Image from 'next/image';
+import type { InstructorSearchResult } from '@learnify/types';
+import { Check, ChevronsUpDown, Search, User } from 'lucide-react';
 import { useState } from 'react';
 import { useInstructorSearch } from '../hooks/use-instructor-search';
 
 interface InstructorSelectorProps {
   value?: string;
-  onChange: (id: string) => void;
-  disabled?: boolean;
+  onChange?: (value: string) => void;
   error?: string;
+  disabled?: boolean;
+  selectedInstructor?: InstructorSearchResult;
 }
 
 export function InstructorSelector({
   value,
   onChange,
-  disabled = false,
   error,
+  disabled,
+  selectedInstructor,
 }: InstructorSelectorProps) {
   const [open, setOpen] = useState(false);
   const {
@@ -45,123 +49,148 @@ export function InstructorSelector({
     error: searchError,
     setSearchQuery,
   } = useInstructorSearch();
+  const [inputValue, setInputValue] = useState('');
 
-  const selectedInstructor = instructors.find((i) => i.id === value);
+  const handleSelect = (currentValue: string) => {
+    onChange?.(currentValue);
+    setOpen(false);
+    setInputValue('');
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          // biome-ignore lint/a11y/useSemanticElements: <explanation>
+          role="combobox"
           aria-expanded={open}
-          aria-label="Select an instructor"
+          aria-autocomplete="list"
           className={cn(
-            'w-full justify-between',
-            error && 'border-destructive'
+            'w-full justify-between border-2 transition-colors',
+            error
+              ? 'border-destructive'
+              : open
+                ? 'border-primary'
+                : 'border-input',
+            'h-auto px-4 py-3 hover:bg-accent/5'
           )}
           disabled={disabled}
         >
           {selectedInstructor ? (
-            <div className="flex items-center gap-2">
-              <Avatar className="h-6 w-6">
-                {selectedInstructor.image ? (
-                  <Image
-                    src={selectedInstructor.image}
-                    alt={selectedInstructor.name || ''}
-                    width={24}
-                    height={24}
-                    className="h-full w-full rounded-full object-cover"
-                  />
-                ) : (
-                  <AvatarFallback>
-                    <User className="h-4 w-4" />
-                  </AvatarFallback>
-                )}
+            <div className="flex items-center gap-3">
+              <Avatar className="h-8 w-8 ring-2 ring-primary/10">
+                <AvatarImage
+                  src={selectedInstructor.image || undefined}
+                  alt={selectedInstructor.name || ''}
+                />
+                <AvatarFallback className="bg-primary/5">
+                  <User className="h-4 w-4 text-primary" />
+                </AvatarFallback>
               </Avatar>
-              <div className="flex flex-col items-start">
+              <div className="flex flex-col items-start gap-0.5">
                 <span className="font-medium text-sm">
                   {selectedInstructor.name || selectedInstructor.email}
                 </span>
-                {selectedInstructor.courseInstructor?.[0]?.title && (
-                  <span className="line-clamp-1 text-muted-foreground text-xs">
-                    {selectedInstructor.courseInstructor[0].title}
+                {selectedInstructor.name && selectedInstructor.email && (
+                  <span className="text-muted-foreground text-xs">
+                    {selectedInstructor.email}
                   </span>
                 )}
               </div>
             </div>
           ) : (
-            'Select instructor...'
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <User className="h-4 w-4" />
+              <span>Select instructor</span>
+            </div>
           )}
-          <CaretSortIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[300px] p-0" align="start">
-        <Command>
-          <CommandInput
-            placeholder="Search instructor..."
-            onValueChange={setSearchQuery}
-            className="h-9"
-          />
-          <CommandList>
-            <CommandEmpty>
+      <PopoverContent
+        className="w-[--radix-popover-trigger-width] p-0"
+        align="start"
+      >
+        <Command shouldFilter={false}>
+          <div className="flex items-center border-b px-3">
+            <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+            <CommandInput
+              placeholder="Search by name or email..."
+              value={inputValue}
+              onValueChange={(value) => {
+                setInputValue(value);
+                setSearchQuery(value);
+              }}
+              className="h-11 border-0 focus:ring-0"
+            />
+          </div>
+          <ScrollArea className="max-h-[300px]">
+            <CommandList>
               {loading ? (
-                <div className="flex items-center justify-center py-6">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                </div>
-              ) : searchError ? (
-                <div className="py-6 text-center text-destructive text-sm">
-                  {searchError}
+                <div className="space-y-2 p-2">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-3 px-2 py-3">
+                      <Skeleton className="h-10 w-10 rounded-full" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-24" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : (
-                <div className="py-6 text-center text-sm">
-                  No instructors found
-                </div>
-              )}
-            </CommandEmpty>
-            <CommandGroup>
-              {instructors.map((instructor) => (
-                <CommandItem
-                  key={instructor.id}
-                  value={instructor.id}
-                  onSelect={() => {
-                    onChange(instructor.id);
-                    setOpen(false);
-                  }}
-                >
-                  <div className="flex items-center gap-2">
-                    <Avatar className="h-6 w-6">
-                      {instructor.image ? (
-                        <Image
-                          src={instructor.image}
-                          alt={instructor.name || ''}
-                          width={24}
-                          height={24}
-                          className="h-full w-full rounded-full object-cover"
+                <>
+                  <CommandEmpty className="py-6 text-center text-sm">
+                    {searchError ||
+                      (inputValue
+                        ? 'No instructors found'
+                        : 'Type to search instructors')}
+                  </CommandEmpty>
+                  <CommandGroup>
+                    {instructors.map((instructor) => (
+                      <CommandItem
+                        key={instructor.id}
+                        value={instructor.id}
+                        onSelect={handleSelect}
+                        className="px-4 py-3"
+                      >
+                        <div className="flex flex-1 items-center gap-3">
+                          <Avatar className="h-10 w-10 ring-2 ring-primary/10">
+                            <AvatarImage
+                              src={instructor.image || undefined}
+                              alt={instructor.name || ''}
+                            />
+                            <AvatarFallback className="bg-primary/5">
+                              <User className="h-5 w-5 text-primary" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-medium text-sm">
+                              {instructor.name || instructor.email}
+                            </span>
+                            {instructor.name && instructor.email && (
+                              <span className="text-muted-foreground text-xs">
+                                {instructor.email}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <Check
+                          className={cn(
+                            'ml-auto h-4 w-4',
+                            value === instructor.id
+                              ? 'text-primary opacity-100'
+                              : 'opacity-0'
+                          )}
                         />
-                      ) : (
-                        <AvatarFallback>
-                          <User className="h-4 w-4" />
-                        </AvatarFallback>
-                      )}
-                    </Avatar>
-                    <div className="flex flex-col items-start">
-                      <span className="font-medium text-sm">
-                        {instructor.name || instructor.email}
-                      </span>
-                      {instructor.courseInstructor?.[0]?.title && (
-                        <span className="line-clamp-1 text-muted-foreground text-xs">
-                          {instructor.courseInstructor[0].title}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {instructor.id === value && (
-                    <CheckIcon className="ml-auto h-4 w-4 opacity-70" />
-                  )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </>
+              )}
+            </CommandList>
+          </ScrollArea>
         </Command>
       </PopoverContent>
     </Popover>

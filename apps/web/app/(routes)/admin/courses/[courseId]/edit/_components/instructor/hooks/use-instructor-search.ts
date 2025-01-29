@@ -1,7 +1,8 @@
+'use client';
+
 import { searchInstructors } from '@/app/(server)/actions/users';
 import { useDebounce } from '@/hooks/use-debounce';
 import type { InstructorSearchResult } from '@learnify/types';
-import { ErrorCode } from '@learnify/types';
 import { useCallback, useEffect, useState } from 'react';
 
 interface UseInstructorSearchReturn {
@@ -9,32 +10,21 @@ interface UseInstructorSearchReturn {
   loading: boolean;
   error: string | null;
   setSearchQuery: (query: string) => void;
-  pagination: {
-    total: number;
-    page: number;
-    limit: number;
-  };
 }
 
-export function useInstructorSearch(
-  debounceMs = 300
-): UseInstructorSearchReturn {
-  const [searchQuery, setSearchQuery] = useState('');
+export function useInstructorSearch(): UseInstructorSearchReturn {
   const [instructors, setInstructors] = useState<InstructorSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState({
-    total: 0,
-    page: 1,
-    limit: 10,
-  });
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const debouncedSearch = useDebounce(searchQuery, debounceMs);
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
-  const getInstructors = useCallback(async (query: string) => {
-    if (!query || query.trim().length === 0) {
+  const fetchInstructors = useCallback(async (query: string) => {
+    // Don't search if query is empty or too short
+    if (!query || query.length < 2) {
       setInstructors([]);
-      setPagination({ total: 0, page: 1, limit: 10 });
+      setError(null);
       return;
     }
 
@@ -42,47 +32,36 @@ export function useInstructorSearch(
     setError(null);
 
     try {
-      const response = await searchInstructors({
-        query: query.trim(),
-      });
+      const response = await searchInstructors({ query });
 
       if (response.success && response.data) {
         setInstructors(response.data.items);
-        setPagination({
-          total: response.data.total,
-          page: response.data.page,
-          limit: response.data.limit,
-        });
+        if (response.data.items.length === 0) {
+          setError('No instructors found');
+        }
       } else {
-        const errorMessage =
-          response.error?.message ||
-          (response.error?.code === ErrorCode.NOT_FOUND
-            ? 'No instructors found'
-            : 'Failed to search instructors');
-        setError(errorMessage);
+        setError(response.error?.message || 'Failed to search instructors');
         setInstructors([]);
-        setPagination({ total: 0, page: 1, limit: 10 });
       }
     } catch (error) {
       // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error('Error searching instructors:', error);
-      setError('An unexpected error occurred while searching');
+      setError('An unexpected error occurred');
       setInstructors([]);
-      setPagination({ total: 0, page: 1, limit: 10 });
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // Search when query changes
   useEffect(() => {
-    getInstructors(debouncedSearch);
-  }, [debouncedSearch, getInstructors]);
+    fetchInstructors(debouncedSearchQuery);
+  }, [debouncedSearchQuery, fetchInstructors]);
 
   return {
     instructors,
     loading,
     error,
     setSearchQuery,
-    pagination,
   };
 }

@@ -5,35 +5,46 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Card,
   CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@learnify/design-system/components/ui/card';
+import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import {
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from '@learnify/design-system/components/ui/form';
-import { Input } from '@learnify/design-system/components/ui/input';
-import { toast } from '@learnify/design-system/components/ui/sonner';
-import { Switch } from '@learnify/design-system/components/ui/switch';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
-import { PlusCircle, X } from 'lucide-react';
-import { useState } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
+import { toast } from '@learnify/design-system/components/ui/use-toast';
+import { Trash2 } from 'lucide-react';
+import { type UseFormReturn, useFieldArray } from 'react-hook-form';
 import type { EditCourseFormValues } from '../../schema';
-import { InstructorProfileModal } from './components/instructor-profile-modal';
 import { InstructorSelector } from './components/instructor-selector';
-import type { InstructorFormData } from './types';
+import { useInstructorState } from './hooks/use-instructor-state';
 
 interface InstructorsProps {
   form: UseFormReturn<EditCourseFormValues>;
+  courseId: string;
 }
 
-export function Instructors({ form }: InstructorsProps) {
+export function Instructors({ form, courseId }: InstructorsProps) {
   const instructors = form.watch('instructors') || [];
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const instructorIds = instructors.map((i) => i.instructorId).filter(Boolean);
+
+  const { instructors: instructorProfiles, loading } = useInstructorState({
+    courseId,
+    instructorIds,
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'instructors',
+  });
 
   const handleInstructorSelect = async (
     instructorId: string,
@@ -41,189 +52,211 @@ export function Instructors({ form }: InstructorsProps) {
   ) => {
     try {
       const currentInstructors = form.getValues('instructors') || [];
+
+      // Check if instructor is already added
+      const isDuplicate = currentInstructors.some(
+        (instructor, idx) =>
+          instructor.instructorId === instructorId && idx !== index
+      );
+
+      if (isDuplicate) {
+        toast({
+          title: 'Error',
+          description: 'This instructor is already added to the course',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       const response = await getInstructorProfile(instructorId);
 
       if (response.success && response.data) {
-        const instructorData = response.data;
-        const existingInstructor = instructorData.courseInstructor?.[0];
-
         currentInstructors[index] = {
-          instructorId: instructorData.id,
-          bio: existingInstructor?.bio || '',
-          title: existingInstructor?.title || '',
-          featured: existingInstructor?.featured || false,
+          instructorId: response.data.id,
+          bio: '',
+          title: '',
+          featured: false,
         };
+
         form.setValue('instructors', currentInstructors);
       } else {
-        toast.error('Failed to load instructor details');
+        toast({
+          title: 'Error',
+          description:
+            response.error?.message || 'Failed to load instructor details',
+          variant: 'destructive',
+        });
       }
     } catch (error) {
       // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error('Error selecting instructor:', error);
-      toast.error('Failed to load instructor details');
+      toast({
+        title: 'Error',
+        description: 'An unexpected error occurred',
+        variant: 'destructive',
+      });
     }
   };
 
-  const handleProfileSubmit = (data: InstructorFormData) => {
-    try {
-      const currentInstructors = form.getValues('instructors') || [];
-      if (editingIndex !== null) {
-        currentInstructors[editingIndex] = {
-          ...currentInstructors[editingIndex],
-          bio: data.bio || '',
-          title: data.title || '',
-          featured: data.featured,
-        };
-        form.setValue('instructors', currentInstructors);
-        setEditingIndex(null);
-      }
-    } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: <explanation>
-      console.error('Error updating instructor profile:', error);
-      toast.error('Failed to update instructor profile');
-    }
+  const handleRemoveInstructor = (index: number) => {
+    const instructor = instructorProfiles[fields[index]?.instructorId];
+    const name = instructor?.name || instructor?.email || 'instructor';
+
+    remove(index);
+    toast({
+      title: 'Instructor Removed',
+      description: `${name} has been removed from the course`,
+    });
   };
 
   return (
-    <div className="space-y-4">
-      {instructors.map((_instructor, index) => (
-        <Card key={index}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="font-semibold text-base">
-              Instructor {index + 1}
-            </CardTitle>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                const newInstructors = instructors.filter(
-                  (_, i) => i !== index
-                );
-                form.setValue('instructors', newInstructors);
-              }}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4">
-              <FormField
-                control={form.control}
-                name={`instructors.${index}.instructorId`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Search Instructor</FormLabel>
-                    <FormControl>
-                      <InstructorSelector
-                        value={field.value}
-                        onChange={(value) => {
-                          field.onChange(value);
-                          handleInstructorSelect(value, index);
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+    <Card>
+      <CardHeader>
+        <CardTitle>Course Instructors</CardTitle>
+        <CardDescription>
+          Add and manage instructors for this course
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {fields.length === 0 ? (
+          <div className="py-6 text-center text-muted-foreground text-sm">
+            No instructors added yet. Click the button below to add an
+            instructor.
+          </div>
+        ) : (
+          fields.map((field, index) => {
+            const instructor = instructorProfiles[field.instructorId];
 
-              <FormField
-                control={form.control}
-                name={`instructors.${index}.title`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        value={field.value || ''}
-                        placeholder="e.g. Senior Developer"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            return (
+              <div
+                key={field.id}
+                className="relative space-y-4 rounded-lg border p-4"
+              >
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute top-2 right-2 text-muted-foreground hover:text-destructive"
+                  onClick={() => handleRemoveInstructor(index)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span className="sr-only">Remove instructor</span>
+                </Button>
 
-              <FormField
-                control={form.control}
-                name={`instructors.${index}.bio`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bio</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        value={field.value || ''}
-                        placeholder="Enter instructor bio"
-                        className="h-20 resize-none"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={form.control}
+                  name={`instructors.${index}.instructorId`}
+                  render={({ field: instructorField }) => (
+                    <FormItem>
+                      <FormLabel>Instructor</FormLabel>
+                      <FormControl>
+                        <InstructorSelector
+                          value={instructorField.value}
+                          onChange={(value) => {
+                            instructorField.onChange(value);
+                            handleInstructorSelect(value, index);
+                          }}
+                          selectedInstructor={instructor}
+                          disabled={loading[instructorField.value]}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name={`instructors.${index}.featured`}
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                    <div className="space-y-0.5">
-                      <FormLabel>Featured Instructor</FormLabel>
-                      <div className="text-[0.8rem] text-muted-foreground">
-                        Feature this instructor on the course landing page
-                      </div>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+                {instructor && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name={`instructors.${index}.title`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Title</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="e.g. Senior Software Engineer at Google"
+                              className="resize-none"
+                              {...field}
+                              value={field.value || ''}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            A brief title or role description for this
+                            instructor
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
-        onClick={() => {
-          const currentInstructors = form.getValues('instructors') || [];
-          form.setValue('instructors', [
-            ...currentInstructors,
-            {
+                    <FormField
+                      control={form.control}
+                      name={`instructors.${index}.bio`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bio</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Write a brief bio..."
+                              className="resize-none"
+                              {...field}
+                              value={field.value || ''}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            A short biography highlighting expertise and
+                            experience
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`instructors.${index}.featured`}
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>Featured Instructor</FormLabel>
+                            <FormDescription>
+                              Feature this instructor prominently on the course
+                              page
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+              </div>
+            );
+          })
+        )}
+      </CardContent>
+      <CardFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            append({
               instructorId: '',
-              title: null,
-              bio: null,
+              bio: '',
+              title: '',
               featured: false,
-            },
-          ]);
-        }}
-      >
-        <PlusCircle className="mr-2 h-4 w-4" />
-        Add Instructor
-      </Button>
-
-      {editingIndex !== null && (
-        <InstructorProfileModal
-          open={editingIndex !== null}
-          onClose={() => setEditingIndex(null)}
-          onSubmit={handleProfileSubmit}
-          defaultValues={{
-            instructorId: instructors[editingIndex]?.instructorId,
-            bio: instructors[editingIndex]?.bio || null,
-            title: instructors[editingIndex]?.title || null,
-            featured: instructors[editingIndex]?.featured || false,
-          }}
-          loading={false}
-        />
-      )}
-    </div>
+            })
+          }
+        >
+          Add Instructor
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }

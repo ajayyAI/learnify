@@ -7,14 +7,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@learnify/design-system/components/ui/dialog';
-import type { InstructorFormData } from '../types';
+import type { InstructorFormSchema } from '../types';
 import { InstructorProfileForm } from './instructor-profile-form';
 
 interface InstructorProfileModalProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: InstructorFormData) => void;
-  defaultValues?: InstructorFormData;
+  onSubmit: (data: InstructorFormSchema) => void;
+  defaultValues?: InstructorFormSchema;
   loading?: boolean;
 }
 

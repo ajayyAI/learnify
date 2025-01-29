@@ -14,12 +14,11 @@ import { Input } from '@learnify/design-system/components/ui/input';
 import { Switch } from '@learnify/design-system/components/ui/switch';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
 import { useForm } from 'react-hook-form';
-import type { InstructorFormData } from '../types';
-import { instructorFormSchema } from '../types';
+import { type InstructorFormSchema, instructorFormSchema } from '../types';
 
 interface InstructorProfileFormProps {
-  defaultValues?: InstructorFormData;
-  onSubmit: (data: InstructorFormData) => void;
+  defaultValues?: InstructorFormSchema;
+  onSubmit: (data: InstructorFormSchema) => void;
   onCancel: () => void;
   loading?: boolean;
 }
@@ -30,7 +29,7 @@ export function InstructorProfileForm({
   onCancel,
   loading = false,
 }: InstructorProfileFormProps) {
-  const form = useForm<InstructorFormData>({
+  const form = useForm<InstructorFormSchema>({
     resolver: zodResolver(instructorFormSchema),
     defaultValues: defaultValues || {
       instructorId: '',

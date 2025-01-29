@@ -234,7 +234,10 @@ export default function EditCoursePage() {
                   </TabsContent>
 
                   <TabsContent value="instructors">
-                    <Instructors form={form} />
+                    <Instructors
+                      form={form}
+                      courseId={params.courseId as string}
+                    />
                   </TabsContent>
                 </div>
               </Tabs>
