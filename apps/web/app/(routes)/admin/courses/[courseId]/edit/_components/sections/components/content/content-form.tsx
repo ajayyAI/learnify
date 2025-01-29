@@ -36,12 +36,10 @@ export function ContentForm({ content, onUpdate }: ContentFormProps) {
         <DocumentFields content={content} onUpdate={onUpdate} />
       )}
 
-      {content.type === ContentType.QUIZ && (
-        <QuizFields content={content} onUpdate={onUpdate} />
-      )}
+      {content.type === ContentType.QUIZ && <QuizFields />}
 
       {content.type === ContentType.ASSIGNMENT && (
-        <AssignmentFields content={content} onUpdate={onUpdate} />
+        <AssignmentFields content={content} />
       )}
     </div>
   );

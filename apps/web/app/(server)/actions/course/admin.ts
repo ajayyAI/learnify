@@ -191,43 +191,94 @@ export async function deleteSection(
 
 // Content actions
 export async function createContent(
+  sectionId: string,
   data: CreateContentData
 ): Promise<ApiResponse<Content>> {
   try {
     const response = await http.post<ApiResponse<Content>>(
-      '/api/v1/contents',
+      `/api/v1/sections/${sectionId}/contents`,
       data
     );
     return response;
   } catch (error) {
-    return handleApiError(error, '/api/v1/contents', 'POST');
+    return handleApiError(
+      error,
+      `/api/v1/sections/${sectionId}/contents`,
+      'POST'
+    );
   }
 }
 
 export async function updateContent(
+  sectionId: string,
   contentId: string,
   data: UpdateContentData
 ): Promise<ApiResponse<Content>> {
   try {
     const response = await http.patch<ApiResponse<Content>>(
-      `/api/v1/contents/${contentId}`,
+      `/api/v1/sections/${sectionId}/contents/${contentId}`,
       data
     );
     return response;
   } catch (error) {
-    return handleApiError(error, `/api/v1/contents/${contentId}`, 'PATCH');
+    return handleApiError(
+      error,
+      `/api/v1/sections/${sectionId}/contents/${contentId}`,
+      'PATCH'
+    );
   }
 }
 
 export async function deleteContent(
+  sectionId: string,
   contentId: string
 ): Promise<ApiResponse<void>> {
   try {
     const response = await http.delete<ApiResponse<void>>(
-      `/api/v1/contents/${contentId}`
+      `/api/v1/sections/${sectionId}/contents/${contentId}`
     );
     return response;
   } catch (error) {
-    return handleApiError(error, `/api/v1/contents/${contentId}`, 'DELETE');
+    return handleApiError(
+      error,
+      `/api/v1/sections/${sectionId}/contents/${contentId}`,
+      'DELETE'
+    );
+  }
+}
+
+export async function publishContent(
+  sectionId: string,
+  contentId: string
+): Promise<ApiResponse<void>> {
+  try {
+    const response = await http.post<ApiResponse<void>>(
+      `/api/v1/sections/${sectionId}/contents/${contentId}/publish`
+    );
+    return response;
+  } catch (error) {
+    return handleApiError(
+      error,
+      `/api/v1/sections/${sectionId}/contents/${contentId}/publish`,
+      'POST'
+    );
+  }
+}
+
+export async function unpublishContent(
+  sectionId: string,
+  contentId: string
+): Promise<ApiResponse<void>> {
+  try {
+    const response = await http.post<ApiResponse<void>>(
+      `/api/v1/sections/${sectionId}/contents/${contentId}/unpublish`
+    );
+    return response;
+  } catch (error) {
+    return handleApiError(
+      error,
+      `/api/v1/sections/${sectionId}/contents/${contentId}/unpublish`,
+      'POST'
+    );
   }
 }

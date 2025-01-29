@@ -38,6 +38,30 @@ export function FileUpload({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastFileRef = useRef<File | null>(null);
 
+  const getVideoDuration = useCallback((file: File): Promise<number> => {
+    return new Promise((resolve, reject) => {
+      if (!file.type.startsWith('video/')) {
+        reject(new Error('Not a video file'));
+        return;
+      }
+
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+
+      video.onloadedmetadata = () => {
+        URL.revokeObjectURL(video.src);
+        resolve(video.duration);
+      };
+
+      video.onerror = () => {
+        URL.revokeObjectURL(video.src);
+        reject(new Error('Error loading video metadata'));
+      };
+
+      video.src = URL.createObjectURL(file);
+    });
+  }, []);
+
   const updateProgress = useCallback(
     (progress: UploadProgress) => {
       setUploadProgress(progress);
@@ -50,6 +74,17 @@ export function FileUpload({
     async (file: File) => {
       try {
         updateProgress({ progress: 0, status: 'uploading' });
+
+        let duration: number | null = null;
+        // Get video duration if it's a video file
+        if (type === 'video') {
+          try {
+            duration = await getVideoDuration(file);
+          } catch (error) {
+            // biome-ignore lint/suspicious/noConsole: <explanation>
+            console.warn('Could not get video duration:', error);
+          }
+        }
 
         const uploadUrlResponse = await getUploadUrl({
           filename: file.name,
@@ -107,7 +142,9 @@ export function FileUpload({
                 toast.success('Upload complete', { id: 'upload-progress' });
                 setCurrentAssetId(uploadAssetId);
                 setShowUploader(false);
-                onUploadComplete(uploadAssetId);
+                onUploadComplete(uploadAssetId, {
+                  duration: duration ?? undefined,
+                });
                 resolve();
               } catch (error) {
                 reject(error);
@@ -133,7 +170,14 @@ export function FileUpload({
         onUploadError?.(errorMessage);
       }
     },
-    [onUploadComplete, onUploadError, updateProgress, purpose, type]
+    [
+      onUploadComplete,
+      onUploadError,
+      updateProgress,
+      purpose,
+      type,
+      getVideoDuration,
+    ]
   );
 
   const handleFileChange = useCallback(

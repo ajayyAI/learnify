@@ -1,44 +1,79 @@
 'use client';
 
-import { Input } from '@learnify/design-system/components/ui/input';
+import { FileUpload } from '@/components/upload/file-upload';
+import { Card } from '@learnify/design-system/components/ui/card';
 import { Label } from '@learnify/design-system/components/ui/label';
-import { type Content, ContentType } from '@learnify/types';
+import {
+  AssetPurpose,
+  type Content,
+  ContentType,
+  type SupportedFileType,
+  type ValidFileExtension,
+} from '@learnify/types';
+import { useCallback, useState } from 'react';
 
 interface VideoFieldsProps {
   content: Content;
   onUpdate: (updates: Partial<Content>) => void;
 }
 
+const validationRules = {
+  maxSize: 500 * 1024 * 1024, // 500MB
+  acceptedTypes: ['video/mp4', 'video/webm'] as SupportedFileType[],
+  acceptedExtensions: ['mp4', 'webm'] as ValidFileExtension[],
+};
+
 export function VideoFields({ content, onUpdate }: VideoFieldsProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleUploadComplete = useCallback(
+    (assetId: string, metadata?: { duration?: number | null }) => {
+      try {
+        setIsUploading(true);
+        setUploadError(null);
+        onUpdate({
+          type: ContentType.VIDEO,
+          videoId: assetId,
+          duration: metadata?.duration ? Math.round(metadata.duration) : 0,
+        });
+      } catch (error) {
+        setUploadError(
+          error instanceof Error ? error.message : 'Upload failed'
+        );
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [onUpdate]
+  );
+
+  const handleUploadError = useCallback((error: string) => {
+    setUploadError(error);
+    setIsUploading(false);
+  }, []);
+
   if (content.type !== ContentType.VIDEO) return null;
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label>Video ID</Label>
-        <Input
-          value={content.videoId || ''}
-          onChange={(e) =>
-            onUpdate({ type: ContentType.VIDEO, videoId: e.target.value })
-          }
-          placeholder="Video asset ID"
-        />
+    <Card className="p-4">
+      <div className="flex flex-col space-y-2">
+        <Label className="font-medium text-sm">Course Video</Label>
+        <div className="relative w-full max-w-md">
+          <FileUpload
+            validationRules={validationRules}
+            purpose={AssetPurpose.COURSE_CHAPTER}
+            type="video"
+            onUploadComplete={handleUploadComplete}
+            onUploadError={handleUploadError}
+            disabled={isUploading}
+            assetId={content.videoId}
+          />
+          {uploadError && (
+            <p className="mt-2 text-destructive text-sm">{uploadError}</p>
+          )}
+        </div>
       </div>
-
-      <div className="space-y-2">
-        <Label>Duration (seconds)</Label>
-        <Input
-          type="number"
-          value={content.duration || 0}
-          onChange={(e) =>
-            onUpdate({
-              type: ContentType.VIDEO,
-              duration: Number.parseInt(e.target.value, 10),
-            })
-          }
-          placeholder="Video duration in seconds"
-        />
-      </div>
-    </div>
+    </Card>
   );
 }

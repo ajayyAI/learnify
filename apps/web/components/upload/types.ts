@@ -23,7 +23,7 @@ export type UploadPurpose =
   | 'USER_CONTENT';
 
 export interface FileUploadProps {
-  onUploadComplete: (assetId: string) => void;
+  onUploadComplete: (assetId: string, metadata?: { duration?: number }) => void;
   onUploadError?: (error: string) => void;
   onUploadProgress?: (progress: UploadProgress) => void;
   validationRules: ValidationRules;
