@@ -7,7 +7,7 @@ import { Progress } from '@learnify/design-system/components/ui/progress';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { cn } from '@learnify/design-system/lib/utils';
 import type { SupportedFileType } from '@learnify/types';
-import { ImageIcon, Upload, Video, X } from 'lucide-react';
+import { FileText, ImageIcon, Upload, Video, X } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { AssetPreview } from './asset-preview';
@@ -90,7 +90,7 @@ export function FileUpload({
           filename: file.name,
           contentType: file.type as SupportedFileType,
           fileSize: file.size,
-          type: type.toUpperCase() as 'VIDEO' | 'IMAGE',
+          type: type.toUpperCase() as 'VIDEO' | 'IMAGE' | 'DOCUMENT',
           purpose,
         });
 
@@ -238,7 +238,12 @@ export function FileUpload({
                 className="w-full"
               >
                 <Upload className="mr-2 h-4 w-4" />
-                Choose {type === 'video' ? 'Video' : 'Image'}
+                Choose{' '}
+                {type === 'video'
+                  ? 'Video'
+                  : type === 'image'
+                    ? 'Image'
+                    : 'Document'}
               </Button>
 
               <input
@@ -253,10 +258,20 @@ export function FileUpload({
                 <div className="flex flex-col items-center justify-center py-4 text-muted-foreground text-sm">
                   {type === 'video' ? (
                     <Video className="mb-2 h-8 w-8" />
-                  ) : (
+                  ) : type === 'image' ? (
                     <ImageIcon className="mb-2 h-8 w-8" />
+                  ) : (
+                    <FileText className="mb-2 h-8 w-8" />
                   )}
-                  <p>Drag and drop your {type} here</p>
+                  <p>
+                    Drag and drop your{' '}
+                    {type === 'video'
+                      ? 'video'
+                      : type === 'image'
+                        ? 'image'
+                        : 'document'}{' '}
+                    here
+                  </p>
                   <p className="text-xs">or click to browse</p>
                   <p className="mt-2 text-xs">
                     Max size: {validationRules.maxSize / (1024 * 1024)}MB
@@ -330,7 +345,14 @@ export function FileUpload({
                 className="absolute top-2 right-2 bg-background/80 hover:bg-background/90"
               >
                 {uploadProgress.status === 'completed' ? (
-                  <>Change {type === 'video' ? 'Video' : 'Image'}</>
+                  <>
+                    Change{' '}
+                    {type === 'video'
+                      ? 'Video'
+                      : type === 'image'
+                        ? 'Image'
+                        : 'Document'}
+                  </>
                 ) : (
                   <X className="h-4 w-4" />
                 )}

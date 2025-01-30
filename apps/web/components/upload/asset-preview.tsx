@@ -1,7 +1,7 @@
 import { useAssetUrl } from '@/hooks/use-asset-url';
 import MuxPlayer from '@mux/mux-player-react';
 import { cn } from '@learnify/design-system/lib/utils';
-import { Loader2 } from 'lucide-react';
+import { FileText, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssetPreviewProps } from './types';
@@ -108,6 +108,22 @@ export function AssetPreview({
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           priority
         />
+      )}
+
+      {showMedia && type === 'document' && (
+        <div className="flex h-full w-full items-center justify-center">
+          <div className="flex flex-col items-center gap-2 p-4">
+            <FileText className="h-12 w-12 text-muted-foreground" />
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
+              View Document
+            </a>
+          </div>
+        </div>
       )}
 
       {showMedia && type === 'video' && (

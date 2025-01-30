@@ -106,8 +106,8 @@ export default function EditCoursePage() {
           instructors:
             courseResponse.data.instructors?.map((instructor) => ({
               instructorId: instructor.instructorId,
-              bio: instructor.bio || null,
-              title: instructor.title || null,
+              bio: instructor.bio || undefined,
+              title: instructor.title || undefined,
               featured: instructor.featured,
             })) || [],
         });

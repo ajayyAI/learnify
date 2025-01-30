@@ -3,6 +3,7 @@ import {
   AssetStatus,
   type AssetUrlResponseDto,
   type AssetUrlState,
+  type FileType,
 } from '@learnify/types/src';
 import { useEffect, useRef, useState } from 'react';
 
@@ -17,7 +18,7 @@ const initialState: AssetUrlState = {
   tokens: undefined,
 };
 
-export function useAssetUrl(assetId?: string, type?: 'video' | 'image') {
+export function useAssetUrl(assetId?: string, type?: FileType) {
   const [state, setState] = useState<AssetUrlState>(initialState);
   const pollingAttemptsRef = useRef(0);
   const mountedRef = useRef(true);

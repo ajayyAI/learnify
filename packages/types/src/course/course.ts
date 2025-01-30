@@ -21,12 +21,9 @@ export interface CourseCategory {
 export interface CourseInstructor {
   id: string;
   instructorId: string;
-  courseId: string;
-  bio: string | null;
-  title: string | null;
+  bio: string;
+  title: string;
   featured: boolean;
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 // Section Interface
