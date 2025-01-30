@@ -1,7 +1,12 @@
 'use client';
 
 import { Draggable } from '@hello-pangea/dnd';
-import { ChevronDownIcon, DragHandleDots2Icon } from '@radix-ui/react-icons';
+import {
+  ChevronDownIcon,
+  DragHandleDots2Icon,
+  VideoIcon,
+} from '@radix-ui/react-icons';
+import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Card,
@@ -46,18 +51,30 @@ export function ContentCard({
           ref={provided.innerRef}
           {...provided.draggableProps}
           className={cn(
-            'group relative ml-6 border-2 transition-all duration-200',
+            'group relative ml-8 border transition-all duration-200',
             snapshot.isDragging
-              ? 'border-primary shadow-lg'
-              : 'border-muted hover:border-muted-foreground/25',
-            'focus-within:border-primary'
+              ? 'border-primary/50 shadow-lg ring-2 ring-primary/10'
+              : 'hover:border-muted-foreground/20',
+            'focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10'
           )}
         >
           <Collapsible open={isExpanded} onOpenChange={onToggleExpand}>
-            <CardHeader className="relative flex flex-row items-center gap-3 bg-muted/5 px-4 py-3">
+            <CardHeader className="relative flex flex-row items-center gap-3 bg-muted/5 px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <div {...provided.dragHandleProps} className="cursor-move">
-                  <DragHandleDots2Icon className="h-4 w-4 text-muted-foreground hover:text-primary" />
+                <div
+                  {...provided.dragHandleProps}
+                  className="flex h-8 w-8 cursor-move items-center justify-center rounded-md transition-colors hover:bg-muted/50"
+                >
+                  <DragHandleDots2Icon className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" />
+                </div>
+                <div className="relative flex h-8 w-8 items-center justify-center rounded-md bg-primary/5">
+                  <Badge
+                    variant="secondary"
+                    className="-right-2 -top-2 absolute flex h-4 w-4 items-center justify-center p-0 text-[10px]"
+                  >
+                    {index + 1}
+                  </Badge>
+                  <VideoIcon className="h-4 w-4 text-primary" />
                 </div>
               </div>
 
@@ -69,23 +86,25 @@ export function ContentCard({
                 />
               </div>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onToggleExpand}
-                className="h-7 w-7 rounded-full hover:bg-muted"
-              >
-                <ChevronDownIcon
-                  className={cn(
-                    'h-4 w-4 text-muted-foreground transition-transform duration-200',
-                    isExpanded && 'rotate-180'
-                  )}
-                />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onToggleExpand}
+                  className="h-8 w-8 rounded-md transition-colors hover:bg-muted/50"
+                >
+                  <ChevronDownIcon
+                    className={cn(
+                      'h-4 w-4 text-muted-foreground transition-transform duration-200',
+                      isExpanded && 'rotate-180'
+                    )}
+                  />
+                </Button>
+              </div>
             </CardHeader>
 
             <CollapsibleContent>
-              <CardContent className="space-y-4 px-4 pt-4">
+              <CardContent className="space-y-4 px-4 py-4">
                 <ContentForm content={content} onUpdate={onUpdate} />
               </CardContent>
             </CollapsibleContent>

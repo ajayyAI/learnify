@@ -20,10 +20,10 @@ export interface CourseCategory {
 // Course Instructor
 export interface CourseInstructor {
   id: string;
-  userId: string;
+  instructorId: string;
   courseId: string;
-  bio?: string | null;
-  title?: string | null;
+  bio: string | null;
+  title: string | null;
   featured: boolean;
   createdAt: Date;
   updatedAt: Date;

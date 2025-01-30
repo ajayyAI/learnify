@@ -44,26 +44,26 @@ export function SectionCard({
           ref={provided.innerRef}
           {...provided.draggableProps}
           className={cn(
-            'group relative border-2 transition-all duration-200',
+            'group relative border transition-all duration-200',
             snapshot.isDragging
-              ? 'border-primary shadow-lg'
-              : 'border-muted hover:border-muted-foreground/25',
-            'focus-within:border-primary'
+              ? 'border-primary/50 shadow-lg ring-2 ring-primary/10'
+              : 'hover:border-muted-foreground/20',
+            'focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10'
           )}
         >
           <Collapsible open={isExpanded} onOpenChange={onToggleExpand}>
-            <CardHeader className="relative flex flex-row items-start gap-3 bg-muted/5 px-4 py-3">
-              <div className="flex items-center gap-2 pt-[5px]">
+            <CardHeader className="relative flex flex-row items-center gap-3 bg-muted/5 px-4 py-2.5">
+              <div className="flex items-center gap-2">
                 <div
                   {...provided.dragHandleProps}
-                  className="flex h-7 w-7 cursor-move items-center justify-center rounded-md hover:bg-muted"
+                  className="flex h-8 w-8 cursor-move items-center justify-center rounded-md transition-colors hover:bg-muted/50"
                 >
-                  <DragHandleDots2Icon className="h-4 w-4 text-muted-foreground hover:text-primary" />
+                  <DragHandleDots2Icon className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" />
                 </div>
-                <div className="relative flex h-7 w-7 items-center justify-center rounded-md bg-primary/10">
+                <div className="relative flex h-8 w-8 items-center justify-center rounded-md bg-primary/10">
                   <Badge
                     variant="default"
-                    className="-top-2 -right-2 absolute h-4 w-4 p-1 text-[10px] leading-4"
+                    className="-right-2 -top-2 absolute flex h-4 w-4 items-center justify-center p-0 text-[10px]"
                   >
                     {index + 1}
                   </Badge>
@@ -75,7 +75,7 @@ export function SectionCard({
                 <SectionForm section={section} onUpdate={onUpdate} />
               </div>
 
-              <div className="flex items-center gap-2 pt-[5px]">
+              <div className="flex items-center gap-2">
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -83,12 +83,12 @@ export function SectionCard({
                         variant="ghost"
                         size="icon"
                         onClick={onDelete}
-                        className="h-7 w-7 rounded-md hover:bg-destructive/10 hover:text-destructive"
+                        className="h-8 w-8 rounded-md transition-colors hover:bg-destructive/10 hover:text-destructive"
                       >
                         <TrashIcon className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent side="left">
+                    <TooltipContent side="left" align="center">
                       <p className="text-sm">Delete section</p>
                     </TooltipContent>
                   </Tooltip>
@@ -98,7 +98,7 @@ export function SectionCard({
                   variant="ghost"
                   size="icon"
                   onClick={onToggleExpand}
-                  className="h-7 w-7 rounded-md hover:bg-muted"
+                  className="h-8 w-8 rounded-md transition-colors hover:bg-muted/50"
                 >
                   <ChevronDownIcon
                     className={cn(
@@ -111,7 +111,7 @@ export function SectionCard({
             </CardHeader>
 
             <CollapsibleContent>
-              <CardContent className="space-y-4 px-4 pt-4">
+              <CardContent className="space-y-4 px-4 py-4">
                 <SectionDescription section={section} onUpdate={onUpdate} />
                 {children}
               </CardContent>

@@ -69,6 +69,8 @@ export interface AssignmentContent extends BaseContent {
   deadline?: string;
   dueDate?: string;
   maxAttempts: number;
+  attachments?: string[];
+  submissionType: 'file' | 'text' | 'link' | 'github';
 }
 
 // Union type for all content types

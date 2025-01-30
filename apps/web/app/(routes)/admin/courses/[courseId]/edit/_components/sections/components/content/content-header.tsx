@@ -1,7 +1,5 @@
 'use client';
 
-import { TrashIcon } from '@radix-ui/react-icons';
-import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Input } from '@learnify/design-system/components/ui/input';
 import {
@@ -17,9 +15,16 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@learnify/design-system/components/ui/tooltip';
-import { type Content, ContentType } from '@learnify/types';
-import { EyeIcon, Lock, LockOpen } from 'lucide-react';
-import { getContentTypeIcon } from '../../utils/content-utils';
+import type { Content } from '@learnify/types';
+import { ContentType } from '@learnify/types';
+import { TrashIcon } from 'lucide-react';
+
+const contentTypes = [
+  { value: ContentType.VIDEO, label: 'Video' },
+  { value: ContentType.QUIZ, label: 'Quiz' },
+  { value: ContentType.DOCUMENT, label: 'Document' },
+  { value: ContentType.ASSIGNMENT, label: 'Assignment' },
+];
 
 interface ContentHeaderProps {
   content: Content;
@@ -35,100 +40,30 @@ export function ContentHeader({
   return (
     <div className="flex min-w-0 flex-1 items-center justify-between gap-4">
       <div className="flex min-w-0 flex-1 items-center space-x-3">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10">
-          <span role="img" aria-label={content.type}>
-            {getContentTypeIcon(content.type)}
-          </span>
-        </div>
         <Input
           value={content.title}
-          onChange={(e) =>
-            onUpdate({ type: content.type, title: e.target.value })
-          }
-          placeholder="Content title"
-          className="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm ring-offset-background transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => onUpdate({ title: e.target.value })}
+          placeholder="Enter lecture title"
+          className="h-8 border-input bg-transparent px-3 text-sm shadow-sm focus-visible:ring-0"
         />
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
-        <div className="hidden items-center gap-2 sm:flex">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge
-                  variant={content.isPreview ? 'default' : 'outline'}
-                  className="h-7 cursor-pointer whitespace-nowrap px-2.5 transition-colors hover:bg-primary/90"
-                  onClick={() =>
-                    onUpdate({
-                      type: content.type,
-                      isPreview: !content.isPreview,
-                    })
-                  }
-                >
-                  <EyeIcon className="mr-1 h-3 w-3" />
-                  Preview
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent side="left" align="center">
-                <p className="text-sm">
-                  {content.isPreview
-                    ? 'Preview enabled - Content visible to non-enrolled users'
-                    : 'Preview disabled - Content hidden from non-enrolled users'}
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge
-                  variant={content.isFree ? 'default' : 'outline'}
-                  className="h-7 cursor-pointer whitespace-nowrap px-2.5 transition-colors hover:bg-primary/90"
-                  onClick={() =>
-                    onUpdate({
-                      type: content.type,
-                      isFree: !content.isFree,
-                    })
-                  }
-                >
-                  {content.isFree ? (
-                    <LockOpen className="mr-1 h-3 w-3" />
-                  ) : (
-                    <Lock className="mr-1 h-3 w-3" />
-                  )}
-                  {content.isFree ? 'Free' : 'Premium'}
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent side="left" align="center">
-                <p className="text-sm">
-                  {content.isFree
-                    ? 'Free content - Available to all users'
-                    : 'Premium content - Only for enrolled users'}
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-
         <Select
-          value={content.type}
+          defaultValue={content.type}
           onValueChange={(value) => onUpdate({ type: value as ContentType })}
         >
-          <SelectTrigger className="h-7 w-[140px]">
-            <SelectValue />
+          <SelectTrigger className="h-8 w-[120px] border-input bg-transparent text-sm shadow-sm focus:ring-0">
+            <SelectValue placeholder="Select type" />
           </SelectTrigger>
-          <SelectContent>
-            {Object.values(ContentType).map((type) => (
+          <SelectContent key={`${content.id}-type-select`}>
+            {contentTypes.map((type) => (
               <SelectItem
-                key={type}
-                value={type}
-                className="flex items-center gap-2"
+                key={type.value}
+                value={type.value}
+                className="text-sm"
               >
-                <span role="img" aria-label={type} className="text-base">
-                  {getContentTypeIcon(type)}
-                </span>
-                {type}
+                {type.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -143,7 +78,7 @@ export function ContentHeader({
                 onClick={onDelete}
                 className="h-7 w-7"
               >
-                <TrashIcon className="h-4 w-4 text-muted-foreground hover:text-destructive" />
+                <TrashIcon className="text-muted-foreground hover:text-destructive" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">

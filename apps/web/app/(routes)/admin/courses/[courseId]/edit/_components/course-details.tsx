@@ -54,7 +54,7 @@ function DynamicList({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className='font-semibold text-lg'>{title}</CardTitle>
+        <CardTitle className="font-semibold text-lg">{title}</CardTitle>
         <FormField
           control={form.control}
           name={name}
@@ -64,7 +64,9 @@ function DynamicList({
               variant="outline"
               size="sm"
               onClick={() => {
-                const nonEmptyItems = field.value.filter((item) => item.trim() !== '');
+                const nonEmptyItems = field.value.filter(
+                  (item) => item.trim() !== ''
+                );
                 if (field.value.length >= maxItems) {
                   form.setError(name, {
                     type: 'manual',
@@ -77,7 +79,9 @@ function DynamicList({
                 } else {
                   form.setError(name, {
                     type: 'manual',
-                    message: `Please fill in all existing ${name.replace(/([A-Z])/g, ' $1').toLowerCase()} before adding a new one`,
+                    message: `Please fill in all existing ${name
+                      .replace(/([A-Z])/g, ' $1')
+                      .toLowerCase()} before adding a new one`,
                   });
                 }
               }}
@@ -108,11 +112,16 @@ function DynamicList({
                         form.clearErrors(name);
                       }}
                       onBlur={() => {
-                        const nonEmptyItems = field.value.filter((i) => i.trim() !== '');
+                        if (!form.formState.touchedFields[name]) return;
+                        const nonEmptyItems = field.value.filter(
+                          (i) => i.trim() !== ''
+                        );
                         if (nonEmptyItems.length < minItems) {
                           form.setError(name, {
                             type: 'manual',
-                            message: `At least ${minItems} ${name.replace(/([A-Z])/g, ' $1').toLowerCase()} are required`,
+                            message: `At least ${minItems} ${name
+                              .replace(/([A-Z])/g, ' $1')
+                              .toLowerCase()} are required`,
                           });
                         }
                       }}
@@ -124,11 +133,15 @@ function DynamicList({
                       variant="ghost"
                       size="icon"
                       onClick={() => {
-                        const newItems = field.value.filter((_, i) => i !== index);
+                        const newItems = field.value.filter(
+                          (_, i) => i !== index
+                        );
                         if (newItems.length < minItems) {
                           form.setError(name, {
                             type: 'manual',
-                            message: `At least ${minItems} ${name.replace(/([A-Z])/g, ' $1').toLowerCase()} are required`,
+                            message: `At least ${minItems} ${name
+                              .replace(/([A-Z])/g, ' $1')
+                              .toLowerCase()} are required`,
                           });
                         }
                         field.onChange(newItems);
@@ -141,12 +154,13 @@ function DynamicList({
                   </div>
                 ))}
                 {field.value.length === 0 && (
-                  <p className='text-muted-foreground text-sm'>
-                    No {name.replace(/([A-Z])/g, ' $1').toLowerCase()} added yet.
+                  <p className="text-muted-foreground text-sm">
+                    No {name.replace(/([A-Z])/g, ' $1').toLowerCase()} added
+                    yet.
                   </p>
                 )}
               </div>
-              <FormMessage />
+              {form.formState.touchedFields[name] && <FormMessage />}
             </FormItem>
           )}
         />

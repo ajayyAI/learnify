@@ -1,9 +1,4 @@
-export type CourseInstructor = {
-  courseId: string;
-  bio: string | null;
-  title: string | null;
-  featured: boolean;
-};
+import type { CourseInstructor } from '../course';
 
 export type TUser = {
   id: string;

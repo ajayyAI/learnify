@@ -105,7 +105,7 @@ export default function EditCoursePage() {
           previewVideoId: courseResponse.data.previewVideoId || null,
           instructors:
             courseResponse.data.instructors?.map((instructor) => ({
-              instructorId: instructor.userId,
+              instructorId: instructor.instructorId,
               bio: instructor.bio || null,
               title: instructor.title || null,
               featured: instructor.featured,

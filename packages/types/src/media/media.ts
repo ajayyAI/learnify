@@ -7,6 +7,9 @@ export const SUPPORTED_FILE_TYPES = [
   'image/png',
   'image/webp',
   'image/gif',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ] as const;
 
 export type SupportedFileType = (typeof SUPPORTED_FILE_TYPES)[number];
@@ -20,6 +23,9 @@ export const VALID_FILE_EXTENSIONS = [
   'gif',
   'mp4',
   'webm',
+  'pdf',
+  'doc',
+  'docx',
 ] as const;
 
 export type ValidFileExtension = (typeof VALID_FILE_EXTENSIONS)[number];
@@ -55,7 +61,7 @@ export const AssetPurpose = {
 export type AssetPurpose = (typeof AssetPurpose)[keyof typeof AssetPurpose];
 
 // Basic Types
-export type FileType = 'video' | 'image';
+export type FileType = 'video' | 'image' | 'document';
 
 // Validation Rules
 export interface FileValidationRules {
@@ -94,8 +100,20 @@ export const FILE_VALIDATION_RULES: Record<AssetPurpose, FileValidationRules> =
         'image/png',
         'image/webp',
         'image/gif',
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       ],
-      acceptedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+      acceptedExtensions: [
+        'jpg',
+        'jpeg',
+        'png',
+        'webp',
+        'gif',
+        'pdf',
+        'doc',
+        'docx',
+      ],
     },
   } as const;
 
@@ -163,6 +181,7 @@ export interface AssetCache {
 export const MAX_FILE_SIZE = {
   image: 5 * 1024 * 1024, // 5MB
   video: 500 * 1024 * 1024, // 500MB
+  document: 10 * 1024 * 1024, // 10MB
 } as const;
 
 export const ACCEPTED_IMAGE_TYPES = [
@@ -172,6 +191,11 @@ export const ACCEPTED_IMAGE_TYPES = [
   'image/webp',
 ];
 export const ACCEPTED_VIDEO_TYPES = ['video/mp4', 'video/webm'];
+export const ACCEPTED_DOCUMENT_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
 
 export const UPLOAD_MESSAGES = {
   UPLOADING: 'Uploading...',

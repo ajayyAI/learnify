@@ -19,7 +19,7 @@ export function SectionForm({ section, onUpdate }: SectionFormProps) {
 
 export function SectionDescription({ section, onUpdate }: SectionFormProps) {
   return (
-    <div className='pr-[4.25rem] pl-[4.25rem]'>
+    <div className="pr-[4.25rem] pl-[4.25rem]">
       <Textarea
         value={section.description || ''}
         onChange={(e) => onUpdate({ description: e.target.value })}
