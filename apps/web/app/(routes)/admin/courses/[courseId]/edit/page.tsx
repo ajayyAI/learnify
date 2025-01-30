@@ -40,6 +40,7 @@ export default function EditCoursePage() {
 
   const form = useForm<EditCourseFormValues>({
     resolver: zodResolver(formSchema),
+    mode: 'onTouched',
     defaultValues: {
       title: '',
       subtitle: null,

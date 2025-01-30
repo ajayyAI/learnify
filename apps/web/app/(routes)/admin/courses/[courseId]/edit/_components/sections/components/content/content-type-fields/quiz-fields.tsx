@@ -1,5 +1,6 @@
 'use client';
 
+import { NumberInput } from '@/components/number-input';
 import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card } from '@learnify/design-system/components/ui/card';
@@ -33,17 +34,12 @@ export function QuizFields() {
             <FormItem>
               <FormLabel>Passing Score (%)</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
+                <NumberInput
                   min={0}
                   max={100}
-                  {...field}
-                  value={field.value || 0}
-                  onChange={(e) =>
-                    field.onChange(
-                      e.target.value === '' ? '' : Number(e.target.value)
-                    )
-                  }
+                  step={1}
+                  value={field.value}
+                  onChange={field.onChange}
                 />
               </FormControl>
               <FormMessage />
@@ -58,16 +54,11 @@ export function QuizFields() {
             <FormItem>
               <FormLabel>Time Limit (minutes)</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
+                <NumberInput
                   min={0}
-                  {...field}
-                  value={field.value || 0}
-                  onChange={(e) =>
-                    field.onChange(
-                      e.target.value === '' ? '' : Number(e.target.value)
-                    )
-                  }
+                  step={1}
+                  value={field.value}
+                  onChange={field.onChange}
                 />
               </FormControl>
               <FormMessage />
@@ -147,17 +138,14 @@ export function QuizFields() {
                       <FormItem>
                         <FormLabel>Correct Option</FormLabel>
                         <FormControl>
-                          <Input
-                            type="number"
+                          <NumberInput
                             min={1}
                             max={4}
-                            {...correctOptionField}
+                            step={1}
                             value={(correctOptionField.value || 0) + 1}
-                            onChange={(e) =>
+                            onChange={(value) =>
                               correctOptionField.onChange(
-                                e.target.value === ''
-                                  ? 0
-                                  : Number(e.target.value) - 1
+                                value === null ? 0 : value - 1
                               )
                             }
                           />

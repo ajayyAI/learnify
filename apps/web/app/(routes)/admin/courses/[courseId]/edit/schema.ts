@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 // Cached regex patterns for better performance
 const TITLE_PATTERN = /^[\w\s\-.,!?&()]+$/;
+const ASSET_ID_PATTERN = /^c[a-z0-9]{24}$/;
 
 export const formSchema = z
   .object({
@@ -14,13 +15,13 @@ export const formSchema = z
     subtitle: z
       .string()
       .max(200, 'Subtitle must not exceed 200 characters')
-      .regex(TITLE_PATTERN, 'Subtitle contains invalid characters')
+      .optional()
       .nullable(),
     description: z
       .string()
       .min(50, 'Description must be at least 50 characters')
       .max(5000, 'Description must not exceed 5000 characters')
-      .transform((val) => val.replace(/\s+/g, ' '))
+      .optional()
       .nullable(),
     categoryId: z.number().int().positive('Please select a category'),
     price: z
@@ -33,6 +34,7 @@ export const formSchema = z
       .nonnegative('Discount price must be non-negative')
       .max(9999999.99, 'Discount price cannot exceed 9,999,999.99')
       .transform((val) => Number(val.toFixed(2)))
+      .optional()
       .nullable(),
     level: z.nativeEnum(CourseLevel).default(CourseLevel.ALL_LEVELS),
     learningGoals: z
@@ -41,29 +43,32 @@ export const formSchema = z
           .string()
           .min(10, 'Each learning goal must be at least 10 characters')
           .max(200, 'Each learning goal must not exceed 200 characters')
-          .transform((val) => val.replace(/\s+/g, ' '))
+          .transform((val) => val.trim().replace(/\s+/g, ' '))
       )
       .min(2, 'At least 2 learning goals are required')
       .max(15, 'Maximum 15 learning goals allowed')
-      .transform((arr) => [...new Set(arr)]),
+      .transform((arr) => [...new Set(arr)])
+      .optional()
+      .default([]),
     requirements: z
       .array(
         z
           .string()
           .min(5, 'Each requirement must be at least 5 characters')
           .max(200, 'Each requirement must not exceed 200 characters')
-          .transform((val) => val.replace(/\s+/g, ' '))
+          .transform((val) => val.trim().replace(/\s+/g, ' '))
       )
-      .min(1, 'At least 1 requirement is required')
-      .max(10, 'Maximum 10 requirements allowed')
-      .transform((arr) => [...new Set(arr)]),
+      .optional()
+      .default([]),
     thumbnailId: z
       .string()
-      .regex(/^c[a-z0-9]{24}$/, 'Invalid asset ID format')
+      .regex(ASSET_ID_PATTERN, 'Invalid asset ID format')
+      .optional()
       .nullable(),
     previewVideoId: z
       .string()
-      .regex(/^c[a-z0-9]{24}$/, 'Invalid asset ID format')
+      .regex(ASSET_ID_PATTERN, 'Invalid asset ID format')
+      .optional()
       .nullable(),
     instructors: z
       .array(
@@ -73,13 +78,15 @@ export const formSchema = z
             .string()
             .min(50, 'Instructor bio must be at least 50 characters')
             .max(500, 'Instructor bio must not exceed 500 characters')
-            .transform((val) => val.replace(/\s+/g, ' '))
+            .transform((val) => val.trim().replace(/\s+/g, ' '))
+            .optional()
             .nullable(),
           title: z
             .string()
             .min(3, 'Instructor title must be at least 3 characters')
             .max(100, 'Instructor title must not exceed 100 characters')
-            .transform((val) => val.replace(/\s+/g, ' '))
+            .transform((val) => val.trim().replace(/\s+/g, ' '))
+            .optional()
             .nullable(),
           featured: z.boolean().default(false),
         })

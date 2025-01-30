@@ -1,5 +1,6 @@
 'use client';
 
+import { NumberInput } from '@/components/number-input';
 import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card } from '@learnify/design-system/components/ui/card';
@@ -75,15 +76,11 @@ export function AssignmentFields({ content }: AssignmentFieldsProps) {
             <FormItem>
               <FormLabel>Maximum Attempts</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
+                <NumberInput
                   min={1}
-                  value={field.value || 1}
-                  onChange={(e) =>
-                    field.onChange(
-                      e.target.value === '' ? '' : Number(e.target.value)
-                    )
-                  }
+                  step={1}
+                  value={field.value}
+                  onChange={field.onChange}
                 />
               </FormControl>
               <FormMessage />
@@ -140,18 +137,11 @@ export function AssignmentFields({ content }: AssignmentFieldsProps) {
                       <FormItem>
                         <FormLabel>Points</FormLabel>
                         <FormControl>
-                          <Input
-                            type="number"
+                          <NumberInput
                             min={0}
-                            {...pointsField}
-                            value={pointsField.value || 0}
-                            onChange={(e) =>
-                              pointsField.onChange(
-                                e.target.value === ''
-                                  ? ''
-                                  : Number(e.target.value)
-                              )
-                            }
+                            step={1}
+                            value={pointsField.value}
+                            onChange={pointsField.onChange}
                           />
                         </FormControl>
                         <FormMessage />
