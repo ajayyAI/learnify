@@ -13,8 +13,8 @@ export interface CourseCategory {
   name: string;
   description?: string | null;
   parentId?: number | null;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 // Course Instructor

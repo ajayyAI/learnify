@@ -29,6 +29,7 @@ import {
   ChevronRight,
   FileText,
   GraduationCap,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -43,6 +44,7 @@ import { useCallback, useEffect, useState } from 'react';
 const navigation = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
   { name: 'Courses', href: '/admin/courses', icon: BookOpen },
+  { name: 'Categories', href: '/admin/categories', icon: Layers },
   { name: 'Users', href: '/admin/users', icon: Users },
   { name: 'Instructors', href: '/admin/instructors', icon: GraduationCap },
   { name: 'Analytics', href: '/admin/analytics', icon: BarChart2 },

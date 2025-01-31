@@ -4,10 +4,16 @@ import { z } from "zod";
 const CreateCategorySchema = z.object({
   name: z
     .string()
-    .min(1, "Name is required")
-    .max(50, "Name cannot exceed 50 characters")
+    .trim()
+    .min(1, { message: "Name is required" })
+    .max(50, { message: "Name cannot exceed 50 characters" })
     .describe("Category name"),
-  description: z.string().optional().describe("Optional category description"),
+  description: z
+    .string()
+    .trim()
+    .max(255, { message: "Description cannot exceed 255 characters" })
+    .optional()
+    .describe("Optional category description"),
 });
 
 export class CreateCategoryDto extends createZodDto(CreateCategorySchema) {}
