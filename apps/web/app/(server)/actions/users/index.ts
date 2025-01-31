@@ -1,10 +1,10 @@
 'use server';
 
 import { http } from '@/lib/http/fetch-client';
-import {
-  type ApiResponse,
-  type InstructorSearchResult,
-  type User,
+import type {
+  ApiResponse,
+  InstructorSearchResult,
+  User,
   UserRole,
 } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';
@@ -129,24 +129,6 @@ export async function updateUser(
   data: { role: UserRole }
 ): Promise<ApiResponse<User>> {
   try {
-    if (data.role === UserRole.ADMIN) {
-      return {
-        success: false,
-        error: {
-          message: 'You do not have permission to update user role to ADMIN',
-          code: 'INSUFFICIENT_PERMISSIONS',
-        },
-        meta: {
-          timestamp: new Date().toISOString(),
-          requestId: 'client-error',
-          path: `/api/v1/users/${id}`,
-          method: 'PATCH',
-          statusCode: 403,
-          processingTime: 0,
-        },
-      };
-    }
-
     const response = await http.patch<ApiResponse<User>>(
       `/api/v1/users/${id}`,
       data

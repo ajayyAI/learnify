@@ -100,6 +100,11 @@ export default function UsersPage() {
       const role = formData.get('role') as UserRole;
       const name = formData.get('name') as string;
 
+      if (selectedUser.role === role) {
+        toast('Role not changed');
+        return;
+      }
+
       // Optimistic update
       setUsers((prev) =>
         prev.map((user) =>
@@ -255,7 +260,6 @@ export default function UsersPage() {
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
                   <SelectItem value="INSTRUCTOR">Instructor</SelectItem>
                   <SelectItem value="USER">User</SelectItem>
                 </SelectContent>
