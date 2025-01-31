@@ -1,46 +1,52 @@
 'use client';
 
-import { getCourse, updateCourse } from '@/app/(server)/actions/course/admin';
+import { getCourse } from '@/app/(server)/actions/course/admin';
 import { getCategories } from '@/app/(server)/actions/course/categories';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import { Form } from '@learnify/design-system/components/ui/form';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from '@learnify/design-system/components/ui/tabs';
-import { useToast } from '@learnify/design-system/components/ui/use-toast';
 import {
   type Course,
   type CourseCategory,
   CourseLevel,
 } from '@learnify/types';
+import { formatDistanceToNow } from 'date-fns';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { useCourseUpdate } from '@/hooks/use-course-update';
+import { useDebouncedForm } from '@/hooks/use-debounced-form';
 import { BasicInfo } from './_components/basic-info';
 import { CourseDetails } from './_components/course-details';
 import { Instructors } from './_components/instructor/instructors';
 import { Media } from './_components/media';
 import { Pricing } from './_components/pricing';
 import { Sections } from './_components/sections/sections';
+import EditCourseLoading from './loading';
 import { type EditCourseFormValues, formSchema } from './schema';
+
+const DEFAULT_TAB = 'basic';
 
 export default function EditCoursePage() {
   const params = useParams();
   const router = useRouter();
-  const { toast } = useToast();
   const [course, setCourse] = useState<Course | null>(null);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
-  const [activeTab, setActiveTab] = useState('basic');
+  const [activeTab, setActiveTab] = useState(DEFAULT_TAB);
 
   const form = useForm<EditCourseFormValues>({
     resolver: zodResolver(formSchema),
-    mode: 'onTouched',
+    mode: 'onBlur', // Validate on blur
+    reValidateMode: 'onBlur',
     defaultValues: {
       title: '',
       subtitle: null,
@@ -57,103 +63,114 @@ export default function EditCoursePage() {
     },
   });
 
-  useEffect(() => {
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-    const fetchData = async () => {
-      try {
-        const [courseResponse, categoriesResponse] = await Promise.all([
-          getCourse(params.courseId as string),
-          getCategories(),
-        ]);
-
-        if (!courseResponse.success || !categoriesResponse.success) {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description:
-              courseResponse.error?.message ||
-              categoriesResponse.error?.message,
-          });
-          return;
-        }
-
-        if (!courseResponse.data || !categoriesResponse.data) {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Failed to load data',
-          });
-          return;
-        }
-
-        setCourse(courseResponse.data);
-        setCategories(categoriesResponse.data.items);
-
-        form.reset({
-          title: courseResponse.data.title,
-          subtitle: courseResponse.data.subtitle || null,
-          description: courseResponse.data.description || null,
-          categoryId: courseResponse.data.categoryId,
-          price: Number(courseResponse.data.price),
-          discountPrice: courseResponse.data.discountPrice
-            ? Number(courseResponse.data.discountPrice)
-            : null,
-          level: courseResponse.data.level,
-          learningGoals: courseResponse.data.learningGoals || [],
-          requirements: courseResponse.data.requirements || [],
-          thumbnailId: courseResponse.data.thumbnailId || null,
-          previewVideoId: courseResponse.data.previewVideoId || null,
-          instructors:
-            courseResponse.data.instructors?.map((instructor) => ({
-              instructorId: instructor.instructorId,
-              bio: instructor.bio || undefined,
-              title: instructor.title || undefined,
-              featured: instructor.featured,
-            })) || [],
-        });
-      } catch (_error) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: 'Failed to load course data',
-        });
+  const {
+    isUpdating,
+    handleUpdateCourse,
+    cleanup: cleanupCourseUpdate,
+  } = useCourseUpdate({
+    courseId: params.courseId as string,
+    onSuccess: (data) => {
+      setCourse((prev) => (prev ? { ...prev, ...data } : null));
+    },
+    onError: (error) => {
+      if (
+        error.message.includes('unauthorized') ||
+        error.message.includes('network')
+      ) {
+        toast.error(error.message);
       }
-    };
+    },
+  });
 
-    fetchData();
-  }, [params.courseId, form, toast]);
+  const { setFormState, lastSavedAt } = useDebouncedForm({
+    form,
+    onUpdate: async (changes) => {
+      const updatedCourse = await handleUpdateCourse(changes);
+      if (updatedCourse) {
+        setCourse(updatedCourse);
+      }
+    },
+    delay: 1000,
+  });
 
-  const onSubmit = async (values: EditCourseFormValues) => {
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
+  const fetchData = useCallback(async () => {
     try {
-      const response = await updateCourse(params.courseId as string, values);
+      const [courseResponse, categoriesResponse] = await Promise.all([
+        getCourse(params.courseId as string),
+        getCategories(),
+      ]);
 
-      if (!response.success) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: response.error?.message,
-        });
+      if (!courseResponse.success || !categoriesResponse.success) {
+        toast.error(
+          courseResponse.error?.message ||
+            categoriesResponse.error?.message ||
+            'Failed to load data'
+        );
         return;
       }
 
-      toast({
-        title: 'Success',
-        description: 'Course updated successfully',
-      });
+      if (!courseResponse.data || !categoriesResponse.data) {
+        toast.error('Failed to load data');
+        return;
+      }
 
+      setCourse(courseResponse.data);
+      setCategories(categoriesResponse.data.items);
+
+      const formData: EditCourseFormValues = {
+        title: courseResponse.data.title,
+        subtitle: courseResponse.data.subtitle || null,
+        description: courseResponse.data.description || null,
+        categoryId: courseResponse.data.categoryId,
+        price: Number(courseResponse.data.price),
+        discountPrice: courseResponse.data.discountPrice
+          ? Number(courseResponse.data.discountPrice)
+          : null,
+        level: courseResponse.data.level,
+        learningGoals: courseResponse.data.learningGoals || [],
+        requirements: courseResponse.data.requirements || [],
+        thumbnailId: courseResponse.data.thumbnailId || null,
+        previewVideoId: courseResponse.data.previewVideoId || null,
+        instructors:
+          courseResponse.data.instructors?.map((instructor) => ({
+            instructorId: instructor.instructorId,
+            bio: instructor.bio || null,
+            title: instructor.title || null,
+            featured: instructor.featured,
+          })) || [],
+      };
+
+      form.reset(formData);
+      setFormState(formData);
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.error('Error fetching course data:', error);
+      toast.error('Failed to load course data');
+    }
+  }, [params.courseId, form, setFormState]);
+
+  useEffect(() => {
+    // biome-ignore lint/complexity/noVoid: <explanation>
+    void fetchData();
+    return () => {
+      cleanupCourseUpdate();
+    };
+  }, [fetchData, cleanupCourseUpdate]);
+
+  const handleSubmit = async (values: EditCourseFormValues) => {
+    try {
+      await handleUpdateCourse(values);
       router.refresh();
       router.push('/admin/courses');
-    } catch (_error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to update course',
-      });
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.error('Error during form submission:', error);
     }
   };
 
   if (!course || !categories.length) {
-    return <div>Loading...</div>;
+    return <EditCourseLoading />;
   }
 
   return (
@@ -166,6 +183,15 @@ export default function EditCoursePage() {
           </p>
         </div>
         <div className="flex items-center gap-4">
+          {isUpdating ? (
+            <p className="animate-pulse text-muted-foreground text-sm">
+              Saving changes...
+            </p>
+          ) : lastSavedAt ? (
+            <p className="text-muted-foreground text-sm">
+              Last saved {formatDistanceToNow(lastSavedAt, { addSuffix: true })}
+            </p>
+          ) : null}
           <Button
             variant="outline"
             onClick={() => router.push('/admin/courses')}
@@ -173,26 +199,20 @@ export default function EditCoursePage() {
             Cancel
           </Button>
           <Button
-            onClick={form.handleSubmit(onSubmit)}
-            disabled={form.formState.isSubmitting}
+            onClick={form.handleSubmit(handleSubmit)}
+            disabled={form.formState.isSubmitting || isUpdating}
           >
-            Save Changes
+            Save & Exit
           </Button>
         </div>
       </div>
 
       <Form {...form}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit(onSubmit)(e);
-          }}
-          className="space-y-6"
-        >
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
           <Card>
             <CardContent className="p-6">
               <Tabs
-                defaultValue="basic"
+                defaultValue={DEFAULT_TAB}
                 value={activeTab}
                 onValueChange={setActiveTab}
                 className="w-full"

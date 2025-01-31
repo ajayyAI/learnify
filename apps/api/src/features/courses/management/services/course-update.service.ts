@@ -162,8 +162,18 @@ export class CourseUpdateService {
     currentCourse: Course,
     updateData: Partial<CourseUpdateData>,
   ): void {
-    if (dto.price !== undefined && currentCourse.price) {
+    if (dto.price !== undefined) {
       const newPrice = new Prisma.Decimal(dto.price);
+
+      if (
+        currentCourse.discountPrice !== null &&
+        newPrice.lt(currentCourse.discountPrice)
+      ) {
+        throw new BadRequestException(
+          "Regular price cannot be less than the discount price",
+        );
+      }
+
       if (!currentCourse.price.equals(newPrice)) {
         updateData.price = newPrice;
       }

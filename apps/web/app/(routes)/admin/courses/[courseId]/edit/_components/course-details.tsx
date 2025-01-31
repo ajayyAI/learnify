@@ -2,12 +2,6 @@
 
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@learnify/design-system/components/ui/card';
-import {
   FormControl,
   FormField,
   FormItem,
@@ -32,142 +26,7 @@ const courseLevels = [
   { value: CourseLevel.INTERMEDIATE, label: 'Intermediate' },
   { value: CourseLevel.ADVANCED, label: 'Advanced' },
   { value: CourseLevel.ALL_LEVELS, label: 'All Levels' },
-];
-
-interface DynamicListProps {
-  name: 'learningGoals' | 'requirements';
-  title: string;
-  placeholder: string;
-  form: UseFormReturn<EditCourseFormValues>;
-  minItems?: number;
-  maxItems?: number;
-}
-
-function DynamicList({
-  name,
-  title,
-  placeholder,
-  form,
-  minItems = 2,
-  maxItems = 15,
-}: DynamicListProps) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="font-semibold text-lg">{title}</CardTitle>
-        <FormField
-          control={form.control}
-          name={name}
-          render={({ field }) => (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const nonEmptyItems = field.value.filter(
-                  (item) => item.trim() !== ''
-                );
-                if (field.value.length >= maxItems) {
-                  form.setError(name, {
-                    type: 'manual',
-                    message: `Maximum ${maxItems} items allowed`,
-                  });
-                  return;
-                }
-                if (nonEmptyItems.length === field.value.length) {
-                  field.onChange([...field.value, '']);
-                } else {
-                  form.setError(name, {
-                    type: 'manual',
-                    message: `Please fill in all existing ${name
-                      .replace(/([A-Z])/g, ' $1')
-                      .toLowerCase()} before adding a new one`,
-                  });
-                }
-              }}
-              className="h-8"
-              disabled={field.value.length >= maxItems}
-            >
-              <Plus className="mr-1 h-4 w-4" />
-              Add
-            </Button>
-          )}
-        />
-      </CardHeader>
-      <CardContent>
-        <FormField
-          control={form.control}
-          name={name}
-          render={({ field }) => (
-            <FormItem>
-              <div className="space-y-2">
-                {field.value.map((item, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <Input
-                      value={item}
-                      onChange={(e) => {
-                        const newItems = [...field.value];
-                        newItems[index] = e.target.value;
-                        field.onChange(newItems);
-                        form.clearErrors(name);
-                      }}
-                      onBlur={() => {
-                        if (!form.formState.touchedFields[name]) return;
-                        const nonEmptyItems = field.value.filter(
-                          (i) => i.trim() !== ''
-                        );
-                        if (nonEmptyItems.length < minItems) {
-                          form.setError(name, {
-                            type: 'manual',
-                            message: `At least ${minItems} ${name
-                              .replace(/([A-Z])/g, ' $1')
-                              .toLowerCase()} are required`,
-                          });
-                        }
-                      }}
-                      placeholder={placeholder}
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        const newItems = field.value.filter(
-                          (_, i) => i !== index
-                        );
-                        if (newItems.length < minItems) {
-                          form.setError(name, {
-                            type: 'manual',
-                            message: `At least ${minItems} ${name
-                              .replace(/([A-Z])/g, ' $1')
-                              .toLowerCase()} are required`,
-                          });
-                        }
-                        field.onChange(newItems);
-                      }}
-                      className="h-8 w-8"
-                      disabled={field.value.length <= minItems}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
-                {field.value.length === 0 && (
-                  <p className="text-muted-foreground text-sm">
-                    No {name.replace(/([A-Z])/g, ' $1').toLowerCase()} added
-                    yet.
-                  </p>
-                )}
-              </div>
-              {form.formState.touchedFields[name] && <FormMessage />}
-            </FormItem>
-          )}
-        />
-      </CardContent>
-    </Card>
-  );
-}
+] as const;
 
 interface CourseDetailsProps {
   form: UseFormReturn<EditCourseFormValues>;
@@ -175,48 +34,159 @@ interface CourseDetailsProps {
 
 export function CourseDetails({ form }: CourseDetailsProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Level Select */}
       <FormField
         control={form.control}
         name="level"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Level</FormLabel>
-            <Select onValueChange={field.onChange} defaultValue={field.value}>
+            <FormLabel className="font-medium text-sm">Course Level</FormLabel>
+            <Select
+              onValueChange={field.onChange}
+              defaultValue={field.value}
+              value={field.value}
+            >
               <FormControl>
-                <SelectTrigger>
+                <SelectTrigger className="transition-colors hover:border-primary/50">
                   <SelectValue placeholder="Select course level" />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
                 {courseLevels.map((level) => (
-                  <SelectItem key={level.value} value={level.value}>
+                  <SelectItem
+                    key={level.value}
+                    value={level.value}
+                    className="focus:bg-primary/10"
+                  >
                     {level.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <FormMessage />
+            <FormMessage className="text-xs" />
           </FormItem>
         )}
       />
 
-      <DynamicList
+      {/* Learning Goals */}
+      <FormField
+        control={form.control}
         name="learningGoals"
-        title="Learning Goals"
-        placeholder="Enter a learning goal"
-        form={form}
-        minItems={2}
-        maxItems={15}
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className="font-medium text-sm">
+              Learning Goals
+            </FormLabel>
+            <div className="space-y-3">
+              {(field.value || []).map((item, index) => (
+                <div key={index} className="group flex items-center gap-2">
+                  <Input
+                    value={item}
+                    onChange={(e) => {
+                      const newValues = [...(field.value || [])];
+                      newValues[index] = e.target.value;
+                      field.onChange(newValues);
+                    }}
+                    placeholder={`Enter learning goal #${index + 1}`}
+                    className="pr-12 transition-colors focus-visible:ring-primary/50"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      const newValues = (field.value || []).filter(
+                        (_, i) => i !== index
+                      );
+                      field.onChange(newValues);
+                    }}
+                    className="-ml-11 h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100"
+                    disabled={(field.value || []).length <= 2}
+                  >
+                    <X className="h-4 w-4 text-muted-foreground hover:text-destructive" />
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  field.onChange([...(field.value || []), '']);
+                }}
+                className="mt-2 w-full hover:border-primary/50 hover:bg-primary/5 sm:w-auto"
+                disabled={(field.value || []).length >= 15}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add Goal
+                <span className="ml-2 text-muted-foreground text-xs">
+                  {(field.value || []).length}/15
+                </span>
+              </Button>
+            </div>
+            <FormMessage className="text-xs" />
+          </FormItem>
+        )}
       />
 
-      <DynamicList
+      {/* Requirements */}
+      <FormField
+        control={form.control}
         name="requirements"
-        title="Requirements"
-        placeholder="Enter a requirement"
-        form={form}
-        minItems={1}
-        maxItems={10}
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className="font-medium text-sm">Requirements</FormLabel>
+            <div className="space-y-3">
+              {(field.value || []).map((item, index) => (
+                <div key={index} className="group flex items-center gap-2">
+                  <Input
+                    value={item}
+                    onChange={(e) => {
+                      const newValues = [...(field.value || [])];
+                      newValues[index] = e.target.value;
+                      field.onChange(newValues);
+                    }}
+                    placeholder={`Enter requirement #${index + 1}`}
+                    className="pr-12 transition-colors focus-visible:ring-primary/50"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      const newValues = (field.value || []).filter(
+                        (_, i) => i !== index
+                      );
+                      field.onChange(newValues);
+                    }}
+                    className="-ml-11 h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100"
+                    disabled={(field.value || []).length <= 1}
+                  >
+                    <X className="h-4 w-4 text-muted-foreground hover:text-destructive" />
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  field.onChange([...(field.value || []), '']);
+                }}
+                className="mt-2 w-full hover:border-primary/50 hover:bg-primary/5 sm:w-auto"
+                disabled={(field.value || []).length >= 10}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add Requirement
+                <span className="ml-2 text-muted-foreground text-xs">
+                  {(field.value || []).length}/10
+                </span>
+              </Button>
+            </div>
+            <FormMessage className="text-xs" />
+          </FormItem>
+        )}
       />
     </div>
   );

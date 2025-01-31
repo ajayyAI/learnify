@@ -1,96 +1,105 @@
 import { CourseLevel } from '@learnify/types';
+import { COURSE_VALIDATION_RULES } from '@learnify/types';
 import { z } from 'zod';
 
-// Cached regex patterns for better performance
-const TITLE_PATTERN = /^[\w\s\-.,!?&()]+$/;
-const ASSET_ID_PATTERN = /^c[a-z0-9]{24}$/;
+// Lenient schemas for draft mode
+const editTitleSchema = z
+  .string()
+  .max(
+    COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH,
+    `Title must not exceed ${COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH} characters`
+  )
+  .optional();
+
+const editSubtitleSchema = z
+  .string()
+  .max(
+    COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH,
+    `Subtitle must not exceed ${COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH} characters`
+  )
+  .nullable()
+  .optional();
+
+const editDescriptionSchema = z
+  .string()
+  .max(
+    COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH,
+    `Description must not exceed ${COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH} characters`
+  )
+  .transform((val) => val.replace(/\s+/g, ' '))
+  .nullable()
+  .optional();
+
+const editInstructorSchema = z.object({
+  instructorId: z.string(),
+  bio: z
+    .string()
+    .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_BIO_LENGTH)
+    .transform((val) => val.replace(/\s+/g, ' '))
+    .nullable()
+    .optional(),
+  title: z
+    .string()
+    .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_TITLE_LENGTH)
+    .transform((val) => val.replace(/\s+/g, ' '))
+    .nullable()
+    .optional(),
+  featured: z.boolean().default(false),
+});
 
 export const formSchema = z
   .object({
-    title: z
-      .string()
-      .min(10, 'Title must be at least 10 characters')
-      .max(100, 'Title must not exceed 100 characters')
-      .regex(TITLE_PATTERN, 'Title contains invalid characters'),
-    subtitle: z
-      .string()
-      .max(200, 'Subtitle must not exceed 200 characters')
-      .optional()
-      .nullable(),
-    description: z
-      .string()
-      .min(50, 'Description must be at least 50 characters')
-      .max(5000, 'Description must not exceed 5000 characters')
-      .optional()
-      .nullable(),
-    categoryId: z.number().int().positive('Please select a category'),
+    title: editTitleSchema,
+    subtitle: editSubtitleSchema,
+    description: editDescriptionSchema,
+    categoryId: z.number().int().optional(),
     price: z
       .number()
       .nonnegative('Price must be non-negative')
-      .max(9999999.99, 'Price cannot exceed 9,999,999.99')
-      .transform((val) => Number(val.toFixed(2))),
+      .max(COURSE_VALIDATION_RULES.MAX_PRICE)
+      .transform((val) =>
+        Number(val.toFixed(COURSE_VALIDATION_RULES.DECIMAL_PLACES))
+      )
+      .optional(),
     discountPrice: z
       .number()
       .nonnegative('Discount price must be non-negative')
-      .max(9999999.99, 'Discount price cannot exceed 9,999,999.99')
-      .transform((val) => Number(val.toFixed(2)))
-      .optional()
-      .nullable(),
-    level: z.nativeEnum(CourseLevel).default(CourseLevel.ALL_LEVELS),
+      .max(COURSE_VALIDATION_RULES.MAX_PRICE)
+      .transform((val) =>
+        Number(val.toFixed(COURSE_VALIDATION_RULES.DECIMAL_PLACES))
+      )
+      .nullable()
+      .optional(),
+    level: z.nativeEnum(CourseLevel).optional(),
     learningGoals: z
-      .array(
-        z
-          .string()
-          .min(10, 'Each learning goal must be at least 10 characters')
-          .max(200, 'Each learning goal must not exceed 200 characters')
-          .transform((val) => val.trim().replace(/\s+/g, ' '))
-      )
-      .min(2, 'At least 2 learning goals are required')
-      .max(15, 'Maximum 15 learning goals allowed')
+      .array(z.string().max(COURSE_VALIDATION_RULES.MAX_LEARNING_GOAL_LENGTH))
+      .max(COURSE_VALIDATION_RULES.MAX_LEARNING_GOALS)
       .transform((arr) => [...new Set(arr)])
-      .optional()
-      .default([]),
+      .optional(),
     requirements: z
-      .array(
-        z
-          .string()
-          .min(5, 'Each requirement must be at least 5 characters')
-          .max(200, 'Each requirement must not exceed 200 characters')
-          .transform((val) => val.trim().replace(/\s+/g, ' '))
-      )
-      .optional()
-      .default([]),
+      .array(z.string().max(COURSE_VALIDATION_RULES.MAX_REQUIREMENT_LENGTH))
+      .max(COURSE_VALIDATION_RULES.MAX_REQUIREMENTS)
+      .transform((arr) => [...new Set(arr)])
+      .optional(),
     thumbnailId: z
       .string()
-      .regex(ASSET_ID_PATTERN, 'Invalid asset ID format')
-      .optional()
-      .nullable(),
+      .regex(
+        COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
+        'Invalid asset ID format'
+      )
+      .nullable()
+      .optional(),
     previewVideoId: z
       .string()
-      .regex(ASSET_ID_PATTERN, 'Invalid asset ID format')
-      .optional()
-      .nullable(),
-    instructors: z
-      .array(
-        z.object({
-          instructorId: z.string(),
-          bio: z
-            .string()
-            .min(50, 'Instructor bio must be at least 50 characters')
-            .max(500, 'Instructor bio must not exceed 500 characters')
-            .transform((val) => val.trim().replace(/\s+/g, ' '))
-            .optional(),
-          title: z
-            .string()
-            .min(3, 'Instructor title must be at least 3 characters')
-            .max(100, 'Instructor title must not exceed 100 characters')
-            .transform((val) => val.trim().replace(/\s+/g, ' '))
-            .optional(),
-          featured: z.boolean().default(false),
-        })
+      .regex(
+        COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
+        'Invalid asset ID format'
       )
-      .min(1, 'At least 1 instructor is required')
-      .max(5, 'Maximum 5 instructors allowed')
+      .nullable()
+      .optional(),
+    instructors: z
+      .array(editInstructorSchema)
+      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTORS)
       .optional(),
   })
   .strict();

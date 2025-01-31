@@ -57,6 +57,7 @@ export async function updateCourse(
       `/api/v1/courses/${courseId}`,
       data
     );
+
     return response;
   } catch (error) {
     return handleApiError(error, `/api/v1/courses/${courseId}`, 'PATCH');

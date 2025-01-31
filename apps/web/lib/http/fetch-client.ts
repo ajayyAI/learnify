@@ -25,20 +25,21 @@ async function handleResponse(response: Response) {
     return response.json();
   }
   const errorData = await response.json().catch(() => ({}));
+
   switch (response.status) {
     case 400:
       throw new BadrequestError(
-        errorData.error.errors[0].message ||
-          errorData.error.errors.message ||
-          errorData.error.message ||
+        errorData.error?.errors?.[0]?.message ||
+          errorData.error?.errors?.message ||
+          errorData.error?.message ||
           'Bad request'
       );
     case 401:
-      throw new UnauthorizedError(errorData.message);
+      throw new UnauthorizedError(errorData.message || 'Unauthorized');
     case 403:
-      throw new ForbiddenError(errorData.message);
+      throw new ForbiddenError(errorData.message || 'Forbidden');
     case 404:
-      throw new NotFoundError(errorData.message);
+      throw new NotFoundError(errorData.message || 'Not found');
     default:
       throw new ApiError(
         errorData.message || 'An error occurred',
