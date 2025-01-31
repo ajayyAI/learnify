@@ -62,7 +62,11 @@ export interface Course {
 // Response and Params
 export interface CourseListResponse {
   items: Course[];
-  total: number;
+  meta: {
+    page: number;
+    limit: number;
+    totalItems: number;
+  };
 }
 
 export interface GetCoursesParams {

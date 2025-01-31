@@ -28,10 +28,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@learnify/design-system/components/ui/select';
-import { useToast } from '@learnify/design-system/components/ui/use-toast';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 import type { CourseCategory } from '@learnify/types';
-import { Plus } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { Loader2, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -49,12 +48,15 @@ type FormValues = z.infer<typeof formSchema>;
 
 interface CreateCourseDialogProps {
   categories: CourseCategory[];
+  onSuccess?: () => void;
 }
 
-export function CreateCourseDialog({ categories }: CreateCourseDialogProps) {
+export function CreateCourseDialog({
+  categories,
+  onSuccess,
+}: CreateCourseDialogProps) {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
-  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -65,31 +67,25 @@ export function CreateCourseDialog({ categories }: CreateCourseDialogProps) {
   });
 
   const onSubmit = async (values: FormValues) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
     try {
       const response = await createCourse(values);
 
       if (!response.success) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: response.error?.message,
-        });
+        toast.error(response.error?.message || 'Failed to create course');
         return;
       }
 
-      toast({
-        title: 'Success',
-        description: 'Course created successfully',
-      });
-      router.refresh();
+      toast.success('Course created successfully');
       setOpen(false);
       form.reset();
+      onSuccess?.();
     } catch (_error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to create course',
-      });
+      toast.error('Failed to create course');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -158,12 +154,15 @@ export function CreateCourseDialog({ categories }: CreateCourseDialogProps) {
             />
 
             <DialogFooter>
-              <Button
-                type="submit"
-                disabled={form.formState.isSubmitting}
-                className="w-full"
-              >
-                Create Course
+              <Button type="submit" disabled={isSubmitting} className="w-full">
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  'Create Course'
+                )}
               </Button>
             </DialogFooter>
           </form>

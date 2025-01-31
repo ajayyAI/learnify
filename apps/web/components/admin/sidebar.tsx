@@ -28,12 +28,10 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  GraduationCap,
   Layers,
   LayoutDashboard,
   LogOut,
   Menu,
-  Settings,
   Users,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -46,10 +44,8 @@ const navigation = [
   { name: 'Courses', href: '/admin/courses', icon: BookOpen },
   { name: 'Categories', href: '/admin/categories', icon: Layers },
   { name: 'Users', href: '/admin/users', icon: Users },
-  { name: 'Instructors', href: '/admin/instructors', icon: GraduationCap },
   { name: 'Analytics', href: '/admin/analytics', icon: BarChart2 },
   { name: 'Reviews', href: '/admin/reviews', icon: FileText },
-  { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
 const SidebarSkeleton = () => (

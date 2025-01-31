@@ -12,6 +12,7 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -39,12 +40,13 @@ export default function CategoriesPage() {
   const [selectedCategory, setSelectedCategory] =
     useState<CourseCategory | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', description: '' });
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch] = useDebounce(searchQuery, 300);
   const [isPending, startTransition] = useTransition();
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
   const fetchCategories = useCallback(
     async (params: CategoryParams = {}) => {
       try {
@@ -62,12 +64,12 @@ export default function CategoriesPage() {
           throw new Error('Failed to fetch categories');
         }
       } catch (_error) {
-        toast('Failed to fetch categories');
+        toast.error('Failed to fetch categories');
       } finally {
         setIsLoading(false);
       }
     },
-    [page, limit, toast]
+    [page]
   );
 
   useEffect(() => {
@@ -79,7 +81,6 @@ export default function CategoriesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // Optimistic update
       const optimisticCategory: CourseCategory = {
         id: selectedCategory?.id || -1,
         name: formData.name,
@@ -87,50 +88,45 @@ export default function CategoriesPage() {
       };
 
       if (selectedCategory) {
-        // Update optimistically
         setCategories((prev) =>
           prev.map((cat) =>
             cat.id === selectedCategory.id ? optimisticCategory : cat
           )
         );
         const response = await updateCategory(selectedCategory.id, formData);
-        if (response.success) {
-          toast('Category updated successfully');
-        } else {
-          throw new Error('Update failed');
-        }
+        if (!response.success) throw new Error('Update failed');
+        toast.success('Category updated successfully');
       } else {
-        // Add optimistically
         setCategories((prev) => [...prev, optimisticCategory]);
         const response = await createCategory(formData);
-        if (response.success) {
-          toast('Category updated successfully');
-        } else {
-          throw new Error('Creation failed');
-        }
+        if (!response.success) throw new Error('Creation failed');
+        toast.success('Category created successfully');
       }
       setIsDialogOpen(false);
-      fetchCategories(); // Refresh to get actual data
+      fetchCategories();
     } catch (_error) {
-      toast('Failed to save category');
-      fetchCategories(); // Revert optimistic update on error
+      toast.error('Failed to save category');
+      fetchCategories();
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this category?')) return;
+  const handleConfirmDelete = async () => {
+    if (!selectedCategory) return;
+    setIsDeleting(true);
     try {
-      // Optimistic delete
-      setCategories((prev) => prev.filter((cat) => cat.id !== id));
-      const response = await deleteCategory(id);
-      if (response.success) {
-        toast('Category deleted successfully');
-      } else {
-        throw new Error('Deletion failed');
-      }
+      setCategories((prev) =>
+        prev.filter((cat) => cat.id !== selectedCategory.id)
+      );
+      const response = await deleteCategory(selectedCategory.id);
+      if (!response.success) throw new Error('Deletion failed');
+      toast.success('Category deleted successfully');
+      setIsDeleteDialogOpen(false);
     } catch (_error) {
-      toast('Failed to delete category');
-      fetchCategories(); // Revert optimistic delete on error
+      toast.error('Failed to delete category');
+      fetchCategories();
+    } finally {
+      setIsDeleting(false);
+      setSelectedCategory(null);
     }
   };
 
@@ -143,13 +139,18 @@ export default function CategoriesPage() {
     setIsDialogOpen(true);
   };
 
+  const openDeleteDialog = (category: CourseCategory) => {
+    setSelectedCategory(category);
+    setIsDeleteDialogOpen(true);
+  };
+
   return (
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <h1 className="font-bold text-2xl">Categories</h1>
         <div className="flex items-center gap-4">
-          <div className="relative">
-            <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-gray-500" />
+          <div className="relative w-72">
+            <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search categories..."
               value={searchQuery}
@@ -167,11 +168,11 @@ export default function CategoriesPage() {
       <div className="space-y-4">
         {isLoading || isPending ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : categories.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-8">
-            <p className="text-gray-500">No categories found</p>
+            <p className="text-muted-foreground">No categories found</p>
             <Button
               variant="link"
               className="mt-2"
@@ -181,13 +182,13 @@ export default function CategoriesPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-4">
+          <div className="divide-y divide-border rounded-lg border">
             {categories.map((category) => (
               <div
                 key={category.id}
-                className="flex items-center justify-between rounded-lg border bg-card p-4 transition-colors hover:bg-accent/5"
+                className="flex items-center justify-between p-4 transition-colors hover:bg-accent/5"
               >
-                <div>
+                <div className="space-y-1">
                   <h3 className="font-medium">{category.name}</h3>
                   {category.description && (
                     <p className="text-muted-foreground text-sm">
@@ -207,10 +208,10 @@ export default function CategoriesPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => handleDelete(category.id)}
+                    onClick={() => openDeleteDialog(category)}
                     aria-label={`Delete ${category.name}`}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
               </div>
@@ -219,11 +220,12 @@ export default function CategoriesPage() {
         )}
       </div>
 
+      {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {selectedCategory ? 'Edit Category' : 'Add Category'}
+              {selectedCategory ? 'Edit Category' : 'New Category'}
             </DialogTitle>
             <DialogDescription>
               {selectedCategory
@@ -233,12 +235,12 @@ export default function CategoriesPage() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">Name *</Label>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, name: e.target.value }))
+                  setFormData({ ...formData, name: e.target.value })
                 }
                 placeholder="Enter category name"
                 maxLength={50}
@@ -251,28 +253,54 @@ export default function CategoriesPage() {
                 id="description"
                 value={formData.description}
                 onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    description: e.target.value,
-                  }))
+                  setFormData({ ...formData, description: e.target.value })
                 }
                 placeholder="Enter category description"
                 maxLength={255}
               />
             </div>
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit">
-                {selectedCategory ? 'Update' : 'Create'}
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  Cancel
+                </Button>
+              </DialogClose>
+              <Button type="submit" disabled={isPending}>
+                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {selectedCategory ? 'Save Changes' : 'Create Category'}
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Category</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the category "
+              {selectedCategory?.name}"? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
