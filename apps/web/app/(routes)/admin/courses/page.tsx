@@ -1,17 +1,30 @@
 'use client';
 
-import { getAdminCourses } from '@/app/(server)/actions/course/admin';
+import {
+  deleteCourse,
+  getAdminCourses,
+} from '@/app/(server)/actions/course/admin';
 import { getCategories } from '@/app/(server)/actions/course/categories';
 import { CreateCourseDialog } from '@/components/dialogs/create-course-dialog';
 import { Pagination } from '@/components/pagination';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@learnify/design-system/components/ui/dialog';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@learnify/design-system/components/ui/dropdown-menu';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 import {
   Table,
   TableBody,
@@ -25,7 +38,7 @@ import {
   type Course,
   type CourseCategory,
 } from '@learnify/types';
-import { Edit2, MoreHorizontal, Trash } from 'lucide-react';
+import { Edit2, Loader2, MoreHorizontal, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -40,6 +53,9 @@ export default function CoursesPage() {
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -80,6 +96,21 @@ export default function CoursesPage() {
     fetchData();
   }, [fetchData]);
 
+  const handleDelete = async () => {
+    if (!selectedCourse) return;
+    setIsDeleting(true);
+    try {
+      await deleteCourse(selectedCourse.id);
+      toast.success('Course deleted successfully');
+      fetchData();
+    } catch (_error) {
+      toast.error('Failed to delete course');
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteDialogOpen(false);
+    }
+  };
+
   if (error) {
     return (
       <div className="p-4">
@@ -92,6 +123,7 @@ export default function CoursesPage() {
 
   return (
     <div className="space-y-8">
+      {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-bold text-3xl tracking-tight">Courses</h2>
@@ -105,6 +137,7 @@ export default function CoursesPage() {
         />
       </div>
 
+      {/* Course Table */}
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -165,7 +198,13 @@ export default function CoursesPage() {
                             Edit
                           </Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => {
+                            setSelectedCourse(course);
+                            setIsDeleteDialogOpen(true);
+                          }}
+                        >
                           <Trash className="mr-2 h-4 w-4" />
                           Delete
                         </DropdownMenuItem>
@@ -179,6 +218,37 @@ export default function CoursesPage() {
         </Table>
       </div>
 
+      {/* Delete Confirmation Modal */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Course</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the course "
+              {selectedCourse?.title}"? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pagination */}
       {!isLoading && courses.length > 0 && (
         <Pagination
           page={page}
