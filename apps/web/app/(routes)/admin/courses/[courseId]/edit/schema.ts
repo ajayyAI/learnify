@@ -7,39 +7,23 @@ const createLenientSchema = <T extends z.ZodType>(schema: T) =>
 
 // Lenient schemas for draft mode
 const editTitleSchema = createLenientSchema(
-  z
-    .string()
-    .min(1)
-    .max(COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH)
+  z.string().min(1).max(COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH)
 ).optional();
 
 const editSubtitleSchema = createLenientSchema(
   z.string().max(COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH)
-).nullable().optional();
+)
+  .nullable()
+  .optional();
 
 const editDescriptionSchema = createLenientSchema(
   z
     .string()
     .max(COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH)
     .transform((val) => val.replace(/\s+/g, ' '))
-).nullable().optional();
-
-const editInstructorSchema = z.object({
-  instructorId: z.string(),
-  bio: createLenientSchema(
-    z
-      .string()
-      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_BIO_LENGTH)
-      .transform((val) => val.replace(/\s+/g, ' '))
-  ).nullable().optional(),
-  title: createLenientSchema(
-    z
-      .string()
-      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_TITLE_LENGTH)
-      .transform((val) => val.replace(/\s+/g, ' '))
-  ).nullable().optional(),
-  featured: z.boolean().default(false),
-});
+)
+  .nullable()
+  .optional();
 
 export const formSchema = z
   .object({
@@ -85,17 +69,19 @@ export const formSchema = z
       .optional(),
     thumbnailId: z
       .string()
-      .regex(COURSE_VALIDATION_RULES.ASSET_ID_PATTERN, 'Invalid asset ID format')
+      .regex(
+        COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
+        'Invalid asset ID format'
+      )
       .nullable()
       .optional(),
     previewVideoId: z
       .string()
-      .regex(COURSE_VALIDATION_RULES.ASSET_ID_PATTERN, 'Invalid asset ID format')
+      .regex(
+        COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
+        'Invalid asset ID format'
+      )
       .nullable()
-      .optional(),
-    instructors: z
-      .array(editInstructorSchema)
-      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTORS)
       .optional(),
   })
   .strict();

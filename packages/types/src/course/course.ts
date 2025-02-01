@@ -17,13 +17,16 @@ export interface CourseCategory {
   updatedAt?: Date;
 }
 
-// Course Instructor
-export interface CourseInstructor {
-  id: string;
+export interface Instructor {
   instructorId: string;
-  bio: string;
-  title: string;
+  bio: string | null;
+  title: string | null;
   featured: boolean;
+}
+
+// Course Instructor
+export interface CourseInstructor extends Instructor {
+  id: string;
 }
 
 // Section Interface

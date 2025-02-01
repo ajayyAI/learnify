@@ -26,6 +26,7 @@ import {
   CourseIdDto,
   CreateCourseDto,
   UpdateCourseDto,
+  UpdateInstructorDto,
 } from "./dto/course.dto";
 
 @ApiTags("Courses")
@@ -180,6 +181,22 @@ export class CoursesController {
   })
   async update(@Param() params: CourseIdDto, @Body() dto: UpdateCourseDto) {
     return await this.coursesService.update(params.id, dto);
+  }
+
+  @Patch(":id/instructors")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Update instructors for a course (Admin only)" })
+  @ApiParam({ name: "id", type: String, description: "The ID of the course" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Instructors updated successfully",
+  })
+  async updateInstructors(
+    @Param() params: CourseIdDto,
+    @Body() dto: UpdateInstructorDto,
+  ) {
+    return await this.coursesService.updateInstructors(params.id, dto);
   }
 
   @Delete(":id")

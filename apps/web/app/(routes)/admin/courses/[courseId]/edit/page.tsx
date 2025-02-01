@@ -16,6 +16,7 @@ import {
 import {
   type Course,
   type CourseCategory,
+  type CourseInstructor,
   CourseLevel,
 } from '@learnify/types';
 import { formatDistanceToNow } from 'date-fns';
@@ -42,6 +43,9 @@ export default function EditCoursePage() {
   const [course, setCourse] = useState<Course | null>(null);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [activeTab, setActiveTab] = useState(DEFAULT_TAB);
+  const [instructors, setInstructors] = useState<
+    Omit<CourseInstructor, 'id'>[]
+  >([]);
 
   const form = useForm<EditCourseFormValues>({
     resolver: zodResolver(formSchema),
@@ -59,7 +63,6 @@ export default function EditCoursePage() {
       requirements: [],
       thumbnailId: null,
       previewVideoId: null,
-      instructors: [],
     },
   });
 
@@ -132,13 +135,6 @@ export default function EditCoursePage() {
         requirements: courseResponse.data.requirements || [],
         thumbnailId: courseResponse.data.thumbnailId || null,
         previewVideoId: courseResponse.data.previewVideoId || null,
-        instructors:
-          courseResponse.data.instructors?.map((instructor) => ({
-            instructorId: instructor.instructorId,
-            bio: instructor.bio || null,
-            title: instructor.title || null,
-            featured: instructor.featured,
-          })) || [],
       };
 
       form.reset(formData);
@@ -157,6 +153,19 @@ export default function EditCoursePage() {
       cleanupCourseUpdate();
     };
   }, [fetchData, cleanupCourseUpdate]);
+
+  useEffect(() => {
+    if (course?.instructors) {
+      setInstructors(
+        course.instructors.map((instructor) => ({
+          instructorId: instructor.instructorId,
+          bio: instructor.bio || null,
+          title: instructor.title || null,
+          featured: instructor.featured,
+        }))
+      );
+    }
+  }, [course?.instructors]);
 
   const handleSubmit = async (values: EditCourseFormValues) => {
     try {
@@ -256,8 +265,8 @@ export default function EditCoursePage() {
 
                   <TabsContent value="instructors">
                     <Instructors
-                      form={form}
                       courseId={params.courseId as string}
+                      initialInstructors={instructors}
                     />
                   </TabsContent>
                 </div>

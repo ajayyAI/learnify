@@ -174,7 +174,7 @@ export const COURSE_VALIDATION_RULES = {
 
   // Instructor Requirements
   MIN_INSTRUCTORS: 1,
-  MAX_INSTRUCTORS: 10,
+  MAX_INSTRUCTORS: 5,
   MIN_INSTRUCTOR_BIO_LENGTH: 1,
   MAX_INSTRUCTOR_BIO_LENGTH: 1000,
   MIN_INSTRUCTOR_TITLE_LENGTH: 1,
@@ -197,7 +197,6 @@ export const COURSE_VALIDATION_RULES = {
   // Other Constraints
   MIN_TOTAL_DURATION: 30 * 60,
 } as const;
-
 
 // Utility Types
 export type CourseUpdateData = Partial<Prisma.CourseUpdateInput>;

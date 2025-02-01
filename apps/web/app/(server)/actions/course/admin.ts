@@ -9,6 +9,7 @@ import type {
   CreateContentData,
   CreateCourseData,
   CreateSectionData,
+  Instructor,
   Section,
   UpdateContentData,
   UpdateCourseData,
@@ -61,6 +62,25 @@ export async function updateCourse(
     return response;
   } catch (error) {
     return handleApiError(error, `/api/v1/courses/${courseId}`, 'PATCH');
+  }
+}
+
+export async function updateCourseInstructors(
+  courseId: string,
+  data: Instructor[]
+): Promise<ApiResponse<Course>> {
+  try {
+    const response = await http.patch<ApiResponse<Course>>(
+      `/api/v1/courses/${courseId}/instructors`,
+      data
+    );
+    return response;
+  } catch (error) {
+    return handleApiError(
+      error,
+      `/api/v1/courses/${courseId}/instructors`,
+      'PATCH'
+    );
   }
 }
 

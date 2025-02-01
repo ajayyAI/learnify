@@ -53,7 +53,8 @@
     "sqip-plugin-primitive": "1.0.0-alpha.53",
     "sqip-plugin-svgo": "1.0.0-alpha.54",
     "swr": "^2.3.0",
-    "zod": "^3.24.1"
+    "zod": "^3.24.1",
+    "zustand": "^5.0.3"
   },
   "devDependencies": {
     "@content-collections/cli": "^0.1.6",

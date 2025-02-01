@@ -23,7 +23,7 @@ import { ScrollArea } from '@learnify/design-system/components/ui/scroll-area';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
 import type { InstructorSearchResult } from '@learnify/types';
-import { Check, ChevronsUpDown, Search, User } from 'lucide-react';
+import { Check, ChevronsUpDown, User } from 'lucide-react';
 import { useState } from 'react';
 import { useInstructorSearch } from '../hooks/use-instructor-search';
 
@@ -49,12 +49,11 @@ export function InstructorSelector({
     error: searchError,
     setSearchQuery,
   } = useInstructorSearch();
-  const [inputValue, setInputValue] = useState('');
 
   const handleSelect = (currentValue: string) => {
     onChange?.(currentValue);
     setOpen(false);
-    setInputValue('');
+    setSearchQuery('');
   };
 
   return (
@@ -114,14 +113,9 @@ export function InstructorSelector({
       >
         <Command shouldFilter={false}>
           <div className="flex items-center border-b px-3">
-            <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
             <CommandInput
               placeholder="Search by name or email..."
-              value={inputValue}
-              onValueChange={(value) => {
-                setInputValue(value);
-                setSearchQuery(value);
-              }}
+              onValueChange={(value) => setSearchQuery(value)}
               className="h-11 border-0 focus:ring-0"
             />
           </div>
@@ -143,7 +137,7 @@ export function InstructorSelector({
                 <>
                   <CommandEmpty className="py-6 text-center text-sm">
                     {searchError ||
-                      (inputValue
+                      (instructors.length === 0
                         ? 'No instructors found'
                         : 'Type to search instructors')}
                   </CommandEmpty>
