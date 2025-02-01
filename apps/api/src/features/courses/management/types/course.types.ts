@@ -56,7 +56,7 @@ export type CourseWithSections = Course & {
 
 // Instructor Types
 export interface InstructorUpdate {
-  instructorId: string;
+  instructorId?: string;
   bio: string | null;
   title: string | null;
   featured: boolean;
@@ -146,44 +146,42 @@ export type CourseIncludesType = typeof CourseIncludes;
 // Validation Rules
 export const COURSE_VALIDATION_RULES = {
   // Section and Content Requirements
-  MIN_SECTIONS: 2,
-  MAX_SECTIONS: 20,
+  MIN_SECTIONS: 1,
+  MAX_SECTIONS: 50,
   MIN_CONTENTS_PER_SECTION: 1,
-  MAX_CONTENTS_PER_SECTION: 50,
-  MIN_TOTAL_CONTENTS: 5,
-  MIN_TOTAL_DURATION: 30 * 60, // 30 minutes in seconds
+  MAX_CONTENTS_PER_SECTION: 100,
+  MIN_TOTAL_CONTENTS: 1,
 
   // Preview Content Limits
-  PREVIEW_CONTENT_LIMIT: 3,
-  PREVIEW_DURATION_LIMIT: 600, // 10 minutes in seconds
+  PREVIEW_CONTENT_LIMIT: 10,
+  PREVIEW_DURATION_LIMIT: 1800, // 30 minutes
 
   // Learning Goals and Requirements
   MIN_LEARNING_GOALS: 2,
-  MAX_LEARNING_GOALS: 15,
-  MIN_LEARNING_GOAL_LENGTH: 10,
-  MAX_LEARNING_GOAL_LENGTH: 200,
+  MAX_LEARNING_GOALS: 30,
+  MAX_LEARNING_GOAL_LENGTH: 500,
   MIN_REQUIREMENTS: 1,
-  MAX_REQUIREMENTS: 10,
-  MIN_REQUIREMENT_LENGTH: 5,
-  MAX_REQUIREMENT_LENGTH: 200,
+  MAX_REQUIREMENTS: 20,
+  MAX_REQUIREMENT_LENGTH: 500,
 
   // Text Length Requirements
-  MIN_TITLE_LENGTH: 10,
-  MAX_TITLE_LENGTH: 100,
+  MIN_TITLE_LENGTH: 3,
+  MAX_TITLE_LENGTH: 150,
   MIN_SUBTITLE_LENGTH: 0,
-  MAX_SUBTITLE_LENGTH: 200,
+  MAX_SUBTITLE_LENGTH: 500,
   MIN_DESCRIPTION_LENGTH: 50,
   MAX_DESCRIPTION_LENGTH: 5000,
 
   // Instructor Requirements
   MIN_INSTRUCTORS: 1,
-  MAX_INSTRUCTORS: 5,
-  MIN_INSTRUCTOR_BIO_LENGTH: 50,
-  MAX_INSTRUCTOR_BIO_LENGTH: 500,
-  MIN_INSTRUCTOR_TITLE_LENGTH: 3,
-  MAX_INSTRUCTOR_TITLE_LENGTH: 100,
+  MAX_INSTRUCTORS: 10,
+  MIN_INSTRUCTOR_BIO_LENGTH: 1,
+  MAX_INSTRUCTOR_BIO_LENGTH: 1000,
+  MIN_INSTRUCTOR_TITLE_LENGTH: 1,
+  MAX_INSTRUCTOR_TITLE_LENGTH: 200,
 
   // Price Limits
+  MIN_PRICE: 0,
   MAX_PRICE: 9999999.99,
   DECIMAL_PLACES: 2,
 
@@ -195,7 +193,11 @@ export const COURSE_VALIDATION_RULES = {
 
   // Asset ID Pattern
   ASSET_ID_PATTERN: /^c[a-z0-9]{24}$/,
+
+  // Other Constraints
+  MIN_TOTAL_DURATION: 30 * 60,
 } as const;
+
 
 // Utility Types
 export type CourseUpdateData = Partial<Prisma.CourseUpdateInput>;

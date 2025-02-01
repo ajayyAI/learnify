@@ -2,48 +2,42 @@ import { CourseLevel } from '@learnify/types';
 import { COURSE_VALIDATION_RULES } from '@learnify/types';
 import { z } from 'zod';
 
+const createLenientSchema = <T extends z.ZodType>(schema: T) =>
+  z.union([z.string().max(0), schema]);
+
 // Lenient schemas for draft mode
-const editTitleSchema = z
-  .string()
-  .max(
-    COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH,
-    `Title must not exceed ${COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH} characters`
-  )
-  .optional();
+const editTitleSchema = createLenientSchema(
+  z
+    .string()
+    .min(1)
+    .max(COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH)
+).optional();
 
-const editSubtitleSchema = z
-  .string()
-  .max(
-    COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH,
-    `Subtitle must not exceed ${COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH} characters`
-  )
-  .nullable()
-  .optional();
+const editSubtitleSchema = createLenientSchema(
+  z.string().max(COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH)
+).nullable().optional();
 
-const editDescriptionSchema = z
-  .string()
-  .max(
-    COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH,
-    `Description must not exceed ${COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH} characters`
-  )
-  .transform((val) => val.replace(/\s+/g, ' '))
-  .nullable()
-  .optional();
+const editDescriptionSchema = createLenientSchema(
+  z
+    .string()
+    .max(COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH)
+    .transform((val) => val.replace(/\s+/g, ' '))
+).nullable().optional();
 
 const editInstructorSchema = z.object({
   instructorId: z.string(),
-  bio: z
-    .string()
-    .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_BIO_LENGTH)
-    .transform((val) => val.replace(/\s+/g, ' '))
-    .nullable()
-    .optional(),
-  title: z
-    .string()
-    .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_TITLE_LENGTH)
-    .transform((val) => val.replace(/\s+/g, ' '))
-    .nullable()
-    .optional(),
+  bio: createLenientSchema(
+    z
+      .string()
+      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_BIO_LENGTH)
+      .transform((val) => val.replace(/\s+/g, ' '))
+  ).nullable().optional(),
+  title: createLenientSchema(
+    z
+      .string()
+      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_TITLE_LENGTH)
+      .transform((val) => val.replace(/\s+/g, ' '))
+  ).nullable().optional(),
   featured: z.boolean().default(false),
 });
 
@@ -72,29 +66,31 @@ export const formSchema = z
       .optional(),
     level: z.nativeEnum(CourseLevel).optional(),
     learningGoals: z
-      .array(z.string().max(COURSE_VALIDATION_RULES.MAX_LEARNING_GOAL_LENGTH))
+      .array(
+        createLenientSchema(
+          z.string().max(COURSE_VALIDATION_RULES.MAX_LEARNING_GOAL_LENGTH)
+        )
+      )
       .max(COURSE_VALIDATION_RULES.MAX_LEARNING_GOALS)
-      .transform((arr) => [...new Set(arr)])
+      .transform((arr) => arr.filter((goal) => goal.length > 0))
       .optional(),
     requirements: z
-      .array(z.string().max(COURSE_VALIDATION_RULES.MAX_REQUIREMENT_LENGTH))
+      .array(
+        createLenientSchema(
+          z.string().max(COURSE_VALIDATION_RULES.MAX_REQUIREMENT_LENGTH)
+        )
+      )
       .max(COURSE_VALIDATION_RULES.MAX_REQUIREMENTS)
-      .transform((arr) => [...new Set(arr)])
+      .transform((arr) => arr.filter((req) => req.length > 0))
       .optional(),
     thumbnailId: z
       .string()
-      .regex(
-        COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
-        'Invalid asset ID format'
-      )
+      .regex(COURSE_VALIDATION_RULES.ASSET_ID_PATTERN, 'Invalid asset ID format')
       .nullable()
       .optional(),
     previewVideoId: z
       .string()
-      .regex(
-        COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
-        'Invalid asset ID format'
-      )
+      .regex(COURSE_VALIDATION_RULES.ASSET_ID_PATTERN, 'Invalid asset ID format')
       .nullable()
       .optional(),
     instructors: z
