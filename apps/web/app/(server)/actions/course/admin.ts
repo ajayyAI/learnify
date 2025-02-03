@@ -1,42 +1,19 @@
 'use server';
 
 import { http } from '@/lib/http/fetch-client';
+import { handleApiError } from '@/lib/utils/handle-api-response';
 import type {
   ApiResponse,
-  Content,
   Course,
   CourseListResponse,
-  CreateContentData,
   CreateCourseData,
   CreateSectionData,
   Instructor,
+  ReorderSectionData,
   Section,
-  UpdateContentData,
   UpdateCourseData,
   UpdateSectionData,
 } from '@learnify/types';
-
-// Error handling utility
-const handleApiError = (
-  error: unknown,
-  path: string,
-  method: string
-): ApiResponse<never> => ({
-  success: false,
-  error: {
-    message:
-      error instanceof Error ? error.message : 'An unexpected error occurred',
-    code: 'NETWORK_ERROR',
-  },
-  meta: {
-    timestamp: new Date().toISOString(),
-    requestId: 'client-error',
-    path,
-    method,
-    statusCode: 500,
-    processingTime: 0,
-  },
-});
 
 // Course actions
 export async function createCourse(
@@ -169,136 +146,106 @@ export async function unpublishCourse(
 
 // Section actions
 export async function createSection(
+  courseId: string,
   data: CreateSectionData
 ): Promise<ApiResponse<Section>> {
   try {
-    const response = await http.post<ApiResponse<Section>>(
-      '/api/v1/sections',
+    return await http.post<ApiResponse<Section>>(
+      `/api/v1/courses/${courseId}/sections`,
       data
     );
-    return response;
-  } catch (error) {
-    return handleApiError(error, '/api/v1/sections', 'POST');
-  }
-}
-
-export async function updateSection(
-  sectionId: string,
-  data: UpdateSectionData
-): Promise<ApiResponse<Section>> {
-  try {
-    const response = await http.patch<ApiResponse<Section>>(
-      `/api/v1/sections/${sectionId}`,
-      data
-    );
-    return response;
-  } catch (error) {
-    return handleApiError(error, `/api/v1/sections/${sectionId}`, 'PATCH');
-  }
-}
-
-export async function deleteSection(
-  sectionId: string
-): Promise<ApiResponse<void>> {
-  try {
-    const response = await http.delete<ApiResponse<void>>(
-      `/api/v1/sections/${sectionId}`
-    );
-    return response;
-  } catch (error) {
-    return handleApiError(error, `/api/v1/sections/${sectionId}`, 'DELETE');
-  }
-}
-
-// Content actions
-export async function createContent(
-  sectionId: string,
-  data: CreateContentData
-): Promise<ApiResponse<Content>> {
-  try {
-    const response = await http.post<ApiResponse<Content>>(
-      `/api/v1/sections/${sectionId}/contents`,
-      data
-    );
-    return response;
   } catch (error) {
     return handleApiError(
       error,
-      `/api/v1/sections/${sectionId}/contents`,
+      `/api/v1/courses/${courseId}/sections`,
       'POST'
     );
   }
 }
 
-export async function updateContent(
+export async function updateSection(
+  courseId: string,
   sectionId: string,
-  contentId: string,
-  data: UpdateContentData
-): Promise<ApiResponse<Content>> {
+  data: UpdateSectionData
+): Promise<ApiResponse<Section>> {
   try {
-    const response = await http.patch<ApiResponse<Content>>(
-      `/api/v1/sections/${sectionId}/contents/${contentId}`,
+    return await http.patch<ApiResponse<Section>>(
+      `/api/v1/courses/${courseId}/sections/${sectionId}`,
       data
     );
-    return response;
   } catch (error) {
     return handleApiError(
       error,
-      `/api/v1/sections/${sectionId}/contents/${contentId}`,
+      `/api/v1/courses/${courseId}/sections/${sectionId}`,
       'PATCH'
     );
   }
 }
 
-export async function deleteContent(
-  sectionId: string,
-  contentId: string
+export async function deleteSection(
+  courseId: string,
+  sectionId: string
 ): Promise<ApiResponse<void>> {
   try {
-    const response = await http.delete<ApiResponse<void>>(
-      `/api/v1/sections/${sectionId}/contents/${contentId}`
+    return await http.delete<ApiResponse<void>>(
+      `/api/v1/courses/${courseId}/sections/${sectionId}`
     );
-    return response;
   } catch (error) {
     return handleApiError(
       error,
-      `/api/v1/sections/${sectionId}/contents/${contentId}`,
+      `/api/v1/courses/${courseId}/sections/${sectionId}`,
       'DELETE'
     );
   }
 }
 
-export async function publishContent(
-  sectionId: string,
-  contentId: string
+export async function reorderSection(
+  courseId: string,
+  data: ReorderSectionData
 ): Promise<ApiResponse<void>> {
   try {
-    const response = await http.post<ApiResponse<void>>(
-      `/api/v1/sections/${sectionId}/contents/${contentId}/publish`
+    return await http.post<ApiResponse<void>>(
+      `/api/v1/courses/${courseId}/sections/reorder`,
+      data
     );
-    return response;
   } catch (error) {
     return handleApiError(
       error,
-      `/api/v1/sections/${sectionId}/contents/${contentId}/publish`,
+      `/api/v1/courses/${courseId}/sections/reorder`,
       'POST'
     );
   }
 }
 
-export async function unpublishContent(
-  sectionId: string,
-  contentId: string
+export async function publishSection(
+  courseId: string,
+  sectionId: string
 ): Promise<ApiResponse<void>> {
   try {
-    const response = await http.post<ApiResponse<void>>(
-      `/api/v1/sections/${sectionId}/contents/${contentId}/unpublish`
+    return await http.post<ApiResponse<void>>(
+      `/api/v1/courses/${courseId}/sections/${sectionId}/publish`
     );
-    return response;
   } catch (error) {
     return handleApiError(
       error,
-      `/api/v1/sections/${sectionId}/contents/${contentId}/unpublish`,
+      `/api/v1/courses/${courseId}/sections/${sectionId}/publish`,
+      'POST'
+    );
+  }
+}
+
+export async function unpublishSection(
+  courseId: string,
+  sectionId: string
+): Promise<ApiResponse<void>> {
+  try {
+    return await http.post<ApiResponse<void>>(
+      `/api/v1/courses/${courseId}/sections/${sectionId}/unpublish`
+    );
+  } catch (error) {
+    return handleApiError(
+      error,
+      `/api/v1/courses/${courseId}/sections/${sectionId}/unpublish`,
       'POST'
     );
   }

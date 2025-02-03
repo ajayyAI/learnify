@@ -17,43 +17,95 @@ interface FetchOptions extends RequestInit {
   retry?: boolean;
 }
 
+interface ErrorDetail {
+  message: string;
+}
+
+interface ErrorResponse {
+  error?: {
+    message?: string;
+    errors?: ErrorDetail[] | ErrorDetail;
+  };
+  message?: string;
+}
+
 // Client-side refresh token state
 let refreshPromise: Promise<ClientSession | null> | null = null;
 
-async function handleResponse(response: Response) {
+async function handleResponse<T>(response: Response): Promise<T> {
   if (response.ok) {
-    return response.json();
+    // Check if there's actually content to parse
+    const contentType = response.headers.get('content-type');
+    if (contentType?.includes('application/json')) {
+      return response.json();
+    }
+    return null as T;
   }
-  const errorData = await response.json().catch(() => ({}));
 
-  switch (response.status) {
-    case 400:
-      throw new BadrequestError(
-        errorData.error?.errors?.[0]?.message ||
-          errorData.error?.errors?.message ||
-          errorData.error?.message ||
-          'Bad request'
-      );
-    case 401:
-      throw new UnauthorizedError(errorData.message || 'Unauthorized');
-    case 403:
-      throw new ForbiddenError(errorData.message || 'Forbidden');
-    case 404:
-      throw new NotFoundError(errorData.message || 'Not found');
-    default:
-      throw new ApiError(
-        errorData.message || 'An error occurred',
-        response.status,
-        errorData
-      );
+  let errorData: ErrorResponse = {};
+  try {
+    if (response.headers.get('content-type')?.includes('application/json')) {
+      errorData = await response.json();
+    } else {
+      errorData = { message: await response.text() };
+    }
+  } catch (_e) {
+    errorData = { message: 'Failed to parse error response' };
   }
+
+  // Extract error message using a helper function
+  const extractErrorMessage = (
+    data: ErrorResponse,
+    defaultMessage: string
+  ): string => {
+    const errors = data.error?.errors;
+
+    if (Array.isArray(errors) && errors.length > 0) {
+      return errors[0].message;
+    }
+
+    if (errors && !Array.isArray(errors)) {
+      return errors.message;
+    }
+
+    return data.error?.message || data.message || defaultMessage;
+  };
+
+  const errorMessage = extractErrorMessage(
+    errorData,
+    `HTTP Error ${response.status}`
+  );
+
+  // Enhanced error mapping with specific error classes
+  const errorMap: Record<number, new (message: string) => Error> = {
+    400: BadrequestError,
+    401: UnauthorizedError,
+    403: ForbiddenError,
+    404: NotFoundError,
+  };
+
+  const ErrorClass = errorMap[response.status];
+  if (ErrorClass) {
+    throw new ErrorClass(errorMessage);
+  }
+
+  // Handle specific ranges of status codes
+  if (response.status >= 500) {
+    throw new ApiError(
+      'Server error occurred. Please try again later.',
+      response.status,
+      errorData
+    );
+  }
+
+  // Generic error for unhandled status codes
+  throw new ApiError(errorMessage, response.status, errorData);
 }
 
-export async function fetchClient(
+export async function fetchClient<T>(
   url: string,
   options: FetchOptions = {}
-  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-): Promise<any> {
+): Promise<T> {
   const {
     baseURL = CLIENT_CONSTANTS.BACKEND_URL,
     retry = true,
@@ -62,7 +114,6 @@ export async function fetchClient(
   } = options;
 
   const session = await getAuthenticatedSession();
-
   const fullUrl = url.startsWith('http') ? url : `${baseURL}${url}`;
 
   try {
@@ -77,25 +128,22 @@ export async function fetchClient(
 
     // Handle 401 with retry
     if (response.status === 401 && retry) {
-      // Use existing refresh promise if one exists
       if (!refreshPromise) {
         refreshPromise = refreshSession().finally(() => {
           refreshPromise = null;
         });
       }
 
-      // Wait for the refresh to complete
       const newSession = await refreshPromise;
 
       if (!newSession) {
-        // Don't call deleteSession here, just throw the error
         throw new AuthenticationError('Session expired');
       }
 
       // Retry the original request with new token
-      return fetchClient(url, {
+      return fetchClient<T>(url, {
         ...options,
-        retry: false, // Prevent infinite retry loops
+        retry: false,
         headers: {
           ...headers,
           Authorization: `Bearer ${newSession.accessToken}`,
@@ -103,44 +151,41 @@ export async function fetchClient(
       });
     }
 
-    return handleResponse(response);
+    return handleResponse<T>(response);
   } catch (error) {
-    if (error instanceof AuthenticationError) {
+    if (error instanceof AuthenticationError || error instanceof ApiError) {
       throw error;
     }
-    if (error instanceof ApiError) {
-      throw error;
-    }
-    throw new NetworkError('Failed to fetch');
+    throw new NetworkError('Network request failed');
   }
 }
 
-// Utility methods for common HTTP methods
+// Type-safe utility methods
 export const http = {
   get: <T>(url: string, options?: FetchOptions) =>
-    fetchClient(url, { ...options, method: 'GET' }) as Promise<T>,
+    fetchClient<T>(url, { ...options, method: 'GET' }),
 
   post: <T>(url: string, data?: unknown, options?: FetchOptions) =>
-    fetchClient(url, {
+    fetchClient<T>(url, {
       ...options,
       method: 'POST',
       body: JSON.stringify(data),
-    }) as Promise<T>,
+    }),
 
   put: <T>(url: string, data?: unknown, options?: FetchOptions) =>
-    fetchClient(url, {
+    fetchClient<T>(url, {
       ...options,
       method: 'PUT',
       body: JSON.stringify(data),
-    }) as Promise<T>,
+    }),
 
   patch: <T>(url: string, data?: unknown, options?: FetchOptions) =>
-    fetchClient(url, {
+    fetchClient<T>(url, {
       ...options,
       method: 'PATCH',
       body: JSON.stringify(data),
-    }) as Promise<T>,
+    }),
 
   delete: <T>(url: string, options?: FetchOptions) =>
-    fetchClient(url, { ...options, method: 'DELETE' }) as Promise<T>,
+    fetchClient<T>(url, { ...options, method: 'DELETE' }),
 };

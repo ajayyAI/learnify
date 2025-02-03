@@ -5,76 +5,99 @@ import type { DropResult } from '@hello-pangea/dnd';
 import { PlusIcon } from '@radix-ui/react-icons';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { ScrollArea } from '@learnify/design-system/components/ui/scroll-area';
+import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@learnify/design-system/components/ui/tooltip';
-import type { Section } from '@learnify/types';
 import { AnimatePresence, motion } from 'motion/react';
+import { useEffect } from 'react';
 import { ContentCard } from './components/content/content-card';
 import { SectionCard } from './components/section/section-card';
 import { useContent } from './hooks/use-content';
 import { useSection } from './hooks/use-section';
 
 interface SectionsProps {
-  sections: Section[];
-  onSectionsChange: (sections: Section[]) => void;
+  courseId: string;
 }
 
-export function Sections({ sections, onSectionsChange }: SectionsProps) {
+export function Sections({ courseId }: SectionsProps) {
   const {
+    sections,
+    isLoading,
     expandedSections,
+    isPending,
+    error,
+    loadSections,
     toggleSection,
     addSection,
     updateSection,
     deleteSection,
-  } = useSection(sections, onSectionsChange);
+    reorderSection,
+  } = useSection(courseId);
 
   const {
     expandedContents,
+    isPending: isContentPending,
+    error: contentError,
     toggleContent,
     addContent,
     updateContent,
     deleteContent,
-  } = useContent(sections, onSectionsChange);
+    reorderContent,
+  } = useContent(courseId, sections, updateSection);
+
+  useEffect(() => {
+    loadSections();
+  }, [loadSections]);
+
+  if (error || contentError) {
+    return (
+      <div className="flex min-h-[600px] items-center justify-center">
+        <div className="text-center">
+          <p className="font-medium text-destructive">
+            Failed to load sections
+          </p>
+          <p className="mt-1 text-muted-foreground text-sm">
+            {error?.message || contentError?.message}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6 p-6">
+        {[...new Array(3)].map((_, i) => (
+          <div key={i} className="space-y-3">
+            <Skeleton className="h-16 w-full" />
+            <div className="space-y-2 pl-16">
+              {[...new Array(2)].map((_, j) => (
+                <Skeleton key={j} className="h-12 w-full" />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   const onDragEnd = (result: DropResult) => {
-    if (!result.destination) return;
+    if (!result.destination || isPending || isContentPending) return;
 
     const { source, destination, type } = result;
 
     if (type === 'section') {
-      const reorderedSections = Array.from(sections);
-      const [removed] = reorderedSections.splice(source.index, 1);
-      reorderedSections.splice(destination.index, 0, removed);
-
-      const updatedSections = reorderedSections.map((section, index) => ({
-        ...section,
-        position: index,
-      }));
-
-      onSectionsChange(updatedSections);
+      reorderSection(source.index, destination.index);
     } else if (type === 'content') {
       const [sectionId] = result.draggableId.split('-content-');
       const section = sections.find((s) => s.id === sectionId);
       if (!section?.contents) return;
 
-      const reorderedContents = Array.from(section.contents);
-      const [removed] = reorderedContents.splice(source.index, 1);
-      reorderedContents.splice(destination.index, 0, removed);
-
-      const updatedContents = reorderedContents.map((content, index) => ({
-        ...content,
-        position: index,
-      }));
-
-      const updatedSections = sections.map((s) =>
-        s.id === sectionId ? { ...s, contents: updatedContents } : s
-      );
-
-      onSectionsChange(updatedSections);
+      reorderContent(sectionId, source.index, destination.index);
     }
   };
 
@@ -86,10 +109,10 @@ export function Sections({ sections, onSectionsChange }: SectionsProps) {
             <div className="flex items-center gap-4">
               <h2 className="font-semibold text-lg">Course Content</h2>
               <div className="flex items-center text-muted-foreground text-sm">
-                <span>{sections.length} sections</span>
+                <span>{sections?.length || 0} sections</span>
                 <span className="mx-2">•</span>
                 <span>
-                  {sections.reduce(
+                  {(sections || []).reduce(
                     (acc, section) => acc + (section.contents?.length || 0),
                     0
                   )}{' '}
@@ -103,11 +126,17 @@ export function Sections({ sections, onSectionsChange }: SectionsProps) {
                   <Button
                     variant="default"
                     size="sm"
-                    onClick={addSection}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      addSection();
+                    }}
+                    type="button"
                     className="group relative flex items-center gap-1.5"
+                    disabled={isPending}
                   >
                     <PlusIcon className="h-4 w-4 transition-transform group-hover:scale-110" />
-                    Add Section
+                    {isPending ? 'Adding...' : 'Add Section'}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="left" align="center">
@@ -144,6 +173,7 @@ export function Sections({ sections, onSectionsChange }: SectionsProps) {
                           updateSection(section.id, updates)
                         }
                         onDelete={() => deleteSection(section.id)}
+                        isPending={isPending || isContentPending}
                       >
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
@@ -156,11 +186,19 @@ export function Sections({ sections, onSectionsChange }: SectionsProps) {
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() => addContent(section.id)}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      addContent(section.id);
+                                    }}
+                                    type="button"
                                     className="h-8 px-3"
+                                    disabled={isPending || isContentPending}
                                   >
                                     <PlusIcon className="mr-1 h-3.5 w-3.5" />
-                                    Add Lecture
+                                    {isContentPending
+                                      ? 'Adding...'
+                                      : 'Add Lecture'}
                                   </Button>
                                 </TooltipTrigger>
                                 <TooltipContent side="left" align="center">
@@ -210,6 +248,9 @@ export function Sections({ sections, onSectionsChange }: SectionsProps) {
                                         }
                                         onDelete={() =>
                                           deleteContent(section.id, content.id)
+                                        }
+                                        isPending={
+                                          isPending || isContentPending
                                         }
                                       />
                                     </motion.div>

@@ -32,6 +32,7 @@ export function SectionCard({
   section,
   index,
   isExpanded,
+  isPending,
   onToggleExpand,
   onUpdate,
   onDelete,
@@ -82,7 +83,12 @@ export function SectionCard({
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={onDelete}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onDelete();
+                        }}
+                        type="button"
                         className="h-8 w-8 rounded-md transition-colors hover:bg-destructive/10 hover:text-destructive"
                       >
                         <TrashIcon className="h-4 w-4" />
@@ -97,7 +103,12 @@ export function SectionCard({
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={onToggleExpand}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onToggleExpand();
+                  }}
+                  type="button"
                   className="h-8 w-8 rounded-md transition-colors hover:bg-muted/50"
                 >
                   <ChevronDownIcon

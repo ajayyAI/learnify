@@ -1,93 +1,209 @@
 'use client';
 
-import {
-  type Content,
-  ContentState,
-  ContentType,
-  type Section,
-} from '@learnify/types';
-import { useState } from 'react';
+import { http } from '@/lib/http/fetch-client';
+import { useToast } from '@learnify/design-system/components/ui/use-toast';
+import { type Content, ContentType, type Section } from '@learnify/types';
+import { useCallback, useState } from 'react';
 
 export function useContent(
+  courseId: string,
   sections: Section[],
-  onSectionsChange: (sections: Section[]) => void
+  updateSection: (sectionId: string, updates: Partial<Section>) => Promise<void>
 ) {
   const [expandedContents, setExpandedContents] = useState<string[]>([]);
+  const [isPending, setIsPending] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const { toast } = useToast();
 
-  const toggleContent = (contentId: string) => {
+  const toggleContent = useCallback((contentId: string) => {
     setExpandedContents((prev) =>
       prev.includes(contentId)
         ? prev.filter((id) => id !== contentId)
         : [...prev, contentId]
     );
-  };
+  }, []);
 
-  const addContent = (sectionId: string) => {
-    const section = sections.find((s) => s.id === sectionId);
-    if (!section) return;
+  const addContent = useCallback(
+    async (sectionId: string) => {
+      try {
+        setIsPending(true);
+        const section = sections.find((s) => s.id === sectionId);
+        if (!section) throw new Error('Section not found');
 
-    const newContent: Content = {
-      id: `temp-${Date.now()}`,
-      sectionId,
-      title: 'New Content',
-      description: '',
-      type: ContentType.VIDEO,
-      position: section.contents?.length || 0,
-      state: ContentState.DRAFT,
-      isPreview: false,
-      isFree: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      videoId: '',
-      duration: 0,
-    };
+        const response = await http.post<Content>(
+          `/api/v1/courses/${courseId}/sections/${sectionId}/contents`,
+          {
+            title: 'New Lecture',
+            description: '',
+            type: ContentType.VIDEO,
+          }
+        );
 
-    updateSection(sectionId, {
-      contents: [...(section.contents || []), newContent],
-    });
-    setExpandedContents((prev) => [...prev, newContent.id]);
-  };
+        const updatedContents = [...(section.contents || []), response];
+        await updateSection(sectionId, { contents: updatedContents });
+        setExpandedContents((prev) => [...prev, response.id]);
 
-  const updateContent = (
-    sectionId: string,
-    contentId: string,
-    updates: Partial<Content>
-  ) => {
-    const section = sections.find((s) => s.id === sectionId);
-    if (!section || !section.contents) return;
+        toast({
+          title: 'Content added',
+          description: 'New lecture has been created successfully.',
+        });
+      } catch (err) {
+        setError(err as Error);
+        toast({
+          title: 'Error adding content',
+          description: (err as Error).message,
+          variant: 'destructive',
+        });
+      } finally {
+        setIsPending(false);
+      }
+    },
+    [courseId, sections, updateSection, toast]
+  );
 
-    const updatedContents = section.contents.map((content) =>
-      content.id === contentId ? { ...content, ...updates } : content
-    );
+  const updateContent = useCallback(
+    async (
+      sectionId: string,
+      contentId: string,
+      updates: {
+        title?: string;
+        description?: string | null;
+      }
+    ) => {
+      try {
+        setIsPending(true);
+        const section = sections.find((s) => s.id === sectionId);
+        if (!section) throw new Error('Section not found');
 
-    updateSection(sectionId, { contents: updatedContents as Content[] });
-  };
+        const response = await http.patch<Content>(
+          `/api/v1/courses/${courseId}/sections/${sectionId}/contents/${contentId}`,
+          updates
+        );
 
-  const deleteContent = (sectionId: string, contentId: string) => {
-    const section = sections.find((s) => s.id === sectionId);
-    if (!section || !section.contents) return;
+        const updatedContents =
+          section.contents?.map((content) =>
+            content.id === contentId ? { ...content, ...response } : content
+          ) || [];
 
-    const updatedContents = section.contents.filter(
-      (content) => content.id !== contentId
-    );
+        await updateSection(sectionId, { contents: updatedContents });
 
-    updateSection(sectionId, { contents: updatedContents as Content[] });
-    setExpandedContents((prev) => prev.filter((id) => id !== contentId));
-  };
+        toast({
+          title: 'Content updated',
+          description: 'Lecture has been updated successfully.',
+        });
+      } catch (err) {
+        setError(err as Error);
+        toast({
+          title: 'Error updating content',
+          description: (err as Error).message,
+          variant: 'destructive',
+        });
+      } finally {
+        setIsPending(false);
+      }
+    },
+    [courseId, sections, updateSection, toast]
+  );
 
-  const updateSection = (sectionId: string, updates: Partial<Section>) => {
-    onSectionsChange(
-      sections.map((section) =>
-        section.id === sectionId ? { ...section, ...updates } : section
-      )
-    );
-  };
+  const deleteContent = useCallback(
+    async (sectionId: string, contentId: string) => {
+      try {
+        setIsPending(true);
+        const section = sections.find((s) => s.id === sectionId);
+        if (!section) throw new Error('Section not found');
+
+        await http.delete(
+          `/api/v1/courses/${courseId}/sections/${sectionId}/contents/${contentId}`
+        );
+
+        const updatedContents =
+          section.contents?.filter((content) => content.id !== contentId) || [];
+
+        await updateSection(sectionId, { contents: updatedContents });
+        setExpandedContents((prev) => prev.filter((id) => id !== contentId));
+
+        toast({
+          title: 'Content deleted',
+          description: 'Lecture has been deleted successfully.',
+        });
+      } catch (err) {
+        setError(err as Error);
+        toast({
+          title: 'Error deleting content',
+          description: (err as Error).message,
+          variant: 'destructive',
+        });
+      } finally {
+        setIsPending(false);
+      }
+    },
+    [courseId, sections, updateSection, toast]
+  );
+
+  const reorderContent = useCallback(
+    async (
+      sectionId: string,
+      sourceIndex: number,
+      destinationIndex: number
+    ) => {
+      const section = sections.find((s) => s.id === sectionId);
+      if (!section?.contents) return;
+
+      const updatedContents = [...section.contents];
+      const [removed] = updatedContents.splice(sourceIndex, 1);
+      updatedContents.splice(destinationIndex, 0, removed);
+
+      // Optimistically update the UI
+      await updateSection(sectionId, { contents: updatedContents });
+
+      try {
+        setIsPending(true);
+        const targetContent =
+          updatedContents[
+            destinationIndex > sourceIndex
+              ? destinationIndex
+              : destinationIndex - 1
+          ];
+
+        await http.patch(
+          `/api/v1/courses/${courseId}/sections/${sectionId}/contents/reorder`,
+          {
+            sourceContentId: removed.id,
+            targetContentId: targetContent.id,
+            position: destinationIndex > sourceIndex ? 'after' : 'before',
+          }
+        );
+
+        toast({
+          title: 'Content reordered',
+          description: 'Lecture order has been updated successfully.',
+        });
+      } catch (err) {
+        // Revert optimistic update on error
+        if (section.contents) {
+          await updateSection(sectionId, { contents: section.contents });
+        }
+        setError(err as Error);
+        toast({
+          title: 'Error reordering content',
+          description: (err as Error).message,
+          variant: 'destructive',
+        });
+      } finally {
+        setIsPending(false);
+      }
+    },
+    [courseId, sections, updateSection, toast]
+  );
 
   return {
     expandedContents,
+    isPending,
+    error,
     toggleContent,
     addContent,
     updateContent,
     deleteContent,
+    reorderContent,
   };
 }

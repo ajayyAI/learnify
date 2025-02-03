@@ -261,7 +261,7 @@ model Section {
   courseId    String
   title       String  @db.VarChar(100)
   description String? @db.Text
-  position    String  @db.VarChar(50)
+  position    BigInt
   isPublished Boolean @default(false)
 
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)

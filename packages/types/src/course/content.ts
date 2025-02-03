@@ -128,3 +128,34 @@ export interface UpdateContentData
   extends Partial<Omit<CreateContentData, 'type'>> {
   type: ContentType;
 }
+
+// API update type for content
+export type ContentUpdate = {
+  title?: string;
+  description?: string | null;
+  isPreview?: boolean;
+  isFree?: boolean;
+  state?: ContentState;
+  position?: number;
+
+  // Video specific
+  videoId?: string;
+  duration?: number;
+
+  // Document specific
+  content?: string;
+  attachments?: string[];
+
+  // Quiz specific
+  questions?: QuizQuestion[];
+  passingScore?: number;
+  timeLimit?: number;
+
+  // Assignment specific
+  instructions?: string;
+  rubric?: RubricCriterion[];
+  deadline?: string;
+  dueDate?: string;
+  maxAttempts?: number;
+  submissionType?: 'file' | 'text' | 'link' | 'github';
+};

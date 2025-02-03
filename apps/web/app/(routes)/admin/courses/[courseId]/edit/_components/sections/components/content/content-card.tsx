@@ -30,6 +30,7 @@ interface ContentCardProps {
   onToggleExpand: () => void;
   onUpdate: (updates: Partial<Content>) => void;
   onDelete: () => void;
+  isPending: boolean;
 }
 
 export function ContentCard({
@@ -40,6 +41,7 @@ export function ContentCard({
   onToggleExpand,
   onUpdate,
   onDelete,
+  isPending,
 }: ContentCardProps) {
   return (
     <Draggable

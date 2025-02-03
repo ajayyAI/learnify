@@ -117,6 +117,12 @@ export interface CreateSectionData {
 
 export interface UpdateSectionData extends Partial<CreateSectionData> {}
 
+// API update type for section
+export type SectionUpdate = {
+  title?: string;
+  description?: string | null;
+};
+
 // Reorder operations
 export interface ReorderSectionData {
   sourceSectionId: string;

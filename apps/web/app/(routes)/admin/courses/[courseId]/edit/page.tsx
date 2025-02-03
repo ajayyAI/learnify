@@ -245,14 +245,7 @@ export default function EditCoursePage() {
                   </TabsContent>
 
                   <TabsContent value="sections">
-                    <Sections
-                      sections={course.sections || []}
-                      onSectionsChange={(sections) => {
-                        setCourse((prev) =>
-                          prev ? { ...prev, sections } : null
-                        );
-                      }}
-                    />
+                    <Sections courseId={params.courseId as string} />
                   </TabsContent>
 
                   <TabsContent value="media">
