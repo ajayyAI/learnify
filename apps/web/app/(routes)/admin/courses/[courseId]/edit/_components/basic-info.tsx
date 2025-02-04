@@ -1,5 +1,6 @@
 'use client';
 
+import type { EditCourseFormValues } from '@/app/(routes)/admin/courses/[courseId]/course-schema';
 import { RichTextEditor } from '@/components/editor/rich-text-editor';
 import {
   FormControl,
@@ -18,7 +19,6 @@ import {
 } from '@learnify/design-system/components/ui/select';
 import type { CourseCategory } from '@learnify/types';
 import type { UseFormReturn } from 'react-hook-form';
-import type { EditCourseFormValues } from '../schema';
 
 interface BasicInfoProps {
   form: UseFormReturn<EditCourseFormValues>;

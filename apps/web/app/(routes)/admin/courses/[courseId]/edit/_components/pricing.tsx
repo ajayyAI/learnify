@@ -1,5 +1,6 @@
 'use client';
 
+import type { EditCourseFormValues } from '@/app/(routes)/admin/courses/[courseId]/course-schema';
 import { NumberInput } from '@/components/number-input';
 import { Card } from '@learnify/design-system/components/ui/card';
 import {
@@ -10,7 +11,6 @@ import {
   FormMessage,
 } from '@learnify/design-system/components/ui/form';
 import type { UseFormReturn } from 'react-hook-form';
-import type { EditCourseFormValues } from '../schema';
 
 interface PricingProps {
   form: UseFormReturn<EditCourseFormValues>;

@@ -24,7 +24,7 @@ export default function EditCourseLoading() {
           <Button variant="outline" disabled>
             Cancel
           </Button>
-          <Button disabled>Save & Exit</Button>
+          <Button disabled>Publish Course</Button>
         </div>
       </div>
 

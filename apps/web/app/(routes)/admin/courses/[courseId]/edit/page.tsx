@@ -1,11 +1,17 @@
 'use client';
 
+import {
+  EditCourseFormSchema,
+  type EditCourseFormValues,
+} from '@/app/(routes)/admin/courses/[courseId]/course-schema';
+import { updateCourse } from '@/app/(server)/actions/course/admin';
 import { getCourse } from '@/app/(server)/actions/course/admin';
 import { getCategories } from '@/app/(server)/actions/course/categories';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import { Form } from '@learnify/design-system/components/ui/form';
+import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import {
   Tabs,
@@ -13,174 +19,206 @@ import {
   TabsList,
   TabsTrigger,
 } from '@learnify/design-system/components/ui/tabs';
-import {
-  type Course,
-  type CourseCategory,
-  type CourseInstructor,
-  CourseLevel,
-} from '@learnify/types';
+import type { Course, CourseCategory } from '@learnify/types';
 import { formatDistanceToNow } from 'date-fns';
+import { debounce } from 'lodash';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-
-import { useCourseUpdate } from '@/hooks/use-course-update';
-import { useDebouncedForm } from '@/hooks/use-debounced-form';
 import { BasicInfo } from './_components/basic-info';
 import { CourseDetails } from './_components/course-details';
 import { Instructors } from './_components/instructor/instructors';
 import { Media } from './_components/media';
 import { Pricing } from './_components/pricing';
-import { Sections } from './_components/sections/sections';
 import EditCourseLoading from './loading';
-import { type EditCourseFormValues, formSchema } from './schema';
 
 const DEFAULT_TAB = 'basic';
 
+/**
+ * Custom hook to auto-save partial form changes.
+ *
+ * It subscribes to form changes via watch() and debounces a save call
+ * that computes dirty fields and calls updateCourse.
+ * This version does not require the entire form to be valid,
+ * so it auto-saves partial updates.
+ */
+function useAutoSave({
+  form,
+  courseId,
+  onSave,
+  setLastSavedAt,
+  setIsUpdating,
+}: {
+  form: ReturnType<typeof useForm<EditCourseFormValues>>;
+  courseId: string;
+  onSave: (
+    courseId: string,
+    data: Partial<EditCourseFormValues>
+  ) => Promise<{ success: boolean }>;
+  setLastSavedAt: (date: Date) => void;
+  setIsUpdating: (flag: boolean) => void;
+}) {
+  // Keep a ref to track the last saved values (used for change detection)
+  const lastSavedDataRef = useRef(form.getValues());
+
+  // Create a debounced save function that triggers 1 second after the user stops typing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
+  const debouncedSave = useCallback(
+    debounce(async (currentValues: EditCourseFormValues) => {
+      // Compute only the dirty (changed) fields
+      const dirtyValues = getDirtyFields(
+        form.formState.dirtyFields,
+        currentValues
+      );
+
+      // Only attempt auto-save if the form is dirty.
+      if (!form.formState.isDirty) return;
+
+      // Merge the dirty changes into the last-saved snapshot:
+      const mergedValues = { ...lastSavedDataRef.current, ...dirtyValues };
+
+      // If nothing in the merged values has changed (compared to last saved), return.
+      if (
+        JSON.stringify(mergedValues) ===
+        JSON.stringify(lastSavedDataRef.current)
+      )
+        return;
+
+      setIsUpdating(true);
+      try {
+        // Call your API with only the dirty fields (or you could send mergedValues if your API expects the full object)
+        const response = await onSave(courseId, dirtyValues);
+        if (response.success) {
+          setLastSavedAt(new Date());
+          // Update our snapshot to the merged result so that further changes are compared correctly.
+          lastSavedDataRef.current = mergedValues;
+        }
+      } catch (_error) {
+        toast.error('Failed to save changes');
+      } finally {
+        setIsUpdating(false);
+      }
+    }, 1000),
+    [courseId, form, onSave, setLastSavedAt, setIsUpdating, toast]
+  );
+
+  // Watch for form changes
+  const watchedValues = form.watch();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
+  useEffect(() => {
+    debouncedSave(form.getValues());
+  }, [watchedValues, debouncedSave, form]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      debouncedSave.cancel();
+    };
+  }, [debouncedSave]);
+}
+
 export default function EditCoursePage() {
-  const params = useParams();
   const router = useRouter();
+  const params = useParams();
+  const courseId = params.courseId as string;
+
   const [course, setCourse] = useState<Course | null>(null);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [courseResponse, categoriesResponse] = await Promise.all([
+          getCourse(courseId),
+          getCategories(),
+        ]);
+
+        if (
+          !courseResponse.success ||
+          !categoriesResponse.success ||
+          !categoriesResponse.data
+        ) {
+          throw new Error('Failed to load data');
+        }
+
+        setCourse(courseResponse.data as Course);
+        setCategories(categoriesResponse.data.items as CourseCategory[]);
+      } catch (_error) {
+        toast.error('Failed to load course data');
+        router.push('/admin/courses');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [courseId, router]);
+
+  if (isLoading || !course) {
+    return <EditCourseLoading />;
+  }
+
+  return (
+    <CourseForm course={course} categories={categories} isLoading={isLoading} />
+  );
+}
+
+function CourseForm({
+  course,
+  categories,
+  isLoading,
+}: {
+  course: Course;
+  categories: CourseCategory[];
+  isLoading: boolean;
+}) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState(DEFAULT_TAB);
-  const [instructors, setInstructors] = useState<
-    Omit<CourseInstructor, 'id'>[]
-  >([]);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const form = useForm<EditCourseFormValues>({
-    resolver: zodResolver(formSchema),
-    mode: 'onBlur', // Validate on blur
-    reValidateMode: 'onBlur',
+    resolver: zodResolver(EditCourseFormSchema),
     defaultValues: {
-      title: '',
-      subtitle: null,
-      description: null,
-      categoryId: undefined,
-      price: 0,
-      discountPrice: null,
-      level: CourseLevel.ALL_LEVELS,
-      learningGoals: [],
-      requirements: [],
-      thumbnailId: null,
-      previewVideoId: null,
+      title: course.title,
+      subtitle: course.subtitle || '',
+      description: course.description || '',
+      categoryId: course.categoryId,
+      price: course.price,
+      discountPrice: course.discountPrice || null,
+      level: course.level,
+      learningGoals: course.learningGoals || [],
+      requirements: course.requirements || [],
+      thumbnailId: course.thumbnailId || null,
+      previewVideoId: course.previewVideoId || null,
     },
+    mode: 'onChange', // validate on change to update isValid as you type
   });
 
-  const {
-    isUpdating,
-    handleUpdateCourse,
-    cleanup: cleanupCourseUpdate,
-  } = useCourseUpdate({
-    courseId: params.courseId as string,
-    onSuccess: (data) => {
-      setCourse((prev) => (prev ? { ...prev, ...data } : null));
-    },
-    onError: (error) => {
-      if (
-        error.message.includes('unauthorized') ||
-        error.message.includes('network')
-      ) {
-        toast.error(error.message);
-      }
-    },
-  });
-
-  const { setFormState, lastSavedAt } = useDebouncedForm({
-    form,
-    onUpdate: async (changes) => {
-      const updatedCourse = await handleUpdateCourse(changes);
-      if (updatedCourse) {
-        setCourse(updatedCourse);
-      }
-    },
-    delay: 1000,
-  });
-
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-  const fetchData = useCallback(async () => {
+  // Final publish handler (full validation is required for publishing)
+  const handlePublish = async (data: EditCourseFormValues) => {
     try {
-      const [courseResponse, categoriesResponse] = await Promise.all([
-        getCourse(params.courseId as string),
-        getCategories(),
-      ]);
-
-      if (!courseResponse.success || !categoriesResponse.success) {
-        toast.error(
-          courseResponse.error?.message ||
-            categoriesResponse.error?.message ||
-            'Failed to load data'
-        );
-        return;
+      setIsUpdating(true);
+      const response = await updateCourse(course.id, data);
+      if (response.success) {
+        toast.success('Course published successfully');
+        router.push('/admin/courses');
       }
-
-      if (!courseResponse.data || !categoriesResponse.data) {
-        toast.error('Failed to load data');
-        return;
-      }
-
-      setCourse(courseResponse.data);
-      setCategories(categoriesResponse.data.items);
-
-      const formData: EditCourseFormValues = {
-        title: courseResponse.data.title,
-        subtitle: courseResponse.data.subtitle || null,
-        description: courseResponse.data.description || null,
-        categoryId: courseResponse.data.categoryId,
-        price: Number(courseResponse.data.price),
-        discountPrice: courseResponse.data.discountPrice
-          ? Number(courseResponse.data.discountPrice)
-          : null,
-        level: courseResponse.data.level,
-        learningGoals: courseResponse.data.learningGoals || [],
-        requirements: courseResponse.data.requirements || [],
-        thumbnailId: courseResponse.data.thumbnailId || null,
-        previewVideoId: courseResponse.data.previewVideoId || null,
-      };
-
-      form.reset(formData);
-      setFormState(formData);
-    } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: <explanation>
-      console.error('Error fetching course data:', error);
-      toast.error('Failed to load course data');
-    }
-  }, [params.courseId, form, setFormState]);
-
-  useEffect(() => {
-    // biome-ignore lint/complexity/noVoid: <explanation>
-    void fetchData();
-    return () => {
-      cleanupCourseUpdate();
-    };
-  }, [fetchData, cleanupCourseUpdate]);
-
-  useEffect(() => {
-    if (course?.instructors) {
-      setInstructors(
-        course.instructors.map((instructor) => ({
-          instructorId: instructor.instructorId,
-          bio: instructor.bio || null,
-          title: instructor.title || null,
-          featured: instructor.featured,
-        }))
-      );
-    }
-  }, [course?.instructors]);
-
-  const handleSubmit = async (values: EditCourseFormValues) => {
-    try {
-      await handleUpdateCourse(values);
-      router.refresh();
-      router.push('/admin/courses');
-    } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: <explanation>
-      console.error('Error during form submission:', error);
+    } catch (_error) {
+      toast.error('Failed to publish course');
+    } finally {
+      setIsUpdating(false);
     }
   };
 
-  if (!course || !categories.length) {
-    return <EditCourseLoading />;
-  }
+  useAutoSave({
+    form,
+    courseId: course.id,
+    onSave: updateCourse,
+    setLastSavedAt,
+    setIsUpdating,
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -208,16 +246,16 @@ export default function EditCoursePage() {
             Cancel
           </Button>
           <Button
-            onClick={form.handleSubmit(handleSubmit)}
+            onClick={form.handleSubmit(handlePublish)}
             disabled={form.formState.isSubmitting || isUpdating}
           >
-            Save & Exit
+            Publish Course
           </Button>
         </div>
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(handlePublish)} className="space-y-6">
           <Card>
             <CardContent className="p-6">
               <Tabs
@@ -229,39 +267,38 @@ export default function EditCoursePage() {
                 <TabsList className="w-full justify-start">
                   <TabsTrigger value="basic">Basic Info</TabsTrigger>
                   <TabsTrigger value="details">Course Details</TabsTrigger>
-                  <TabsTrigger value="sections">Sections</TabsTrigger>
                   <TabsTrigger value="media">Media</TabsTrigger>
                   <TabsTrigger value="pricing">Pricing</TabsTrigger>
                   <TabsTrigger value="instructors">Instructors</TabsTrigger>
                 </TabsList>
 
                 <div className="mt-6">
-                  <TabsContent value="basic">
-                    <BasicInfo form={form} categories={categories} />
-                  </TabsContent>
-
-                  <TabsContent value="details">
-                    <CourseDetails form={form} />
-                  </TabsContent>
-
-                  <TabsContent value="sections">
-                    <Sections courseId={params.courseId as string} />
-                  </TabsContent>
-
-                  <TabsContent value="media">
-                    <Media control={form.control} setValue={form.setValue} />
-                  </TabsContent>
-
-                  <TabsContent value="pricing">
-                    <Pricing form={form} />
-                  </TabsContent>
-
-                  <TabsContent value="instructors">
-                    <Instructors
-                      courseId={params.courseId as string}
-                      initialInstructors={instructors}
-                    />
-                  </TabsContent>
+                  {isLoading ? (
+                    <div className="space-y-6">
+                      <Skeleton className="h-[400px] w-full" />
+                    </div>
+                  ) : (
+                    <>
+                      <TabsContent value="basic">
+                        <BasicInfo form={form} categories={categories} />
+                      </TabsContent>
+                      <TabsContent value="details">
+                        <CourseDetails form={form} />
+                      </TabsContent>
+                      <TabsContent value="media">
+                        <Media
+                          control={form.control}
+                          setValue={form.setValue}
+                        />
+                      </TabsContent>
+                      <TabsContent value="pricing">
+                        <Pricing form={form} />
+                      </TabsContent>
+                      <TabsContent value="instructors">
+                        <Instructors courseId={course.id} />
+                      </TabsContent>
+                    </>
+                  )}
                 </div>
               </Tabs>
             </CardContent>
@@ -269,5 +306,49 @@ export default function EditCoursePage() {
         </form>
       </Form>
     </div>
+  );
+}
+
+/**
+ * getDirtyFields helper:
+ * Returns an object of only the dirty fields and their values.
+ */
+export function getDirtyFields<T extends Record<string, unknown>>(
+  dirtyFields: Partial<Readonly<Record<keyof T, unknown>>>,
+  values: T
+): Partial<T> {
+  return Object.keys(dirtyFields).reduce(
+    (acc, key) => {
+      const fieldKey = key as keyof T;
+
+      // Handle array fields
+      if (Array.isArray(dirtyFields[fieldKey])) {
+        if (
+          (dirtyFields[fieldKey] as unknown[]).some((dirty) => Boolean(dirty))
+        ) {
+          acc[fieldKey] = values[fieldKey];
+        }
+      }
+      // Handle nested objects
+      else if (
+        typeof dirtyFields[fieldKey] === 'object' &&
+        dirtyFields[fieldKey] !== null
+      ) {
+        const nestedDirty = getDirtyFields(
+          dirtyFields[fieldKey] as Record<string, unknown>,
+          values[fieldKey] as Record<string, unknown>
+        );
+        if (Object.keys(nestedDirty).length > 0) {
+          acc[fieldKey] = nestedDirty as T[keyof T];
+        }
+      }
+      // Handle primitive values
+      else if (dirtyFields[fieldKey]) {
+        acc[fieldKey] = values[fieldKey];
+      }
+
+      return acc;
+    },
+    {} as Partial<T>
   );
 }

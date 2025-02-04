@@ -36,6 +36,7 @@
     "fumadocs-core": "^14.5.5",
     "import-in-the-middle": "^1.11.2",
     "jose": "^5.9.6",
+    "lodash": "^4.17.21",
     "lucide-react": "^0.460.0",
     "mdx-bundler": "^10.0.3",
     "motion": "^11.15.0",

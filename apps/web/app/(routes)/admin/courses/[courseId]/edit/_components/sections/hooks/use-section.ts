@@ -93,6 +93,7 @@ export function useSection(courseId: string) {
   }, [courseId, toast]);
 
   const updateSection = useCallback(
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     async (sectionId: string, updates: SectionUpdate) => {
       // Skip empty updates
       if (!Object.keys(updates).length) return;

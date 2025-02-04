@@ -6,7 +6,7 @@ import {
 } from '@/app/(server)/actions/course/admin';
 import { getCategories } from '@/app/(server)/actions/course/categories';
 import { CreateCourseDialog } from '@/components/dialogs/create-course-dialog';
-import { Pagination } from '@/components/pagination';
+import { Pagination, PaginationSkeleton } from '@/components/pagination';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
@@ -71,7 +71,6 @@ function CoursesContent() {
           categoriesResponse.error?.message || coursesResponse.error?.message
         );
       }
-
       if (!coursesResponse.data || !categoriesResponse.data) {
         throw new Error('Failed to load data');
       }
@@ -239,14 +238,18 @@ function CoursesContent() {
       </Dialog>
 
       {/* Pagination */}
-      {!isLoading && courses.length > 0 && (
-        <Pagination
-          page={page}
-          totalPages={Math.ceil(totalItems / limit)}
-          hasNextPage={page < Math.ceil(totalItems / limit)}
-          hasPreviousPage={page > 1}
-        />
-      )}
+      <div className="mt-4 flex justify-center">
+        {isLoading ? (
+          <PaginationSkeleton />
+        ) : courses.length > 0 ? (
+          <Pagination
+            page={page}
+            totalPages={Math.ceil(totalItems / limit)}
+            hasNextPage={page < Math.ceil(totalItems / limit)}
+            hasPreviousPage={page > 1}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

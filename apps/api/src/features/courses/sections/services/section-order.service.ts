@@ -78,6 +78,7 @@ export class SectionOrderService {
 
     // If there is no previous position, position the new section halfway before the next.
     if (prevPosition === null) {
+      // biome-ignore lint/style/noNonNullAssertion: <explanation>
       return nextPosition! / BigInt(2);
     }
 
@@ -107,6 +108,7 @@ export class SectionOrderService {
    * @param targetSectionId The section id that serves as reference
    * @param position "before" or "after" the target section
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async reorder(
     courseId: string,
     sourceSectionId: string,

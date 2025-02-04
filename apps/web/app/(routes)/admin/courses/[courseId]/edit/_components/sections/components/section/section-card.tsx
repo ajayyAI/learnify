@@ -32,7 +32,6 @@ export function SectionCard({
   section,
   index,
   isExpanded,
-  isPending,
   onToggleExpand,
   onUpdate,
   onDelete,

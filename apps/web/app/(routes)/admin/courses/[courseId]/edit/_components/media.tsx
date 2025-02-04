@@ -1,3 +1,4 @@
+import type { EditCourseFormValues } from '@/app/(routes)/admin/courses/[courseId]/course-schema';
 import { FileUpload } from '@/components/upload';
 import {
   FormControl,
@@ -7,7 +8,6 @@ import {
 } from '@learnify/design-system/components/ui/form';
 import { FILE_VALIDATION_RULES } from '@learnify/types';
 import type { Control, UseFormSetValue } from 'react-hook-form';
-import type { EditCourseFormValues } from '../schema';
 
 export interface MediaProps {
   control: Control<EditCourseFormValues>;
@@ -36,9 +36,12 @@ export function Media({ control, setValue }: MediaProps) {
                 purpose="COURSE_THUMBNAIL"
                 validationRules={FILE_VALIDATION_RULES.COURSE_THUMBNAIL}
                 onUploadComplete={(assetId) => {
+                  // IMPORTANT: Call field.onChange so RHF updates its state
+                  field.onChange(assetId);
                   setValue('thumbnailId', assetId, { shouldValidate: true });
                 }}
                 onUploadError={() => {
+                  field.onChange(''); // reset the field value
                   setValue('thumbnailId', '', { shouldValidate: true });
                 }}
                 assetId={field.value || undefined}
@@ -67,9 +70,12 @@ export function Media({ control, setValue }: MediaProps) {
                 purpose="COURSE_PREVIEW"
                 validationRules={FILE_VALIDATION_RULES.COURSE_PREVIEW}
                 onUploadComplete={(assetId) => {
+                  // IMPORTANT: also call field.onChange here
+                  field.onChange(assetId);
                   setValue('previewVideoId', assetId, { shouldValidate: true });
                 }}
                 onUploadError={() => {
+                  field.onChange('');
                   setValue('previewVideoId', '', { shouldValidate: true });
                 }}
                 assetId={field.value || undefined}
