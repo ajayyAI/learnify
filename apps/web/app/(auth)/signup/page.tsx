@@ -4,7 +4,7 @@ import { signUp } from '@/app/(server)/actions/auth/signup';
 import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
 import { handleApiResponse } from '@/lib/utils/handle-api-response';
-import type { AuthFormData } from '@/lib/validations/auth';
+import type { RegisterForm } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,7 +12,7 @@ import { useRouter } from 'next/navigation';
 export default function SignUpPage() {
   const router = useRouter();
 
-  async function onSubmit(data: AuthFormData['register']) {
+  async function onSubmit(data: RegisterForm) {
     try {
       const response = await signUp(data);
       handleApiResponse(response, {

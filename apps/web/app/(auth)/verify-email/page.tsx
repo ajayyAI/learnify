@@ -7,7 +7,7 @@ import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { Mail } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 
 const INITIAL_COUNTDOWN = 30; // Initial 30 second countdown
 const RESEND_COOLDOWN = 60; // 60 seconds between resends
@@ -21,7 +21,7 @@ interface ResendState {
   firstAttemptTime: number;
 }
 
-export default function VerifyEmailPage() {
+function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isResending, setIsResending] = useState(false);
@@ -175,5 +175,13 @@ export default function VerifyEmailPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense>
+      <VerifyEmailContent />
+    </Suspense>
   );
 }

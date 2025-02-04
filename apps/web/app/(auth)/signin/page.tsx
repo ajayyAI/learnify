@@ -5,7 +5,7 @@ import { AuthForm } from '@/components/auth/auth-form';
 import { GoogleAuthButton } from '@/components/auth/google-auth-button';
 import { useSession } from '@/hooks/use-session';
 import { handleApiResponse } from '@/lib/utils/handle-api-response';
-import type { AuthFormData } from '@/lib/validations/auth';
+import type { LoginForm } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { UserRole } from '@learnify/types';
 import Link from 'next/link';
@@ -15,7 +15,7 @@ export default function SignInPage() {
   const router = useRouter();
   const { mutate: mutateSession } = useSession();
 
-  async function onSubmit(data: AuthFormData['login']) {
+  async function onSubmit(data: LoginForm) {
     try {
       const response = await signIn(data);
       handleApiResponse(response, {

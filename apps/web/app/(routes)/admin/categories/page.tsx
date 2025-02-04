@@ -26,10 +26,16 @@ import { Textarea } from '@learnify/design-system/components/ui/textarea';
 import type { CourseCategory } from '@learnify/types';
 import { Loader2, Pencil, PlusIcon, Search, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  useTransition,
+} from 'react';
 import type * as React from 'react';
 
-export default function CategoriesPage() {
+function CategoriesContent() {
   const searchParams = useSearchParams();
   const page = Number(searchParams.get('page')) || 1;
   const limit = 10;
@@ -313,5 +319,13 @@ export default function CategoriesPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function CategoriesPage() {
+  return (
+    <Suspense>
+      <CategoriesContent />
+    </Suspense>
   );
 }

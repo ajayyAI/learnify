@@ -25,6 +25,18 @@ const VALID_SORT_OPTIONS = [
 ] as const;
 type SortOption = (typeof VALID_SORT_OPTIONS)[number];
 
+// Option 2: Extend the meta type locally.
+type ExtendedMeta = CourseListResponse['meta'] & {
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+};
+
+interface ExtendedCourseListResponse {
+  items: CourseListResponse['items'];
+  meta: ExtendedMeta;
+}
+
 export default function CoursesPageWrapper() {
   const searchParams = useSearchParams();
   const page = searchParams.get('page') || '1';
@@ -35,7 +47,8 @@ export default function CoursesPageWrapper() {
 }
 
 function CoursesPage({ page, search, sort }: CoursesPageProps) {
-  const [courseData, setCourseData] = useState<CourseListResponse | null>(null);
+  const [courseData, setCourseData] =
+    useState<ExtendedCourseListResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,9 +76,28 @@ function CoursesPage({ page, search, sort }: CoursesPageProps) {
         throw new Error(response.error?.message || 'Failed to fetch courses');
       }
 
+      const {
+        page: currentPage,
+        limit,
+        totalItems,
+      } = response.meta.pagination as CourseListResponse['meta'];
+
+      // Compute additional pagination fields.
+      const totalPages = Math.ceil(totalItems / limit);
+      const hasNextPage = currentPage < totalPages;
+      const hasPreviousPage = currentPage > 1;
+
+      // Set the course data with computed meta values.
       setCourseData({
         items: response.data.items,
-        meta: response.meta.pagination,
+        meta: {
+          page: currentPage,
+          limit,
+          totalItems,
+          totalPages,
+          hasNextPage,
+          hasPreviousPage,
+        },
       });
     } catch (error) {
       const errorMessage =
@@ -128,7 +160,7 @@ function CoursesPage({ page, search, sort }: CoursesPageProps) {
     return null;
   }
 
-  const showPagination = (courseData.meta?.totalItems || 0) > ITEMS_PER_PAGE;
+  const showPagination = courseData.meta.totalItems > ITEMS_PER_PAGE;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-28 sm:px-6 lg:px-8">
@@ -186,10 +218,10 @@ function CoursesPage({ page, search, sort }: CoursesPageProps) {
           {showPagination && (
             <nav className="mt-12 flex justify-center" aria-label="Pagination">
               <Pagination
-                page={courseData.meta?.page || 1}
-                totalPages={courseData.meta?.totalPages || 1}
-                hasNextPage={courseData.meta?.hasNextPage || false}
-                hasPreviousPage={courseData.meta?.hasPreviousPage || false}
+                page={courseData.meta.page}
+                totalPages={courseData.meta.totalPages}
+                hasNextPage={courseData.meta.hasNextPage}
+                hasPreviousPage={courseData.meta.hasPreviousPage}
               />
             </nav>
           )}

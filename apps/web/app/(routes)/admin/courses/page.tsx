@@ -41,9 +41,9 @@ import {
 import { Edit2, Loader2, MoreHorizontal, Trash, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 
-export default function CoursesPage() {
+function CoursesContent() {
   const searchParams = useSearchParams();
   const page = Number(searchParams.get('page')) || 1;
   const limit = 10;
@@ -52,7 +52,6 @@ export default function CoursesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -80,9 +79,10 @@ export default function CoursesPage() {
       setCategories(categoriesResponse.data.items);
       setCourses(coursesResponse.data.items);
       setTotalItems(coursesResponse.data.meta.totalItems);
-      setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      // biome-ignore lint/suspicious/noConsoleLog: <explanation>
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.log(err);
     } finally {
       setIsLoading(false);
     }
@@ -110,16 +110,6 @@ export default function CoursesPage() {
       setIsDeleteDialogOpen(false);
     }
   };
-
-  if (error) {
-    return (
-      <div className="p-4">
-        <p className="text-destructive">{error}</p>
-      </div>
-    );
-  }
-
-  const totalPages = Math.ceil(totalItems / limit);
 
   return (
     <div className="space-y-8">
@@ -252,11 +242,19 @@ export default function CoursesPage() {
       {!isLoading && courses.length > 0 && (
         <Pagination
           page={page}
-          totalPages={totalPages}
-          hasNextPage={page < totalPages}
+          totalPages={Math.ceil(totalItems / limit)}
+          hasNextPage={page < Math.ceil(totalItems / limit)}
           hasPreviousPage={page > 1}
         />
       )}
     </div>
+  );
+}
+
+export default function CoursesPage() {
+  return (
+    <Suspense>
+      <CoursesContent />
+    </Suspense>
   );
 }

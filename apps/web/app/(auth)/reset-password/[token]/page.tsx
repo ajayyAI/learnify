@@ -3,7 +3,7 @@
 import { completePasswordReset } from '@/app/(server)/actions/auth/reset-password';
 import { AuthForm } from '@/components/auth/auth-form';
 import { handleApiResponse } from '@/lib/utils/handle-api-response';
-import type { AuthFormData } from '@/lib/validations/auth';
+import type { ResetWithTokenForm } from '@/lib/validations/auth';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -19,7 +19,7 @@ export default function ResetPasswordTokenPage({
   const router = useRouter();
   const { token } = use(params);
 
-  async function onSubmit(data: AuthFormData['resetWithToken']) {
+  async function onSubmit(data: ResetWithTokenForm) {
     try {
       const response = await completePasswordReset({
         token,

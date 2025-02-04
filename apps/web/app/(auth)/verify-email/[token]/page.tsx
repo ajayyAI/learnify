@@ -7,12 +7,10 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
-import { use } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 
 interface VerifyEmailPageProps {
   params: Promise<{ token: string }>;
-  searchParams: { [key: string]: string | string[] | undefined };
 }
 
 const REDIRECT_DELAY = 3000; // 3 seconds
@@ -39,7 +37,7 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
           });
         }, 1000);
 
-        // Cleanup interval on component unmount
+        // Clean up the interval on component unmount.
         setTimeout(() => clearInterval(countdownInterval), REDIRECT_DELAY);
       }
 
@@ -53,12 +51,11 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
   useEffect(() => {
     let mounted = true;
-    const timeoutRef = { current: undefined };
+    const timeoutRef = { current: undefined as NodeJS.Timeout | undefined };
 
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     async function verify() {
       if (!mounted) return;
-
       try {
         if (!token) {
           throw new Error('Invalid verification token');
@@ -112,7 +109,7 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
   const handleRetry = async () => {
     setIsVerifying(true);
     setError(null);
-    const timeoutRef = { current: undefined };
+    const timeoutRef = { current: undefined as NodeJS.Timeout | undefined };
 
     try {
       if (!token) {
@@ -120,7 +117,6 @@ export default function VerifyEmailPage({ params }: VerifyEmailPageProps) {
       }
 
       const response = await verifyEmail(token);
-
       const success = handleApiResponse(response, {
         successMessage: 'Email verified successfully',
         onSuccess: () => {

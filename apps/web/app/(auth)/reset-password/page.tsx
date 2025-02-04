@@ -3,7 +3,7 @@
 import { initiatePasswordReset } from '@/app/(server)/actions/auth/reset-password';
 import { AuthForm } from '@/components/auth/auth-form';
 import { handleApiResponse } from '@/lib/utils/handle-api-response';
-import type { AuthFormData } from '@/lib/validations/auth';
+import type { ResetForm } from '@/lib/validations/auth';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import { toast } from '@learnify/design-system/components/ui/sonner';
@@ -126,7 +126,7 @@ export default function ResetPasswordPage() {
     return 'Resend reset email';
   };
 
-  async function onSubmit(data: AuthFormData['reset']) {
+  async function onSubmit(data: ResetForm) {
     try {
       const resendKey = RESEND_KEY_PREFIX + data.email;
       const stored = localStorage.getItem(resendKey);

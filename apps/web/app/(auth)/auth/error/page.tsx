@@ -9,6 +9,7 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
 const errorMessages = {
   authentication_failed: 'Authentication failed. Please try again.',
@@ -18,7 +19,7 @@ const errorMessages = {
   default: 'An error occurred during authentication.',
 };
 
-export default function AuthErrorPage() {
+function AuthErrorContent() {
   const searchParams = useSearchParams();
   const errorKey = searchParams.get('error');
   const errorMessage =
@@ -42,5 +43,13 @@ export default function AuthErrorPage() {
         </Button>
       </div>
     </div>
+  );
+}
+
+export default function AuthErrorPage() {
+  return (
+    <Suspense>
+      <AuthErrorContent />
+    </Suspense>
   );
 }

@@ -58,10 +58,7 @@ const BlogPost = async ({ params }: BlogPostProperties) => {
     description: page.description,
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': new URL(
-        `/blog/${slug}`,
-        env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL
-      ).toString(),
+      '@id': new URL(`/blog/${slug}`, env.NEXT_PUBLIC_APP_URL).toString(),
     },
     headline: page.title,
     image: page.image,

@@ -2,12 +2,12 @@
 
 import { ApiError as HttpApiError } from '@/lib/http/errors';
 import { http } from '@/lib/http/fetch-client';
-import type { RegisterFormData } from '@/lib/validations/auth';
+import type { RegisterForm } from '@/lib/validations/auth';
 import type { ApiResponse, RegisterResponseData } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';
 
 export async function signUp(
-  formData: RegisterFormData
+  formData: RegisterForm
 ): Promise<ApiResponse<RegisterResponseData>> {
   try {
     const { name, email, password } = formData;

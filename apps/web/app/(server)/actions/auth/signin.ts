@@ -3,12 +3,12 @@
 import { initializeSession } from '@/app/(server)/actions/auth/session';
 import { CLIENT_CONSTANTS } from '@/lib/constants/client';
 import { ApiError as HttpApiError } from '@/lib/http/errors';
-import type { LoginFormData } from '@/lib/validations/auth';
+import type { LoginForm } from '@/lib/validations/auth';
 import type { ApiResponse, LoginResponseData } from '@learnify/types';
 import { ErrorCode } from '@learnify/types';
 
 export async function signIn(
-  formData: LoginFormData
+  formData: LoginForm
 ): Promise<ApiResponse<LoginResponseData>> {
   try {
     const { email, password } = formData;
