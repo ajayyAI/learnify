@@ -3,7 +3,7 @@
 import { http } from '@/lib/http/fetch-client';
 import { useToast } from '@learnify/design-system/components/ui/use-toast';
 import type { ApiResponse, Section, SectionUpdate } from '@learnify/types';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function useSection(courseId: string) {
   const [sections, setSections] = useState<Section[]>([]);
@@ -12,6 +12,26 @@ export function useSection(courseId: string) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const { toast } = useToast();
+
+  // Keep track of pending updates to prevent duplicate calls
+  const pendingUpdatesRef = useRef<Record<string, AbortController>>({});
+
+  // Cleanup function for pending updates
+  const cleanupPendingUpdate = useCallback((sectionId: string) => {
+    if (pendingUpdatesRef.current[sectionId]) {
+      pendingUpdatesRef.current[sectionId].abort();
+      delete pendingUpdatesRef.current[sectionId];
+    }
+  }, []);
+
+  // Cleanup all pending updates
+  useEffect(() => {
+    return () => {
+      Object.values(pendingUpdatesRef.current).forEach((controller) => {
+        controller.abort();
+      });
+    };
+  }, []);
 
   const loadSections = useCallback(async () => {
     try {
@@ -79,13 +99,18 @@ export function useSection(courseId: string) {
 
       // Validate updates
       if (updates.title !== undefined && !updates.title.trim()) {
-        toast({
-          title: 'Invalid title',
-          description: 'Section title cannot be empty',
-          variant: 'destructive',
-        });
         return;
       }
+
+      // Cancel any pending updates for this section
+      cleanupPendingUpdate(sectionId);
+
+      // Create new abort controller for this update
+      const abortController = new AbortController();
+      pendingUpdatesRef.current[sectionId] = abortController;
+
+      const originalSection = sections.find((s) => s.id === sectionId);
+      if (!originalSection) return;
 
       try {
         setIsPending(true);
@@ -99,7 +124,8 @@ export function useSection(courseId: string) {
 
         const response = await http.patch<ApiResponse<Section>>(
           `/api/v1/courses/${courseId}/sections/${sectionId}`,
-          updates
+          updates,
+          { signal: abortController.signal }
         );
 
         // Update with server response
@@ -119,15 +145,15 @@ export function useSection(courseId: string) {
           });
         }
       } catch (err) {
+        // Don't handle aborted requests
+        if ((err as Error).name === 'AbortError') return;
+
         // Revert optimistic update on error
-        const originalSection = sections.find((s) => s.id === sectionId);
-        if (originalSection) {
-          setSections((prev) =>
-            prev.map((section) =>
-              section.id === sectionId ? originalSection : section
-            )
-          );
-        }
+        setSections((prev) =>
+          prev.map((section) =>
+            section.id === sectionId ? originalSection : section
+          )
+        );
 
         toast({
           title: 'Error updating section',
@@ -135,10 +161,11 @@ export function useSection(courseId: string) {
           variant: 'destructive',
         });
       } finally {
+        cleanupPendingUpdate(sectionId);
         setIsPending(false);
       }
     },
-    [courseId, sections, toast]
+    [courseId, sections, toast, cleanupPendingUpdate]
   );
 
   const deleteSection = useCallback(

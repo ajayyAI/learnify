@@ -4,10 +4,10 @@ import {
   Injectable,
   NestInterceptor,
 } from "@nestjs/common";
+import { Decimal } from "@prisma/client/runtime/library";
 import { Observable } from "rxjs";
 import { map } from "rxjs/operators";
 
-// Define a type that represents the possible input to serializeBigInt
 type SerializableData =
   | null
   | undefined
@@ -15,6 +15,7 @@ type SerializableData =
   | number
   | boolean
   | bigint
+  | Date
   | SerializableData[]
   | { [key: string]: SerializableData };
 
@@ -24,21 +25,33 @@ const serializeBigInt = (data: SerializableData): SerializableData => {
   }
 
   if (typeof data === "bigint") {
-    return data.toString(); // Convert BigInt to string
+    return data.toString();
+  }
+
+  if (data instanceof Decimal) {
+    return data;
   }
 
   if (Array.isArray(data)) {
-    return data.map(serializeBigInt); // Recursively process arrays
+    return data.map(serializeBigInt);
   }
 
   if (typeof data === "object") {
-    // Recursively process objects
-    return Object.fromEntries(
-      Object.entries(data).map(([key, value]) => [key, serializeBigInt(value)]),
+    // Handle Date objects before general objects to prevent unnecessary processing
+    if (Object.prototype.toString.call(data) === "[object Date]") {
+      return data;
+    }
+
+    // Process plain objects, preserving their structure
+    return Object.entries(data).reduce(
+      (acc, [key, value]) => {
+        acc[key] = serializeBigInt(value);
+        return acc;
+      },
+      {} as Record<string, SerializableData>,
     );
   }
 
-  // For primitive types, return as-is
   return data;
 };
 
