@@ -114,7 +114,7 @@ export async function reorderSection(
   data: ReorderSectionData
 ): Promise<ApiResponse<void>> {
   try {
-    return await http.post<ApiResponse<void>>(
+    return await http.patch<ApiResponse<void>>(
       `/api/v1/courses/${courseId}/sections/reorder`,
       data
     );
@@ -122,7 +122,7 @@ export async function reorderSection(
     return handleApiError(
       error,
       `/api/v1/courses/${courseId}/sections/reorder`,
-      'POST'
+      'PATCH'
     );
   }
 }

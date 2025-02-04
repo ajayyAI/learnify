@@ -398,6 +398,9 @@ importers:
       '@learnify/typescript-config':
         specifier: workspace:^
         version: link:../../packages/typescript-config
+      '@types/lodash':
+        specifier: ^4.17.15
+        version: 4.17.15
       '@types/node':
         specifier: 22.10.1
         version: 22.10.1
@@ -4463,6 +4466,9 @@ packages:
 
   '@types/lodash.merge@4.6.9':
     resolution: {integrity: sha512-23sHDPmzd59kUgWyKGiOMO2Qb9YtqRO/x4IhkgNUiPQ1+5MUVqi6bCZeq9nBJ17msjIMbEIO5u+XW4Kz6aGUhQ==}
+
+  '@types/lodash@4.17.15':
+    resolution: {integrity: sha512-w/P33JFeySuhN6JLkysYUK2gEmy9kHHFN7E8ro0tkfmlDOgxBDzWEZ/J8cWA+fHqFevpswDTFZnDx+R9lbL6xw==}
 
   '@types/lodash@4.17.4':
     resolution: {integrity: sha512-wYCP26ZLxaT3R39kiN2+HcJ4kTd3U1waI/cY7ivWYqFP6pW3ZNpvi6Wd6PHZx7T/t8z0vlkXMg3QYLa7DZ/IJQ==}
@@ -13799,6 +13805,8 @@ snapshots:
   '@types/lodash.merge@4.6.9':
     dependencies:
       '@types/lodash': 4.17.4
+
+  '@types/lodash@4.17.15': {}
 
   '@types/lodash@4.17.4': {}
 

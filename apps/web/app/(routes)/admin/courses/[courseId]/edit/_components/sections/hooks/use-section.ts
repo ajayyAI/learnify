@@ -1,280 +1,169 @@
-'use client';
+import {
+  createSection,
+  deleteSection,
+  getSections,
+  reorderSection,
+  updateSection,
+} from '@/app/(server)/actions/course/sections';
+import { toast } from '@learnify/design-system/components/ui/sonner';
+import type {
+  CreateSectionData,
+  ReorderSectionData,
+  Section,
+  UpdateSectionData,
+} from '@learnify/types';
+import { useCallback, useEffect, useState } from 'react';
 
-import { http } from '@/lib/http/fetch-client';
-import { useToast } from '@learnify/design-system/components/ui/use-toast';
-import type { ApiResponse, Section, SectionUpdate } from '@learnify/types';
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-export function useSection(courseId: string) {
+export function useSections(courseId: string) {
   const [sections, setSections] = useState<Section[]>([]);
-  const [expandedSections, setExpandedSections] = useState<string[]>([]);
-  const [isPending, setIsPending] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isPending, setIsPending] = useState<boolean>(false);
 
-  // Keep track of pending updates to prevent duplicate calls
-  const pendingUpdatesRef = useRef<Record<string, AbortController>>({});
-
-  // Cleanup function for pending updates
-  const cleanupPendingUpdate = useCallback((sectionId: string) => {
-    if (pendingUpdatesRef.current[sectionId]) {
-      pendingUpdatesRef.current[sectionId].abort();
-      delete pendingUpdatesRef.current[sectionId];
-    }
-  }, []);
-
-  // Cleanup all pending updates
-  useEffect(() => {
-    return () => {
-      Object.values(pendingUpdatesRef.current).forEach((controller) => {
-        controller.abort();
-      });
-    };
-  }, []);
-
+  // Load sections once when the courseId changes.
   const loadSections = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const response = await http.get<ApiResponse<Section[]>>(
-        `/api/v1/courses/${courseId}/sections`
-      );
+    setIsLoading(true);
+    const response = await getSections(courseId);
+    if (response.success) {
       setSections(response.data || []);
-    } catch (err) {
-      setError(err as Error);
-      toast({
-        title: 'Error loading sections',
-        description: (err as Error).message,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
+    } else {
+      toast('Error loading sections');
     }
-  }, [courseId, toast]);
+    setIsLoading(false);
+  }, [courseId]);
 
-  const toggleSection = useCallback((sectionId: string) => {
-    setExpandedSections((prev) =>
-      prev.includes(sectionId)
-        ? prev.filter((id) => id !== sectionId)
-        : [...prev, sectionId]
-    );
-  }, []);
+  useEffect(() => {
+    loadSections();
+  }, [loadSections]);
 
+  // Add a new section
   const addSection = useCallback(async () => {
-    try {
-      setIsPending(true);
-      const response = await http.post<ApiResponse<Section>>(
-        `/api/v1/courses/${courseId}/sections`,
-        {
-          title: 'New Section',
-          description: '',
-        }
+    setIsPending(true);
+    const newSectionData: CreateSectionData = {
+      title: 'New Section',
+      description: '',
+    };
+    const response = await createSection(courseId, newSectionData);
+    if (response.success) {
+      setSections((prev) =>
+        [...prev, response.data].filter(
+          (sec): sec is Section => sec !== undefined
+        )
       );
-
-      const data = response?.data as Section;
-
-      setSections((prev) => [...prev, data]);
-      setExpandedSections((prev) => [...prev, data.id]);
-
-      toast({
-        title: 'Section added',
-        description: 'New section has been created successfully.',
-      });
-    } catch (err) {
-      toast({
-        title: 'Error adding section',
-        description: (err as Error).message,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsPending(false);
+    } else {
+      toast.error('Error adding section');
     }
-  }, [courseId, toast]);
+    setIsPending(false);
+  }, [courseId]);
 
-  const updateSection = useCallback(
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-    async (sectionId: string, updates: SectionUpdate) => {
-      // Skip empty updates
+  // Update an existing section
+  const updateSectionById = useCallback(
+    async (sectionId: string, updates: UpdateSectionData) => {
       if (!Object.keys(updates).length) return;
-
-      // Validate updates
-      if (updates.title !== undefined && !updates.title.trim()) {
-        return;
+      setIsPending(true);
+      const response = await updateSection(courseId, sectionId, updates);
+      if (response.success) {
+        setSections((prev) =>
+          prev
+            .map((sec) => (sec.id === sectionId ? response.data : sec))
+            .filter((sec): sec is Section => sec !== undefined)
+        );
+      } else {
+        toast.error('Error updating section');
       }
-
-      // Cancel any pending updates for this section
-      cleanupPendingUpdate(sectionId);
-
-      // Create new abort controller for this update
-      const abortController = new AbortController();
-      pendingUpdatesRef.current[sectionId] = abortController;
-
-      const originalSection = sections.find((s) => s.id === sectionId);
-      if (!originalSection) return;
-
-      try {
-        setIsPending(true);
-
-        // Optimistically update the UI
-        setSections((prev) =>
-          prev.map((section) =>
-            section.id === sectionId ? { ...section, ...updates } : section
-          )
-        );
-
-        const response = await http.patch<ApiResponse<Section>>(
-          `/api/v1/courses/${courseId}/sections/${sectionId}`,
-          updates,
-          { signal: abortController.signal }
-        );
-
-        // Update with server response
-        setSections((prev) =>
-          prev.map((section) =>
-            section.id === sectionId
-              ? { ...section, ...response.data }
-              : section
-          )
-        );
-
-        // Only show toast for non-debounced operations
-        if (!('title' in updates || 'description' in updates)) {
-          toast({
-            title: 'Section updated',
-            description: 'Section has been updated successfully.',
-          });
-        }
-      } catch (err) {
-        // Don't handle aborted requests
-        if ((err as Error).name === 'AbortError') return;
-
-        // Revert optimistic update on error
-        setSections((prev) =>
-          prev.map((section) =>
-            section.id === sectionId ? originalSection : section
-          )
-        );
-
-        toast({
-          title: 'Error updating section',
-          description: (err as Error).message,
-          variant: 'destructive',
-        });
-      } finally {
-        cleanupPendingUpdate(sectionId);
-        setIsPending(false);
-      }
+      setIsPending(false);
     },
-    [courseId, sections, toast, cleanupPendingUpdate]
+    [courseId]
   );
 
-  const deleteSection = useCallback(
+  // Delete a section
+  const deleteSectionById = useCallback(
     async (sectionId: string) => {
-      try {
-        setIsPending(true);
-        await http.delete(`/api/v1/courses/${courseId}/sections/${sectionId}`);
-
-        setSections((prev) =>
-          prev.filter((section) => section.id !== sectionId)
-        );
-        setExpandedSections((prev) => prev.filter((id) => id !== sectionId));
-
-        toast({
-          title: 'Section deleted',
-          description: 'Section has been deleted successfully.',
-        });
-      } catch (err) {
-        toast({
-          title: 'Error deleting section',
-          description: (err as Error).message,
-          variant: 'destructive',
-        });
-      } finally {
-        setIsPending(false);
+      setIsPending(true);
+      const response = await deleteSection(courseId, sectionId);
+      if (response === null) {
+        setSections((prev) => prev.filter((sec) => sec.id !== sectionId));
+      } else if (response.success) {
+        // Handle unexpected scenario where response is not null but doesn't have success
+        toast.error('Error deleting section');
+      } else {
+        // Handle error when response indicates failure
+        const errorMessage =
+          response.error?.message || 'Error deleting section';
+        toast.error(errorMessage);
       }
+      setIsPending(false);
     },
-    [courseId, toast]
+    [courseId]
   );
 
-  const reorderSection = useCallback(
+  // Reorder sections
+  const reorderSectionByIndex = useCallback(
     async (sourceIndex: number, destinationIndex: number) => {
-      if (!sections?.length) return;
+      if (!sections?.length || sourceIndex === destinationIndex) return;
 
+      const originalSections = [...sections];
+      // Create a mutable copy for updating
       const updatedSections = [...sections];
+
+      // Remove the moved section
       const [movedSection] = updatedSections.splice(sourceIndex, 1);
 
-      // Store the target section before modifying the array
-      let targetSection: Section | undefined;
+      // Determine the target section using the original order.
+      // (This avoids issues with the updated array having already been modified.)
+      const targetSection = originalSections[destinationIndex];
 
-      if (destinationIndex > sourceIndex) {
-        // Moving down - target is the section that was before the new position
-        targetSection = sections[destinationIndex];
-      } else {
-        // Moving up - target is the section at the new position
-        targetSection = sections[destinationIndex];
-      }
-
-      // Insert the moved section at the destination
+      // Insert the moved section at the destination.
       updatedSections.splice(destinationIndex, 0, movedSection);
 
+      // Validate the target section.
       if (
         !movedSection ||
         !targetSection ||
         movedSection.id === targetSection.id
       ) {
-        toast({
-          title: 'Error reordering sections',
-          description: 'Could not reorder sections - invalid target',
-          variant: 'destructive',
-        });
+        toast.error('Error reordering sections – invalid target.');
         return;
       }
 
-      // Optimistically update the UI
+      // Optimistically update the UI.
       setSections(updatedSections);
 
       try {
         setIsPending(true);
-        await http.patch<ApiResponse<void>>(
-          `/api/v1/courses/${courseId}/sections/reorder`,
-          {
-            sourceSectionId: movedSection.id,
-            targetSectionId: targetSection.id,
-            position: destinationIndex > sourceIndex ? 'after' : 'before',
-          }
-        );
 
-        toast({
-          title: 'Sections reordered',
-          description: 'Section order has been updated successfully.',
-        });
-      } catch (err) {
-        // Revert optimistic update on error
-        setSections(sections);
-        toast({
-          title: 'Error reordering sections',
-          description: (err as Error).message,
-          variant: 'destructive',
-        });
+        const reorderData = {
+          sourceSectionId: movedSection.id,
+          targetSectionId: targetSection.id,
+          position: destinationIndex > sourceIndex ? 'after' : 'before',
+        } as ReorderSectionData;
+
+        const response = await reorderSection(courseId, reorderData);
+
+        if (response?.success) {
+          toast.success('Sections reordered successfully.');
+        } else {
+          throw new Error(response.error?.message || 'Reorder failed.');
+        }
+        // biome-ignore  lint/suspicious/noExplicitAny: <explanation>
+      } catch (err: any) {
+        // Revert to the original order on error.
+        setSections(originalSections);
+        toast.error(err.message || 'Error reordering sections.');
       } finally {
         setIsPending(false);
       }
     },
-    [courseId, sections, toast]
+    [sections, courseId]
   );
 
   return {
     sections,
-    expandedSections,
-    isPending,
     isLoading,
-    error,
+    isPending,
     loadSections,
-    toggleSection,
     addSection,
-    updateSection,
-    deleteSection,
-    reorderSection,
+    updateSection: updateSectionById,
+    deleteSection: deleteSectionById,
+    reorderSection: reorderSectionByIndex,
   };
 }

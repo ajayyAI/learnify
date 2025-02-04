@@ -6,7 +6,6 @@ import {
   DragHandleDots2Icon,
   TrashIcon,
 } from '@radix-ui/react-icons';
-import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Card,
@@ -31,10 +30,10 @@ import { SectionDescription, SectionForm } from './section-form';
 export function SectionCard({
   section,
   index,
-  isExpanded,
-  onToggleExpand,
   onUpdate,
   onDelete,
+  isExpanded,
+  onToggleExpand,
   children,
 }: SectionCardProps) {
   return (
@@ -61,20 +60,15 @@ export function SectionCard({
                   <DragHandleDots2Icon className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" />
                 </div>
                 <div className="relative flex h-8 w-8 items-center justify-center rounded-md bg-primary/10">
-                  <Badge
-                    variant="default"
-                    className="-right-2 -top-2 absolute flex h-4 w-4 items-center justify-center p-0 text-[10px]"
-                  >
+                  <span className="-right-2 -top-2 absolute flex h-4 w-4 items-center justify-center rounded-full bg-default text-[10px]">
                     {index + 1}
-                  </Badge>
+                  </span>
                   <FolderIcon className="h-4 w-4 text-primary" />
                 </div>
               </div>
-
               <div className="flex-1">
                 <SectionForm section={section} onUpdate={onUpdate} />
               </div>
-
               <div className="flex items-center gap-2">
                 <TooltipProvider>
                   <Tooltip>
@@ -84,7 +78,6 @@ export function SectionCard({
                         size="icon"
                         onClick={(e) => {
                           e.preventDefault();
-                          e.stopPropagation();
                           onDelete();
                         }}
                         type="button"
@@ -98,28 +91,20 @@ export function SectionCard({
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
-
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={(e) => {
                     e.preventDefault();
-                    e.stopPropagation();
-                    onToggleExpand();
+                    onToggleExpand?.();
                   }}
                   type="button"
                   className="h-8 w-8 rounded-md transition-colors hover:bg-muted/50"
                 >
-                  <ChevronDownIcon
-                    className={cn(
-                      'h-4 w-4 text-muted-foreground transition-transform duration-200',
-                      isExpanded && 'rotate-180'
-                    )}
-                  />
+                  <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
                 </Button>
               </div>
             </CardHeader>
-
             <CollapsibleContent>
               <CardContent className="space-y-4 px-4 py-4">
                 <SectionDescription section={section} onUpdate={onUpdate} />

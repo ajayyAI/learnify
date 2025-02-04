@@ -30,6 +30,7 @@ import { CourseDetails } from './_components/course-details';
 import { Instructors } from './_components/instructor/instructors';
 import { Media } from './_components/media';
 import { Pricing } from './_components/pricing';
+import { SectionsManager } from './_components/sections/sections';
 import EditCourseLoading from './loading';
 
 const DEFAULT_TAB = 'basic';
@@ -267,6 +268,7 @@ function CourseForm({
                 <TabsList className="w-full justify-start">
                   <TabsTrigger value="basic">Basic Info</TabsTrigger>
                   <TabsTrigger value="details">Course Details</TabsTrigger>
+                  <TabsTrigger value="sections">Sections</TabsTrigger>
                   <TabsTrigger value="media">Media</TabsTrigger>
                   <TabsTrigger value="pricing">Pricing</TabsTrigger>
                   <TabsTrigger value="instructors">Instructors</TabsTrigger>
@@ -285,6 +287,9 @@ function CourseForm({
                       <TabsContent value="details">
                         <CourseDetails form={form} />
                       </TabsContent>
+                      <TabsContent value="sections">
+                        <SectionsManager courseId={course.id} />
+                      </TabsContent>
                       <TabsContent value="media">
                         <Media
                           control={form.control}
@@ -295,7 +300,17 @@ function CourseForm({
                         <Pricing form={form} />
                       </TabsContent>
                       <TabsContent value="instructors">
-                        <Instructors courseId={course.id} />
+                        <Instructors
+                          courseId={course.id}
+                          initialInstructors={
+                            course?.instructors?.map((instructor) => ({
+                              instructorId: instructor.instructorId,
+                              bio: instructor.bio || null,
+                              title: instructor.title || null,
+                              featured: instructor.featured,
+                            })) || []
+                          }
+                        />
                       </TabsContent>
                     </>
                   )}
