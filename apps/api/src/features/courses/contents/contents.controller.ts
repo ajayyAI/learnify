@@ -150,6 +150,55 @@ export class ContentsController {
     return await this.contentsService.findOne(contentId, sectionId, user);
   }
 
+
+  @Patch("reorder")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Reorder content position",
+    description:
+      "Changes the position of a content item relative to another content item. Only admins can reorder content.",
+  })
+  @ApiParam({
+    name: "sectionId",
+    type: String,
+    description: "ID of the section containing the content",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Content reordered successfully",
+    type: ContentResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid input data or validation failed",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Content or section not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: "User is not authenticated",
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have required permissions",
+  })
+  async reorder(
+    @Param("sectionId") sectionId: string,
+    @Body(ZodValidationPipe) reorderDto: ReorderContentDto,
+    @CurrentUser() user: TUser,
+  ): Promise<ContentResponseDto> {
+    return await this.contentsService.reorder(
+      reorderDto.sourceContentId,
+      sectionId,
+      reorderDto.targetContentId,
+      reorderDto.position,
+      user,
+    );
+  }
+
   @Patch(":id")
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
@@ -245,52 +294,6 @@ export class ContentsController {
     await this.contentsService.remove(contentId, sectionId, user);
   }
 
-  @Patch(":id/reorder")
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({
-    summary: "Reorder content position",
-    description:
-      "Changes the position of a content item relative to another content item. Only admins can reorder content.",
-  })
-  @ApiParam({
-    name: "sectionId",
-    type: String,
-    description: "ID of the section containing the content",
-  })
-  @ApiResponse({
-    status: HttpStatus.NO_CONTENT,
-    description: "Content reordered successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: "Invalid input data or validation failed",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Content or section not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.UNAUTHORIZED,
-    description: "User is not authenticated",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "User does not have required permissions",
-  })
-  async reorder(
-    @Param("sectionId") sectionId: string,
-    @Body(ZodValidationPipe) reorderDto: ReorderContentDto,
-    @CurrentUser() user: TUser,
-  ): Promise<void> {
-    await this.contentsService.reorder(
-      reorderDto.sourceContentId,
-      sectionId,
-      reorderDto.targetContentId,
-      reorderDto.position,
-      user,
-    );
-  }
 
   @Post(":id/publish")
   @Roles(UserRole.ADMIN)

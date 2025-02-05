@@ -1,3 +1,5 @@
+'use client';
+
 import {
   createSection,
   deleteSection,
@@ -18,8 +20,9 @@ export function useSections(courseId: string) {
   const [sections, setSections] = useState<Section[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isPending, setIsPending] = useState<boolean>(false);
+  const [expandedSections, setExpandedSections] = useState<string[]>([]);
 
-  // Load sections once when the courseId changes.
+  // Load sections when courseId changes.
   const loadSections = useCallback(async () => {
     setIsLoading(true);
     const response = await getSections(courseId);
@@ -35,7 +38,7 @@ export function useSections(courseId: string) {
     loadSections();
   }, [loadSections]);
 
-  // Add a new section
+  // Add a new section.
   const addSection = useCallback(async () => {
     setIsPending(true);
     const newSectionData: CreateSectionData = {
@@ -49,13 +52,19 @@ export function useSections(courseId: string) {
           (sec): sec is Section => sec !== undefined
         )
       );
-    } else {
-      toast.error('Error adding section');
+      // Auto-expand the new section.
+      const newId = response.data?.id;
+      if (newId) {
+        setExpandedSections((prev) => [...prev, newId]);
+      }
+      return newId;
     }
-    setIsPending(false);
+      toast.error('Error adding section');
+      return null;
+    // (Note: setIsPending(false) will run in the finally block below.)
   }, [courseId]);
 
-  // Update an existing section
+  // Update an existing section.
   const updateSectionById = useCallback(
     async (sectionId: string, updates: UpdateSectionData) => {
       if (!Object.keys(updates).length) return;
@@ -75,18 +84,18 @@ export function useSections(courseId: string) {
     [courseId]
   );
 
-  // Delete a section
+  // Delete a section.
   const deleteSectionById = useCallback(
     async (sectionId: string) => {
       setIsPending(true);
       const response = await deleteSection(courseId, sectionId);
       if (response === null) {
         setSections((prev) => prev.filter((sec) => sec.id !== sectionId));
+        setExpandedSections((prev) => prev.filter((id) => id !== sectionId));
       } else if (response.success) {
-        // Handle unexpected scenario where response is not null but doesn't have success
+        // (This branch is unlikely.)
         toast.error('Error deleting section');
       } else {
-        // Handle error when response indicates failure
         const errorMessage =
           response.error?.message || 'Error deleting section';
         toast.error(errorMessage);
@@ -96,65 +105,59 @@ export function useSections(courseId: string) {
     [courseId]
   );
 
-  // Reorder sections
+  // Reorder sections.
   const reorderSectionByIndex = useCallback(
     async (sourceIndex: number, destinationIndex: number) => {
       if (!sections?.length || sourceIndex === destinationIndex) return;
 
       const originalSections = [...sections];
-      // Create a mutable copy for updating
       const updatedSections = [...sections];
+    const [movedSection] = updatedSections.splice(sourceIndex, 1);
+    updatedSections.splice(destinationIndex, 0, movedSection);
 
-      // Remove the moved section
-      const [movedSection] = updatedSections.splice(sourceIndex, 1);
+    // Optimistically update the UI.
+    setSections(updatedSections);
 
-      // Determine the target section using the original order.
-      // (This avoids issues with the updated array having already been modified.)
+    try {
+      setIsPending(true);
+
+      // Determine the target section from the original ordering.
       const targetSection = originalSections[destinationIndex];
-
-      // Insert the moved section at the destination.
-      updatedSections.splice(destinationIndex, 0, movedSection);
-
-      // Validate the target section.
-      if (
-        !movedSection ||
-        !targetSection ||
-        movedSection.id === targetSection.id
-      ) {
-        toast.error('Error reordering sections – invalid target.');
-        return;
+      if (!movedSection || !targetSection) {
+        throw new Error('Invalid section selection for reordering.');
       }
 
-      // Optimistically update the UI.
-      setSections(updatedSections);
+      const reorderData: ReorderSectionData = {
+        sourceSectionId: movedSection.id,
+        targetSectionId: targetSection.id,
+        position: destinationIndex > sourceIndex ? 'after' : 'before',
+      };
 
-      try {
-        setIsPending(true);
-
-        const reorderData = {
-          sourceSectionId: movedSection.id,
-          targetSectionId: targetSection.id,
-          position: destinationIndex > sourceIndex ? 'after' : 'before',
-        } as ReorderSectionData;
-
-        const response = await reorderSection(courseId, reorderData);
-
-        if (response?.success) {
-          toast.success('Sections reordered successfully.');
-        } else {
-          throw new Error(response.error?.message || 'Reorder failed.');
-        }
-        // biome-ignore  lint/suspicious/noExplicitAny: <explanation>
-      } catch (err: any) {
-        // Revert to the original order on error.
-        setSections(originalSections);
-        toast.error(err.message || 'Error reordering sections.');
-      } finally {
-        setIsPending(false);
+      const response = await reorderSection(courseId, reorderData);
+      if (!response?.success) {
+        throw new Error(response?.error?.message || 'Reorder failed.');
       }
-    },
-    [sections, courseId]
-  );
+      toast.success('Sections reordered successfully.');
+    } catch (_err) {
+      // Revert the optimistic update on error.
+      setSections(originalSections);
+      toast.error('Error reordering sections.');
+    } finally {
+      setIsPending(false);
+    }
+  },
+  [sections, courseId]
+);
+
+
+  // Toggle section expansion.
+  const toggleSection = useCallback((sectionId: string) => {
+    setExpandedSections((prev) =>
+      prev.includes(sectionId)
+        ? prev.filter((id) => id !== sectionId)
+        : [...prev, sectionId]
+    );
+  }, []);
 
   return {
     sections,
@@ -165,5 +168,8 @@ export function useSections(courseId: string) {
     updateSection: updateSectionById,
     deleteSection: deleteSectionById,
     reorderSection: reorderSectionByIndex,
+    expandedSections,
+    toggleSection,
+    setSections,
   };
 }

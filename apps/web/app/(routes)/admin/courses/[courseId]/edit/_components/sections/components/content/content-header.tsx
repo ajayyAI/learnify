@@ -50,13 +50,14 @@ export function ContentHeader({
 
       <div className="flex shrink-0 items-center gap-3">
         <Select
+          disabled
           defaultValue={content.type}
           onValueChange={(value) => onUpdate({ type: value as ContentType })}
         >
-          <SelectTrigger className="h-8 w-[120px] border-input bg-transparent text-sm shadow-sm focus:ring-0">
+          <SelectTrigger  className="h-8 w-[120px] border-input bg-transparent text-sm shadow-sm focus:ring-0">
             <SelectValue placeholder="Select type" />
           </SelectTrigger>
-          <SelectContent key={`${content.id}-type-select`}>
+          <SelectContent   key={`${content.id}-type-select`}>
             {contentTypes.map((type) => (
               <SelectItem
                 key={type.value}

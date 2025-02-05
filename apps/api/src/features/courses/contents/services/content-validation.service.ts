@@ -45,7 +45,7 @@ export class ContentValidationService {
     sectionId: string,
   ): Promise<ContentWithSection> {
     try {
-      const content = await this.prisma.content.findFirst({
+      const content = await this.prisma.content.findUnique({
         where: {
           id: contentId,
           sectionId,

@@ -281,7 +281,7 @@ model Content {
   type        ContentType
   title       String      @db.VarChar(100)
   description String?     @db.Text
-  position    String      @db.VarChar(50)
+  position    BigInt
   isPublished Boolean     @default(false)
   isPreview   Boolean     @default(false)
   isFree      Boolean     @default(false)

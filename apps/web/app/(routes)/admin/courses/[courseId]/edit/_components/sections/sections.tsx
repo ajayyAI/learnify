@@ -13,130 +13,436 @@ import {
   DialogTitle,
 } from '@learnify/design-system/components/ui/dialog';
 import { ScrollArea } from '@learnify/design-system/components/ui/scroll-area';
-import type { Section } from '@learnify/types/src/course';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@learnify/design-system/components/ui/tooltip';
 import { Loader2, Trash2 } from 'lucide-react';
-import { useCallback, useState } from 'react';
-import { SectionCard } from './components/section/section-card';
-import { useSections } from './hooks/use-section';
-import { Loading } from './loading';
+import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 
-interface SectionsManagerProps {
+import { ContentCard } from './components/content/content-card';
+import { SectionCard } from './components/section/section-card';
+import { useContent } from './hooks/use-content';
+import { useSections } from './hooks/use-section';
+import type {
+  ContentType,
+  ReorderContentData,
+  UpdateContentData,
+} from '@learnify/types/src';
+import { SectionSkeleton } from './loading';
+import { CreateContentDialog } from '@/components/dialogs/create-content-dialoge';
+
+// Define a type for items that can be deleted.
+type DeleteItem =
+  | {
+      type: 'section';
+      id: string;
+      title: string;
+    }
+  | {
+      type: 'content';
+      sectionId: string;
+      id: string;
+      title: string;
+    };
+
+interface SectionsProps {
   courseId: string;
 }
 
-export function SectionsManager({ courseId }: SectionsManagerProps) {
+export function SectionsManager({ courseId }: SectionsProps) {
+  // useSections now returns setSections so we can update state optimistically.
   const {
     sections,
+    setSections,
     isLoading,
     isPending,
+    loadSections,
     addSection,
-    reorderSection,
-    updateSection,
     deleteSection,
+    reorderSection,
+    expandedSections,
+    toggleSection,
+    updateSection,
   } = useSections(courseId);
 
-  // Consolidate state into a single object
-  const [deleteDialog, setDeleteDialog] = useState<{
-    isOpen: boolean;
-    section: Section | null;
-    isDeleting: boolean;
-  }>({
-    isOpen: false,
-    section: null,
-    isDeleting: false,
-  });
+  // useContent is decoupled from sections.
+  const {
+    expandedContents,
+    isPending: isContentPending,
+    toggleContent,
+    addContent,
+    updateContent,
+    deleteContent,
+    reorderContent,
+  } = useContent();
 
-  // Handle dragging sections
-  const onDragEnd = useCallback(
-    (result: DropResult) => {
-      if (!result.destination) return;
-      if (result.source.index !== result.destination.index) {
-        reorderSection(result.source.index, result.destination.index);
+  // State for the Create Content Dialog.
+  const [selectedSectionForContent, setSelectedSectionForContent] = useState<
+    string | null
+  >(null);
+
+  // Load sections on mount.
+  useEffect(() => {
+    loadSections();
+  }, [loadSections]);
+
+  // ---------------------------
+  // OPTIMISTIC CONTENT ACTIONS
+  // ---------------------------
+  // Updated handler that accepts custom data from the dialog.
+  const handleAddContentDialog = useCallback(
+    async (
+      sectionId: string,
+      data: Partial<{ title: string; type: ContentType }>
+    ) => {
+      const newContent = await addContent(sectionId, data);
+      if (newContent) {
+        setSections((prev) =>
+          prev.map((section) =>
+            section.id === sectionId
+              ? {
+                  ...section,
+                  contents: [...(section.contents || []), newContent],
+                }
+              : section
+          )
+        );
       }
     },
-    [reorderSection]
+    [addContent, setSections]
   );
 
-  // Handle delete button click
-  const handleDeleteClick = (section: Section) => {
-    setDeleteDialog({
-      isOpen: true,
-      section,
-      isDeleting: false,
-    });
-  };
+  const handleUpdateContent = useCallback(
+    async (
+      sectionId: string,
+      contentId: string,
+      updates: Partial<UpdateContentData>
+    ) => {
+      const updatedContent = await updateContent(sectionId, contentId, updates);
+      if (updatedContent) {
+        setSections((prev) =>
+          prev.map((section) =>
+            section.id === sectionId
+              ? {
+                  ...section,
+                  contents: (section.contents || []).map((c) =>
+                    c.id === contentId ? updatedContent : c
+                  ),
+                }
+              : section
+          )
+        );
+      }
+    },
+    [updateContent, setSections]
+  );
 
-  // Handle delete confirmation
-  const handleConfirmDelete = async (sectionId: string) => {
-    if (!sectionId) return;
+  const handleDeleteContent = useCallback(
+    async (sectionId: string, contentId: string) => {
+      const success = await deleteContent(sectionId, contentId);
+      if (success) {
+        setSections((prev) =>
+          prev.map((section) =>
+            section.id === sectionId
+              ? {
+                  ...section,
+                  contents: (section.contents || []).filter(
+                    (c) => c.id !== contentId
+                  ),
+                }
+              : section
+          )
+        );
+      }
+    },
+    [deleteContent, setSections]
+  );
+
+  const handleReorderContent = useCallback(
+    async (
+      sectionId: string,
+      sourceIndex: number,
+      destinationIndex: number
+    ) => {
+      const section = sections.find((s) => s.id === sectionId);
+      if (!section || !section.contents || sourceIndex === destinationIndex) {
+        return;
+      }
+      // Create copies of the original and updated contents.
+      const originalContents = [...section.contents];
+      const updatedContents = Array.from(section.contents);
+      const [movedContent] = updatedContents.splice(sourceIndex, 1);
+      updatedContents.splice(destinationIndex, 0, movedContent);
+
+      // Optimistically update the UI immediately.
+      setSections((prev) =>
+        prev.map((s) =>
+          s.id === sectionId ? { ...s, contents: updatedContents } : s
+        )
+      );
+
+      // Prepare the reorder payload.
+      const targetContent = originalContents[destinationIndex];
+      if (!movedContent || !targetContent) return;
+      const reorderData: ReorderContentData = {
+        sourceContentId: movedContent.id,
+        targetContentId: targetContent.id,
+        position: destinationIndex > sourceIndex ? 'after' : 'before',
+      };
+
+      // Call the API.
+      const success = await reorderContent(sectionId, reorderData);
+      if (!success) {
+        setSections((prev) =>
+          prev.map((s) =>
+            s.id === sectionId ? { ...s, contents: originalContents } : s
+          )
+        );
+        toast.error('Failed to reorder lectures');
+        return;
+      } 
+        toast.success('Lectures reordered');
+    },
+    [sections, reorderContent, setSections]
+  );
+
+
+  // ---------------------------
+  // DRAG-AND-DROP HANDLER
+  // ---------------------------
+  const onDragEnd = useCallback(
+    async (result: DropResult) => {
+      if (!result.destination || isPending || isContentPending) return;
+      const { source, destination, type } = result;
+
+      if (type === 'section') {
+        await reorderSection(source.index, destination.index);
+      } else if (type === 'content') {
+        const [sectionId] = result.draggableId.split('-content-');
+        await handleReorderContent(sectionId, source.index, destination.index);
+      }
+    },
+    [isPending, isContentPending, reorderSection, handleReorderContent]
+  );
+
+  // ---------------------------
+  // UNIFIED DELETE DIALOG STATE & HANDLERS
+  // ---------------------------
+  const [deleteDialog, setDeleteDialog] = useState<{
+    isOpen: boolean;
+    item: DeleteItem | null;
+    isDeleting: boolean;
+  }>({ isOpen: false, item: null, isDeleting: false });
+
+  const handleDeleteClick = useCallback((item: DeleteItem) => {
+    setDeleteDialog({ isOpen: true, item, isDeleting: false });
+  }, []);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deleteDialog.item) return;
     setDeleteDialog((prev) => ({ ...prev, isDeleting: true }));
-
-    // Use the deleteSectionById function from the hook to handle deletion
-    await deleteSection(sectionId);
-
-    // After deletion, close the dialog and reset the state
-    setDeleteDialog({
-      isOpen: false,
-      section: null,
-      isDeleting: false,
-    });
-  };
+    if (deleteDialog.item.type === 'section') {
+      await deleteSection(deleteDialog.item.id);
+    } else {
+      const { sectionId, id } = deleteDialog.item;
+      await handleDeleteContent(sectionId, id);
+      toast.success('Content deleted successfully');
+    }
+    setDeleteDialog({ isOpen: false, item: null, isDeleting: false });
+  }, [deleteDialog, deleteSection, handleDeleteContent]);
 
   if (isLoading) {
-    return (
-      <div className="p-6">
-        <Loading />
-      </div>
-    );
+    return <SectionSkeleton />;
   }
 
   return (
-    <div className="relative flex flex-col">
-      <div className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
-        <div className="container flex h-16 items-center justify-between">
-          <h2 className="font-semibold text-lg">Course Content</h2>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={(e) => {
-              e.preventDefault();
-              addSection();
-            }}
-            disabled={isPending}
-          >
-            <PlusIcon className="h-4 w-4" />
-            {isPending ? 'Adding...' : 'Add Section'}
-          </Button>
+    <DragDropContext onDragEnd={onDragEnd}>
+      <div className="relative flex min-h-[600px] flex-col">
+        {/* Header */}
+        <div className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <div className="container flex h-16 items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <h2 className="font-semibold text-lg">Course Content</h2>
+              <div className="flex items-center text-muted-foreground text-sm">
+                <span>{sections.length} sections</span>
+                <span className="mx-2">•</span>
+                <span>
+                  {sections.reduce(
+                    (acc, section) => acc + (section.contents?.length || 0),
+                    0
+                  )}{' '}
+                  lectures
+                </span>
+              </div>
+            </div>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      await addSection();
+                    }}
+                    type="button"
+                    className="group relative flex items-center gap-1.5"
+                    disabled={isPending}
+                  >
+                    <PlusIcon className="h-4 w-4 transition-transform group-hover:scale-110" />
+                    {isPending ? 'Adding...' : 'Add Section'}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="left" align="center">
+                  <p className="text-sm">Add a new course section</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
         </div>
-      </div>
-      <DragDropContext onDragEnd={onDragEnd}>
+
+        {/* Main content */}
         <ScrollArea className="flex-1 p-6">
-          <Droppable droppableId="sections">
+          <Droppable droppableId="sections" type="section">
             {(provided) => (
               <div
                 ref={provided.innerRef}
                 {...provided.droppableProps}
                 className="space-y-6"
               >
-                {sections.map((section, index) => (
-                  <SectionCard
-                    key={section.id}
-                    section={section}
-                    index={index}
-                    onUpdate={(updates) => updateSection(section.id, updates)}
-                    onDelete={() => handleDeleteClick(section)} // Trigger the dialog on delete
-                    isExpanded={false}
-                    onToggleExpand={() => {}}
-                  />
-                ))}
+                <AnimatePresence mode="popLayout">
+                  {sections.map((section, index) => (
+                    <motion.div
+                      key={section.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -20 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <SectionCard
+                        section={section}
+                        index={index}
+                        isExpanded={expandedSections.includes(section.id)}
+                        onToggleExpand={() => toggleSection(section.id)}
+                        onDelete={() =>
+                          handleDeleteClick({
+                            type: 'section',
+                            id: section.id,
+                            title: section.title,
+                          })
+                        }
+                        onUpdate={(updates) =>
+                          updateSection(section.id, updates)
+                        }
+                        isPending={isPending || isContentPending}
+                      >
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <div className="text-muted-foreground text-sm">
+                              {section.contents?.length || 0} lectures
+                            </div>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      setSelectedSectionForContent(section.id);
+                                    }}
+                                    type="button"
+                                    className="h-8 px-3"
+                                    disabled={isPending || isContentPending}
+                                  >
+                                    <PlusIcon className="mr-1 h-3.5 w-3.5" />
+                                    {isContentPending
+                                      ? 'Adding...'
+                                      : 'Add Lecture'}
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="left" align="center">
+                                  <p className="text-sm">
+                                    Add a new lecture to this section
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </div>
+
+                          {/* Contents droppable within the section */}
+                          <Droppable
+                            droppableId={`section-${section.id}`}
+                            type="content"
+                          >
+                            {(provided) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.droppableProps}
+                                className="space-y-3"
+                              >
+                                <AnimatePresence mode="popLayout">
+                                  {section.contents?.map((content, idx) => (
+                                    <motion.div
+                                      key={content.id}
+                                      initial={{ opacity: 0, x: -20 }}
+                                      animate={{ opacity: 1, x: 0 }}
+                                      exit={{ opacity: 0, x: 20 }}
+                                      transition={{ duration: 0.15 }}
+                                    >
+                                      <ContentCard
+                                        section={section}
+                                        content={content}
+                                        index={idx}
+                                        isExpanded={expandedContents.includes(
+                                          content.id
+                                        )}
+                                        onToggleExpand={() =>
+                                          toggleContent(content.id)
+                                        }
+                                        onUpdate={(updates) =>
+                                          handleUpdateContent(
+                                            section.id,
+                                            content.id,
+                                            updates
+                                          )
+                                        }
+                                        onDelete={() =>
+                                          handleDeleteClick({
+                                            type: 'content',
+                                            sectionId: section.id,
+                                            id: content.id,
+                                            title: content.title,
+                                          })
+                                        }
+                                      />
+                                    </motion.div>
+                                  ))}
+                                </AnimatePresence>
+                                {provided.placeholder}
+                              </div>
+                            )}
+                          </Droppable>
+                        </div>
+                      </SectionCard>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
                 {provided.placeholder}
               </div>
             )}
           </Droppable>
         </ScrollArea>
-      </DragDropContext>
+      </div>
 
-      {/* Delete confirmation dialog */}
+      {/* Unified Delete Confirmation Dialog */}
       <Dialog
         open={deleteDialog.isOpen}
         onOpenChange={(isOpen) =>
@@ -145,11 +451,14 @@ export function SectionsManager({ courseId }: SectionsManagerProps) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Section</DialogTitle>
+            <DialogTitle>
+              Delete{' '}
+              {deleteDialog.item?.type === 'section' ? 'Section' : 'Lecture'}
+            </DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete the section "
-              {deleteDialog.section?.title}"? This action will also delete all
-              its contents, and it cannot be undone.
+              Are you sure you want to delete the{' '}
+              {deleteDialog.item?.type === 'section' ? 'section' : 'lecture'} "
+              {deleteDialog.item?.title}"? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -158,10 +467,7 @@ export function SectionsManager({ courseId }: SectionsManagerProps) {
             </DialogClose>
             <Button
               variant="destructive"
-              onClick={async () =>
-                // biome-ignore lint/style/noNonNullAssertion: <explanation>
-                await handleConfirmDelete(deleteDialog.section?.id!)
-              }
+              onClick={handleConfirmDelete}
               disabled={deleteDialog.isDeleting}
             >
               {deleteDialog.isDeleting ? (
@@ -174,6 +480,19 @@ export function SectionsManager({ courseId }: SectionsManagerProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+
+      {/* Render the Create Content Dialog if a section is selected */}
+      {selectedSectionForContent && (
+        <CreateContentDialog
+          sectionId={selectedSectionForContent}
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setSelectedSectionForContent(null);
+          }}
+          onAddContent={handleAddContentDialog}
+          isLoading={isContentPending}
+        />
+      )}
+    </DragDropContext>
   );
 }

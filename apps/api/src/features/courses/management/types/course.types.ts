@@ -36,7 +36,7 @@ export type CourseWithInstructors = Course & {
       description: string;
       isPreview: boolean;
       sectionId: string;
-      position: string;
+      position: bigint;
       isPublished: boolean;
       isFree: boolean;
       duration: number;

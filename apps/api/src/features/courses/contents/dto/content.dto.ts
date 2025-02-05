@@ -5,31 +5,46 @@ import { z } from "zod";
 // Constants
 const ASSET_ID_PATTERN = /^c[a-z0-9]{24}$/;
 
-// Base Content Schema
+// Base Content Schema for Creation
+const BaseCreateContentSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(2, "Title must be at least 2 characters long")
+    .max(100, "Title cannot exceed 100 characters"),
+  type: z.enum([
+    ContentType.VIDEO,
+    ContentType.DOCUMENT,
+    ContentType.QUIZ,
+    ContentType.ASSIGNMENT,
+  ]),
+}).strict();
+
+// Base Content Schema for Updates
 const BaseContentSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(3, "Title must be at least 3 characters long")
-    .max(100, "Title cannot exceed 100 characters"),
+    .min(2, "Title must be at least 2 characters long")
+    .max(100, "Title cannot exceed 100 characters")
+    .optional(),
 
   description: z
     .string()
     .trim()
-    .min(10, "Description must be at least 10 characters long")
     .max(1000, "Description cannot exceed 1000 characters")
     .optional()
     .nullable(),
 
-  isPreview: z.boolean().default(false),
-  isFree: z.boolean().default(false),
+  isPreview: z.boolean().optional(),
+  isFree: z.boolean().optional(),
 });
 
-// Individual Content Schemas
+// Individual Content Update Schemas
 const VideoContentSchema = BaseContentSchema.extend({
   type: z.literal(ContentType.VIDEO),
-  videoId: z.string().regex(ASSET_ID_PATTERN, "Invalid video asset ID format"),
-  duration: z.number().int().min(1, "Duration must be at least 1 second"),
+  videoId: z.string().regex(ASSET_ID_PATTERN, "Invalid video asset ID format").optional(),
+  duration: z.number().int().min(1, "Duration must be at least 1 second").optional(),
 }).strict();
 
 const DocumentContentSchema = BaseContentSchema.extend({
@@ -37,7 +52,8 @@ const DocumentContentSchema = BaseContentSchema.extend({
   content: z
     .string()
     .min(1, "Content cannot be empty")
-    .max(50000, "Content cannot exceed 50000 characters"),
+    .max(50000, "Content cannot exceed 50000 characters")
+    .optional(),
   attachments: z
     .array(
       z.string().regex(ASSET_ID_PATTERN, "Invalid attachment asset ID format"),
@@ -67,9 +83,10 @@ const QuizContentSchema = BaseContentSchema.extend({
       }),
     )
     .min(1, "Must have at least 1 question")
-    .max(50, "Cannot have more than 50 questions"),
-  passingScore: z.number().int().min(0).max(100).default(70),
-  timeLimit: z.number().int().min(0).max(180).optional(), // Time limit in minutes
+    .max(50, "Cannot have more than 50 questions")
+    .optional(),
+  passingScore: z.number().int().min(0).max(100).optional(),
+  timeLimit: z.number().int().min(0).max(180).optional(),
 }).strict();
 
 const AssignmentContentSchema = BaseContentSchema.extend({
@@ -77,7 +94,8 @@ const AssignmentContentSchema = BaseContentSchema.extend({
   instructions: z
     .string()
     .min(1, "Instructions cannot be empty")
-    .max(5000, "Instructions cannot exceed 5000 characters"),
+    .max(5000, "Instructions cannot exceed 5000 characters")
+    .optional(),
   rubric: z
     .array(
       z.object({
@@ -95,52 +113,15 @@ const AssignmentContentSchema = BaseContentSchema.extend({
     .max(10, "Cannot have more than 10 rubric criteria")
     .optional(),
   dueDate: z.string().datetime().optional(),
-  maxAttempts: z.number().int().min(1).max(10).default(1),
+  maxAttempts: z.number().int().min(1).max(10).optional(),
 }).strict();
-
-// Create Union Schema
-const CreateContentUnionSchema = z.discriminatedUnion("type", [
-  VideoContentSchema,
-  DocumentContentSchema,
-  QuizContentSchema,
-  AssignmentContentSchema,
-]);
-
-// Update Schemas
-const createUpdateSchema = <T extends ContentType, S extends z.ZodRawShape>(
-  type: T,
-  schema: z.ZodObject<S>,
-) =>
-  schema
-    .extend({
-      type: z.literal(type),
-    })
-    .partial()
-    .required({ type: true });
-
-const UpdateVideoSchema = createUpdateSchema(
-  ContentType.VIDEO,
-  VideoContentSchema,
-);
-const UpdateDocumentSchema = createUpdateSchema(
-  ContentType.DOCUMENT,
-  DocumentContentSchema,
-);
-const UpdateQuizSchema = createUpdateSchema(
-  ContentType.QUIZ,
-  QuizContentSchema,
-);
-const UpdateAssignmentSchema = createUpdateSchema(
-  ContentType.ASSIGNMENT,
-  AssignmentContentSchema,
-);
 
 // Update Union Schema
 const UpdateContentUnionSchema = z.discriminatedUnion("type", [
-  UpdateVideoSchema,
-  UpdateDocumentSchema,
-  UpdateQuizSchema,
-  UpdateAssignmentSchema,
+  VideoContentSchema,
+  DocumentContentSchema,
+  QuizContentSchema,
+  AssignmentContentSchema,
 ]);
 
 const CONTENT_ID_PATTERN = /^c[a-z0-9]{24}$/;
@@ -167,10 +148,6 @@ function createContentDto<T extends z.ZodType>(schema: T) {
 }
 
 // DTO Classes
-export class CreateContentDto extends createContentDto(
-  CreateContentUnionSchema,
-) {}
-export class UpdateContentDto extends createContentDto(
-  UpdateContentUnionSchema,
-) {}
+export class CreateContentDto extends createContentDto(BaseCreateContentSchema) {}
+export class UpdateContentDto extends createContentDto(UpdateContentUnionSchema) {}
 export class ReorderContentDto extends createContentDto(ReorderContentSchema) {}

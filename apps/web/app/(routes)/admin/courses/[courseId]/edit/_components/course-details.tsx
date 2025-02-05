@@ -19,7 +19,7 @@ import {
 import { CourseLevel } from '@learnify/types';
 import { Plus, X } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
-import type { EditCourseFormValues } from '../schema';
+import type { EditCourseFormValues } from '../../course-schema';
 
 const courseLevels = [
   { value: CourseLevel.BEGINNER, label: 'Beginner' },

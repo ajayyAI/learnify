@@ -1,20 +1,27 @@
 'use client';
 
-import { http } from '@/lib/http/fetch-client';
-import { useToast } from '@learnify/design-system/components/ui/use-toast';
-import { type Content, ContentType, type Section } from '@learnify/types';
+import {
+  createContent,
+  deleteContent as deleteContentAction,
+  publishContent as publishContentAction,
+  reorderContent as reorderContentAction,
+  unpublishContent as unpublishContentAction,
+  updateContent as updateContentAction,
+} from '@/app/(server)/actions/course/content';
+import { toast } from '@learnify/design-system/components/ui/sonner';
+import type {
+  CreateContentData,
+  ReorderContentData,
+  UpdateContentData,
+} from '@learnify/types/src';
+import { ContentType } from '@learnify/types/src/course';
 import { useCallback, useState } from 'react';
 
-export function useContent(
-  courseId: string,
-  sections: Section[],
-  updateSection: (sectionId: string, updates: Partial<Section>) => Promise<void>
-) {
+export function useContent() {
   const [expandedContents, setExpandedContents] = useState<string[]>([]);
-  const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const { toast } = useToast();
+  const [isPending, setIsPending] = useState<boolean>(false);
 
+  // Toggle expansion for a content item.
   const toggleContent = useCallback((contentId: string) => {
     setExpandedContents((prev) =>
       prev.includes(contentId)
@@ -24,186 +31,159 @@ export function useContent(
   }, []);
 
   const addContent = useCallback(
-    async (sectionId: string) => {
+    async (sectionId: string, data?: Partial<CreateContentData>) => {
+      setIsPending(true);
       try {
-        setIsPending(true);
-        const section = sections.find((s) => s.id === sectionId);
-        if (!section) throw new Error('Section not found');
+        const newContentData: CreateContentData = {
+          title: data?.title || 'New Lecture',
+          type: data?.type || ContentType.VIDEO,
+        };
 
-        const response = await http.post<Content>(
-          `/api/v1/courses/${courseId}/sections/${sectionId}/contents`,
-          {
-            title: 'New Lecture',
-            description: '',
-            type: ContentType.VIDEO,
-          }
-        );
-
-        const updatedContents = [...(section.contents || []), response];
-        await updateSection(sectionId, { contents: updatedContents });
-        setExpandedContents((prev) => [...prev, response.id]);
-
-        toast({
-          title: 'Content added',
-          description: 'New lecture has been created successfully.',
-        });
-      } catch (err) {
-        setError(err as Error);
-        toast({
-          title: 'Error adding content',
-          description: (err as Error).message,
-          variant: 'destructive',
-        });
+        const response = await createContent(sectionId, newContentData);
+        if (!response.success) {
+          throw new Error(response.error?.message || 'Error adding content');
+        }
+        toast.success('New lecture added');
+        return response.data;
+      } catch (_err) {
+        toast.error('Failed to add lecture');
+        return null;
       } finally {
         setIsPending(false);
       }
     },
-    [courseId, sections, updateSection, toast]
+    []
   );
 
   const updateContent = useCallback(
     async (
       sectionId: string,
       contentId: string,
-      updates: {
-        title?: string;
-        description?: string | null;
-      }
+      updates: Partial<UpdateContentData>
     ) => {
+      if (!Object.keys(updates).length) return null;
+      setIsPending(true);
       try {
-        setIsPending(true);
-        const section = sections.find((s) => s.id === sectionId);
-        if (!section) throw new Error('Section not found');
-
-        const response = await http.patch<Content>(
-          `/api/v1/courses/${courseId}/sections/${sectionId}/contents/${contentId}`,
+        const response = await updateContentAction(
+          sectionId,
+          contentId,
           updates
         );
-
-        const updatedContents =
-          section.contents?.map((content) =>
-            content.id === contentId ? { ...content, ...response } : content
-          ) || [];
-
-        await updateSection(sectionId, { contents: updatedContents });
-
-        toast({
-          title: 'Content updated',
-          description: 'Lecture has been updated successfully.',
-        });
-      } catch (err) {
-        setError(err as Error);
-        toast({
-          title: 'Error updating content',
-          description: (err as Error).message,
-          variant: 'destructive',
-        });
+        if (!response.success) {
+          throw new Error(response.error?.message || 'Error updating content');
+        }
+        toast.success('Lecture updated');
+        return response.data;
+      } catch (_err) {
+        toast.error('Failed to update lecture');
+        return null;
       } finally {
         setIsPending(false);
       }
     },
-    [courseId, sections, updateSection, toast]
+    []
   );
 
   const deleteContent = useCallback(
     async (sectionId: string, contentId: string) => {
+      setIsPending(true);
       try {
-        setIsPending(true);
-        const section = sections.find((s) => s.id === sectionId);
-        if (!section) throw new Error('Section not found');
+        const response = await deleteContentAction(sectionId, contentId);
 
-        await http.delete(
-          `/api/v1/courses/${courseId}/sections/${sectionId}/contents/${contentId}`
-        );
-
-        const updatedContents =
-          section.contents?.filter((content) => content.id !== contentId) || [];
-
-        await updateSection(sectionId, { contents: updatedContents });
-        setExpandedContents((prev) => prev.filter((id) => id !== contentId));
-
-        toast({
-          title: 'Content deleted',
-          description: 'Lecture has been deleted successfully.',
-        });
-      } catch (err) {
-        setError(err as Error);
-        toast({
-          title: 'Error deleting content',
-          description: (err as Error).message,
-          variant: 'destructive',
-        });
+        if (response === null) {
+          setExpandedContents((prev) => prev.filter((id) => id !== contentId));
+          toast.success('Lecture deleted');
+        } else {
+          const errorMessage =
+            response.error?.message || 'Error deleting lecture';
+          toast.error(errorMessage);
+        }
+        return true;
+      } catch (_err) {
+        toast.error('Failed to delete lecture');
+        return false;
       } finally {
         setIsPending(false);
       }
     },
-    [courseId, sections, updateSection, toast]
+    []
   );
 
   const reorderContent = useCallback(
-    async (
-      sectionId: string,
-      sourceIndex: number,
-      destinationIndex: number
-    ) => {
-      const section = sections.find((s) => s.id === sectionId);
-      if (!section?.contents) return;
-
-      const updatedContents = [...section.contents];
-      const [removed] = updatedContents.splice(sourceIndex, 1);
-      updatedContents.splice(destinationIndex, 0, removed);
-
-      // Optimistically update the UI
-      await updateSection(sectionId, { contents: updatedContents });
-
+    async (sectionId: string, reorderData: ReorderContentData) => {
+      setIsPending(true);
       try {
-        setIsPending(true);
-        const targetContent =
-          updatedContents[
-            destinationIndex > sourceIndex
-              ? destinationIndex
-              : destinationIndex - 1
-          ];
-
-        await http.patch(
-          `/api/v1/courses/${courseId}/sections/${sectionId}/contents/reorder`,
-          {
-            sourceContentId: removed.id,
-            targetContentId: targetContent.id,
-            position: destinationIndex > sourceIndex ? 'after' : 'before',
-          }
-        );
-
-        toast({
-          title: 'Content reordered',
-          description: 'Lecture order has been updated successfully.',
-        });
-      } catch (err) {
-        // Revert optimistic update on error
-        if (section.contents) {
-          await updateSection(sectionId, { contents: section.contents });
+        const response = await reorderContentAction(sectionId, reorderData);
+        if (!response.success) {
+          throw new Error(
+            response.error?.message || 'Failed to reorder content'
+          );
         }
-        setError(err as Error);
-        toast({
-          title: 'Error reordering content',
-          description: (err as Error).message,
-          variant: 'destructive',
-        });
+        toast.success('Lectures reordered');
+        return true;
+      } catch (_err) {
+        toast.error('Failed to reorder lectures');
+        return false;
       } finally {
         setIsPending(false);
       }
     },
-    [courseId, sections, updateSection, toast]
+    []
+  );
+
+  const publishContent = useCallback(
+    async (sectionId: string, contentId: string) => {
+      setIsPending(true);
+      try {
+        const response = await publishContentAction(sectionId, contentId);
+        if (!response.success) {
+          throw new Error(
+            response.error?.message || 'Failed to publish content'
+          );
+        }
+        toast.success('Lecture published');
+        return true;
+      } catch (_err) {
+        toast.error('Failed to publish lecture');
+        return false;
+      } finally {
+        setIsPending(false);
+      }
+    },
+    []
+  );
+
+  const unpublishContent = useCallback(
+    async (sectionId: string, contentId: string) => {
+      setIsPending(true);
+      try {
+        const response = await unpublishContentAction(sectionId, contentId);
+        if (!response.success) {
+          throw new Error(
+            response.error?.message || 'Failed to unpublish content'
+          );
+        }
+        toast.success('Lecture unpublished');
+        return true;
+      } catch (_err) {
+        toast.error('Failed to unpublish lecture');
+        return false;
+      } finally {
+        setIsPending(false);
+      }
+    },
+    []
   );
 
   return {
     expandedContents,
     isPending,
-    error,
     toggleContent,
     addContent,
     updateContent,
     deleteContent,
     reorderContent,
+    publishContent,
+    unpublishContent,
   };
 }
