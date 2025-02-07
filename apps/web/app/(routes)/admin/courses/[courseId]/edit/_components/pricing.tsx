@@ -17,19 +17,23 @@ interface PricingProps {
 }
 
 export function Pricing({ form }: PricingProps) {
-  const mainPrice = form.watch('price');
-  const discountPrice = form.watch('discountPrice');
+  const mainPriceRaw = form.watch('price');
+  const discountPriceRaw = form.watch('discountPrice');
+
+  // Ensure that we're comparing numbers:
+  const mainPrice = Number(mainPriceRaw);
+  const discountPrice = Number(discountPriceRaw);
 
   const discountPercentage =
     mainPrice && discountPrice
       ? Math.round(((mainPrice - discountPrice) / mainPrice) * 100)
       : 0;
 
-  const isDiscountValid = discountPrice
-    ? mainPrice
+  // Validate discount: if discountPrice is provided (non-zero), it should be less than or equal to mainPrice.
+  const isDiscountValid =
+    discountPriceRaw !== null && discountPriceRaw !== undefined
       ? discountPrice <= mainPrice
-      : false
-    : true;
+      : true;
 
   return (
     <Card className="p-6">
@@ -48,7 +52,9 @@ export function Pricing({ form }: PricingProps) {
                     min={0}
                     step={0.01}
                     value={field.value}
-                    onChange={(value) => field.onChange(value ?? 0)}
+                    onChange={(value: number | null) => {
+                      field.onChange(value);
+                    }}
                   />
                 </FormControl>
                 <FormMessage />
@@ -78,7 +84,9 @@ export function Pricing({ form }: PricingProps) {
                     error={!isDiscountValid}
                     success={Boolean(discountPrice) && isDiscountValid}
                     value={field.value}
-                    onChange={(value) => field.onChange(value ?? 0)}
+                    onChange={(value: number | null) => {
+                      field.onChange(value);
+                    }}
                   />
                 </FormControl>
                 {!isDiscountValid && (
