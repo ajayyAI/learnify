@@ -26,25 +26,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@learnify/design-system/components/ui/select';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import { ContentType } from '@learnify/types/src/course';
 import { Loader2, Plus } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 
 const formSchema = z.object({
   title: z
     .string()
     .min(3, 'Title must be at least 3 characters')
     .max(100, 'Title must not exceed 100 characters'),
-  type: z.enum(
-    [
-      ContentType.VIDEO,
-      ContentType.DOCUMENT,
-    ],
-    {
-      errorMap: () => ({ message: 'Please select a content type' }),
-    }
-  ),
+  type: z.enum([ContentType.VIDEO, ContentType.DOCUMENT], {
+    errorMap: () => ({ message: 'Please select a content type' }),
+  }),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -70,7 +64,7 @@ export function CreateContentDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
-      type: ContentType.VIDEO, 
+      type: ContentType.VIDEO,
     },
   });
 
@@ -134,16 +128,15 @@ export function CreateContentDialog({
             <DialogFooter>
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (
-                    <>
+                  <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Creating...
                   </>
                 ) : (
-                    <>
+                  <>
                     <Plus className="mr-2 h-4 w-4" />
-                Add Lecture
-                    </>
-
+                    Add Lecture
+                  </>
                 )}
               </Button>
             </DialogFooter>

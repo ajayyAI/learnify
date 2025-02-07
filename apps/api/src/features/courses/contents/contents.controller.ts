@@ -150,7 +150,6 @@ export class ContentsController {
     return await this.contentsService.findOne(contentId, sectionId, user);
   }
 
-
   @Patch("reorder")
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
@@ -293,7 +292,6 @@ export class ContentsController {
   ): Promise<void> {
     await this.contentsService.remove(contentId, sectionId, user);
   }
-
 
   @Post(":id/publish")
   @Roles(UserRole.ADMIN)

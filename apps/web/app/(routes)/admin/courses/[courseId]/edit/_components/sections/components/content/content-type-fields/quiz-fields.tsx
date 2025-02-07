@@ -12,19 +12,23 @@ import {
   SelectValue,
 } from '@learnify/design-system/components/ui/select';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
-import type { Content, QuizContent, QuizQuestion } from '@learnify/types';
+import type {
+  Content,
+  QuizContentFields,
+  QuizQuestion,
+} from '@learnify/types';
 import { ContentType } from '@learnify/types';
 import { PlusIcon, XIcon } from 'lucide-react';
 
 interface QuizFieldsProps {
   content: Content;
-  onUpdate: (updates: Partial<QuizContent>) => void;
+  onUpdate: (updates: Partial<QuizContentFields>) => void;
 }
 
 export function QuizFields({ content, onUpdate }: QuizFieldsProps) {
   // Type guard to ensure content is QuizContent
   if (content.type !== ContentType.QUIZ) return null;
-  const quizContent = content as QuizContent;
+  const quizContent = content as unknown as QuizContentFields;
 
   const addQuestion = () => {
     const newQuestion: QuizQuestion = {
@@ -34,7 +38,6 @@ export function QuizFields({ content, onUpdate }: QuizFieldsProps) {
       explanation: '',
     };
     onUpdate({
-      type: ContentType.QUIZ,
       questions: [...(quizContent.questions || []), newQuestion],
     });
   };
@@ -43,7 +46,6 @@ export function QuizFields({ content, onUpdate }: QuizFieldsProps) {
     const updatedQuestions = [...(quizContent.questions || [])];
     updatedQuestions[index] = { ...updatedQuestions[index], ...updates };
     onUpdate({
-      type: ContentType.QUIZ,
       questions: updatedQuestions,
     });
   };
@@ -53,7 +55,6 @@ export function QuizFields({ content, onUpdate }: QuizFieldsProps) {
       (_, i) => i !== index
     );
     onUpdate({
-      type: ContentType.QUIZ,
       questions: updatedQuestions,
     });
   };
@@ -74,7 +75,6 @@ export function QuizFields({ content, onUpdate }: QuizFieldsProps) {
               value={quizContent.passingScore || ''}
               onChange={(e) =>
                 onUpdate({
-                  type: ContentType.QUIZ,
                   passingScore: Number.parseInt(e.target.value, 10) || 0,
                 })
               }
@@ -94,7 +94,6 @@ export function QuizFields({ content, onUpdate }: QuizFieldsProps) {
               value={quizContent.timeLimit || ''}
               onChange={(e) =>
                 onUpdate({
-                  type: ContentType.QUIZ,
                   timeLimit: Number.parseInt(e.target.value, 10) || 0,
                 })
               }

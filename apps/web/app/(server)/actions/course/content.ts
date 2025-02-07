@@ -29,7 +29,7 @@ export async function createContent(
 export async function updateContent(
   sectionId: string,
   contentId: string,
-  data: UpdateContentData
+  data: Partial<UpdateContentData>
 ): Promise<ApiResponse<Content>> {
   try {
     return await http.patch<ApiResponse<Content>>(

@@ -32,7 +32,8 @@ const URL_EXPIRATION = {
 
 const MAX_UPLOAD_SIZE = {
   VIDEO: 1024 * 1024 * 1024, // 1GB
-  IMAGE: 10 * 1024 * 1024, // 10MB
+  IMAGE: 5 * 1024 * 1024, // 5MB
+  DOCUMENT: 10 * 1024 * 1024, // 10MB
 };
 
 @Injectable()
@@ -68,6 +69,7 @@ export class MediaService {
       maxUploadSize: {
         video: MAX_UPLOAD_SIZE.VIDEO,
         image: MAX_UPLOAD_SIZE.IMAGE,
+        document: MAX_UPLOAD_SIZE.DOCUMENT,
       },
     };
 
@@ -109,28 +111,43 @@ export class MediaService {
     fileSize: number,
     type: AssetType,
   ) {
-    // Validate file size
+    // Validate file size based on asset type
     const maxSize =
-      type === AssetType.VIDEO
-        ? this.config.maxUploadSize.video
-        : this.config.maxUploadSize.image;
+      this.config.maxUploadSize[
+        type.toLowerCase() as keyof typeof this.config.maxUploadSize
+      ];
+
+    if (!maxSize) {
+      throw new BadRequestException(`Unsupported asset type: ${type}`);
+    }
 
     if (fileSize > maxSize) {
       throw new BadRequestException(
-        `File size exceeds maximum allowed size of ${maxSize} bytes`,
+        `File size exceeds maximum allowed size of ${maxSize / (1024 * 1024)}MB for ${type}`,
       );
     }
 
-    // Validate content type
-    const validVideoTypes = ["video/mp4", "video/quicktime"];
-    const validImageTypes = ["image/jpeg", "image/png", "image/webp"];
+    // Validate content type based on asset type
+    const validTypes = {
+      [AssetType.VIDEO]: ["video/mp4", "video/webm", "video/quicktime"],
+      [AssetType.IMAGE]: [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/webp",
+        "image/gif",
+      ],
+      [AssetType.DOCUMENT]: [
+        "application/pdf",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ],
+    };
 
-    const validTypes =
-      type === AssetType.VIDEO ? validVideoTypes : validImageTypes;
-
-    if (!validTypes.includes(contentType.toLowerCase())) {
+    const allowedTypes = validTypes[type];
+    if (!allowedTypes?.includes(contentType.toLowerCase())) {
       throw new BadRequestException(
-        `Invalid content type. Must be one of: ${validTypes.join(", ")}`,
+        `Invalid content type for ${type}. Must be one of: ${allowedTypes?.join(", ")}`,
       );
     }
   }
@@ -272,7 +289,7 @@ export class MediaService {
       }
     }
 
-    // For images, just mark as ready
+    // For images and documents, just mark as ready
     await this.prisma.asset.update({
       where: { id: assetId },
       data: { status: AssetStatus.READY },
@@ -310,9 +327,14 @@ export class MediaService {
       };
     }
 
+    // For images and documents, return the CloudFront URL
     const url = `${this.config.cloudFrontUrl}/${asset.key}`;
-    // For images, return the CloudFront URL
-    return { url, status: asset.status, type: AssetType.IMAGE };
+    return {
+      url,
+      status: asset.status,
+      type: asset.type,
+      ...(asset.type === AssetType.VIDEO ? { tokens: undefined } : {}),
+    };
   }
 
   async deleteAsset(assetId: string): Promise<void> {

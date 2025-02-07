@@ -11,8 +11,13 @@ export enum ContentState {
   ARCHIVED = 'ARCHIVED',
 }
 
-// Base content interface
-export interface BaseContent {
+export type DeepPartial<T> = {
+  [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
+};
+
+// The generic base content type.
+// biome-ignore lint/complexity/noBannedTypes: <explanation>
+export interface BaseContent<T = {}> {
   id: string;
   sectionId: string;
   title: string;
@@ -24,19 +29,16 @@ export interface BaseContent {
   isFree: boolean;
   createdAt: Date;
   updatedAt: Date;
+  content: T;
 }
 
-// Video content
-export interface VideoContent extends BaseContent {
-  type: ContentType.VIDEO;
+export interface VideoContentFields {
   videoId: string;
   duration: number;
 }
 
-// Document content
-export interface DocumentContent extends BaseContent {
-  type: ContentType.DOCUMENT;
-  content: string;
+export interface DocumentContentFields {
+  text: string;
   attachments?: string[];
 }
 
@@ -48,13 +50,6 @@ export interface QuizQuestion {
   explanation?: string;
 }
 
-export interface QuizContent extends BaseContent {
-  type: ContentType.QUIZ;
-  questions: QuizQuestion[];
-  passingScore: number;
-  timeLimit?: number;
-}
-
 // Assignment content
 export interface RubricCriterion {
   criterion: string;
@@ -62,8 +57,13 @@ export interface RubricCriterion {
   description?: string;
 }
 
-export interface AssignmentContent extends BaseContent {
-  type: ContentType.ASSIGNMENT;
+export interface QuizContentFields {
+  questions: QuizQuestion[];
+  passingScore: number;
+  timeLimit?: number;
+}
+
+export interface AssignmentContentFields {
   instructions: string;
   rubric?: RubricCriterion[];
   deadline?: string;
@@ -73,89 +73,36 @@ export interface AssignmentContent extends BaseContent {
   submissionType: 'file' | 'text' | 'link' | 'github';
 }
 
-// Union type for all content types
+export interface VideoContent extends BaseContent<VideoContentFields> {
+  type: ContentType.VIDEO;
+}
+
+export interface DocumentContent extends BaseContent<DocumentContentFields> {
+  type: ContentType.DOCUMENT;
+}
+
+export interface QuizContent extends BaseContent<QuizContentFields> {
+  type: ContentType.QUIZ;
+}
+
+export interface AssignmentContent
+  extends BaseContent<AssignmentContentFields> {
+  type: ContentType.ASSIGNMENT;
+}
+
 export type Content =
   | VideoContent
   | DocumentContent
   | QuizContent
   | AssignmentContent;
 
-// Helper type guard functions
-export const isVideoContent = (content: Content): content is VideoContent =>
-  content.type === ContentType.VIDEO;
-
-export const isDocumentContent = (
-  content: Content
-): content is DocumentContent => content.type === ContentType.DOCUMENT;
-
-export const isQuizContent = (content: Content): content is QuizContent =>
-  content.type === ContentType.QUIZ;
-
-export const isAssignmentContent = (
-  content: Content
-): content is AssignmentContent => content.type === ContentType.ASSIGNMENT;
-
-// Create content data type
 export interface CreateContentData {
   title: string;
-  description?: string | null;
-  type: ContentType;
-  isPreview?: boolean;
-  isFree?: boolean;
-
-  // Video specific
-  videoId?: string;
-  duration?: number;
-
-  // Document specific
-  content?: string;
-  attachments?: string[];
-
-  // Quiz specific
-  questions?: QuizQuestion[];
-  passingScore?: number;
-  timeLimit?: number;
-
-  // Assignment specific
-  instructions?: string;
-  rubric?: RubricCriterion[];
-  dueDate?: string;
-  maxAttempts?: number;
-}
-
-// Update content data type
-export interface UpdateContentData
-  extends Partial<Omit<CreateContentData, 'type'>> {
   type: ContentType;
 }
 
-// API update type for content
-export type ContentUpdate = {
-  title?: string;
-  description?: string | null;
-  isPreview?: boolean;
-  isFree?: boolean;
-  state?: ContentState;
-  position?: number;
-
-  // Video specific
-  videoId?: string;
-  duration?: number;
-
-  // Document specific
-  content?: string;
-  attachments?: string[];
-
-  // Quiz specific
-  questions?: QuizQuestion[];
-  passingScore?: number;
-  timeLimit?: number;
-
-  // Assignment specific
-  instructions?: string;
-  rubric?: RubricCriterion[];
-  deadline?: string;
-  dueDate?: string;
-  maxAttempts?: number;
-  submissionType?: 'file' | 'text' | 'link' | 'github';
-};
+export type UpdateContentData =
+  | DeepPartial<VideoContent>
+  | DeepPartial<DocumentContent>
+  | DeepPartial<QuizContent>
+  | DeepPartial<AssignmentContent>;

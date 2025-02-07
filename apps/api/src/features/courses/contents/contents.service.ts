@@ -12,6 +12,7 @@ import { ContentResponseDto } from "./dto/content-response.dto";
 import { CreateContentDto, UpdateContentDto } from "./dto/content.dto";
 import { ContentOrderService } from "./services/content-order.service";
 import { ContentValidationService } from "./services/content-validation.service";
+import { ContentUpdatingService } from "./services/update-content.service";
 
 @Injectable()
 export class ContentsService {
@@ -21,6 +22,7 @@ export class ContentsService {
     private readonly prisma: PrismaService,
     private readonly orderService: ContentOrderService,
     private readonly validationService: ContentValidationService,
+    private readonly contentUpdateService: ContentUpdatingService,
   ) {}
 
   private mapContentToDto(content: Content): ContentResponseDto {
@@ -144,45 +146,19 @@ export class ContentsService {
   async update(
     contentId: string,
     sectionId: string,
-    dto: UpdateContentDto,
+    updateContentDto: UpdateContentDto,
     user: TUser,
   ): Promise<ContentResponseDto> {
     try {
       this.validateAdminAccess(user);
-      const existingContent = await this.validationService.validateContentExists(
+      this.logger.debug(
+        `Updating content ${contentId} in section ${sectionId}`,
+      );
+      return await this.contentUpdateService.update(
         contentId,
         sectionId,
+        updateContentDto,
       );
-
-      if (dto.type && dto.type !== existingContent.type) {
-        throw new ForbiddenException(
-          "Content type cannot be changed after creation",
-        );
-      }
-
-      // If videoId is being updated, validate the new video
-      if (dto.videoId && dto.videoId !== existingContent.videoId) {
-        await this.validationService.validateContentAssets({
-          ...dto,
-          type: existingContent.type,
-        });
-      }
-
-      const { type, ...updateData } = dto;
-      const updatedContent = await this.prisma.content.update({
-        where: { id: contentId },
-        data: updateData,
-        include: {
-          video: {
-            include: {
-              videoDetails: true,
-            },
-          },
-        },
-      });
-
-      this.logger.log(`Updated content ${contentId} in section ${sectionId}`);
-      return this.mapContentToDto(updatedContent);
     } catch (error) {
       this.logger.error(
         `Error updating content ${contentId} in section ${sectionId}: ${error.message}`,
@@ -234,7 +210,8 @@ export class ContentsService {
               tx.content.update({
                 where: { id: c.id },
                 data: {
-                  position: BigInt(c.position) - this.orderService.POSITION_INCREMENT,
+                  position:
+                    BigInt(c.position) - this.orderService.POSITION_INCREMENT,
                 },
               }),
             ),

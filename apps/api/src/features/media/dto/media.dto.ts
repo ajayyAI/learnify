@@ -1,4 +1,4 @@
-import { AssetStatus, AssetType } from "@prisma/client";
+import { AssetType } from "@prisma/client";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 import {
@@ -38,7 +38,9 @@ const UploadRequestSchema = z
       .enum(SUPPORTED_FILE_TYPES)
       .describe(`Allowed MIME types: ${SUPPORTED_FILE_TYPES.join(", ")}`),
     fileSize: z.number().int().positive("File size must be a positive integer"),
-    type: z.nativeEnum(AssetType).describe("Type of the file (VIDEO or IMAGE)"),
+    type: z
+      .nativeEnum(AssetType)
+      .describe("Type of the asset (VIDEO, IMAGE, DOCUMENT)"),
     purpose: z.nativeEnum(AssetPurpose).describe("Purpose of the upload"),
   })
   .superRefine((data, ctx) => {
@@ -60,6 +62,25 @@ const UploadRequestSchema = z
         code: z.ZodIssueCode.custom,
         message: `Invalid content type for ${data.purpose}. Allowed types: ${rules.acceptedTypes.join(", ")}`,
         path: ["contentType"],
+      });
+    }
+
+    // Type validation based on content type
+    const contentTypeToAssetType = {
+      "video/": AssetType.VIDEO,
+      "image/": AssetType.IMAGE,
+      "application/": AssetType.DOCUMENT,
+    };
+
+    const expectedType = Object.entries(contentTypeToAssetType).find(
+      ([prefix]) => data.contentType.startsWith(prefix),
+    )?.[1];
+
+    if (expectedType && data.type !== expectedType) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Asset type ${data.type} does not match content type ${data.contentType}`,
+        path: ["type"],
       });
     }
   });
@@ -87,33 +108,3 @@ const AssetUrlResponseSchema = z.object({
 });
 
 export class AssetUrlResponseDto extends createZodDto(AssetUrlResponseSchema) {}
-
-// Asset Details Schema
-const AssetDetailsSchema = z.object({
-  id: z.string().describe("Unique identifier for the asset"),
-  status: z
-    .nativeEnum(AssetStatus)
-    .describe("Current status of the asset processing"),
-  muxAssetId: z.string().describe("Unique identifier for the Mux asset"),
-  muxPlaybackId: z.string().describe("Unique identifier for playing the video"),
-  duration: z.number().describe("Duration of the video"),
-  streamingUrl: z
-    .string()
-    .url()
-    .describe("Complete URL for streaming the video"),
-  thumbnailUrl: z.string().url().describe("Complete URL for thumbnail"),
-  tokens: z
-    .object({
-      playback: z.object({
-        token: z.string(),
-        exp: z.number(),
-      }),
-      thumbnail: z.object({
-        token: z.string(),
-        exp: z.number(),
-      }),
-    })
-    .describe("Playback and thumbnail tokens"),
-});
-
-export class AssetDetailsDto extends createZodDto(AssetDetailsSchema) {}

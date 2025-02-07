@@ -2,68 +2,79 @@ import { ContentType } from "@prisma/client";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
-// Constants
 const ASSET_ID_PATTERN = /^c[a-z0-9]{24}$/;
 
-// Base Content Schema for Creation
-const BaseCreateContentSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(2, "Title must be at least 2 characters long")
-    .max(100, "Title cannot exceed 100 characters"),
-  type: z.enum([
-    ContentType.VIDEO,
-    ContentType.DOCUMENT,
-    ContentType.QUIZ,
-    ContentType.ASSIGNMENT,
-  ]),
-}).strict();
+const BaseCreateContentSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, "Title must be at least 1 characters long")
+      .max(100, "Title cannot exceed 100 characters"),
+    type: z.nativeEnum(ContentType),
+  })
+  .strict();
 
-// Base Content Schema for Updates
-const BaseContentSchema = z.object({
-  title: z
+/** Base schema for updating content.
+ *  All fields here are optional so that auto-save can update only the changed (dirty) fields.
+ */
+const BaseContentSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, "Title must be at least 1 characters long")
+      .max(100, "Title cannot exceed 100 characters")
+      .optional(),
+    description: z
+      .string()
+      .trim()
+      .max(1000, "Description cannot exceed 1000 characters")
+      .optional()
+      .nullable(),
+    isPreview: z.boolean().optional(),
+    isFree: z.boolean().optional(),
+    // type: z.nativeEnum(ContentType).optional(),
+  })
+  .strict();
+
+/** Video content update schema */
+export const VideoContentSchema = BaseContentSchema.extend({
+  videoId: z
     .string()
-    .trim()
-    .min(2, "Title must be at least 2 characters long")
-    .max(100, "Title cannot exceed 100 characters")
+    .regex(ASSET_ID_PATTERN, "Invalid video asset ID format")
     .optional(),
-
-  description: z
-    .string()
-    .trim()
-    .max(1000, "Description cannot exceed 1000 characters")
-    .optional()
-    .nullable(),
-
-  isPreview: z.boolean().optional(),
-  isFree: z.boolean().optional(),
-});
-
-// Individual Content Update Schemas
-const VideoContentSchema = BaseContentSchema.extend({
-  type: z.literal(ContentType.VIDEO),
-  videoId: z.string().regex(ASSET_ID_PATTERN, "Invalid video asset ID format").optional(),
-  duration: z.number().int().min(1, "Duration must be at least 1 second").optional(),
+  duration: z
+    .number()
+    .int()
+    .min(1, "Duration must be at least 1 second")
+    .optional(),
 }).strict();
 
-const DocumentContentSchema = BaseContentSchema.extend({
-  type: z.literal(ContentType.DOCUMENT),
+/** Document content update schema */
+export const DocumentContentSchema = BaseContentSchema.extend({
   content: z
-    .string()
-    .min(1, "Content cannot be empty")
-    .max(50000, "Content cannot exceed 50000 characters")
-    .optional(),
-  attachments: z
-    .array(
-      z.string().regex(ASSET_ID_PATTERN, "Invalid attachment asset ID format"),
-    )
-    .max(10, "Cannot have more than 10 attachments")
+    .object({
+      text: z
+        .string()
+        .min(1, "Content cannot be empty")
+        .max(50000, "Content cannot exceed 50000 characters")
+        .optional(),
+      attachments: z
+        .array(
+          z
+            .string()
+            .regex(ASSET_ID_PATTERN, "Invalid attachment asset ID format"),
+        )
+        .max(5, "Cannot have more than 5 attachments")
+        .optional(),
+    })
+    .strict()
     .optional(),
 }).strict();
 
+/** Quiz content update schema */
 const QuizContentSchema = BaseContentSchema.extend({
-  type: z.literal(ContentType.QUIZ),
   questions: z
     .array(
       z.object({
@@ -89,8 +100,8 @@ const QuizContentSchema = BaseContentSchema.extend({
   timeLimit: z.number().int().min(0).max(180).optional(),
 }).strict();
 
+/** Assignment content update schema */
 const AssignmentContentSchema = BaseContentSchema.extend({
-  type: z.literal(ContentType.ASSIGNMENT),
   instructions: z
     .string()
     .min(1, "Instructions cannot be empty")
@@ -116,38 +127,50 @@ const AssignmentContentSchema = BaseContentSchema.extend({
   maxAttempts: z.number().int().min(1).max(10).optional(),
 }).strict();
 
-// Update Union Schema
-const UpdateContentUnionSchema = z.discriminatedUnion("type", [
+/** Schema for updating content based on its type.
+ * The type field is optional to support partial updates.
+ */
+const UpdateContentSchema = z.union([
   VideoContentSchema,
   DocumentContentSchema,
   QuizContentSchema,
   AssignmentContentSchema,
 ]);
 
+/** Regular expression for validating content IDs */
 const CONTENT_ID_PATTERN = /^c[a-z0-9]{24}$/;
 
-// Reorder Content Schema
+/** Schema for reordering content items.
+ *  This schema is used when moving a content item relative to another.
+ */
 const ReorderContentSchema = z.object({
   sourceContentId: z
     .string()
     .regex(CONTENT_ID_PATTERN, "Invalid source content ID format")
     .describe("ID of the content to be moved"),
-
   targetContentId: z
     .string()
     .regex(CONTENT_ID_PATTERN, "Invalid target content ID format")
     .describe("ID of the content to be moved to"),
-
   position: z
     .enum(["before", "after"])
     .describe("Whether to place the source before or after the target"),
 });
 
+/** Helper to create a Zod DTO class from a schema */
 function createContentDto<T extends z.ZodType>(schema: T) {
   return createZodDto(schema);
 }
 
-// DTO Classes
-export class CreateContentDto extends createContentDto(BaseCreateContentSchema) {}
-export class UpdateContentDto extends createContentDto(UpdateContentUnionSchema) {}
+/** DTO class for creating content (if needed elsewhere) */
+export class CreateContentDto extends createContentDto(
+  BaseCreateContentSchema,
+) {}
+
+/** DTO class for updating content.
+ *  This is the unified DTO that will validate auto-save or full update requests.
+ */
+export class UpdateContentDto extends createContentDto(UpdateContentSchema) {}
+
+/** DTO class for reordering content items */
 export class ReorderContentDto extends createContentDto(ReorderContentSchema) {}

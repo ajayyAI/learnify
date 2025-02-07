@@ -1,4 +1,8 @@
-import type { FileType, SupportedFileType } from '@learnify/types';
+import type {
+  AssetPurpose,
+  FileType,
+  SupportedFileType,
+} from '@learnify/types';
 import type { ReactNode } from 'react';
 
 export interface ValidationRules {
@@ -15,19 +19,12 @@ export interface UploadProgress {
   error?: string;
 }
 
-export type UploadPurpose =
-  | 'COURSE_PREVIEW'
-  | 'COURSE_THUMBNAIL'
-  | 'COURSE_CHAPTER'
-  | 'USER_AVATAR'
-  | 'USER_CONTENT';
-
 export interface FileUploadProps {
   onUploadComplete: (assetId: string, metadata?: { duration?: number }) => void;
   onUploadError?: (error: string) => void;
   onUploadProgress?: (progress: UploadProgress) => void;
   validationRules: ValidationRules;
-  purpose: UploadPurpose;
+  purpose: AssetPurpose;
   type: FileType;
   assetId?: string;
   disabled?: boolean;

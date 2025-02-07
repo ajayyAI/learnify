@@ -17,10 +17,12 @@ import type {
   AssignmentContent,
   Content,
   RubricCriterion,
-  SupportedFileType,
-  ValidFileExtension,
 } from '@learnify/types';
-import { AssetPurpose, ContentType } from '@learnify/types';
+import {
+  AssetPurpose,
+  ContentType,
+  FILE_VALIDATION_RULES,
+} from '@learnify/types';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
@@ -28,16 +30,6 @@ interface AssignmentFieldsProps {
   content: Content;
   onUpdate: (updates: Partial<AssignmentContent>) => void;
 }
-
-const validationRules = {
-  maxSize: 100 * 1024 * 1024, // 100MB
-  acceptedTypes: [
-    'application/pdf',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  ] as SupportedFileType[],
-  acceptedExtensions: ['pdf', 'doc', 'docx'] as ValidFileExtension[],
-};
 
 const submissionTypes = [
   { value: 'file', label: 'File Upload' },
@@ -309,7 +301,7 @@ export function AssignmentFields({ content, onUpdate }: AssignmentFieldsProps) {
           <Label className="font-medium text-sm">Additional Resources</Label>
           <div className="relative w-full max-w-md">
             <FileUpload
-              validationRules={validationRules}
+              validationRules={FILE_VALIDATION_RULES.COURSE_DOCUMENT}
               purpose={AssetPurpose.COURSE_CHAPTER}
               type="document"
               onUploadComplete={handleUploadComplete}

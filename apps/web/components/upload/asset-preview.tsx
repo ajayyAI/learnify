@@ -111,14 +111,14 @@ export function AssetPreview({
       )}
 
       {showMedia && type === 'document' && (
-        <div className="flex h-full w-full items-center justify-center">
-          <div className="flex flex-col items-center gap-2 p-4">
-            <FileText className="h-12 w-12 text-muted-foreground" />
+        <div className="flex h-full w-full items-center justify-center rounded-md border bg-muted/5 transition-colors hover:bg-muted/10">
+          <div className="flex items-center gap-2 p-2">
+            <FileText className="h-5 w-5 flex-shrink-0 text-muted-foreground" />
             <a
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="max-w-[200px] truncate text-primary text-sm hover:underline"
             >
               View Document
             </a>

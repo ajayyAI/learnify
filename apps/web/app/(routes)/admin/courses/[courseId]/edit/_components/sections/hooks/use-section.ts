@@ -59,8 +59,8 @@ export function useSections(courseId: string) {
       }
       return newId;
     }
-      toast.error('Error adding section');
-      return null;
+    toast.error('Error adding section');
+    return null;
     // (Note: setIsPending(false) will run in the finally block below.)
   }, [courseId]);
 
@@ -112,43 +112,42 @@ export function useSections(courseId: string) {
 
       const originalSections = [...sections];
       const updatedSections = [...sections];
-    const [movedSection] = updatedSections.splice(sourceIndex, 1);
-    updatedSections.splice(destinationIndex, 0, movedSection);
+      const [movedSection] = updatedSections.splice(sourceIndex, 1);
+      updatedSections.splice(destinationIndex, 0, movedSection);
 
-    // Optimistically update the UI.
-    setSections(updatedSections);
+      // Optimistically update the UI.
+      setSections(updatedSections);
 
-    try {
-      setIsPending(true);
+      try {
+        setIsPending(true);
 
-      // Determine the target section from the original ordering.
-      const targetSection = originalSections[destinationIndex];
-      if (!movedSection || !targetSection) {
-        throw new Error('Invalid section selection for reordering.');
+        // Determine the target section from the original ordering.
+        const targetSection = originalSections[destinationIndex];
+        if (!movedSection || !targetSection) {
+          throw new Error('Invalid section selection for reordering.');
+        }
+
+        const reorderData: ReorderSectionData = {
+          sourceSectionId: movedSection.id,
+          targetSectionId: targetSection.id,
+          position: destinationIndex > sourceIndex ? 'after' : 'before',
+        };
+
+        const response = await reorderSection(courseId, reorderData);
+        if (!response?.success) {
+          throw new Error(response?.error?.message || 'Reorder failed.');
+        }
+        toast.success('Sections reordered successfully.');
+      } catch (_err) {
+        // Revert the optimistic update on error.
+        setSections(originalSections);
+        toast.error('Error reordering sections.');
+      } finally {
+        setIsPending(false);
       }
-
-      const reorderData: ReorderSectionData = {
-        sourceSectionId: movedSection.id,
-        targetSectionId: targetSection.id,
-        position: destinationIndex > sourceIndex ? 'after' : 'before',
-      };
-
-      const response = await reorderSection(courseId, reorderData);
-      if (!response?.success) {
-        throw new Error(response?.error?.message || 'Reorder failed.');
-      }
-      toast.success('Sections reordered successfully.');
-    } catch (_err) {
-      // Revert the optimistic update on error.
-      setSections(originalSections);
-      toast.error('Error reordering sections.');
-    } finally {
-      setIsPending(false);
-    }
-  },
-  [sections, courseId]
-);
-
+    },
+    [sections, courseId]
+  );
 
   // Toggle section expansion.
   const toggleSection = useCallback((sectionId: string) => {

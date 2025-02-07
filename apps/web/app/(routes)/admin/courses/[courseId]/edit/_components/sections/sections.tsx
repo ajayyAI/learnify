@@ -13,28 +13,30 @@ import {
   DialogTitle,
 } from '@learnify/design-system/components/ui/dialog';
 import { ScrollArea } from '@learnify/design-system/components/ui/scroll-area';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@learnify/design-system/components/ui/tooltip';
+import { debounce } from 'lodash';
 import { Loader2, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from '@learnify/design-system/components/ui/sonner';
 
-import { ContentCard } from './components/content/content-card';
-import { SectionCard } from './components/section/section-card';
-import { useContent } from './hooks/use-content';
-import { useSections } from './hooks/use-section';
+import { CreateContentDialog } from '@/components/dialogs/create-content-dialoge';
 import type {
+  Content,
   ContentType,
   ReorderContentData,
   UpdateContentData,
 } from '@learnify/types/src';
+import { ContentCard } from './components/content/content-card';
+import { SectionCard } from './components/section/section-card';
+import { useContent } from './hooks/use-content';
+import { useSections } from './hooks/use-section';
 import { SectionSkeleton } from './loading';
-import { CreateContentDialog } from '@/components/dialogs/create-content-dialoge';
 
 // Define a type for items that can be deleted.
 type DeleteItem =
@@ -70,7 +72,6 @@ export function SectionsManager({ courseId }: SectionsProps) {
     updateSection,
   } = useSections(courseId);
 
-  // useContent is decoupled from sections.
   const {
     expandedContents,
     isPending: isContentPending,
@@ -117,29 +118,49 @@ export function SectionsManager({ courseId }: SectionsProps) {
     [addContent, setSections]
   );
 
+  // Debounced function to handle actual API calls
+  const debouncedUpdateContent = useCallback(
+    debounce(
+      async (
+        sectionId: string,
+        contentId: string,
+        updates: Partial<UpdateContentData>
+      ) => {
+        return await updateContent(sectionId, contentId, updates);
+      },
+      1000,
+      { leading: false, trailing: true, maxWait: 3000 }
+    ),
+    []
+  );
+
   const handleUpdateContent = useCallback(
     async (
       sectionId: string,
       contentId: string,
       updates: Partial<UpdateContentData>
-    ) => {
-      const updatedContent = await updateContent(sectionId, contentId, updates);
-      if (updatedContent) {
-        setSections((prev) =>
-          prev.map((section) =>
-            section.id === sectionId
-              ? {
-                  ...section,
-                  contents: (section.contents || []).map((c) =>
-                    c.id === contentId ? updatedContent : c
-                  ),
-                }
-              : section
-          )
-        );
-      }
+    ): Promise<Content | undefined> => {
+      // Check for changes (if no fields changed, return early)
+      if (!Object.keys(updates).length) return;
+
+      // Optimistically update local state immediately
+      setSections((prev) =>
+        prev.map((section) =>
+          section.id === sectionId
+            ? {
+                ...section,
+                contents:
+                  section.contents?.map((c) =>
+                    c.id === contentId ? ({ ...c, ...updates } as Content) : c
+                  ) ?? [],
+              }
+            : section
+        )
+      );
+
+      return debouncedUpdateContent(sectionId, contentId, updates);
     },
-    [updateContent, setSections]
+    [setSections, debouncedUpdateContent]
   );
 
   const handleDeleteContent = useCallback(
@@ -205,12 +226,10 @@ export function SectionsManager({ courseId }: SectionsProps) {
         );
         toast.error('Failed to reorder lectures');
         return;
-      } 
-        toast.success('Lectures reordered');
+      }
     },
     [sections, reorderContent, setSections]
   );
-
 
   // ---------------------------
   // DRAG-AND-DROP HANDLER
@@ -251,7 +270,6 @@ export function SectionsManager({ courseId }: SectionsProps) {
     } else {
       const { sectionId, id } = deleteDialog.item;
       await handleDeleteContent(sectionId, id);
-      toast.success('Content deleted successfully');
     }
     setDeleteDialog({ isOpen: false, item: null, isDeleting: false });
   }, [deleteDialog, deleteSection, handleDeleteContent]);

@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { Content } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { ContentValidationService } from "./content-validation.service";
-import { Content } from "@prisma/client";
 
 @Injectable()
 export class ContentOrderService {
@@ -75,10 +75,9 @@ export class ContentOrderService {
 
         if (prevContent) {
           // Place halfway between previous and target
-          newPosition = (
+          newPosition =
             (BigInt(prevContent.position) + BigInt(targetContent.position)) /
-            BigInt(2)
-          );
+            BigInt(2);
         } else {
           // If no previous content, place halfway between '0' and target
           newPosition = BigInt(targetContent.position) / BigInt(2);
@@ -91,13 +90,13 @@ export class ContentOrderService {
 
         if (nextContent) {
           // Place halfway between target and next
-          newPosition = (
+          newPosition =
             (BigInt(targetContent.position) + BigInt(nextContent.position)) /
-            BigInt(2)
-          );
+            BigInt(2);
         } else {
           // If no next content, add POSITION_INCREMENT to target
-          newPosition = BigInt(targetContent.position) + this.POSITION_INCREMENT;
+          newPosition =
+            BigInt(targetContent.position) + this.POSITION_INCREMENT;
         }
       }
 

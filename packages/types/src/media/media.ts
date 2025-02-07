@@ -56,6 +56,7 @@ export const AssetPurpose = {
   COURSE_CHAPTER: 'COURSE_CHAPTER',
   USER_AVATAR: 'USER_AVATAR',
   USER_CONTENT: 'USER_CONTENT',
+  COURSE_DOCUMENT: 'COURSE_DOCUMENT',
 } as const;
 
 export type AssetPurpose = (typeof AssetPurpose)[keyof typeof AssetPurpose];
@@ -86,6 +87,15 @@ export const FILE_VALIDATION_RULES: Record<AssetPurpose, FileValidationRules> =
       maxSize: 500 * 1024 * 1024, // 500MB
       acceptedTypes: ['video/mp4', 'video/webm'],
       acceptedExtensions: ['mp4', 'webm'],
+    },
+    COURSE_DOCUMENT: {
+      maxSize: 50 * 1024 * 1024, // 50MB
+      acceptedTypes: [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ],
+      acceptedExtensions: ['pdf', 'doc', 'docx'],
     },
     USER_AVATAR: {
       maxSize: 2 * 1024 * 1024, // 2MB

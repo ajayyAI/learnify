@@ -10,6 +10,7 @@ import {
 } from '@/app/(server)/actions/course/content';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import type {
+  Content,
   CreateContentData,
   ReorderContentData,
   UpdateContentData,
@@ -60,8 +61,7 @@ export function useContent() {
       sectionId: string,
       contentId: string,
       updates: Partial<UpdateContentData>
-    ) => {
-      if (!Object.keys(updates).length) return null;
+    ): Promise<Content | undefined> => {
       setIsPending(true);
       try {
         const response = await updateContentAction(
@@ -72,11 +72,10 @@ export function useContent() {
         if (!response.success) {
           throw new Error(response.error?.message || 'Error updating content');
         }
-        toast.success('Lecture updated');
         return response.data;
       } catch (_err) {
         toast.error('Failed to update lecture');
-        return null;
+        return undefined;
       } finally {
         setIsPending(false);
       }

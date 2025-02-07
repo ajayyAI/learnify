@@ -42,7 +42,9 @@ export function ContentHeader({
       <div className="flex min-w-0 flex-1 items-center space-x-3">
         <Input
           value={content.title}
-          onChange={(e) => onUpdate({ title: e.target.value })}
+          onChange={(e) => {
+            onUpdate({ title: e.target.value });
+          }}
           placeholder="Enter lecture title"
           className="h-8 border-input bg-transparent px-3 text-sm shadow-sm focus-visible:ring-0"
         />
@@ -52,12 +54,14 @@ export function ContentHeader({
         <Select
           disabled
           defaultValue={content.type}
-          onValueChange={(value) => onUpdate({ type: value as ContentType })}
+          onValueChange={(value) => {
+            onUpdate({ type: value as ContentType });
+          }}
         >
-          <SelectTrigger  className="h-8 w-[120px] border-input bg-transparent text-sm shadow-sm focus:ring-0">
+          <SelectTrigger className="h-8 w-[120px] border-input bg-transparent text-sm shadow-sm focus:ring-0">
             <SelectValue placeholder="Select type" />
           </SelectTrigger>
-          <SelectContent   key={`${content.id}-type-select`}>
+          <SelectContent key={`${content.id}-type-select`}>
             {contentTypes.map((type) => (
               <SelectItem
                 key={type.value}
@@ -74,6 +78,7 @@ export function ContentHeader({
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 onClick={onDelete}

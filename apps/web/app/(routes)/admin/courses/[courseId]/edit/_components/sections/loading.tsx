@@ -6,7 +6,7 @@ export function SectionSkeleton() {
       {[...new Array(3)].map((_, index) => (
         <div key={index} className="space-y-4">
           {/* Section Header Skeleton */}
-          <div className='flex items-center gap-3 bg-muted/5 px-4 py-2.5'>
+          <div className="flex items-center gap-3 bg-muted/5 px-4 py-2.5">
             <div className="flex items-center gap-2">
               {/* Drag Handle Skeleton */}
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted/50">
@@ -32,7 +32,7 @@ export function SectionSkeleton() {
             </div>
           </div>
           {/* Section Content Skeleton */}
-          <div className='space-y-4 px-4 py-4'>
+          <div className="space-y-4 px-4 py-4">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-3/4" />
           </div>

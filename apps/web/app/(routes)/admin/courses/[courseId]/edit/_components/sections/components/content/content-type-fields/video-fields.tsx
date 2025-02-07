@@ -9,39 +9,32 @@ import {
   HoverCardTrigger,
 } from '@learnify/design-system/components/ui/hover-card';
 import { Label } from '@learnify/design-system/components/ui/label';
+import type { Content, VideoContentFields } from '@learnify/types';
 import {
   AssetPurpose,
-  type Content,
   ContentType,
-  type SupportedFileType,
-  type ValidFileExtension,
-  type VideoContent,
+  FILE_VALIDATION_RULES,
 } from '@learnify/types';
-import { InfoIcon, Loader2Icon } from 'lucide-react';
+import { InfoIcon, Loader2 as Loader2Icon } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
 interface VideoFieldsProps {
   content: Content;
-  onUpdate: (updates: Partial<VideoContent>) => void;
+  onUpdate: (updates: Partial<VideoContentFields>) => void;
 }
-
-const validationRules = {
-  maxSize: 500 * 1024 * 1024, // 500MB
-  acceptedTypes: ['video/mp4', 'video/webm'] as SupportedFileType[],
-  acceptedExtensions: ['mp4', 'webm'] as ValidFileExtension[],
-};
 
 export function VideoFields({ content, onUpdate }: VideoFieldsProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  // This handler remains unchanged from your previous implementation.
   const handleUploadComplete = useCallback(
     (assetId: string, metadata?: { duration?: number | null }) => {
       try {
         setIsUploading(true);
         setUploadError(null);
+        // Call onUpdate with the new video asset id and duration.
         onUpdate({
-          type: ContentType.VIDEO,
           videoId: assetId,
           duration: metadata?.duration ? Math.round(metadata.duration) : 0,
         });
@@ -62,19 +55,19 @@ export function VideoFields({ content, onUpdate }: VideoFieldsProps) {
   }, []);
 
   if (content.type !== ContentType.VIDEO) return null;
-  const videoContent = content as VideoContent;
+  const videoContent = content as unknown as VideoContentFields;
 
   return (
     <Card className="p-4">
       <div className="space-y-6">
         <div className="flex items-start gap-4">
-          {/* Left Section: Video Info */}
           <div className="flex-1 space-y-4">
             <div className="flex items-center gap-2">
               <Label className="font-medium">Course Video</Label>
               <HoverCard openDelay={200}>
                 <HoverCardTrigger asChild>
                   <Button
+                    type="button"
                     variant="ghost"
                     size="icon"
                     className="h-5 w-5 rounded-full"
@@ -103,11 +96,9 @@ export function VideoFields({ content, onUpdate }: VideoFieldsProps) {
             <p className="text-muted-foreground text-sm">
               Upload your course video in MP4 or WebM format
             </p>
-
             {uploadError && (
               <p className="mt-2 text-destructive text-sm">{uploadError}</p>
             )}
-
             {isUploading && (
               <div className="flex items-center gap-2 text-muted-foreground text-sm">
                 <Loader2Icon className="h-4 w-4 animate-spin" />
@@ -115,11 +106,9 @@ export function VideoFields({ content, onUpdate }: VideoFieldsProps) {
               </div>
             )}
           </div>
-
-          {/* Right Section: Video Preview */}
           <div className="relative w-1/3">
             <FileUpload
-              validationRules={validationRules}
+              validationRules={FILE_VALIDATION_RULES.COURSE_CHAPTER}
               purpose={AssetPurpose.COURSE_CHAPTER}
               type="video"
               onUploadComplete={handleUploadComplete}
