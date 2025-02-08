@@ -4,7 +4,7 @@ import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import {
   CreateCourseDto,
   UpdateCourseDto,
-  UpdateInstructorDto,
+  UpdateInstructorsArrayDto,
 } from "./dto/course.dto";
 import { CoursePublishService } from "./services/course-publish.service";
 import { CourseUpdateService } from "./services/course-update.service";
@@ -15,6 +15,7 @@ import {
   CourseQueryResult,
   CourseWithInstructors,
 } from "./types/course.types";
+import { CourseInstructorService } from "./services/course-instructors.service";
 
 @Injectable()
 export class CoursesService {
@@ -25,6 +26,7 @@ export class CoursesService {
     private readonly slugService: SlugService,
     private readonly courseUpdateService: CourseUpdateService,
     private readonly coursePublishService: CoursePublishService,
+    private readonly courseInstructorService: CourseInstructorService,
   ) {}
 
   async create(dto: CreateCourseDto): Promise<CourseWithInstructors> {
@@ -131,9 +133,9 @@ export class CoursesService {
 
   async updateInstructors(
     id: string,
-    dto: UpdateInstructorDto,
+    dto: UpdateInstructorsArrayDto,
   ): Promise<CourseWithInstructors> {
-    return await this.courseUpdateService.updateInstructors(id, dto);
+    return await this.courseInstructorService.updateCourseInstructors(id, dto);
   }
 
   async remove(id: string): Promise<CourseWithInstructors> {

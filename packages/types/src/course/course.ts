@@ -25,8 +25,17 @@ export interface Instructor {
 }
 
 // Course Instructor
-export interface CourseInstructor extends Instructor {
-  id: string;
+export interface CourseInstructor {
+  courseId: string;
+  instructorId: string;
+  featured: boolean;
+  order: number;
+  instructor?: {
+    id: string;
+    name: string | null;
+    email: string;
+    image: string | null;
+  };
 }
 
 // Section Interface

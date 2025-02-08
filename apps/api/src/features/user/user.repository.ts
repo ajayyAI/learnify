@@ -37,13 +37,7 @@ export class UserRepository {
         emailVerified: true,
         role: true,
         createdAt: true,
-        courseInstructor: {
-          select: {
-            courseId: true,
-            bio: true,
-            title: true,
-          },
-        },
+        courseInstructor: true,
       },
     });
   }
@@ -71,14 +65,7 @@ export class UserRepository {
           image: true,
           role: true,
           createdAt: true,
-          courseInstructor: {
-            select: {
-              courseId: true,
-              bio: true,
-              title: true,
-              featured: true,
-            },
-          },
+          courseInstructor: true,
         },
         orderBy: {
           name: "asc",

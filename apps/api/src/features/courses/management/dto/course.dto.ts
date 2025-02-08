@@ -30,21 +30,8 @@ const updateInstructorSchema = z
         "Invalid instructor ID format",
       )
       .nonempty("Instructor ID is required"),
-    bio: z
-      .string()
-      .trim()
-      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_BIO_LENGTH)
-      .transform((val) => (val ? val.replace(/\s+/g, " ") : val))
-      .nullable()
-      .optional(),
-    title: z
-      .string()
-      .trim()
-      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_TITLE_LENGTH)
-      .transform((val) => (val ? val.replace(/\s+/g, " ") : val))
-      .nullable()
-      .optional(),
-    featured: z.boolean().default(false).optional(),
+    featured: z.boolean().default(false),
+    order: z.number().int().min(0).default(0),
   })
   .strict();
 
@@ -155,4 +142,5 @@ export const UpdateCourseSchema = z
 export class CourseIdDto extends createZodDto(CourseIdSchema) {}
 export class CreateCourseDto extends createZodDto(CreateCourseSchema) {}
 export class UpdateCourseDto extends createZodDto(UpdateCourseSchema) {}
-export class UpdateInstructorDto extends createZodDto(InstructorSchema) {}
+export class UpdateInstructorDto extends createZodDto(updateInstructorSchema) {}
+export class UpdateInstructorsArrayDto extends createZodDto(InstructorSchema) {}

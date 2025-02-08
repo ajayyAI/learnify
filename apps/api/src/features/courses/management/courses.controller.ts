@@ -27,6 +27,7 @@ import {
   CreateCourseDto,
   UpdateCourseDto,
   UpdateInstructorDto,
+  UpdateInstructorsArrayDto,
 } from "./dto/course.dto";
 
 @ApiTags("Courses")
@@ -194,7 +195,7 @@ export class CoursesController {
   })
   async updateInstructors(
     @Param() params: CourseIdDto,
-    @Body() dto: UpdateInstructorDto,
+    @Body() dto: UpdateInstructorsArrayDto,
   ) {
     return await this.coursesService.updateInstructors(params.id, dto);
   }
