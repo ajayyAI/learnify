@@ -1,6 +1,6 @@
 'use client';
 
-import { terminateSession } from '@/app/actions/auth/session';
+import { terminateSession } from '@/app/(server)/actions/auth/session';
 import type { ClientSession } from '@learnify/types/src/auth/types';
 import { useRouter } from 'next/navigation';
 import {
@@ -14,7 +14,7 @@ import {
   useState,
 } from 'react';
 import useSWR from 'swr';
-import { useAuth } from './useAuth';
+import { useAuth } from './use-auth';
 
 interface SessionContextType {
   session: ClientSession | null;

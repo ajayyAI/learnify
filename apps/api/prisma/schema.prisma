@@ -242,18 +242,17 @@ model Course {
 }
 
 model CourseInstructor {
-  id           String  @id @default(cuid())
   courseId     String
   instructorId String
-  bio          String? @db.Text
-  title        String? @db.VarChar(100)
   featured     Boolean @default(false)
+  order        Int     @default(0)
 
   course     Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  instructor User   @relation(fields: [instructorId], references: [id])
+  instructor User   @relation(fields: [instructorId], references: [id], onDelete: Cascade)
 
-  @@unique([courseId, instructorId])
+  @@id([courseId, instructorId])
   @@index([instructorId])
+  @@index([courseId, order])
 }
 
 model Section {
@@ -261,7 +260,7 @@ model Section {
   courseId    String
   title       String  @db.VarChar(100)
   description String? @db.Text
-  position    String  @db.VarChar(50)
+  position    BigInt
   isPublished Boolean @default(false)
 
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -281,7 +280,7 @@ model Content {
   type        ContentType
   title       String      @db.VarChar(100)
   description String?     @db.Text
-  position    String      @db.VarChar(50)
+  position    BigInt
   isPublished Boolean     @default(false)
   isPreview   Boolean     @default(false)
   isFree      Boolean     @default(false)

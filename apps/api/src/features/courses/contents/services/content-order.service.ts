@@ -1,11 +1,12 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { Content } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { ContentValidationService } from "./content-validation.service";
 
 @Injectable()
 export class ContentOrderService {
   private readonly logger = new Logger(ContentOrderService.name);
-  public readonly POSITION_INCREMENT = "1000000";
+  public readonly POSITION_INCREMENT: bigint = BigInt(1000000);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -16,7 +17,7 @@ export class ContentOrderService {
    * Get initial position for a new content
    * Places it at the end with POSITION_INCREMENT spacing
    */
-  async getInitialPosition(sectionId: string): Promise<string> {
+  async getInitialPosition(sectionId: string): Promise<bigint> {
     const lastContent = await this.prisma.content.findFirst({
       where: { sectionId },
       orderBy: { position: "desc" },
@@ -26,9 +27,7 @@ export class ContentOrderService {
       return this.POSITION_INCREMENT;
     }
 
-    return (
-      BigInt(lastContent.position) + BigInt(this.POSITION_INCREMENT)
-    ).toString();
+    return BigInt(lastContent.position) + this.POSITION_INCREMENT;
   }
 
   /**
@@ -40,7 +39,7 @@ export class ContentOrderService {
     targetContentId: string,
     position: "before" | "after",
     sectionId: string,
-  ): Promise<void> {
+  ): Promise<Content> {
     try {
       // Validate both contents exist and belong to the section
       const [sourceContent, targetContent] = await Promise.all([
@@ -67,7 +66,7 @@ export class ContentOrderService {
         select: { id: true, position: true },
       });
 
-      let newPosition: string;
+      let newPosition: bigint;
 
       if (position === "before") {
         // Find the content before the target (if any)
@@ -76,13 +75,12 @@ export class ContentOrderService {
 
         if (prevContent) {
           // Place halfway between previous and target
-          newPosition = (
+          newPosition =
             (BigInt(prevContent.position) + BigInt(targetContent.position)) /
-            BigInt(2)
-          ).toString();
+            BigInt(2);
         } else {
           // If no previous content, place halfway between '0' and target
-          newPosition = (BigInt(targetContent.position) / BigInt(2)).toString();
+          newPosition = BigInt(targetContent.position) / BigInt(2);
         }
       } else {
         // Find the content after the target (if any)
@@ -92,20 +90,18 @@ export class ContentOrderService {
 
         if (nextContent) {
           // Place halfway between target and next
-          newPosition = (
+          newPosition =
             (BigInt(targetContent.position) + BigInt(nextContent.position)) /
-            BigInt(2)
-          ).toString();
+            BigInt(2);
         } else {
           // If no next content, add POSITION_INCREMENT to target
-          newPosition = (
-            BigInt(targetContent.position) + BigInt(this.POSITION_INCREMENT)
-          ).toString();
+          newPosition =
+            BigInt(targetContent.position) + this.POSITION_INCREMENT;
         }
       }
 
       // Update the source content's position
-      await this.prisma.content.update({
+      const updatedContent = await this.prisma.content.update({
         where: { id: sourceContentId },
         data: { position: newPosition },
       });
@@ -113,6 +109,7 @@ export class ContentOrderService {
       this.logger.log(
         `Successfully reordered content ${sourceContentId} ${position} ${targetContentId}`,
       );
+      return updatedContent;
     } catch (error) {
       this.logger.error(
         `Error reordering content ${sourceContentId} relative to ${targetContentId}: ${error.message}`,

@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@learnify/design-system/components/ui/button';
+import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -34,64 +35,42 @@ export function Pagination({
     router.push(createPageURL(pageNumber));
   };
 
-  // Generate page numbers to show
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   const getPageNumbers = () => {
     const pageNumbers: Array<number | string> = [];
-    const showPages = 5; // Number of pages to show
+    const showPages = 5;
 
     if (totalPages <= showPages) {
-      // Show all pages if total pages is less than or equal to showPages
-      for (let i = 1; i <= totalPages; i++) {
-        pageNumbers.push(i);
-      }
-    } else {
-      // Always show first page
-      pageNumbers.push(1);
-
-      // Calculate start and end of middle pages
-      let start = Math.max(2, page - 1);
-      let end = Math.min(totalPages - 1, page + 1);
-
-      // Adjust if at the start
-      if (page <= 3) {
-        end = 4;
-      }
-
-      // Adjust if at the end
-      if (page >= totalPages - 2) {
-        start = totalPages - 3;
-      }
-
-      // Add ellipsis after first page if needed
-      if (start > 2) {
-        pageNumbers.push('...');
-      }
-
-      // Add middle pages
-      for (let i = start; i <= end; i++) {
-        pageNumbers.push(i);
-      }
-
-      // Add ellipsis before last page if needed
-      if (end < totalPages - 1) {
-        pageNumbers.push('...');
-      }
-
-      // Always show last page
-      pageNumbers.push(totalPages);
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
     }
+
+    pageNumbers.push(1);
+
+    let start = Math.max(2, page - 1);
+    let end = Math.min(totalPages - 1, page + 1);
+
+    if (page <= 3) end = 4;
+    if (page >= totalPages - 2) start = totalPages - 3;
+
+    if (start > 2) pageNumbers.push('...');
+
+    for (let i = start; i <= end; i++) {
+      pageNumbers.push(i);
+    }
+
+    if (end < totalPages - 1) pageNumbers.push('...');
+    pageNumbers.push(totalPages);
 
     return pageNumbers;
   };
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center justify-center space-x-2">
       <Button
         variant="outline"
         size="icon"
         onClick={() => handlePageChange(page - 1)}
         disabled={!hasPreviousPage}
+        aria-label="Previous page"
       >
         <ChevronLeftIcon className="h-4 w-4" />
       </Button>
@@ -104,6 +83,7 @@ export function Pagination({
               variant="ghost"
               size="icon"
               disabled
+              aria-hidden="true"
             >
               <MoreHorizontalIcon className="h-4 w-4" />
             </Button>
@@ -115,6 +95,7 @@ export function Pagination({
             key={pageNumber}
             variant={page === pageNumber ? 'default' : 'outline'}
             onClick={() => handlePageChange(pageNumber as number)}
+            aria-current={page === pageNumber ? 'page' : undefined}
           >
             {pageNumber}
           </Button>
@@ -126,9 +107,24 @@ export function Pagination({
         size="icon"
         onClick={() => handlePageChange(page + 1)}
         disabled={!hasNextPage}
+        aria-label="Next page"
       >
         <ChevronRightIcon className="h-4 w-4" />
       </Button>
+    </div>
+  );
+}
+
+export function PaginationSkeleton() {
+  return (
+    <div className="flex items-center justify-center space-x-2">
+      <Skeleton className="h-10 w-10" />
+      <div className="flex space-x-2">
+        {[...new Array(5)].map((_, i) => (
+          <Skeleton key={i} className="h-10 w-10" />
+        ))}
+      </div>
+      <Skeleton className="h-10 w-10" />
     </div>
   );
 }

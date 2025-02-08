@@ -10,6 +10,7 @@ import { PrismaExceptionFilter } from "./filters/prisma-exception.filter";
 import { ZodValidationExceptionFilter } from "./filters/zod-validation.filter";
 import { GlobalAuthGuard } from "./guards/global-auth.guard";
 import { RolesGuard } from "./guards/roles.guard";
+import { BigIntSerializationInterceptor } from "./interceptors/bigint-serialization.interceptor";
 import { TransformInterceptor } from "./interceptors/transform.interceptor";
 
 @Module({
@@ -42,10 +43,10 @@ import { TransformInterceptor } from "./interceptors/transform.interceptor";
       provide: APP_INTERCEPTOR,
       useClass: TransformInterceptor,
     },
-    // {
-    //   provide: APP_INTERCEPTOR,
-    //   useClass: BigIntSerializationInterceptor,
-    // },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: BigIntSerializationInterceptor,
+    },
     {
       provide: APP_GUARD,
       useClass: GlobalAuthGuard,

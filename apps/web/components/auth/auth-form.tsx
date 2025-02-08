@@ -1,12 +1,18 @@
 'use client';
 
-import { type AuthFormData, authSchema } from '@/lib/validations/auth';
+import {
+  FORM_TYPES,
+  type FormData,
+  type FormType,
+  defaultFormValues,
+  formSchemas,
+} from '@/lib/validations/auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Form } from '@learnify/design-system/components/ui/form';
 import { cn } from '@learnify/design-system/lib/utils';
 import type * as React from 'react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type DefaultValues, useForm } from 'react-hook-form';
 import {
   ConfirmPasswordField,
   EmailField,
@@ -15,15 +21,14 @@ import {
   SubmitButton,
 } from './form-fields';
 
-export type AuthFormType = keyof AuthFormData;
-
-interface AuthFormProps<T extends AuthFormType>
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSubmit'> {
+type AuthFormProps<T extends FormType> = Readonly<{
   type: T;
-  onSubmit: (data: AuthFormData[T]) => Promise<void>;
-}
+  onSubmit: (data: FormData<T>) => Promise<void>;
+  className?: string;
+}> &
+  Omit<React.ComponentPropsWithoutRef<'form'>, 'onSubmit'>;
 
-export function AuthForm<T extends AuthFormType>({
+export function AuthForm<T extends FormType>({
   type,
   onSubmit,
   className,
@@ -32,39 +37,13 @@ export function AuthForm<T extends AuthFormType>({
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const form = useForm<AuthFormData[T]>({
-    resolver: zodResolver(authSchema[type]),
-    defaultValues: (() => {
-      switch (type) {
-        case 'login':
-          return {
-            email: '',
-            password: '',
-          };
-        case 'register':
-          return {
-            email: '',
-            password: '',
-            name: '',
-            confirmPassword: '',
-          };
-        case 'reset':
-          return {
-            email: '',
-          };
-        case 'resetWithToken':
-          return {
-            password: '',
-            confirmPassword: '',
-          };
-        default:
-          return {} as AuthFormData[T];
-      }
-    })(),
+  const form = useForm<FormData<T>>({
+    resolver: zodResolver(formSchemas[type]),
+    defaultValues: defaultFormValues[type] as DefaultValues<FormData<T>>,
     mode: 'onChange',
   });
 
-  async function handleSubmit(data: AuthFormData[T]) {
+  async function handleSubmit(data: FormData<T>) {
     setIsLoading(true);
     try {
       await onSubmit(data);
@@ -83,14 +62,17 @@ export function AuthForm<T extends AuthFormType>({
         onSubmit={form.handleSubmit(handleSubmit)}
         {...props}
       >
-        {type === 'register' && <NameField form={form} isLoading={isLoading} />}
-        {(type === 'login' || type === 'register' || type === 'reset') && (
+        {type === FORM_TYPES.REGISTER && (
+          <NameField form={form} isLoading={isLoading} />
+        )}
+        {(type === FORM_TYPES.LOGIN ||
+          type === FORM_TYPES.REGISTER ||
+          type === FORM_TYPES.RESET) && (
           <EmailField form={form} isLoading={isLoading} />
         )}
-
-        {(type === 'login' ||
-          type === 'register' ||
-          type === 'resetWithToken') && (
+        {(type === FORM_TYPES.LOGIN ||
+          type === FORM_TYPES.REGISTER ||
+          type === FORM_TYPES.RESET_WITH_TOKEN) && (
           <PasswordField
             form={form}
             type={type}
@@ -99,11 +81,10 @@ export function AuthForm<T extends AuthFormType>({
             onTogglePassword={() => setShowPassword(!showPassword)}
           />
         )}
-
-        {(type === 'register' || type === 'resetWithToken') && (
+        {(type === FORM_TYPES.REGISTER ||
+          type === FORM_TYPES.RESET_WITH_TOKEN) && (
           <ConfirmPasswordField form={form} isLoading={isLoading} />
         )}
-
         <SubmitButton type={type} isLoading={isLoading} />
       </form>
     </Form>

@@ -85,6 +85,31 @@ export class SectionController {
     return await this.sectionService.findOne(sectionId, courseId, user);
   }
 
+  @Patch("reorder")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Reorder a section relative to another section",
+    description:
+      "Move a section before or after another section using lexicographical ordering",
+  })
+  @ApiParam({ name: "courseId", type: String })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Section reordered successfully",
+  })
+  async reorder(
+    @Param("courseId") courseId: string,
+    @Body() dto: ReorderSectionDto,
+  ): Promise<void> {
+    return await this.sectionService.reorder(
+      dto.sourceSectionId,
+      dto.targetSectionId,
+      dto.position,
+      courseId,
+    );
+  }
+
   @Patch(":id")
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
@@ -122,31 +147,6 @@ export class SectionController {
     @Param("courseId") courseId: string,
   ): Promise<void> {
     return await this.sectionService.remove(sectionId, courseId);
-  }
-
-  @Post("reorder")
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Reorder a section relative to another section",
-    description:
-      "Move a section before or after another section using lexicographical ordering",
-  })
-  @ApiParam({ name: "courseId", type: String })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Section reordered successfully",
-  })
-  async reorder(
-    @Param("courseId") courseId: string,
-    @Body() dto: ReorderSectionDto,
-  ): Promise<void> {
-    return await this.sectionService.reorder(
-      dto.sourceSectionId,
-      dto.targetSectionId,
-      dto.position,
-      courseId,
-    );
   }
 
   @Post(":id/publish")

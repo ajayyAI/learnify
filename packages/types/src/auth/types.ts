@@ -1,8 +1,4 @@
-export enum UserRole {
-  USER = 'USER',
-  ADMIN = 'ADMIN',
-  INSTRUCTOR = 'INSTRUCTOR',
-}
+import type { UserRole } from '../user';
 
 export interface User {
   id: string;

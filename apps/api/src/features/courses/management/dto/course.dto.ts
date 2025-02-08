@@ -3,230 +3,144 @@ import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 import { COURSE_VALIDATION_RULES } from "../types/course.types";
 
-// Cached regex patterns for better performance
-const TITLE_PATTERN = /^[\w\s\-.,!?&()]+$/;
+// Reusable String Schema
+const baseStringSchema = (max: number) =>
+  z.string().trim().min(1, "Field cannot be empty").max(max);
 
-// Memoized base schemas for reuse
-const titleSchema = z.lazy(() =>
-  z
-    .string()
-    .trim()
-    .min(
-      COURSE_VALIDATION_RULES.MIN_TITLE_LENGTH,
-      `Title must be at least ${COURSE_VALIDATION_RULES.MIN_TITLE_LENGTH} characters long`,
-    )
-    .max(
-      COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH,
-      `Title must not exceed ${COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH} characters`,
-    )
-    .regex(TITLE_PATTERN, "Title contains invalid characters")
-    .describe("Course title"),
+const createTitleSchema = z
+  .string()
+  .trim()
+  .min(
+    COURSE_VALIDATION_RULES.MIN_TITLE_LENGTH,
+    `Title must be at least ${COURSE_VALIDATION_RULES.MIN_TITLE_LENGTH} characters long`,
+  )
+  .max(COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH)
+  .regex(/^[\w\s\-.,!?&()]+$/, "Title contains invalid characters");
+
+const updateTitleSchema = baseStringSchema(
+  COURSE_VALIDATION_RULES.MAX_TITLE_LENGTH,
 );
 
-const subtitleSchema = z.lazy(() =>
-  z
-    .string()
-    .trim()
-    .max(
-      COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH,
-      `Subtitle must not exceed ${COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH} characters`,
-    )
-    .regex(TITLE_PATTERN, "Subtitle contains invalid characters")
-    .nullable()
-    .describe("Course subtitle"),
-);
-
-const descriptionSchema = z.lazy(() =>
-  z
-    .string()
-    .trim()
-    .min(
-      COURSE_VALIDATION_RULES.MIN_DESCRIPTION_LENGTH,
-      `Description must be at least ${COURSE_VALIDATION_RULES.MIN_DESCRIPTION_LENGTH} characters long`,
-    )
-    .max(
-      COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH,
-      `Description must not exceed ${COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH} characters`,
-    )
-    .transform((val) => val.replace(/\s+/g, " "))
-    .nullable()
-    .describe("Course description"),
-);
-
-const priceSchema = z.lazy(() =>
-  z
-    .number()
-    .nonnegative("Price must be non-negative")
-    .max(
-      COURSE_VALIDATION_RULES.MAX_PRICE,
-      `Price cannot exceed ${COURSE_VALIDATION_RULES.MAX_PRICE}`,
-    )
-    .transform((val) =>
-      Number(val.toFixed(COURSE_VALIDATION_RULES.DECIMAL_PLACES)),
-    )
-    .describe("Course price"),
-);
-
-const discountPriceSchema = z.lazy(() =>
-  z
-    .number()
-    .nonnegative("Discount price must be non-negative")
-    .max(
-      COURSE_VALIDATION_RULES.MAX_PRICE,
-      `Discount price cannot exceed ${COURSE_VALIDATION_RULES.MAX_PRICE}`,
-    )
-    .transform((val) =>
-      Number(val.toFixed(COURSE_VALIDATION_RULES.DECIMAL_PLACES)),
-    )
-    .nullable()
-    .describe("Course discount price"),
-);
-
-const learningGoalsSchema = z.lazy(() =>
-  z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(COURSE_VALIDATION_RULES.MIN_LEARNING_GOAL_LENGTH)
-        .max(COURSE_VALIDATION_RULES.MAX_LEARNING_GOAL_LENGTH)
-        .transform((val) => val.replace(/\s+/g, " ")),
-    )
-    .min(
-      COURSE_VALIDATION_RULES.MIN_LEARNING_GOALS,
-      `At least ${COURSE_VALIDATION_RULES.MIN_LEARNING_GOALS} learning goals are required`,
-    )
-    .max(
-      COURSE_VALIDATION_RULES.MAX_LEARNING_GOALS,
-      `Maximum ${COURSE_VALIDATION_RULES.MAX_LEARNING_GOALS} learning goals allowed`,
-    )
-    .transform((arr) => [...new Set(arr)])
-    .describe("Course learning goals"),
-);
-
-const requirementsSchema = z.lazy(() =>
-  z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(COURSE_VALIDATION_RULES.MIN_REQUIREMENT_LENGTH)
-        .max(COURSE_VALIDATION_RULES.MAX_REQUIREMENT_LENGTH)
-        .transform((val) => val.replace(/\s+/g, " ")),
-    )
-    .min(
-      COURSE_VALIDATION_RULES.MIN_REQUIREMENTS,
-      `At least ${COURSE_VALIDATION_RULES.MIN_REQUIREMENTS} requirement is required`,
-    )
-    .max(
-      COURSE_VALIDATION_RULES.MAX_REQUIREMENTS,
-      `Maximum ${COURSE_VALIDATION_RULES.MAX_REQUIREMENTS} requirements allowed`,
-    )
-    .transform((arr) => [...new Set(arr)])
-    .describe("Course requirements"),
-);
-
-const instructorSchema = z.lazy(() =>
-  z.object({
-    instructorId: z.string(),
-    bio: z
-      .string()
-      .trim()
-      .min(COURSE_VALIDATION_RULES.MIN_INSTRUCTOR_BIO_LENGTH)
-      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_BIO_LENGTH)
-      .transform((val) => val.replace(/\s+/g, " "))
-      .nullable(),
-    title: z
-      .string()
-      .trim()
-      .min(COURSE_VALIDATION_RULES.MIN_INSTRUCTOR_TITLE_LENGTH)
-      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTOR_TITLE_LENGTH)
-      .transform((val) => val.replace(/\s+/g, " "))
-      .nullable(),
-    featured: z.boolean().default(false),
-  }),
-);
-
-const courseLevelEnum = z.nativeEnum(CourseLevel);
-
-// Course ID Schema with strict CUID validation
-export const CourseIdSchema = z
+const updateInstructorSchema = z
   .object({
-    id: z
+    instructorId: z
       .string()
       .regex(
         COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
-        "Invalid course ID format",
+        "Invalid instructor ID format",
       )
-      .describe("Course ID in CUID format"),
+      .nonempty("Instructor ID is required"),
+    featured: z.boolean().default(false),
+    order: z.number().int().min(0).default(0),
   })
   .strict();
 
-// Create Course Schema with optimized validation
+// Define an array schema for multiple instructors
+const InstructorSchema = z
+  .array(updateInstructorSchema)
+  .max(
+    COURSE_VALIDATION_RULES.MAX_INSTRUCTORS,
+    `A course can have up to ${COURSE_VALIDATION_RULES.MAX_INSTRUCTORS} instructors`,
+  );
+
+// Course ID Schema
+export const CourseIdSchema = z
+  .object({
+    id: z.string().regex(COURSE_VALIDATION_RULES.ASSET_ID_PATTERN),
+  })
+  .strict();
+
+// Create Course Schema
 export const CreateCourseSchema = z
   .object({
-    title: titleSchema,
-    categoryId: z
-      .number()
-      .int()
-      .positive("Category ID must be a positive integer")
-      .describe("Course category ID"),
+    title: createTitleSchema,
+    categoryId: z.number().int().positive(),
   })
   .strict();
 
-// Update Course Schema with validation
+// Update Course Schema (For Frequent Updates)
 export const UpdateCourseSchema = z
   .object({
-    title: titleSchema,
-    subtitle: subtitleSchema,
-    description: descriptionSchema,
-    categoryId: z
+    title: updateTitleSchema.optional(),
+    subtitle: z
+      .string()
+      .trim()
+      .max(COURSE_VALIDATION_RULES.MAX_SUBTITLE_LENGTH)
+      .nullable()
+      .optional(),
+    description: z
+      .string()
+      .trim()
+      .max(COURSE_VALIDATION_RULES.MAX_DESCRIPTION_LENGTH)
+      .transform((val) => (val ? val.replace(/\s+/g, " ") : val))
+      .nullable()
+      .optional(),
+    categoryId: z.number().int().positive().optional(),
+    price: z
       .number()
-      .int()
-      .positive("Category ID must be a positive integer")
-      .describe("Course category ID"),
-    price: priceSchema.optional().default(0),
-    discountPrice: discountPriceSchema.optional(),
+      .min(COURSE_VALIDATION_RULES.MIN_PRICE)
+      .max(COURSE_VALIDATION_RULES.MAX_PRICE)
+      .transform((val) =>
+        Number(val.toFixed(COURSE_VALIDATION_RULES.DECIMAL_PLACES)),
+      )
+      .optional(),
+    discountPrice: z
+      .number()
+      .min(COURSE_VALIDATION_RULES.MIN_PRICE)
+      .max(COURSE_VALIDATION_RULES.MAX_PRICE)
+      .transform((val) =>
+        Number(val.toFixed(COURSE_VALIDATION_RULES.DECIMAL_PLACES)),
+      )
+      .nullable()
+      .optional(),
     language: z
       .string()
       .trim()
-      .min(COURSE_VALIDATION_RULES.MIN_LANGUAGE_LENGTH)
-      .max(COURSE_VALIDATION_RULES.MAX_LANGUAGE_LENGTH)
-      .regex(
-        COURSE_VALIDATION_RULES.LANGUAGE_PATTERN,
-        "Invalid language format",
-      )
+      .regex(COURSE_VALIDATION_RULES.LANGUAGE_PATTERN)
       .default(COURSE_VALIDATION_RULES.DEFAULT_LANGUAGE)
-      .describe("Course language"),
-    level: courseLevelEnum.default(CourseLevel.ALL_LEVELS),
-    learningGoals: learningGoalsSchema.optional().default([]),
-    requirements: requirementsSchema.optional().default([]),
-    instructors: z
-      .array(instructorSchema)
-      .min(COURSE_VALIDATION_RULES.MIN_INSTRUCTORS)
-      .max(COURSE_VALIDATION_RULES.MAX_INSTRUCTORS)
+      .optional(),
+    level: z.nativeEnum(CourseLevel).default(CourseLevel.ALL_LEVELS).optional(),
+    learningGoals: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, "Learning goal cannot be empty")
+          .max(COURSE_VALIDATION_RULES.MAX_LEARNING_GOAL_LENGTH)
+          .transform((val) => val.replace(/\s+/g, " ")),
+      )
+      .max(COURSE_VALIDATION_RULES.MAX_LEARNING_GOALS)
+      .transform((arr) => [...new Set(arr.filter((item) => item.length > 0))])
+      .optional(),
+    requirements: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, "Requirement cannot be empty")
+          .max(COURSE_VALIDATION_RULES.MAX_REQUIREMENT_LENGTH)
+          .transform((val) => val.replace(/\s+/g, " ")),
+      )
+      .max(COURSE_VALIDATION_RULES.MAX_REQUIREMENTS)
+      .transform((arr) => [...new Set(arr.filter((item) => item.length > 0))])
       .optional(),
     thumbnailId: z
       .string()
-      .regex(
-        COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
-        "Invalid asset ID format",
-      )
-      .optional()
-      .describe("Course thumbnail asset ID"),
+      .regex(COURSE_VALIDATION_RULES.ASSET_ID_PATTERN)
+      .nullable()
+      .optional(),
     previewVideoId: z
       .string()
-      .regex(
-        COURSE_VALIDATION_RULES.ASSET_ID_PATTERN,
-        "Invalid asset ID format",
-      )
-      .optional()
-      .describe("Course preview video asset ID"),
+      .regex(COURSE_VALIDATION_RULES.ASSET_ID_PATTERN)
+      .nullable()
+      .optional(),
   })
   .strict()
   .partial();
 
-// Create DTOs from schemas with performance optimization
+// Create DTOs from schemas
 export class CourseIdDto extends createZodDto(CourseIdSchema) {}
 export class CreateCourseDto extends createZodDto(CreateCourseSchema) {}
 export class UpdateCourseDto extends createZodDto(UpdateCourseSchema) {}
+export class UpdateInstructorDto extends createZodDto(updateInstructorSchema) {}
+export class UpdateInstructorsArrayDto extends createZodDto(InstructorSchema) {}

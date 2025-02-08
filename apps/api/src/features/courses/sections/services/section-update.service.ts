@@ -1,5 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { Prisma, Section } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import { CreateSectionDto, UpdateSectionDto } from "../dto/section.dto";
@@ -16,11 +15,17 @@ export class SectionUpdateService {
     private readonly orderService: SectionOrderService,
   ) {}
 
+  /**
+   * Create a new section for the given course.
+   * Uses the order service to calculate the initial numeric position.
+   */
   async create(courseId: string, dto: CreateSectionDto): Promise<Section> {
     try {
       await this.validationService.validateCourseExists(courseId);
 
-      const position = await this.orderService.getInitialPosition(courseId);
+      // Get the initial position (as BigInt) for the new section.
+      const position: bigint =
+        await this.orderService.getInitialPosition(courseId);
 
       const section = await this.prisma.section.create({
         data: {
@@ -46,6 +51,9 @@ export class SectionUpdateService {
     }
   }
 
+  /**
+   * Update an existing section.
+   */
   async update(
     sectionId: string,
     courseId: string,
@@ -75,20 +83,22 @@ export class SectionUpdateService {
     }
   }
 
+  /**
+   * Remove a section and its contents.
+   * After deletion, reorders any remaining sections by adjusting their positions.
+   */
   async remove(sectionId: string, courseId: string): Promise<void> {
     try {
       await this.prisma.$transaction(
         async (tx) => {
-          // Get section with lock for update
+          // Retrieve the section along with its position and count of its contents.
           const section = await tx.section.findUnique({
             where: { id: sectionId },
             select: {
               id: true,
               courseId: true,
               position: true,
-              _count: {
-                select: { contents: true },
-              },
+              _count: { select: { contents: true } },
             },
           });
 
@@ -98,8 +108,8 @@ export class SectionUpdateService {
             );
           }
 
+          // If the section has contents, delete them first.
           if (section._count.contents > 0) {
-            // Delete all contents first
             await tx.content.deleteMany({
               where: { sectionId },
             });
@@ -108,15 +118,12 @@ export class SectionUpdateService {
             );
           }
 
-          // Delete the section
+          // Delete the section.
           await tx.section.delete({
-            where: {
-              id: sectionId,
-              courseId,
-            },
+            where: { id: sectionId },
           });
 
-          // Get and update positions of remaining sections
+          // Fetch remaining sections with positions greater than the deleted section’s position.
           const remainingSections = await tx.section.findMany({
             where: {
               courseId,
@@ -128,17 +135,15 @@ export class SectionUpdateService {
             select: { id: true, position: true },
           });
 
-          // Reorder remaining sections if any
+          // Update the positions of the remaining sections.
           if (remainingSections.length > 0) {
             await Promise.all(
               remainingSections.map((s) =>
                 tx.section.update({
                   where: { id: s.id },
                   data: {
-                    position: (
-                      BigInt(s.position) -
-                      BigInt(this.orderService.POSITION_INCREMENT)
-                    ).toString(),
+                    position:
+                      BigInt(s.position) - this.orderService.POSITION_INCREMENT,
                   },
                 }),
               ),
@@ -149,7 +154,7 @@ export class SectionUpdateService {
           }
         },
         {
-          timeout: 5000, // 5 second timeout
+          timeout: 5000, // 5-second timeout for the transaction.
           isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
         },
       );

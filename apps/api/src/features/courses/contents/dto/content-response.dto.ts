@@ -15,7 +15,7 @@ const ContentResponseSchema = z
       .nativeEnum(ContentType)
       .describe("Content type (VIDEO, DOCUMENT, QUIZ, or ASSIGNMENT)"),
 
-    position: z.string().describe("Content position within section"),
+    position: z.bigint().describe("Content position within section"),
 
     isPreview: z.boolean().describe("Whether content is available in preview"),
 

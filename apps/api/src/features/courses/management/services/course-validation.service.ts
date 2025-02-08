@@ -1,5 +1,10 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { AssetStatus, ContentState, UserRole } from "@prisma/client";
+import {
+  AssetStatus,
+  ContentState,
+  CourseInstructor,
+  UserRole,
+} from "@prisma/client";
 import { MediaService } from "src/features/media/media.service";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
 import {
@@ -66,36 +71,9 @@ export class CourseValidationService {
       );
     } else {
       // Check instructor roles and status
-      const invalidInstructors = course.instructors.filter(
-        (i) =>
-          i.instructor.role !== UserRole.INSTRUCTOR || !i.instructor.isActive,
-      );
-
-      if (invalidInstructors.length > 0) {
-        errors.push("All instructors must have active INSTRUCTOR role");
+      for (const instructor of course.instructors) {
+        await this.validateInstructor(instructor);
       }
-
-      // Validate instructor details
-      course.instructors.forEach((instructor) => {
-        if (
-          !instructor.bio ||
-          instructor.bio.length <
-            COURSE_VALIDATION_RULES.MIN_INSTRUCTOR_BIO_LENGTH
-        ) {
-          errors.push(
-            `Instructor ${instructor.instructor.id} must have a bio of at least ${COURSE_VALIDATION_RULES.MIN_INSTRUCTOR_BIO_LENGTH} characters`,
-          );
-        }
-        if (
-          !instructor.title ||
-          instructor.title.length <
-            COURSE_VALIDATION_RULES.MIN_INSTRUCTOR_TITLE_LENGTH
-        ) {
-          errors.push(
-            `Instructor ${instructor.instructor.id} must have a title of at least ${COURSE_VALIDATION_RULES.MIN_INSTRUCTOR_TITLE_LENGTH} characters`,
-          );
-        }
-      });
 
       // Ensure at least one featured instructor
       const hasFeaturedInstructor = course.instructors.some((i) => i.featured);
@@ -218,6 +196,34 @@ export class CourseValidationService {
         totalLectures,
       },
     };
+  }
+
+  private async validateInstructor(
+    instructor: CourseInstructor,
+  ): Promise<void> {
+    // Check if instructor exists and is active
+    const user = await this.prisma.user.findUnique({
+      where: { id: instructor.instructorId },
+      select: { id: true, role: true, isActive: true },
+    });
+
+    if (!user) {
+      throw new BadRequestException(
+        `Instructor not found: ${instructor.instructorId}`,
+      );
+    }
+
+    if (!user.isActive) {
+      throw new BadRequestException(
+        `Instructor is not active: ${instructor.instructorId}`,
+      );
+    }
+
+    if (user.role !== UserRole.INSTRUCTOR && user.role !== UserRole.ADMIN) {
+      throw new BadRequestException(
+        `User ${instructor.instructorId} does not have instructor privileges`,
+      );
+    }
   }
 
   async validateForUnpublish(courseId: string): Promise<ValidationResult> {

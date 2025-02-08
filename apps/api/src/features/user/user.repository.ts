@@ -37,24 +37,25 @@ export class UserRepository {
         emailVerified: true,
         role: true,
         createdAt: true,
-        courseInstructor: {
-          select: {
-            courseId: true,
-            bio: true,
-            title: true,
-          },
-        },
+        courseInstructor: true,
       },
     });
   }
 
-  async searchUsers(query: string, skip: number, take: number) {
+  async searchInstructors(query: string, skip: number, take: number) {
     const [items, total] = await Promise.all([
       this.prisma.user.findMany({
         where: {
-          OR: [
-            { name: { contains: query, mode: "insensitive" } },
-            { email: { contains: query, mode: "insensitive" } },
+          AND: [
+            {
+              OR: [
+                { name: { contains: query, mode: "insensitive" } },
+                { email: { contains: query, mode: "insensitive" } },
+              ],
+            },
+            {
+              role: "INSTRUCTOR",
+            },
           ],
         },
         select: {
@@ -63,6 +64,8 @@ export class UserRepository {
           name: true,
           image: true,
           role: true,
+          createdAt: true,
+          courseInstructor: true,
         },
         orderBy: {
           name: "asc",
@@ -72,9 +75,16 @@ export class UserRepository {
       }),
       this.prisma.user.count({
         where: {
-          OR: [
-            { name: { contains: query, mode: "insensitive" } },
-            { email: { contains: query, mode: "insensitive" } },
+          AND: [
+            {
+              OR: [
+                { name: { contains: query, mode: "insensitive" } },
+                { email: { contains: query, mode: "insensitive" } },
+              ],
+            },
+            {
+              role: "INSTRUCTOR",
+            },
           ],
         },
       }),

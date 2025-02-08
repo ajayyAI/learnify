@@ -1,7 +1,11 @@
+// next.config.js
+
 import { withContentCollections } from '@content-collections/next';
 import { env } from '@learnify/env';
 import { config, withAnalyzer, withSentry } from '@learnify/next-config';
 import type { NextConfig } from 'next';
+
+const isDev = process.env.NODE_ENV === 'development';
 
 let nextConfig: NextConfig = {
   ...config,
@@ -17,20 +21,28 @@ let nextConfig: NextConfig = {
         hostname: 'dqsd3q5beulcz.cloudfront.net',
         pathname: '/image/**',
       },
+      {
+        protocol: 'https',
+        hostname: '*.amazonaws.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.mux.com',
+        pathname: '/**',
+      },
     ],
   },
 };
 
-if (process.env.NODE_ENV === 'production') {
-  const redirects: NextConfig['redirects'] = async () => [
+if (!isDev) {
+  nextConfig.redirects = async () => [
     {
       source: '/legal',
       destination: '/legal/privacy',
       statusCode: 301,
     },
   ];
-
-  nextConfig.redirects = redirects;
 }
 
 if (env.VERCEL) {

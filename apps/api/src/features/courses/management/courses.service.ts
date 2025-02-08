@@ -1,7 +1,12 @@
 import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { ContentState, Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
-import { CreateCourseDto, UpdateCourseDto } from "./dto/course.dto";
+import {
+  CreateCourseDto,
+  UpdateCourseDto,
+  UpdateInstructorsArrayDto,
+} from "./dto/course.dto";
+import { CourseInstructorService } from "./services/course-instructors.service";
 import { CoursePublishService } from "./services/course-publish.service";
 import { CourseUpdateService } from "./services/course-update.service";
 import { SlugService } from "./services/slug.service";
@@ -21,6 +26,7 @@ export class CoursesService {
     private readonly slugService: SlugService,
     private readonly courseUpdateService: CourseUpdateService,
     private readonly coursePublishService: CoursePublishService,
+    private readonly courseInstructorService: CourseInstructorService,
   ) {}
 
   async create(dto: CreateCourseDto): Promise<CourseWithInstructors> {
@@ -123,6 +129,13 @@ export class CoursesService {
     dto: UpdateCourseDto,
   ): Promise<CourseWithInstructors> {
     return await this.courseUpdateService.updateCourse(id, dto);
+  }
+
+  async updateInstructors(
+    id: string,
+    dto: UpdateInstructorsArrayDto,
+  ): Promise<CourseWithInstructors> {
+    return await this.courseInstructorService.updateCourseInstructors(id, dto);
   }
 
   async remove(id: string): Promise<CourseWithInstructors> {

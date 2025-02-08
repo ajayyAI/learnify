@@ -12,24 +12,7 @@ import { ContentResponseDto } from "./dto/content-response.dto";
 import { CreateContentDto, UpdateContentDto } from "./dto/content.dto";
 import { ContentOrderService } from "./services/content-order.service";
 import { ContentValidationService } from "./services/content-validation.service";
-
-interface ContentData {
-  body?: string;
-  attachments?: Array<{ id: string }>;
-  questions?: Array<{
-    question?: string;
-    options?: string[];
-    correctOption?: number;
-  }>;
-  passingScore?: number;
-  maxAttempts?: number;
-  instructions?: string;
-  videoId?: string;
-  duration?: number;
-  rubric?: Array<{ id: string }>;
-  dueDate?: Date;
-  timeLimit?: number;
-}
+import { ContentUpdatingService } from "./services/update-content.service";
 
 @Injectable()
 export class ContentsService {
@@ -39,6 +22,7 @@ export class ContentsService {
     private readonly prisma: PrismaService,
     private readonly orderService: ContentOrderService,
     private readonly validationService: ContentValidationService,
+    private readonly contentUpdateService: ContentUpdatingService,
   ) {}
 
   private mapContentToDto(content: Content): ContentResponseDto {
@@ -54,104 +38,27 @@ export class ContentsService {
     }
   }
 
-  private prepareContentData(
-    dto: CreateContentDto | UpdateContentDto,
-    existingContent?: Content,
-  ): Prisma.JsonValue {
-    const {
-      type,
-      title,
-      description,
-      isPreview,
-      isFree,
-      videoId,
-      attachments,
-      ...contentTypeData
-    } = dto;
-
-    const existing = existingContent?.content as ContentData;
-
-    switch (type) {
-      case "VIDEO":
-        return {
-          duration: contentTypeData.duration ?? existing?.duration,
-        };
-      case "DOCUMENT":
-        return {
-          body: contentTypeData.content ?? existing?.body,
-          attachments: attachments || existing?.attachments || [],
-        };
-      case "QUIZ":
-        return {
-          questions: contentTypeData.questions ?? existing?.questions,
-          passingScore: contentTypeData.passingScore ?? existing?.passingScore,
-          timeLimit: contentTypeData.timeLimit ?? existing?.timeLimit,
-          attachments: attachments || existing?.attachments || [],
-        };
-      case "ASSIGNMENT":
-        return {
-          instructions: contentTypeData.instructions ?? existing?.instructions,
-          rubric: contentTypeData.rubric ?? existing?.rubric ?? [],
-          dueDate: contentTypeData.dueDate ?? existing?.dueDate,
-          maxAttempts: contentTypeData.maxAttempts ?? existing?.maxAttempts,
-          attachments: attachments || existing?.attachments || [],
-        };
-      default:
-        return contentTypeData;
-    }
-  }
-
-  private hasContentTypeData(dto: UpdateContentDto, type: string): boolean {
-    switch (type) {
-      case "VIDEO":
-        return "duration" in dto;
-      case "DOCUMENT":
-        return "content" in dto || "attachments" in dto;
-      case "QUIZ":
-        return (
-          "questions" in dto ||
-          "passingScore" in dto ||
-          "timeLimit" in dto ||
-          "attachments" in dto
-        );
-      case "ASSIGNMENT":
-        return (
-          "instructions" in dto ||
-          "rubric" in dto ||
-          "dueDate" in dto ||
-          "maxAttempts" in dto ||
-          "attachments" in dto
-        );
-      default:
-        return false;
-    }
-  }
-
   async create(
     sectionId: string,
     dto: CreateContentDto,
     user: TUser,
   ): Promise<ContentResponseDto> {
     try {
-      await this.validateAdminAccess(user);
+      this.validateAdminAccess(user);
       await this.validationService.validateSectionExists(sectionId);
-      await this.validationService.validateContentAssets(dto);
 
+      // Get the initial position (as BigInt) for the new content
       const position = await this.orderService.getInitialPosition(sectionId);
-      const { type, title, description, isPreview, isFree, videoId } = dto;
 
       const content = await this.prisma.content.create({
         data: {
-          type,
-          title,
-          description,
-          isPreview,
-          isFree,
+          type: dto.type,
+          title: dto.title,
           position,
           sectionId,
-          videoId,
           isPublished: false,
-          content: this.prepareContentData(dto),
+          isPreview: false,
+          isFree: false,
         },
         include: {
           video: {
@@ -179,7 +86,7 @@ export class ContentsService {
       const contents = await this.prisma.content.findMany({
         where: {
           sectionId,
-          isPublished: user.role === UserRole.ADMIN ? false : undefined,
+          isPublished: user.role === UserRole.ADMIN ? undefined : true,
         },
         orderBy: { position: "asc" },
         include: {
@@ -206,11 +113,11 @@ export class ContentsService {
     user: TUser,
   ): Promise<ContentResponseDto> {
     try {
-      const content = await this.prisma.content.findFirst({
+      const content = await this.prisma.content.findUnique({
         where: {
           id: contentId,
           sectionId,
-          isPublished: user.role === UserRole.ADMIN ? false : undefined,
+          isPublished: user.role === UserRole.ADMIN ? undefined : true,
         },
         include: {
           video: {
@@ -239,58 +146,19 @@ export class ContentsService {
   async update(
     contentId: string,
     sectionId: string,
-    dto: UpdateContentDto,
+    updateContentDto: UpdateContentDto,
     user: TUser,
   ): Promise<ContentResponseDto> {
     try {
-      await this.validateAdminAccess(user);
-      const existingContent =
-        await this.validationService.validateContentExists(
-          contentId,
-          sectionId,
-        );
-
-      if (dto.type && dto.type !== existingContent.type) {
-        throw new ForbiddenException(
-          "Content type cannot be changed after creation",
-        );
-      }
-
-      // If videoId is being updated, validate the new video
-      if (dto.videoId && dto.videoId !== existingContent.videoId) {
-        await this.validationService.validateContentAssets({
-          ...dto,
-          type: existingContent.type,
-        });
-      }
-
-      // Only update content if we have content-specific data
-      const contentUpdate = this.hasContentTypeData(dto, existingContent.type)
-        ? this.prepareContentData(
-            { ...dto, type: existingContent.type },
-            existingContent,
-          )
-        : undefined;
-
-      const { type, videoId, ...updateData } = dto;
-      const updatedContent = await this.prisma.content.update({
-        where: { id: contentId },
-        data: {
-          ...updateData,
-          videoId: videoId === undefined ? existingContent.videoId : videoId,
-          ...(contentUpdate ? { content: contentUpdate } : {}),
-        },
-        include: {
-          video: {
-            include: {
-              videoDetails: true,
-            },
-          },
-        },
-      });
-
-      this.logger.log(`Updated content ${contentId} in section ${sectionId}`);
-      return this.mapContentToDto(updatedContent);
+      this.validateAdminAccess(user);
+      this.logger.debug(
+        `Updating content ${contentId} in section ${sectionId}`,
+      );
+      return await this.contentUpdateService.update(
+        contentId,
+        sectionId,
+        updateContentDto,
+      );
     } catch (error) {
       this.logger.error(
         `Error updating content ${contentId} in section ${sectionId}: ${error.message}`,
@@ -305,7 +173,7 @@ export class ContentsService {
     user: TUser,
   ): Promise<void> {
     try {
-      await this.validateAdminAccess(user);
+      this.validateAdminAccess(user);
       const content = await this.validationService.validateContentExists(
         contentId,
         sectionId,
@@ -317,8 +185,41 @@ export class ContentsService {
         );
       }
 
-      await this.prisma.content.delete({
-        where: { id: contentId },
+      await this.prisma.$transaction(async (tx) => {
+        // Delete the content
+        await tx.content.delete({
+          where: { id: contentId },
+        });
+
+        // Fetch remaining contents with positions greater than the deleted content's position
+        const remainingContents = await tx.content.findMany({
+          where: {
+            sectionId,
+            position: {
+              gt: content.position,
+            },
+          },
+          orderBy: { position: "asc" },
+          select: { id: true, position: true },
+        });
+
+        // Update the positions of the remaining contents
+        if (remainingContents.length > 0) {
+          await Promise.all(
+            remainingContents.map((c) =>
+              tx.content.update({
+                where: { id: c.id },
+                data: {
+                  position:
+                    BigInt(c.position) - this.orderService.POSITION_INCREMENT,
+                },
+              }),
+            ),
+          );
+          this.logger.log(
+            `Reordered ${remainingContents.length} remaining contents`,
+          );
+        }
       });
 
       this.logger.log(`Deleted content ${contentId} from section ${sectionId}`);
@@ -336,7 +237,7 @@ export class ContentsService {
     user: TUser,
   ): Promise<void> {
     try {
-      await this.validateAdminAccess(user);
+      this.validateAdminAccess(user);
 
       // Validate content is ready to be published
       const validationResult = await this.validationService.validateForPublish(
@@ -376,7 +277,7 @@ export class ContentsService {
     user: TUser,
   ): Promise<void> {
     try {
-      await this.validateAdminAccess(user);
+      this.validateAdminAccess(user);
       await this.validationService.validateForUnpublish(contentId, sectionId);
 
       await this.prisma.content.update({
@@ -401,10 +302,10 @@ export class ContentsService {
     targetContentId: string,
     position: "before" | "after",
     user: TUser,
-  ): Promise<void> {
+  ): Promise<ContentResponseDto> {
     try {
-      await this.validateAdminAccess(user);
-      await this.orderService.reorderContent(
+      this.validateAdminAccess(user);
+      const updatedContent = await this.orderService.reorderContent(
         contentId,
         targetContentId,
         position,
@@ -413,6 +314,7 @@ export class ContentsService {
       this.logger.log(
         `Reordered content ${contentId} ${position} ${targetContentId} in section ${sectionId}`,
       );
+      return updatedContent;
     } catch (error) {
       this.logger.error(
         `Error reordering content ${contentId} in section ${sectionId}: ${error.message}`,
