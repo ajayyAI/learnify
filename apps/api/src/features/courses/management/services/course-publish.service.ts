@@ -1,13 +1,16 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-} from "@nestjs/common";
-import { CourseStatus, EnrollmentStatus, UserRole } from "@prisma/client";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { ContentState } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
-import { TUser } from "src/shared/types/user.types";
+import {
+  CourseIncludes,
+  CourseWithInstructors,
+  ValidationResult,
+} from "../types/course.types";
 import { CourseValidationService } from "./course-validation.service";
+
+interface CourseWithValidation extends CourseWithInstructors {
+  validationResult?: ValidationResult;
+}
 
 @Injectable()
 export class CoursePublishService {
@@ -18,108 +21,54 @@ export class CoursePublishService {
     private readonly validationService: CourseValidationService,
   ) {}
 
-  async publish(id: string, user: TUser) {
-    this.logger.log(`Publishing course ${id} by instructor ${user.id}`);
+  /**
+   * Publishes a course by updating its status and all related content
+   * @param id Course ID
+   * @throws BadRequestException if course validation fails
+   */
+  async publish(id: string): Promise<CourseWithInstructors> {
+    this.logger.debug(`Publishing course ${id}`);
 
     try {
-      const course = await this.prisma.course.findUnique({
-        where: { id },
-        include: {
-          modules: {
-            where: { deletedAt: null },
-            include: {
-              chapters: {
-                where: { deletedAt: null },
-              },
-            },
-          },
-        },
+      const course = await this.findCourseWithId(id);
+      const validationResult = await this.validateCourseContent(course);
+
+      const publishedCourse = await this.executePublishTransaction(id, {
+        ...course,
+        validationResult,
       });
 
-      if (!course) {
-        throw new BadRequestException("Course not found");
-      }
-
-      const isAuthorized =
-        course.instructorId === user.id || user.role === UserRole.ADMIN;
-
-      if (!isAuthorized) {
-        throw new ForbiddenException(
-          "You are not authorized to publish this course",
-        );
-      }
-
-      // Use the new validateForPublish method
-      await this.validationService.validateForPublish(course);
-
-      const publishedCourse = await this.prisma.course.update({
-        where: { id },
-        data: { 
-          status: CourseStatus.PUBLISHED,
-          publishedAt: new Date(),
-        },
-        include: {
-          category: true,
-          instructor: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-            },
-          },
-        },
-      });
-
-      this.logger.log(`Successfully published course ${id}`);
+      this.logger.debug(`Successfully published course ${id}`);
       return publishedCourse;
     } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+
       this.logger.error(
         `Error publishing course ${id}: ${error.message}`,
         error.stack,
       );
-      throw error;
+      throw new BadRequestException(
+        "Failed to publish course. Please try again later.",
+      );
     }
   }
 
-  async unpublish(id: string, user: TUser) {
-    this.logger.log(`Unpublishing course ${id} by instructor ${user.id}`);
+  /**
+   * Unpublishes a course by updating its status and all related content
+   * @param id Course ID
+   * @throws BadRequestException if course cannot be unpublished
+   */
+  async unpublish(id: string): Promise<CourseWithInstructors> {
+    this.logger.debug(`Unpublishing course ${id}`);
 
     try {
-      const _course = await this.validationService.validateCourseExists(id, user);
+      await this.validationService.validateForUnpublish(id);
 
-      // Check if course has active enrollments
-      const enrollmentCount = await this.prisma.enrollment.count({
-        where: {
-          courseId: id,
-          status: { not: EnrollmentStatus.CANCELED },
-        },
-      });
+      const unpublishedCourse = await this.executeUnpublishTransaction(id);
 
-      if (enrollmentCount > 0) {
-        throw new BadRequestException(
-          "Cannot unpublish course with active enrollments"
-        );
-      }
-
-      const unpublishedCourse = await this.prisma.course.update({
-        where: { id },
-        data: { 
-          status: CourseStatus.DRAFT,
-          publishedAt: null,
-        },
-        include: {
-          category: true,
-          instructor: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-            },
-          },
-        },
-      });
-
-      this.logger.log(`Successfully unpublished course ${id}`);
+      this.logger.debug(`Successfully unpublished course ${id}`);
       return unpublishedCourse;
     } catch (error) {
       this.logger.error(
@@ -128,5 +77,139 @@ export class CoursePublishService {
       );
       throw error;
     }
+  }
+
+  private async findCourseWithId(id: string): Promise<CourseWithInstructors> {
+    const course = await this.prisma.course.findUnique({
+      where: {
+        id,
+        deletedAt: null,
+        status: {
+          not: ContentState.ARCHIVED,
+        },
+      },
+      include: CourseIncludes,
+    });
+
+    if (!course) {
+      throw new BadRequestException(`Course with ID ${id} not found`);
+    }
+
+    return course;
+  }
+
+  private async validateCourseContent(
+    course: CourseWithInstructors,
+  ): Promise<ValidationResult> {
+    const validationResult = await this.validationService.validateForPublish(
+      course.id,
+    );
+
+    if (!validationResult.isValid) {
+      throw new BadRequestException({
+        message: "Course cannot be published",
+        errors: validationResult.errors,
+      });
+    }
+
+    return validationResult;
+  }
+
+  private executePublishTransaction(
+    id: string,
+    course: CourseWithValidation,
+  ): Promise<CourseWithInstructors> {
+    return this.prisma.$transaction(async (tx) => {
+      // Batch update all contents and sections
+      await Promise.all([
+        tx.content.updateMany({
+          where: {
+            section: {
+              courseId: id,
+            },
+            isPublished: false,
+          },
+          data: {
+            isPublished: true,
+          },
+        }),
+        tx.section.updateMany({
+          where: {
+            courseId: id,
+          },
+          data: {
+            isPublished: true,
+          },
+        }),
+      ]);
+
+      // Update course status and metadata
+      return tx.course.update({
+        where: { id },
+        data: {
+          status: ContentState.PUBLISHED,
+          publishedAt: new Date(),
+          updatedAt: new Date(),
+          totalDuration: course.validationResult?.metadata?.totalDuration || 0,
+          totalLectures: course.validationResult?.metadata?.totalLectures || 0,
+        },
+        include: CourseIncludes,
+      });
+    });
+  }
+
+  private executeUnpublishTransaction(
+    id: string,
+  ): Promise<CourseWithInstructors> {
+    return this.prisma.$transaction(async (tx) => {
+      // Check for active enrollments
+      const activeEnrollments = await tx.enrollment.count({
+        where: {
+          courseId: id,
+          isActive: true,
+          completedAt: null,
+        },
+      });
+
+      if (activeEnrollments > 0) {
+        throw new BadRequestException(
+          "Cannot unpublish course with active enrollments",
+        );
+      }
+
+      // Batch update all contents and sections
+      await Promise.all([
+        tx.content.updateMany({
+          where: {
+            section: {
+              courseId: id,
+            },
+            isPublished: true,
+          },
+          data: {
+            isPublished: false,
+          },
+        }),
+        tx.section.updateMany({
+          where: {
+            courseId: id,
+          },
+          data: {
+            isPublished: false,
+          },
+        }),
+      ]);
+
+      // Update course status
+      return tx.course.update({
+        where: { id },
+        data: {
+          status: ContentState.UNPUBLISHED,
+          publishedAt: null,
+          updatedAt: new Date(),
+        },
+        include: CourseIncludes,
+      });
+    });
   }
 }

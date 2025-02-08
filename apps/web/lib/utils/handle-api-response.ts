@@ -38,3 +38,24 @@ export function handleApiResponse<T>(
   options?.onSuccess?.();
   return true;
 }
+
+export const handleApiError = (
+  error: unknown,
+  path: string,
+  method: string
+): ApiResponse<never> => ({
+  success: false,
+  error: {
+    message:
+      error instanceof Error ? error.message : 'An unexpected error occurred',
+    code: 'NETWORK_ERROR',
+  },
+  meta: {
+    timestamp: new Date().toISOString(),
+    requestId: 'client-error',
+    path,
+    method,
+    statusCode: 500,
+    processingTime: 0,
+  },
+});

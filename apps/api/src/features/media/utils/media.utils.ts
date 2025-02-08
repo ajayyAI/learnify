@@ -5,7 +5,9 @@ export enum MediaType {
   COURSE_THUMBNAIL = "thumbnails/courses",
   COURSE_PREVIEW = "videos/courses/previews",
   COURSE_CHAPTER = "videos/courses/chapters",
+  COURSE_DOCUMENT = "documents/courses",
   USER_IMAGES = "images/users",
+  USER_DOCUMENTS = "documents/users",
 }
 
 interface GenerateKeyOptions {
@@ -28,7 +30,7 @@ export function generateMediaKey({
 }: GenerateKeyOptions): string {
   const timestamp = Date.now();
   const uniqueId = randomUUID();
-  const extension = filename.split(".").pop() || "jpg";
+  const extension = filename.split(".").pop()?.toLowerCase() || "";
 
   switch (type) {
     case MediaType.USER_AVATAR:
@@ -43,10 +45,16 @@ export function generateMediaKey({
     case MediaType.COURSE_CHAPTER:
       return `${type}/${courseId}/${chapterId}/${timestamp}_${uniqueId}.${extension}`;
 
+    case MediaType.COURSE_DOCUMENT:
+      return `${type}/${courseId}/${timestamp}_${uniqueId}.${extension}`;
+
     case MediaType.USER_IMAGES:
       return `${type}/${userId}/${timestamp}_${uniqueId}.${extension}`;
 
+    case MediaType.USER_DOCUMENTS:
+      return `${type}/${userId}/${timestamp}_${uniqueId}.${extension}`;
+
     default:
-      throw new Error("Invalid media type");
+      throw new Error(`Invalid media type: ${type}`);
   }
 }

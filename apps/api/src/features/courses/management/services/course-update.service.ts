@@ -1,79 +1,135 @@
-import { Injectable } from "@nestjs/common";
-import { CourseLevel, CourseStatus, Prisma } from "@prisma/client";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
-import { UpdateCourseDto } from "../dto/update-course.dto";
-import { CourseValidationService } from "./course-validation.service";
+import { UpdateCourseDto } from "../dto/course.dto";
+import {
+  COURSE_VALIDATION_RULES,
+  CourseIncludes,
+  CourseWithInstructors,
+} from "../types/course.types";
 import { SlugService } from "./slug.service";
 
 @Injectable()
 export class CourseUpdateService {
+  private readonly logger = new Logger(CourseUpdateService.name);
+
   constructor(
     private readonly prisma: PrismaService,
-    private readonly validationService: CourseValidationService,
     private readonly slugService: SlugService,
   ) {}
 
-  async buildUpdateData(
-    dto: UpdateCourseDto,
-    currentCourse: any,
-  ): Promise<Prisma.CourseUncheckedUpdateInput> {
-    // Start with an empty update object
-    const updateData: Partial<Prisma.CourseUncheckedUpdateInput> = {};
-
-    // Handle title and slug update
-    if ("title" in dto && dto.title !== currentCourse.title) {
-      updateData.title = dto.title;
-      if (dto.title) {
-        updateData.slug = await this.slugService.ensureUniqueSlug(dto.title);
-      }
-    }
-
-    // Only include fields that are explicitly set in the DTO (including null)
-    if ("description" in dto) updateData.description = dto.description;
-    if ("categoryId" in dto) updateData.categoryId = dto.categoryId;
-    if ("level" in dto) updateData.level = dto.level as CourseLevel;
-    if ("price" in dto) updateData.price = dto.price;
-    if ("discountedPrice" in dto) updateData.discountedPrice = dto.discountedPrice;
-    if ("whatYouLearn" in dto) updateData.whatYouLearn = dto.whatYouLearn;
-    if ("requirements" in dto) updateData.requirements = dto.requirements;
-    if ("language" in dto) updateData.language = dto.language;
-    if ("estimatedDuration" in dto) updateData.estimatedDuration = dto.estimatedDuration;
-    if ("thumbnailAssetId" in dto) updateData.thumbnailAssetId = dto.thumbnailAssetId;
-    if ("previewVideoAssetId" in dto) updateData.previewVideoAssetId = dto.previewVideoAssetId;
-
-    // Validate the update data based on course status
-    if (currentCourse.status === CourseStatus.DRAFT) {
-      await this.validationService.validateForDraft({ ...currentCourse, ...updateData });
-    }
-
-    return updateData as Prisma.CourseUncheckedUpdateInput;
-  }
-
   async updateCourse(
     id: string,
-    updateData: Prisma.CourseUncheckedUpdateInput,
-  ) {
-    return await this.prisma.course.update({
+    dto: UpdateCourseDto,
+  ): Promise<CourseWithInstructors> {
+    try {
+      const currentCourse = await this.getCurrentCourse(id);
+      const updateData = await this.prepareUpdateData(dto, currentCourse);
+
+      if (!updateData) return currentCourse;
+
+      return await this.prisma.course.update({
+        where: { id },
+        data: updateData,
+        include: CourseIncludes,
+      });
+    } catch (error) {
+      this.logger.error(`Update failed: ${error.message}`, error.stack);
+      throw new BadRequestException(`Course update failed: ${error.message}`);
+    }
+  }
+
+  private async getCurrentCourse(id: string): Promise<CourseWithInstructors> {
+    const course = await this.prisma.course.findUnique({
       where: { id },
-      data: updateData,
-      include: {
-        category: true,
-        instructor: {
-          select: {
-            id: true,
-            name: true,
-            image: true,
-          },
-        },
-        modules: {
-          where: { deletedAt: null },
-          include: {
-            chapters: {
-              where: { deletedAt: null },
-            },
-          },
-        },
-      },
+      include: CourseIncludes,
     });
+
+    if (!course) {
+      throw new BadRequestException("Course not found");
+    }
+
+    return course;
+  }
+
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ignore
+  private async prepareUpdateData(
+    dto: UpdateCourseDto,
+    current: CourseWithInstructors,
+  ): Promise<Prisma.CourseUpdateInput | null> {
+    const updateData: Prisma.CourseUpdateInput = {};
+    let hasChanges = false;
+
+    // Title and Slug
+    if (dto.title && dto.title !== current.title) {
+      updateData.title = dto.title;
+      updateData.slug = await this.slugService.ensureUniqueSlug(dto.title);
+      hasChanges = true;
+    }
+
+    // Basic Fields
+    const basicFields = [
+      "subtitle",
+      "description",
+      "categoryId",
+      "level",
+      "language",
+    ];
+    basicFields.forEach((field) => {
+      if (dto[field] !== undefined && dto[field] !== current[field]) {
+        updateData[field] = dto[field];
+        hasChanges = true;
+      }
+    });
+
+    // Pricing
+    if (dto.price !== undefined || dto.discountPrice !== undefined) {
+      const price = dto.price ?? current.price;
+      const discountPrice = dto.discountPrice ?? current.discountPrice;
+
+      if (discountPrice && discountPrice >= price) {
+        throw new BadRequestException(
+          "Discount price must be less than regular price",
+        );
+      }
+
+      updateData.price = price;
+      updateData.discountPrice = discountPrice;
+      hasChanges = true;
+    }
+
+    // Arrays
+    if (dto.learningGoals) {
+      const cleaned = [...new Set(dto.learningGoals.map((g) => g.trim()))];
+      updateData.learningGoals = cleaned;
+      hasChanges = true;
+    }
+
+    if (dto.requirements) {
+      const cleaned = [...new Set(dto.requirements.map((r) => r.trim()))];
+      updateData.requirements = cleaned;
+      hasChanges = true;
+    }
+
+    // Media Assets
+    if (dto.thumbnailId && !this.isValidAssetId(dto.thumbnailId)) {
+      throw new BadRequestException("Invalid thumbnail ID format");
+    }
+    if (dto.previewVideoId && !this.isValidAssetId(dto.previewVideoId)) {
+      throw new BadRequestException("Invalid preview video ID format");
+    }
+
+    ["thumbnailId", "previewVideoId"].forEach((field) => {
+      if (dto[field] !== undefined && dto[field] !== current[field]) {
+        updateData[field] = dto[field];
+        hasChanges = true;
+      }
+    });
+
+    return hasChanges ? updateData : null;
+  }
+
+  private isValidAssetId(id: string): boolean {
+    return COURSE_VALIDATION_RULES.ASSET_ID_PATTERN.test(id);
   }
 }

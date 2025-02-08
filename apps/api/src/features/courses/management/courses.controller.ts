@@ -18,16 +18,16 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { CourseStatus, UserRole } from "@prisma/client";
-import { CurrentUser } from "src/core/decorators/current-user.decorator";
+import { ContentState, UserRole } from "@prisma/client";
 import { Public } from "src/core/decorators/public.decorator";
 import { Roles } from "src/core/decorators/roles.decorator";
-import type { TUser } from "src/shared/types/user.types";
 import { CoursesService } from "./courses.service";
-import { CourseIdDto } from "./dto/course-id.dto";
-import { CreateCourseDto } from "./dto/create-course.dto";
-import { UpdateCourseInstructorDto } from "./dto/update-course-instructor.dto"; // Add this line
-import { UpdateCourseDto } from "./dto/update-course.dto";
+import {
+  CourseIdDto,
+  CreateCourseDto,
+  UpdateCourseDto,
+  UpdateInstructorsArrayDto,
+} from "./dto/course.dto";
 
 @ApiTags("Courses")
 @ApiBearerAuth("access-token")
@@ -39,21 +39,29 @@ export class CoursesController {
   constructor(private readonly coursesService: CoursesService) {}
 
   @Post()
-  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Create a new course" })
+  @ApiOperation({
+    summary: "Initialize a new course (Admin only)",
+    description:
+      "Creates a new course with basic details. Returns the course ID and slug for further updates.",
+  })
   @ApiResponse({
     status: HttpStatus.CREATED,
-    description: "Course created successfully",
+    description: "Course initialized successfully",
   })
-  async create(@CurrentUser() user: TUser, @Body() dto: CreateCourseDto) {
-    return await this.coursesService.create(dto, user);
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid input or course creation failed",
+  })
+  async create(@Body() dto: CreateCourseDto) {
+    return await this.coursesService.create(dto);
   }
 
   @Get()
-  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get all courses for instructor/admin" })
+  @ApiOperation({ summary: "Get all courses (Admin only)" })
   @ApiQuery({
     name: "page",
     required: false,
@@ -66,13 +74,12 @@ export class CoursesController {
     type: Number,
     description: "Number of items per page",
   })
-  @ApiQuery({ name: "status", required: false, enum: CourseStatus })
+  @ApiQuery({ name: "status", required: false, enum: ContentState })
   @ApiQuery({ name: "categoryId", required: false, type: Number })
-  async findAllInstructor(
-    @CurrentUser() user: TUser,
+  async findAll(
     @Query("page") page = 1,
     @Query("limit") limit = 10,
-    @Query("status") status?: CourseStatus,
+    @Query("status") status?: ContentState,
     @Query("categoryId") categoryId?: number,
   ) {
     const skip = (Number(page) - 1) * Number(limit);
@@ -83,7 +90,6 @@ export class CoursesController {
       take,
       status,
       categoryId: categoryId ? Number(categoryId) : undefined,
-      instructorId: user.role === UserRole.ADMIN ? undefined : user.id,
     });
 
     return {
@@ -124,7 +130,7 @@ export class CoursesController {
     const result = await this.coursesService.findAll({
       skip,
       take,
-      status: CourseStatus.PUBLISHED,
+      status: ContentState.PUBLISHED,
       categoryId: categoryId ? Number(categoryId) : undefined,
     });
 
@@ -139,113 +145,96 @@ export class CoursesController {
   }
 
   @Get(":id")
-  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get a course by ID for instructor/admin" })
+  @ApiOperation({ summary: "Get a course by ID (Admin only)" })
   @ApiParam({ name: "id", type: String, description: "The ID of the course" })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Course retrieved successfully",
   })
-  async findOne(@Param() params: CourseIdDto, @CurrentUser() user: TUser) {
-    return await this.coursesService.findOne(params.id, user);
+  async findOne(@Param() params: CourseIdDto) {
+    return await this.coursesService.findOne(params.id);
   }
 
   @Public()
   @Get(":id/public")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get a course by ID for public view" })
+  @ApiOperation({ summary: "Get a published course by ID for public view" })
   @ApiParam({ name: "id", type: String, description: "The ID of the course" })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Course retrieved successfully",
   })
-  async findOneCourse(@Param() params: CourseIdDto) {
-    return await this.coursesService.findOne(params.id);
+  async findOnePublic(@Param() params: CourseIdDto) {
+    return await this.coursesService.findOnePublic(params.id);
   }
 
   @Patch(":id")
-  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Update a course" })
+  @ApiOperation({ summary: "Update a course (Admin only)" })
   @ApiParam({ name: "id", type: String, description: "The ID of the course" })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Course updated successfully",
   })
-  async update(
-    @Param() params: CourseIdDto,
-    @CurrentUser() user: TUser,
-    @Body() dto: UpdateCourseDto,
-  ) {
-    return await this.coursesService.update(params.id, user, dto);
+  async update(@Param() params: CourseIdDto, @Body() dto: UpdateCourseDto) {
+    return await this.coursesService.update(params.id, dto);
   }
 
-  @Patch(":id/instructor")
+  @Patch(":id/instructors")
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Update course instructor (Admin only)" })
+  @ApiOperation({ summary: "Update instructors for a course (Admin only)" })
   @ApiParam({ name: "id", type: String, description: "The ID of the course" })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "Course instructor updated successfully",
+    description: "Instructors updated successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "Only admins can update course instructor",
-  })
-  async updateInstructor(
+  async updateInstructors(
     @Param() params: CourseIdDto,
-    @Body() dto: UpdateCourseInstructorDto,
-    @CurrentUser() user: TUser,
+    @Body() dto: UpdateInstructorsArrayDto,
   ) {
-    return await this.coursesService.updateInstructor(
-      params.id,
-      dto.instructorId,
-      user,
-    );
+    return await this.coursesService.updateInstructors(params.id, dto);
   }
 
   @Delete(":id")
-  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Delete a course" })
+  @ApiOperation({ summary: "Delete a course (Admin only)" })
   @ApiParam({ name: "id", type: String, description: "The ID of the course" })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Course deleted successfully",
   })
-  async remove(@Param() params: CourseIdDto, @CurrentUser() user: TUser) {
-    return await this.coursesService.remove(params.id, user);
+  async remove(@Param() params: CourseIdDto) {
+    return await this.coursesService.remove(params.id);
   }
 
   @Post(":id/publish")
-  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Publish a course" })
+  @ApiOperation({ summary: "Publish a course (Admin only)" })
   @ApiParam({ name: "id", type: String, description: "The ID of the course" })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Course published successfully",
   })
-  async publish(@Param() params: CourseIdDto, @CurrentUser() user: TUser) {
-    return await this.coursesService.publish(params.id, user);
+  async publish(@Param() params: CourseIdDto) {
+    return await this.coursesService.publish(params.id);
   }
 
   @Post(":id/unpublish")
-  @Roles(UserRole.INSTRUCTOR, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiParam({ name: "id", type: String, description: "The ID of the course" })
-  @ApiOperation({ summary: "Unpublish a course and set status to draft" })
+  @ApiOperation({ summary: "Unpublish a course (Admin only)" })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Course unpublished successfully",
   })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: "Cannot unpublish course with active enrollments",
-  })
-  async unpublish(@Param() params: CourseIdDto, @CurrentUser() user: TUser) {
-    return await this.coursesService.unpublish(params.id, user);
+  async unpublish(@Param() params: CourseIdDto) {
+    return await this.coursesService.unpublish(params.id);
   }
 }

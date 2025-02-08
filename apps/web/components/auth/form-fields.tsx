@@ -1,4 +1,8 @@
-import type { AuthFormData } from '@/lib/validations/auth';
+import {
+  FORM_TYPES,
+  type FormData,
+  type FormType,
+} from '@/lib/validations/auth';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   FormControl,
@@ -8,25 +12,26 @@ import {
   FormMessage,
 } from '@learnify/design-system/components/ui/form';
 import { Input } from '@learnify/design-system/components/ui/input';
-import type { UseFormReturn } from 'react-hook-form';
+import type { Path, UseFormReturn } from 'react-hook-form';
 import { Icons } from '../icons';
 
-interface FormFieldsProps {
-  type: 'login' | 'register' | 'reset' | 'resetWithToken';
-  form: UseFormReturn<AuthFormData>;
+interface FormFieldsProps<T extends FormType> {
+  type: T;
+  form: UseFormReturn<FormData<T>>;
   isLoading: boolean;
-  showPassword: boolean;
-  onTogglePassword: () => void;
+  showPassword?: boolean;
+  onTogglePassword?: () => void;
 }
 
-export function EmailField({
+export function EmailField<T extends FormType>({
   form,
   isLoading,
-}: Pick<FormFieldsProps, 'form' | 'isLoading'>) {
+}: Pick<FormFieldsProps<T>, 'form' | 'isLoading'>) {
+  type FormValues = FormData<T>;
   return (
     <FormField
       control={form.control}
-      name="email"
+      name={'email' as Path<FormValues>}
       render={({ field }) => (
         <FormItem>
           <FormLabel>Email</FormLabel>
@@ -48,17 +53,18 @@ export function EmailField({
   );
 }
 
-export function PasswordField({
+export function PasswordField<T extends FormType>({
   form,
   isLoading,
+  type,
   showPassword,
   onTogglePassword,
-  type,
-}: FormFieldsProps) {
+}: FormFieldsProps<T>) {
+  type FormValues = FormData<T>;
   return (
     <FormField
       control={form.control}
-      name="password"
+      name={'password' as Path<FormValues>}
       render={({ field }) => (
         <FormItem>
           <FormLabel>Password</FormLabel>
@@ -66,36 +72,38 @@ export function PasswordField({
             <div className="relative">
               <Input
                 placeholder={
-                  type === 'resetWithToken'
-                    ? 'Enter new password'
-                    : 'Enter your password'
+                  type === FORM_TYPES.REGISTER ? '••••••••' : 'Enter password'
                 }
                 type={showPassword ? 'text' : 'password'}
                 autoCapitalize="none"
                 autoComplete={
-                  type === 'login' ? 'current-password' : 'new-password'
+                  type === FORM_TYPES.REGISTER
+                    ? 'new-password'
+                    : 'current-password'
                 }
                 autoCorrect="off"
                 disabled={isLoading}
                 {...field}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute top-0 right-0 h-full px-3 py-2 hover:bg-transparent"
-                onClick={onTogglePassword}
-                disabled={isLoading}
-              >
-                {showPassword ? (
-                  <Icons.eyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Icons.eye className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span className="sr-only">
-                  {showPassword ? 'Hide password' : 'Show password'}
-                </span>
-              </Button>
+              {onTogglePassword && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute top-0 right-0 h-full px-3 py-2 hover:bg-transparent"
+                  onClick={onTogglePassword}
+                  disabled={isLoading}
+                >
+                  {showPassword ? (
+                    <Icons.eye className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Icons.eyeOff className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span className="sr-only">
+                    {showPassword ? 'Hide password' : 'Show password'}
+                  </span>
+                </Button>
+              )}
             </div>
           </FormControl>
           <FormMessage />
@@ -105,23 +113,24 @@ export function PasswordField({
   );
 }
 
-export function NameField({
+export function NameField<T extends FormType>({
   form,
   isLoading,
-}: Pick<FormFieldsProps, 'form' | 'isLoading'>) {
+}: Pick<FormFieldsProps<T>, 'form' | 'isLoading'>) {
+  type FormValues = FormData<T>;
   return (
     <FormField
       control={form.control}
-      name="name"
+      name={'name' as Path<FormValues>}
       render={({ field }) => (
         <FormItem>
           <FormLabel>Name</FormLabel>
           <FormControl>
             <Input
-              placeholder="Enter your name"
-              type="text"
+              placeholder="John Doe"
               autoCapitalize="words"
               autoComplete="name"
+              autoCorrect="off"
               disabled={isLoading}
               {...field}
             />
@@ -133,23 +142,25 @@ export function NameField({
   );
 }
 
-export function ConfirmPasswordField({
+export function ConfirmPasswordField<T extends FormType>({
   form,
   isLoading,
-}: Pick<FormFieldsProps, 'form' | 'isLoading'>) {
+}: Pick<FormFieldsProps<T>, 'form' | 'isLoading'>) {
+  type FormValues = FormData<T>;
   return (
     <FormField
       control={form.control}
-      name="confirmPassword"
+      name={'confirmPassword' as Path<FormValues>}
       render={({ field }) => (
         <FormItem>
           <FormLabel>Confirm Password</FormLabel>
           <FormControl>
             <Input
-              placeholder="Confirm your password"
+              placeholder="••••••••"
               type="password"
               autoCapitalize="none"
               autoComplete="new-password"
+              autoCorrect="off"
               disabled={isLoading}
               {...field}
             />
@@ -164,19 +175,25 @@ export function ConfirmPasswordField({
 export function SubmitButton({
   type,
   isLoading,
-}: Pick<FormFieldsProps, 'type' | 'isLoading'>) {
+}: Pick<FormFieldsProps<FormType>, 'type' | 'isLoading'>) {
   return (
-    <Button type="submit" className="w-full" disabled={isLoading}>
+    <Button type="submit" disabled={isLoading} className="w-full">
       {isLoading && (
         <Icons.spinner
           className="mr-2 h-4 w-4 animate-spin"
           aria-hidden="true"
         />
       )}
-      {type === 'login' && 'Sign In'}
-      {type === 'register' && 'Sign Up'}
-      {type === 'reset' && 'Send Reset Link'}
-      {type === 'resetWithToken' && 'Reset Password'}
+      {type === FORM_TYPES.LOGIN && 'Sign In'}
+      {type === FORM_TYPES.REGISTER && 'Sign Up'}
+      {type === FORM_TYPES.RESET && 'Send Reset Link'}
+      {type === FORM_TYPES.RESET_WITH_TOKEN && 'Reset Password'}
+      <span className="sr-only">
+        {type === FORM_TYPES.LOGIN && 'Sign in to your account'}
+        {type === FORM_TYPES.REGISTER && 'Create an account'}
+        {type === FORM_TYPES.RESET && 'Send password reset link'}
+        {type === FORM_TYPES.RESET_WITH_TOKEN && 'Reset your password'}
+      </span>
     </Button>
   );
 }

@@ -117,9 +117,16 @@ export const Header = () => {
   return (
     <>
       {/* Desktop Navigation */}
-      <nav className="-translate-x-1/2 fixed left-1/2 z-50 mt-4 hidden rounded-full border bg-white/10 p-2 px-8 shadow-lg backdrop-blur-lg sm:flex sm:h-[54px] sm:w-[95%] sm:items-center sm:justify-between md:w-4/5 lg:w-3/5">
+      <nav className="-translate-x-1/2 fixed left-1/2 z-50 mt-4 hidden rounded-full border bg-white/10 p-2 px-8 shadow-lg backdrop-blur-lg sm:flex sm:h-[60px] sm:w-[95%] sm:items-center sm:justify-between md:w-4/5 lg:w-3/5">
         <Link href="/" className="flex items-center gap-2">
-          <Image src="/logo.svg" alt="Logo" width={25} height={25} priority />
+          <Image
+            src="/logo.svg"
+            alt="Logo"
+            width={25}
+            height={25}
+            priority
+            style={{ width: '25px', height: '25px' }}
+          />
           <span className="font-semibold text-xl">Learnify</span>
         </Link>
 
@@ -151,7 +158,14 @@ export const Header = () => {
       >
         <div className="flex h-16 items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2">
-            <Image src="/logo.svg" alt="Logo" width={20} height={20} priority />
+            <Image
+              src="/logo.svg"
+              alt="Logo"
+              width={20}
+              height={20}
+              priority
+              style={{ width: '20px', height: '20px' }}
+            />
             <span className="font-semibold">Learnify</span>
           </Link>
 

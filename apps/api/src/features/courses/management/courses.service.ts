@@ -1,19 +1,21 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-} from "@nestjs/common";
-import { CourseLevel, CourseStatus, Prisma, UserRole } from "@prisma/client";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { ContentState, Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
-import { TUser } from "src/shared/types/user.types";
-import { CreateCourseDto } from "./dto/create-course.dto";
-import { UpdateCourseDto } from "./dto/update-course.dto";
+import {
+  CreateCourseDto,
+  UpdateCourseDto,
+  UpdateInstructorsArrayDto,
+} from "./dto/course.dto";
+import { CourseInstructorService } from "./services/course-instructors.service";
 import { CoursePublishService } from "./services/course-publish.service";
 import { CourseUpdateService } from "./services/course-update.service";
-import { CourseValidationService } from "./services/course-validation.service";
 import { SlugService } from "./services/slug.service";
-import { Decimal } from "@prisma/client/runtime/library";
+import {
+  CourseIncludes,
+  CourseQueryParams,
+  CourseQueryResult,
+  CourseWithInstructors,
+} from "./types/course.types";
 
 @Injectable()
 export class CoursesService {
@@ -21,135 +23,69 @@ export class CoursesService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly validationService: CourseValidationService,
-    private readonly updateService: CourseUpdateService,
-    private readonly publishService: CoursePublishService,
     private readonly slugService: SlugService,
+    private readonly courseUpdateService: CourseUpdateService,
+    private readonly coursePublishService: CoursePublishService,
+    private readonly courseInstructorService: CourseInstructorService,
   ) {}
 
-  async create(dto: CreateCourseDto, user: TUser) {
-    this.logger.log(`Creating course for instructor ${user.id}`);
+  async create(dto: CreateCourseDto): Promise<CourseWithInstructors> {
+    const slug = await this.slugService.ensureUniqueSlug(dto.title);
 
     try {
-      // Validate instructor
-      if (dto.instructorId && user.role !== UserRole.ADMIN) {
-        throw new BadRequestException(
-          "Only admins can create courses for other instructors",
-        );
-      }
-
-      if (dto.instructorId && user.role === UserRole.ADMIN) {
-        await this.validationService.validateInstructor(dto.instructorId);
-      }
-
-      // Generate slug only if title is provided
-      let slug: string | undefined;
-      if (dto.title) {
-        slug = await this.slugService.ensureUniqueSlug(dto.title);
-      }
-
-      // Validate category if provided
-      if (dto.categoryId) {
-        await this.validationService.validateCategory(Number(dto.categoryId));
-      }
-
-      // Create initial course data
-      const courseData = {
-        instructorId: dto?.instructorId ?? user.id,
-        title: dto.title,
-        slug,
-        description: dto.description,
-        categoryId: dto.categoryId,
-        whatYouLearn: dto.whatYouLearn || [],
-        requirements: dto.requirements || [],
-        price: new Decimal(dto.price),
-        discountedPrice: new Decimal(dto.discountedPrice),
-        language: dto.language || "en",
-        level: dto.level || CourseLevel.ALL_LEVELS,
-        estimatedDuration: dto.estimatedDuration,
-        status: CourseStatus.DRAFT,
-      };
-
-      // Validate draft data
-      await this.validationService.validateForDraft(courseData);
-
-      // Create course
       const course = await this.prisma.course.create({
-        data: courseData,
-        include: {
-          category: true,
-          instructor: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-            },
-          },
+        data: {
+          slug,
+          title: dto.title,
+          categoryId: dto.categoryId,
+          status: ContentState.DRAFT,
+          createdAt: new Date(),
+          updatedAt: new Date(),
         },
+        include: CourseIncludes,
+      });
+
+      this.logger.debug(`Created course: ${course.id}`, {
+        courseId: course.id,
+        slug: course.slug,
+        status: course.status,
       });
 
       return course;
     } catch (error) {
-      this.logger.error(`Error creating course: ${error.message}`, error.stack);
-      throw error;
+      this.logger.error(`Failed to create course: ${error.message}`, {
+        error: error.stack,
+        title: dto.title,
+        categoryId: dto.categoryId,
+      });
+      throw new BadRequestException(
+        `Failed to create course: ${error.message}`,
+      );
     }
   }
 
-  async findAll(params: {
-    skip?: number;
-    take?: number;
-    status?: CourseStatus;
-    categoryId?: number;
-    instructorId?: string;
-  }) {
-    const { skip, take, status, categoryId, instructorId } = params;
+  async findAll(params: CourseQueryParams): Promise<CourseQueryResult> {
+    const { skip, take, status, categoryId } = params;
 
     const where: Prisma.CourseWhereInput = {
       deletedAt: null,
+      ...(status && { status }),
+      ...(categoryId && { categoryId }),
     };
 
-    if (status) {
-      where.status = status;
-    }
-    if (categoryId) {
-      where.categoryId = categoryId;
-    }
-    if (instructorId) {
-      where.instructorId = instructorId;
-    }
-
-    const [courses, total] = await Promise.all([
+    const [items, total] = await Promise.all([
       this.prisma.course.findMany({
         where,
         skip,
         take,
-        include: {
-          instructor: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-            },
-          },
-          category: true,
-          _count: {
-            select: {
-              modules: {
-                where: {
-                  deletedAt: null,
-                },
-              },
-              enrollments: true,
-              reviews: true,
-            },
-          },
-        },
+        include: CourseIncludes,
+        orderBy: { createdAt: "desc" },
       }),
       this.prisma.course.count({ where }),
     ]);
 
     return {
-      items: courses,
+      items,
       meta: {
         total,
         skip,
@@ -158,205 +94,88 @@ export class CoursesService {
     };
   }
 
-  async findOne(id: string, user?: TUser) {
-    this.logger.log(
-      `Fetching course ${id} ${user ? `for user ${user.id}` : "for public"}`,
-    );
-
-    const where: Prisma.CourseWhereInput = {
-      id,
-      deletedAt: null,
-    };
-
-    // Apply visibility rules based on user role
-    if (!user) {
-      // Public access - only published courses
-      where.status = CourseStatus.PUBLISHED;
-    } else if (user.role === UserRole.INSTRUCTOR) {
-      // Instructors can only see their own courses
-      where.instructorId = user.id;
-    }
-
-    const course = await this.prisma.course.findFirst({
-      where,
-      include: {
-        category: true,
-        instructor: {
-          select: {
-            id: true,
-            name: true,
-            image: true,
-          },
-        },
-        modules: {
-          where: { deletedAt: null },
-          orderBy: { position: Prisma.SortOrder.asc },
-          include: {
-            chapters: {
-              where: { deletedAt: null },
-              select: {
-                id: true,
-                title: true,
-                description: true,
-                position: true,
-              },
-              orderBy: { position: Prisma.SortOrder.asc },
-            },
-          },
-        },
-        _count: {
-          select: {
-            enrollments: true,
-            reviews: true,
-          },
-        },
-      },
+  async findOne(id: string): Promise<CourseWithInstructors> {
+    const course = await this.prisma.course.findUnique({
+      where: { id },
+      include: CourseIncludes,
     });
 
     if (!course) {
-      throw new BadRequestException("Course not found");
+      throw new BadRequestException(`Course with ID ${id} not found`);
     }
 
     return course;
   }
 
-  async update(id: string, user: TUser, dto: UpdateCourseDto) {
-    this.logger.log(`Updating course ${id} by instructor ${user.id}`);
+  async findOnePublic(id: string): Promise<CourseWithInstructors> {
+    const course = await this.prisma.course.findFirst({
+      where: {
+        id,
+        status: ContentState.PUBLISHED,
+        deletedAt: null,
+      },
+      include: CourseIncludes,
+    });
 
-    try {
-      const course = await this.validationService.validateCourseExists(id, user);
-
-      // Build update data
-      const updateData = await this.updateService.buildUpdateData(dto, course);
-
-      // Update course
-      const updatedCourse = await this.updateService.updateCourse(id, updateData);
-
-      return updatedCourse;
-    } catch (error) {
-      this.logger.error(`Error updating course: ${error.message}`, error.stack);
-      throw error;
+    if (!course) {
+      throw new BadRequestException(`Course with ID ${id} not found`);
     }
+
+    return course;
   }
 
-  async updateInstructor(id: string, newInstructorId: string, user: TUser) {
-    this.logger.log(
-      `Updating instructor for course ${id} to ${newInstructorId} by admin ${user.id}`,
-    );
+  async update(
+    id: string,
+    dto: UpdateCourseDto,
+  ): Promise<CourseWithInstructors> {
+    return await this.courseUpdateService.updateCourse(id, dto);
+  }
+
+  async updateInstructors(
+    id: string,
+    dto: UpdateInstructorsArrayDto,
+  ): Promise<CourseWithInstructors> {
+    return await this.courseInstructorService.updateCourseInstructors(id, dto);
+  }
+
+  async remove(id: string): Promise<CourseWithInstructors> {
+    const course = await this.findOne(id);
+
+    if (course.status === ContentState.PUBLISHED) {
+      throw new BadRequestException("Cannot remove a published course");
+    }
+
+    if (course.deletedAt) {
+      throw new BadRequestException("Course already deleted");
+    }
 
     try {
-      // Ensure user is admin
-      if (user.role !== UserRole.ADMIN) {
-        throw new ForbiddenException(
-          "Only admins can update course instructor",
-        );
-      }
-
-      // Validate course exists
-      const course = await this.prisma.course.findUnique({
-        where: { id, deletedAt: null },
-        include: {
-          instructor: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
-        },
-      });
-
-      if (!course) {
-        throw new BadRequestException("Course not found");
-      }
-
-      // Validate new instructor exists and is an instructor
-      await this.validationService.validateInstructor(newInstructorId);
-
-      // Don't update if it's the same instructor
-      if (course.instructorId === newInstructorId) {
-        throw new BadRequestException(
-          "New instructor is same as current instructor",
-        );
-      }
-
-      // Update the course with new instructor
-      const updatedCourse = await this.prisma.course.update({
+      await this.prisma.course.update({
         where: { id },
-        data: { instructorId: newInstructorId },
-        include: {
-          category: true,
-          instructor: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-            },
-          },
+        data: {
+          deletedAt: new Date(),
+          status: ContentState.ARCHIVED,
+          updatedAt: new Date(),
         },
       });
 
-      this.logger.log(
-        `Successfully updated instructor for course ${id} from ${course.instructor.name} to ${updatedCourse.instructor.name}`,
-      );
-
-      return updatedCourse;
+      return course;
     } catch (error) {
       this.logger.error(
-        `Error updating instructor for course ${id}: ${error.message}`,
+        `Failed to delete course: ${error.message}`,
         error.stack,
       );
-      throw error;
+      throw new BadRequestException(
+        `Failed to delete course: ${error.message}`,
+      );
     }
   }
 
-  async remove(id: string, user: TUser) {
-    this.logger.log(`Removing course ${id} by instructor ${user.id}`);
-
-    try {
-      await this.validationService.validateCourseExists(id, user);
-
-      const now = new Date();
-      await this.prisma.$transaction([
-        // Soft delete all chapters in the course
-        this.prisma.chapter.updateMany({
-          where: {
-            module: {
-              courseId: id,
-            },
-            deletedAt: null,
-          },
-          data: { deletedAt: now },
-        }),
-        // Soft delete all modules in the course
-        this.prisma.module.updateMany({
-          where: {
-            courseId: id,
-            deletedAt: null,
-          },
-          data: { deletedAt: now },
-        }),
-        // Soft delete the course
-        this.prisma.course.update({
-          where: { id },
-          data: { deletedAt: now },
-        }),
-      ]);
-
-      this.logger.log(`Successfully removed course ${id}`);
-    } catch (error) {
-      this.logger.error(
-        `Error removing course ${id}: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
+  async publish(id: string): Promise<CourseWithInstructors> {
+    return await this.coursePublishService.publish(id);
   }
 
-  async publish(id: string, user: TUser) {
-    return await this.publishService.publish(id, user);
-  }
-
-  async unpublish(id: string, user: TUser) {
-    return await this.publishService.unpublish(id, user);
+  async unpublish(id: string): Promise<CourseWithInstructors> {
+    return await this.coursePublishService.unpublish(id);
   }
 }

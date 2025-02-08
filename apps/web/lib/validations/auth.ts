@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-const emailSchema = z.string().email('Invalid email address');
+// Base validation schemas
+const emailSchema = z
+  .string()
+  .email('Invalid email address')
+  .min(1, 'Email is required');
+
 const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
@@ -8,58 +13,114 @@ const passwordSchema = z
   .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
   .regex(/[0-9]/, 'Password must contain at least one number')
   .regex(
-    /[!@#$%^&*()]/,
+    /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/,
     'Password must contain at least one special character'
   );
 
-export const authSchema = {
-  login: z.object({
+const nameSchema = z
+  .string()
+  .min(2, 'Name must be at least 2 characters')
+  .max(50, 'Name must be less than 50 characters')
+  .regex(
+    /^[a-zA-Z\s'-]+$/,
+    'Name can only contain letters, spaces, hyphens, and apostrophes'
+  );
+
+// Login form
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Password is required'),
+});
+
+export type LoginForm = z.infer<typeof loginSchema>;
+
+// Registration form
+export const registerSchema = z
+  .object({
+    name: nameSchema,
     email: emailSchema,
-    password: z.string(),
-  }),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
 
-  register: z
-    .object({
-      name: z.string().min(2, 'Name must be at least 2 characters'),
-      email: emailSchema,
-      password: passwordSchema,
-      confirmPassword: z.string(),
-    })
-    .refine((data) => data.password === data.confirmPassword, {
-      message: "Passwords don't match",
-      path: ['confirmPassword'],
-    }),
+export type RegisterForm = z.infer<typeof registerSchema>;
 
-  reset: z.object({
-    email: emailSchema,
-  }),
+// Password reset request form
+export const resetSchema = z.object({
+  email: emailSchema,
+});
 
-  resetWithToken: z
-    .object({
-      password: passwordSchema,
-      confirmPassword: z.string(),
-    })
-    .refine((data) => data.password === data.confirmPassword, {
-      message: "Passwords don't match",
-      path: ['confirmPassword'],
-    }),
-};
+export type ResetForm = z.infer<typeof resetSchema>;
 
-export type AuthSchema = typeof authSchema;
+// Password reset with token form
+export const resetWithTokenSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
 
-export type LoginFormData = z.infer<typeof authSchema.login>;
-export type RegisterFormData = z.infer<typeof authSchema.register>;
-export type ResetFormData = z.infer<typeof authSchema.reset>;
-export type ResetWithTokenFormData = z.infer<typeof authSchema.resetWithToken>;
+export type ResetWithTokenForm = z.infer<typeof resetWithTokenSchema>;
 
-export type ResetPasswordData = {
+// Form type discriminator
+export const FORM_TYPES = {
+  LOGIN: 'login',
+  REGISTER: 'register',
+  RESET: 'reset',
+  RESET_WITH_TOKEN: 'resetWithToken',
+} as const;
+
+export type FormType = (typeof FORM_TYPES)[keyof typeof FORM_TYPES];
+
+// Combined schema map for form validation
+export const formSchemas = {
+  [FORM_TYPES.LOGIN]: loginSchema,
+  [FORM_TYPES.REGISTER]: registerSchema,
+  [FORM_TYPES.RESET]: resetSchema,
+  [FORM_TYPES.RESET_WITH_TOKEN]: resetWithTokenSchema,
+} as const;
+
+// Type helper to get form data type based on form type
+export type FormData<T extends FormType> = T extends typeof FORM_TYPES.LOGIN
+  ? LoginForm
+  : T extends typeof FORM_TYPES.REGISTER
+    ? RegisterForm
+    : T extends typeof FORM_TYPES.RESET
+      ? ResetForm
+      : T extends typeof FORM_TYPES.RESET_WITH_TOKEN
+        ? ResetWithTokenForm
+        : never;
+
+// Default values for each form type
+export const defaultFormValues: { [K in FormType]: FormData<K> } = {
+  [FORM_TYPES.LOGIN]: {
+    email: '',
+    password: '',
+  },
+  [FORM_TYPES.REGISTER]: {
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  },
+  [FORM_TYPES.RESET]: {
+    email: '',
+  },
+  [FORM_TYPES.RESET_WITH_TOKEN]: {
+    password: '',
+    confirmPassword: '',
+  },
+} as const;
+
+// Type for reset password token data
+export type ResetPasswordData = Readonly<{
   token: string;
   newPassword: string;
-};
-
-export type AuthFormData = {
-  login: LoginFormData;
-  register: RegisterFormData;
-  reset: ResetFormData;
-  resetWithToken: ResetWithTokenFormData;
-};
+}>;

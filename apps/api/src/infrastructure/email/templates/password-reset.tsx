@@ -27,7 +27,7 @@ export interface PasswordResetEmailProps {
 export const PasswordResetEmail: FC<PasswordResetEmailProps> = ({
   resetUrl,
   userName = "User",
-  productName = "Learnify",
+  productName = "learnify",
   expirationInMinutes = 60,
   supportEmail = "support@learnify.com",
 }) => {

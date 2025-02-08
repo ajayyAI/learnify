@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { CurrentUser } from "src/core/decorators/current-user.decorator";
 import type { TUser } from "src/shared/types/user.types";
@@ -179,6 +179,7 @@ export class AuthController {
     );
   }
 
+  @ApiBearerAuth("access-token")
   @Get("me")
   @HttpCode(HttpStatus.OK)
   profile(@CurrentUser() user: TUser) {
