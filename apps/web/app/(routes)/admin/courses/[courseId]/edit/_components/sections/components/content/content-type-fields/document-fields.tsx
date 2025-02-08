@@ -33,7 +33,7 @@ export function DocumentFields({ content, onUpdate }: DocumentFieldsProps) {
 
         // Get current attachments or empty array
         const currentAttachments =
-          (content as DocumentContent).content.attachments || [];
+          (content as DocumentContent)?.content?.attachments || [];
 
         // Add new assetId if not already present and limit to 5
         if (
@@ -42,7 +42,7 @@ export function DocumentFields({ content, onUpdate }: DocumentFieldsProps) {
         ) {
           onUpdate({
             content: {
-              text: documentContent.content.text,
+              text: documentContent.content?.text,
               attachments: [...currentAttachments, assetId],
             },
           });
@@ -61,10 +61,10 @@ export function DocumentFields({ content, onUpdate }: DocumentFieldsProps) {
   const handleRemoveDocument = useCallback(
     (assetId: string) => {
       const currentAttachments =
-        (content as DocumentContent).content.attachments || [];
+        (content as DocumentContent)?.content?.attachments || [];
       onUpdate({
         content: {
-          text: documentContent.content.text,
+          text: documentContent.content?.text,
           attachments: currentAttachments.filter((id) => id !== assetId),
         },
       });
@@ -79,7 +79,7 @@ export function DocumentFields({ content, onUpdate }: DocumentFieldsProps) {
 
   if (content.type !== ContentType.DOCUMENT) return null;
   const documentContent = content as DocumentContent;
-  const attachments = documentContent.content.attachments || [];
+  const attachments = documentContent.content?.attachments || [];
   const canAddMore = attachments.length < 5;
 
   return (
@@ -88,7 +88,7 @@ export function DocumentFields({ content, onUpdate }: DocumentFieldsProps) {
         <div className="space-y-2">
           <Label className="font-medium text-sm">Document Content</Label>
           <Textarea
-            value={documentContent.content.text || ''}
+            value={documentContent.content?.text || ''}
             onChange={(e) => onUpdate({ content: { text: e.target.value } })}
             placeholder="Enter document content or description"
             className="min-h-[120px] resize-none border-input bg-transparent text-sm shadow-sm focus-visible:ring-0"

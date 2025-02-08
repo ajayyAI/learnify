@@ -12,14 +12,11 @@ import {
 } from '@learnify/design-system/components/ui/tooltip';
 import type {
   Content,
-  QuizContentFields,
   VideoContentFields,
 } from '@learnify/types';
 import { ContentType } from '@learnify/types';
 import { EyeIcon, Lock, LockOpen } from 'lucide-react';
-import { AssignmentFields } from './content-type-fields/assignment-fields';
 import { DocumentFields } from './content-type-fields/document-fields';
-import { QuizFields } from './content-type-fields/quiz-fields';
 import { VideoFields } from './content-type-fields/video-fields';
 
 interface ContentFormProps {
@@ -119,15 +116,6 @@ export function ContentForm({ content, onUpdate }: ContentFormProps) {
         )}
         {content.type === ContentType.DOCUMENT && (
           <DocumentFields content={content} onUpdate={onUpdate} />
-        )}
-        {content.type === ContentType.QUIZ && (
-          <QuizFields
-            content={content}
-            onUpdate={onUpdate as (updates: Partial<QuizContentFields>) => void}
-          />
-        )}
-        {content.type === ContentType.ASSIGNMENT && (
-          <AssignmentFields content={content} onUpdate={onUpdate} />
         )}
       </div>
     </div>
