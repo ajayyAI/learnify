@@ -26,7 +26,6 @@ import {
   CourseIdDto,
   CreateCourseDto,
   UpdateCourseDto,
-  UpdateInstructorDto,
   UpdateInstructorsArrayDto,
 } from "./dto/course.dto";
 

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from "@nestjs/common";
-import { CourseInstructor, Prisma, UserRole } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "src/infrastructure/prisma/prisma.service";
-import { UpdateCourseDto, UpdateInstructorDto } from "../dto/course.dto";
+import { UpdateCourseDto } from "../dto/course.dto";
 import {
   COURSE_VALIDATION_RULES,
   CourseIncludes,

@@ -26,6 +26,8 @@ export interface InstructorSearchResult {
   email: string;
   image: string | null;
   role: UserRole;
+  bio?: string;
+  headline?: string;
+  social: Record<string, string | undefined>;
   createdAt: string;
-  courseInstructor?: CourseInstructor[];
 }

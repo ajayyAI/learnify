@@ -1,27 +1,22 @@
 import { updateCourseInstructors } from '@/app/(server)/actions/course/admin';
 import { getInstructorProfile } from '@/app/(server)/actions/users';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import type { Instructor, InstructorSearchResult } from '@learnify/types';
+import type {
+  InstructorSearchResult,
+  UpdateInstructor,
+} from '@learnify/types';
 import { create } from 'zustand';
 
 interface InstructorStore {
-  instructors: Instructor[];
-  loading: Record<string, boolean>;
+  instructors: UpdateInstructor[];
+  loading: Record<string, boolean | undefined>;
   error: Record<string, string | null>;
   profiles: Record<string, InstructorSearchResult>;
-
-  // Actions
-  setInstructors: (instructors: Instructor[]) => void;
-  addInstructor: (instructor: Instructor) => void;
-  updateInstructor: (
-    instructorId: string,
-    updates: Partial<Instructor>
-  ) => void;
+  setInstructors: (instructors: UpdateInstructor[]) => void;
+  addInstructor: (instructor: UpdateInstructor) => void;
   removeInstructor: (instructorId: string) => void;
   setProfile: (instructorId: string, profile: InstructorSearchResult) => void;
   loadInstructorProfile: (instructorId: string) => Promise<void>;
-
-  // Async Actions
   saveInstructors: (courseId: string) => Promise<void>;
 }
 
@@ -30,7 +25,6 @@ export const useInstructorStore = create<InstructorStore>((set, get) => ({
   loading: {},
   error: {},
   profiles: {},
-
   setInstructors: (instructors) => {
     set({ instructors });
     // Load profiles for all instructors
@@ -40,47 +34,34 @@ export const useInstructorStore = create<InstructorStore>((set, get) => ({
       }
     });
   },
-
   addInstructor: (instructor) => {
     set((state) => ({
       instructors: [...state.instructors, instructor],
     }));
-    // Load profile for new instructor
+    // Load profile for new instructor if needed.
     if (!get().profiles[instructor.instructorId]) {
       get().loadInstructorProfile(instructor.instructorId);
     }
   },
-
-  updateInstructor: (instructorId, updates) =>
-    set((state) => ({
-      instructors: state.instructors.map((inst) =>
-        inst.instructorId === instructorId ? { ...inst, ...updates } : inst
-      ),
-    })),
-
-  removeInstructor: (instructorId) =>
+  removeInstructor: (instructorId) => {
     set((state) => ({
       instructors: state.instructors.filter(
         (inst) => inst.instructorId !== instructorId
       ),
-    })),
-
+    }));
+  },
   setProfile: (instructorId, profile) =>
     set((state) => ({
       profiles: { ...state.profiles, [instructorId]: profile },
     })),
-
   loadInstructorProfile: async (instructorId: string) => {
     if (!instructorId || get().loading[instructorId]) return;
-
     set((state) => ({
       loading: { ...state.loading, [instructorId]: true },
       error: { ...state.error, [instructorId]: null },
     }));
-
     try {
       const response = await getInstructorProfile(instructorId);
-
       if (response.success && response.data) {
         set((state) => ({
           profiles: {
@@ -112,16 +93,13 @@ export const useInstructorStore = create<InstructorStore>((set, get) => ({
       }));
     }
   },
-
-  saveInstructors: async (courseId) => {
+  saveInstructors: async (courseId: string) => {
     set({ loading: { save: true }, error: {} });
-
     try {
       const response = await updateCourseInstructors(
         courseId,
         get().instructors
       );
-
       if (!response.success) {
         throw new Error(
           response.error?.message || 'Failed to update instructors'
@@ -130,14 +108,10 @@ export const useInstructorStore = create<InstructorStore>((set, get) => ({
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'An error occurred';
-      set((state) => ({
-        error: { ...state.error, save: message },
-      }));
-      toast(error instanceof Error ? error.message : 'An error occurred');
+      set((state) => ({ error: { ...state.error, save: message } }));
+      toast(message);
     } finally {
-      set((state) => ({
-        loading: { ...state.loading, save: false },
-      }));
+      set((state) => ({ loading: { ...state.loading, save: false } }));
     }
   },
 }));

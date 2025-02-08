@@ -1,8 +1,12 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { CourseInstructor, Prisma, UserRole } from '@prisma/client';
-import { PrismaService } from 'src/infrastructure/prisma/prisma.service';
-import { UpdateInstructorDto } from '../dto/course.dto';
-import { COURSE_VALIDATION_RULES, CourseIncludes, CourseWithInstructors } from '../types/course.types';
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { CourseInstructor, Prisma, UserRole } from "@prisma/client";
+import { PrismaService } from "src/infrastructure/prisma/prisma.service";
+import { UpdateInstructorDto } from "../dto/course.dto";
+import {
+  COURSE_VALIDATION_RULES,
+  CourseIncludes,
+  CourseWithInstructors,
+} from "../types/course.types";
 
 interface InstructorChanges {
   create: UpdateInstructorDto[];
@@ -16,7 +20,8 @@ interface InstructorChanges {
 
 @Injectable()
 export class CourseInstructorService {
-  private readonly MAX_INSTRUCTORS = COURSE_VALIDATION_RULES.MAX_INSTRUCTORS || 5;
+  private readonly MAX_INSTRUCTORS =
+    COURSE_VALIDATION_RULES.MAX_INSTRUCTORS || 5;
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -26,10 +31,12 @@ export class CourseInstructorService {
   ): Promise<CourseWithInstructors> {
     // Normalize the payload order: regardless of any value sent by the client,
     // assign sequential order numbers based on the array order.
-    const normalizedInstructorUpdates = instructorUpdates.map((instr, index) => ({
-      ...instr,
-      order: index + 1,
-    }));
+    const normalizedInstructorUpdates = instructorUpdates.map(
+      (instr, index) => ({
+        ...instr,
+        order: index + 1,
+      }),
+    );
 
     return this.prisma.$transaction(async (tx) => {
       // 1. Validate Input using the normalized payload
@@ -71,7 +78,7 @@ export class CourseInstructorService {
       );
     }
     if (instructors.length === 0) {
-      throw new BadRequestException('At least one instructor is required');
+      throw new BadRequestException("At least one instructor is required");
     }
 
     // Check for duplicate instructor IDs in the payload.
@@ -82,7 +89,7 @@ export class CourseInstructorService {
         (id, index) => instructorIds.indexOf(id) !== index,
       );
       throw new BadRequestException(
-        `Duplicate instructor IDs: ${duplicates.join(', ')}`,
+        `Duplicate instructor IDs: ${duplicates.join(", ")}`,
       );
     }
 
@@ -100,7 +107,7 @@ export class CourseInstructorService {
     );
     if (invalidIds.length > 0) {
       throw new BadRequestException(
-        `Invalid or inactive instructors: ${invalidIds.join(', ')}`,
+        `Invalid or inactive instructors: ${invalidIds.join(", ")}`,
       );
     }
   }
@@ -123,10 +130,7 @@ export class CourseInstructorService {
     // For instructors already assigned to the course, check if they remain in the payload.
     for (const currentInstructor of current) {
       const update = updateMap.get(currentInstructor.instructorId);
-      if (!update) {
-        // If not present in the payload, mark for deletion.
-        changes.delete.push(currentInstructor.instructorId);
-      } else {
+      if (update) {
         // If the featured flag or order has changed, mark for update.
         if (
           update.featured !== currentInstructor.featured ||
@@ -140,6 +144,9 @@ export class CourseInstructorService {
         }
         // Remove processed instructor from the map.
         updateMap.delete(currentInstructor.instructorId);
+      } else {
+        // If not present in the payload, mark for deletion.
+        changes.delete.push(currentInstructor.instructorId);
       }
     }
 
@@ -216,7 +223,7 @@ export class CourseInstructorService {
     // If none are featured, promote the instructor with the lowest order.
     const firstInstructor = await tx.courseInstructor.findFirst({
       where: { courseId },
-      orderBy: { order: 'asc' },
+      orderBy: { order: "asc" },
     });
     if (firstInstructor) {
       await tx.courseInstructor.update({

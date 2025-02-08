@@ -17,11 +17,20 @@ export interface CourseCategory {
   updatedAt?: Date;
 }
 
-export interface Instructor {
+export interface UpdateInstructor {
   instructorId: string;
-  bio: string | null;
-  title: string | null;
-  featured: boolean;
+  featured?: boolean;
+  order?: number;
+}
+
+export interface SelectedInstructor {
+  instructorId: string;
+  name: string;
+  image: string | null;
+  headline: string;
+  bio: string;
+  website?: string | null;
+  social?: Record<string, string | undefined>;
 }
 
 // Course Instructor
@@ -35,6 +44,15 @@ export interface CourseInstructor {
     name: string | null;
     email: string;
     image: string | null;
+    bio: string | null;
+    headline: string | null;
+    website?: string | null;
+    social: {
+      twitter?: string | null;
+      linkedin?: string | null;
+      github?: string | null;
+      youtube?: string | null;
+    };
   };
 }
 

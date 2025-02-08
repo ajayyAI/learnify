@@ -305,9 +305,9 @@ function CourseForm({
                           initialInstructors={
                             course?.instructors?.map((instructor) => ({
                               instructorId: instructor.instructorId,
-                              bio: instructor.bio || null,
-                              title: instructor.title || null,
-                              featured: instructor.featured,
+                              bio: instructor?.instructor?.bio,
+                              headline: instructor?.instructor?.headline,
+                              image: instructor?.instructor?.image,
                             })) || []
                           }
                         />

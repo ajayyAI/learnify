@@ -7,8 +7,8 @@ import type {
   Course,
   CourseListResponse,
   CreateCourseData,
-  Instructor,
   UpdateCourseData,
+  UpdateInstructor,
 } from '@learnify/types';
 
 // Course actions
@@ -40,7 +40,7 @@ export async function updateCourse(
 
 export async function updateCourseInstructors(
   courseId: string,
-  data: Instructor[]
+  data: UpdateInstructor[]
 ): Promise<ApiResponse<Course>> {
   try {
     const response = await http.patch<ApiResponse<Course>>(

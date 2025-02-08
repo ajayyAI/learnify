@@ -6,6 +6,7 @@ import {
   UpdateCourseDto,
   UpdateInstructorsArrayDto,
 } from "./dto/course.dto";
+import { CourseInstructorService } from "./services/course-instructors.service";
 import { CoursePublishService } from "./services/course-publish.service";
 import { CourseUpdateService } from "./services/course-update.service";
 import { SlugService } from "./services/slug.service";
@@ -15,7 +16,6 @@ import {
   CourseQueryResult,
   CourseWithInstructors,
 } from "./types/course.types";
-import { CourseInstructorService } from "./services/course-instructors.service";
 
 @Injectable()
 export class CoursesService {

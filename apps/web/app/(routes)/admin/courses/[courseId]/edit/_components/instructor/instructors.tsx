@@ -9,22 +9,24 @@ import {
   CardHeader,
   CardTitle,
 } from '@learnify/design-system/components/ui/card';
-import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import {
   FormControl,
   FormDescription,
   FormItem,
   FormLabel,
 } from '@learnify/design-system/components/ui/form';
-import { Textarea } from '@learnify/design-system/components/ui/textarea';
-import type { Instructor } from '@learnify/types/src';
 import { Trash2 } from 'lucide-react';
 import { InstructorSelector } from './components/instructor-selector';
 import { useInstructorForm } from './hooks/use-instructor-form';
 
 interface InstructorsProps {
   courseId: string;
-  initialInstructors?: Instructor[];
+  initialInstructors?: {
+    instructorId: string;
+    bio?: string | null;
+    headline?: string | null;
+    image?: string | null;
+  }[];
 }
 
 export function Instructors({
@@ -37,7 +39,6 @@ export function Instructors({
     loading,
     searchError,
     handleInstructorSelect,
-    handleUpdateInstructor,
     handleRemoveInstructor,
   } = useInstructorForm(courseId, initialInstructors);
 
@@ -58,7 +59,6 @@ export function Instructors({
           instructors.map((instructor) => {
             const profile = profiles[instructor.instructorId];
             const isLoading = loading[instructor.instructorId];
-
             return (
               <div
                 key={instructor.instructorId}
@@ -77,7 +77,6 @@ export function Instructors({
                   <Trash2 className="h-4 w-4" />
                   <span className="sr-only">Remove instructor</span>
                 </Button>
-
                 <FormItem>
                   <FormLabel>Instructor</FormLabel>
                   <FormControl>
@@ -87,66 +86,6 @@ export function Instructors({
                       disabled
                     />
                   </FormControl>
-                </FormItem>
-
-                <FormItem>
-                  <FormLabel>Title</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="e.g. Senior Software Engineer at Google"
-                      className="resize-none"
-                      value={instructor.title || ''}
-                      onChange={(e) =>
-                        handleUpdateInstructor(instructor.instructorId, {
-                          title: e.target.value,
-                        })
-                      }
-                      disabled={isLoading}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    A brief title or role description for this instructor
-                  </FormDescription>
-                </FormItem>
-
-                <FormItem>
-                  <FormLabel>Bio</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Write a brief bio..."
-                      className="resize-none"
-                      value={instructor.bio || ''}
-                      onChange={(e) =>
-                        handleUpdateInstructor(instructor.instructorId, {
-                          bio: e.target.value,
-                        })
-                      }
-                      disabled={isLoading}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    A short biography highlighting expertise and experience
-                  </FormDescription>
-                </FormItem>
-
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                  <FormControl>
-                    <Checkbox
-                      checked={instructor.featured}
-                      onCheckedChange={(checked) =>
-                        handleUpdateInstructor(instructor.instructorId, {
-                          featured: checked as boolean,
-                        })
-                      }
-                      disabled={isLoading}
-                    />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>Featured Instructor</FormLabel>
-                    <FormDescription>
-                      Feature this instructor prominently on the course page
-                    </FormDescription>
-                  </div>
                 </FormItem>
               </div>
             );
