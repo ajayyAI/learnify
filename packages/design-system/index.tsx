@@ -1,5 +1,4 @@
 import { AnalyticsProvider } from '@learnify/analytics';
-import { env } from '@learnify/env';
 import { VercelToolbar } from '@vercel/toolbar/next';
 import type { ThemeProviderProps } from 'next-themes';
 import { ThemeProvider } from 'next-themes';
@@ -22,7 +21,7 @@ export const DesignSystemProvider = ({
     <AnalyticsProvider>
       <TooltipProvider>{children}</TooltipProvider>
       <Toaster />
-      {env.NODE_ENV === 'development' && <VercelToolbar />}
+      {process.env.NODE_ENV === 'development' && <VercelToolbar />}
     </AnalyticsProvider>
   </ThemeProvider>
 );

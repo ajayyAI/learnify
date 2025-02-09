@@ -1,7 +1,6 @@
 // next.config.js
 
 import { withContentCollections } from '@content-collections/next';
-import { env } from '@learnify/env';
 import { config, withAnalyzer, withSentry } from '@learnify/next-config';
 import type { NextConfig } from 'next';
 
@@ -45,11 +44,11 @@ if (!isDev) {
   ];
 }
 
-if (env.VERCEL) {
+if (process.env.VERCEL) {
   nextConfig = withSentry(nextConfig);
 }
 
-if (env.ANALYZE === 'true') {
+if (process.env.ANALYZE === 'true') {
   nextConfig = withAnalyzer(nextConfig);
 }
 

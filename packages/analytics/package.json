@@ -4,7 +4,6 @@
   "private": true,
   "dependencies": {
     "@next/third-parties": "^15.0.3",
-    "@learnify/env": "workspace:*",
     "@vercel/analytics": "^1.4.0",
     "posthog-js": "^1.186.1",
     "posthog-node": "^4.2.1",

@@ -1,4 +1,3 @@
-import { env } from '@learnify/env';
 import type { BetterStackResponse } from './types';
 
 export const getStatus = async () => {
@@ -6,7 +5,7 @@ export const getStatus = async () => {
     'https://uptime.betterstack.com/api/v2/monitors',
     {
       headers: {
-        Authorization: `Bearer ${env.BETTERSTACK_API_KEY}`,
+        Authorization: `Bearer ${process.env.BETTERSTACK_API_KEY}`,
       },
     }
   );

@@ -1,5 +1,4 @@
 import 'server-only';
-import { env } from '@learnify/env';
 import { getStatus } from './get';
 
 export const Status = async () => {
@@ -30,7 +29,7 @@ export const Status = async () => {
       className="flex items-center gap-3 font-medium text-sm"
       target="_blank"
       rel="noreferrer"
-      href={env.BETTERSTACK_URL}
+      href={process.env.BETTERSTACK_URL}
     >
       <span className="relative flex h-2 w-2">
         <span
