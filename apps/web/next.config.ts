@@ -1,4 +1,3 @@
-import MillionLint from '@million/lint';
 import { withContentCollections } from '@content-collections/next';
 import { config, withAnalyzer, withSentry } from '@learnify/next-config';
 import type { NextConfig } from 'next';
@@ -27,6 +26,4 @@ if (process.env.ANALYZE === 'true') {
   nextConfig = withAnalyzer(nextConfig);
 }
 
-export default MillionLint.next({ rsc: true })(
-  withContentCollections(nextConfig)
-);
+export default withContentCollections(nextConfig);

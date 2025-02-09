@@ -10,10 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@learnify/design-system/components/ui/tooltip';
-import type {
-  Content,
-  VideoContentFields,
-} from '@learnify/types';
+import type { Content, VideoContentFields } from '@learnify/types';
 import { ContentType } from '@learnify/types';
 import { EyeIcon, Lock, LockOpen } from 'lucide-react';
 import { DocumentFields } from './content-type-fields/document-fields';

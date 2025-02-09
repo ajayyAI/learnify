@@ -12,7 +12,7 @@ export const AnalyticsProvider = ({ children }: AnalyticsProviderProps) => (
     {children}
     <VercelAnalytics />
     {process.env.NODE_ENV !== 'development' && (
-      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID||''} />
+      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''} />
     )}
   </PostHogProvider>
 );
