@@ -1,5 +1,4 @@
-// next.config.js
-
+import MillionLint from '@million/lint';
 import { withContentCollections } from '@content-collections/next';
 import { config, withAnalyzer, withSentry } from '@learnify/next-config';
 import type { NextConfig } from 'next';
@@ -8,30 +7,6 @@ const isDev = process.env.NODE_ENV === 'development';
 
 let nextConfig: NextConfig = {
   ...config,
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'lh3.googleusercontent.com',
-        pathname: '/a/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'dqsd3q5beulcz.cloudfront.net',
-        pathname: '/image/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.amazonaws.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.mux.com',
-        pathname: '/**',
-      },
-    ],
-  },
 };
 
 if (!isDev) {
@@ -52,4 +27,6 @@ if (process.env.ANALYZE === 'true') {
   nextConfig = withAnalyzer(nextConfig);
 }
 
-export default withContentCollections(nextConfig);
+export default MillionLint.next({ rsc: true })(
+  withContentCollections(nextConfig)
+);

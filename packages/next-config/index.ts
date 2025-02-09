@@ -13,7 +13,23 @@ export const config: NextConfig = withVercelToolbar()({
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '', // TODO: Replace with your domain
+        hostname: 'lh3.googleusercontent.com',
+        pathname: '/a/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'dqsd3q5beulcz.cloudfront.net',
+        pathname: '/image/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.amazonaws.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.mux.com',
+        pathname: '/**',
       },
     ],
   },
