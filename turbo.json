@@ -1,32 +1,15 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["**/.env.*local"],
+  "ui": "tui",
+  "envMode": "loose",
   "tasks": {
-    "//#format": {},
-    "//#lint": {},
-    "//#check": {},
-    "//#check:fix": {
-      "cache": false
-    },
     "build": {
       "dependsOn": ["^build", "test"],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "dist/**"
-      ],
-      "env": [
-        "DATABASE_URL",
-        "SENTRY_AUTH_TOKEN",
-        "SENTRY_ORG",
-        "SENTRY_PROJECT"
-      ]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "test": {
       "dependsOn": ["^test"]
-    },
-    "lint": {
-      "dependsOn": ["^lint"]
     },
     "analyze": {
       "dependsOn": ["^analyze"]
@@ -34,6 +17,12 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "clean": {
+      "cache": false
+    },
+    "//#clean": {
+      "cache": false
     }
   }
 }

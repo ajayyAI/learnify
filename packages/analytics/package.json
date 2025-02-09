@@ -2,18 +2,22 @@
   "name": "@learnify/analytics",
   "version": "0.0.0",
   "private": true,
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "typecheck": "tsc --noEmit --emitDeclarationOnly false"
+  },
   "dependencies": {
-    "@next/third-parties": "^15.0.3",
-    "@vercel/analytics": "^1.4.0",
-    "posthog-js": "^1.186.1",
-    "posthog-node": "^4.2.1",
-    "react": "^18.3.1",
+    "@next/third-parties": "^15.1.5",
+    "@vercel/analytics": "^1.4.1",
+    "posthog-js": "^1.207.2",
+    "posthog-node": "^4.4.1",
+    "react": "^19.0.0",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@learnify/typescript-config": "workspace:*",
-    "@types/node": "22.10.1",
-    "@types/react": "^18.3.1",
-    "@types/react-dom": "^18.3.1"
+    "@types/node": "22.10.7",
+    "@types/react": "19.0.7",
+    "@types/react-dom": "^19.0.3"
   }
 }

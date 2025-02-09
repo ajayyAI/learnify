@@ -1,5 +1,5 @@
 {
-  "extends": "@learnify/typescript-config/react-library.json",
+  "extends": "@learnify/typescript-config/nextjs.json",
   "compilerOptions": {
     "baseUrl": "."
   },

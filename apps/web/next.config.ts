@@ -1,5 +1,6 @@
 import { withContentCollections } from '@content-collections/next';
-import { config, withAnalyzer, withSentry } from '@learnify/next-config';
+import { config, withAnalyzer } from '@learnify/next-config';
+import { withSentry } from '@learnify/observability/next-config';
 import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV === 'development';
