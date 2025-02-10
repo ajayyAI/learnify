@@ -3,9 +3,8 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"],
+      "@/*": ["./src/*"],
       "@learnify/*": ["../../packages/*"],
-      "content-collections": ["./.content-collections/generated"],
       "react": ["./node_modules/@types/react"]
     }
   },
