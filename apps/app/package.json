@@ -11,9 +11,6 @@
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "react": "^19.0.0",
-    "react-dom": "19.0.0",
-    "next": "15.1.6",
     "@sentry/nextjs": "^8.50.0",
     "@learnify/design-system": "workspace:*",
     "@learnify/next-config": "workspace:*",
@@ -21,16 +18,20 @@
     "@learnify/seo": "workspace:*",
     "@learnify/tailwind-config": "workspace:*",
     "@t3-oss/env-nextjs": "^0.11.1",
+    "@tanstack/react-query": "^5.66.0",
+    "next": "15.1.6",
+    "react": "^19.0.0",
+    "react-dom": "19.0.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "typescript": "^5.7.3",
+    "@learnify/types": "workspace:*",
+    "@learnify/typescript-config": "workspace:*",
     "@types/node": "^22.10.7",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
     "postcss": "^8.5.1",
     "tailwindcss": "^3.4.17",
-    "@learnify/typescript-config": "workspace:*",
-    "@learnify/types": "workspace:*"
+    "typescript": "^5.7.3"
   }
 }
