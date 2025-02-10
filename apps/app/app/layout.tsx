@@ -1,0 +1,32 @@
+import '@learnify/design-system/styles/globals.css';
+import { DesignSystemProvider } from '@learnify/design-system';
+import { fonts } from '@learnify/design-system/lib/fonts';
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { createMetadata } from '@learnify/seo/metadata';
+import { cn } from '@learnify/design-system/lib/utils';
+
+type RootLayoutProperties = {
+  readonly children: ReactNode;
+};
+
+const meta = {
+  title: 'Home',
+  description: 'Learn and grow with Learnify',
+};
+
+export const metadata: Metadata = createMetadata(meta);
+
+export default function RootLayout({ children }: RootLayoutProperties) {
+  return (
+    <html
+      lang="en"
+      className={cn(fonts, 'scroll-smooth')}
+      suppressHydrationWarning
+    >
+      <body>
+        <DesignSystemProvider>{children}</DesignSystemProvider>
+      </body>
+    </html>
+  );
+}

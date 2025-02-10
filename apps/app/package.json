@@ -1,0 +1,36 @@
+{
+  "name": "app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3005--turbopack",
+    "build": "next build",
+    "start": "next start",
+    "analyze": "ANALYZE=true pnpm build",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "typecheck": "tsc --noEmit --emitDeclarationOnly false"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "19.0.0",
+    "next": "15.1.6",
+    "@sentry/nextjs": "^8.50.0",
+    "@learnify/design-system": "workspace:*",
+    "@learnify/next-config": "workspace:*",
+    "@learnify/observability": "workspace:*",
+    "@learnify/seo": "workspace:*",
+    "@learnify/tailwind-config": "workspace:*",
+    "@t3-oss/env-nextjs": "^0.11.1",
+    "zod": "^3.24.1"  
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "@types/node": "^22.10.7",
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
+    "@learnify/typescript-config": "workspace:*",
+    "@learnify/types": "workspace:*"
+  }
+}
