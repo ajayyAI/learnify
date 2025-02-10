@@ -5,7 +5,7 @@ export const keys = () =>
   createEnv({
     shared: {
       NEXT_PUBLIC_BACKEND_URL: z.string().min(1),
-      NODE_ENV: z.enum(["development", "production"]),
+      NODE_ENV: z.enum(['development', 'production']),
       VERCEL: z.string().min(1),
       ANALYZE: z.string().min(1),
     },

@@ -7,8 +7,11 @@ import {
   Link,
   Text,
 } from "@react-email/components";
+import { CSSProperties, FC } from "react";
+
+// biome-ignore lint/correctness/noUnusedImports: <explanation>
+// biome-ignore lint/style/noNamespaceImport: <explanation>
 import * as React from "react";
-import { FC, CSSProperties } from "react";
 
 // Common style constants
 const primaryColor = "#7F3DFF"; // Violet accent
@@ -99,12 +102,14 @@ export interface TwoFactorEmailProps {
 export const TwoFactorEmail: FC<TwoFactorEmailProps> = ({
   token,
   userName = "User",
-  productName = "Learnify",
+  _productName = "Learnify",
   expirationInMinutes = 60,
   supportEmail = "support@learnify.com",
 }) => {
   // Sanitize user input to prevent XSS
-  const sanitizedUserName = userName.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const sanitizedUserName = userName
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
   return (
     <Html lang="en">
@@ -118,7 +123,8 @@ export const TwoFactorEmail: FC<TwoFactorEmailProps> = ({
           <div style={contentWrapper}>
             <Text style={text}>Hi {sanitizedUserName},</Text>
             <Text style={text}>
-              To complete your login, please enter the following verification code:
+              To complete your login, please enter the following verification
+              code:
             </Text>
             <div style={codeContainer}>
               <Text style={codeText}>{token}</Text>
@@ -128,7 +134,9 @@ export const TwoFactorEmail: FC<TwoFactorEmailProps> = ({
               {expirationInMinutes !== 1 ? "s" : ""}.
             </Text>
             <Text style={disclaimerText}>
-              If you didn't request this code, please ignore this email or contact our support team immediately as your account may be at risk.
+              If you didn't request this code, please ignore this email or
+              contact our support team immediately as your account may be at
+              risk.
             </Text>
             <Text style={supportText}>
               Need help? Contact our support at{" "}

@@ -1,9 +1,13 @@
-import React from 'react'
+import { Button } from '@learnify/design-system/components/ui/button';
+import { Logo } from './svgs/logo';
 
 const Page = () => {
   return (
-    <div>Page</div>
-  )
-}
+    <div>
+      <Logo />
+      <Button>Click me</Button>
+    </div>
+  );
+};
 
-export default Page
+export default Page;

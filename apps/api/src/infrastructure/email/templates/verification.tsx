@@ -7,8 +7,11 @@ import {
   Link,
   Text,
 } from "@react-email/components";
+import { CSSProperties, FC } from "react";
+
+// biome-ignore lint/correctness/noUnusedImports: <explanation>
+// biome-ignore lint/style/noNamespaceImport: <explanation>
 import * as React from "react";
-import { FC, CSSProperties } from "react";
 
 // Common style constants
 const primaryColor = "#7F3DFF"; // Violet accent
@@ -80,13 +83,6 @@ const codeText: CSSProperties = {
   wordBreak: "break-all",
 };
 
-const disclaimerText: CSSProperties = {
-  color: "#666666",
-  fontSize: "14px",
-  lineHeight: "20px",
-  margin: "24px 0",
-};
-
 const supportText: CSSProperties = {
   color: "#666666",
   fontSize: "14px",
@@ -119,7 +115,9 @@ export const VerificationEmail: FC<VerificationEmailProps> = ({
   supportEmail = "support@learnify.com",
 }) => {
   // Sanitize user input to prevent XSS
-  const sanitizedUserName = userName.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const sanitizedUserName = userName
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
   return (
     <Html lang="en">
@@ -133,7 +131,8 @@ export const VerificationEmail: FC<VerificationEmailProps> = ({
           <div style={contentWrapper}>
             <Text style={text}>Hi {sanitizedUserName},</Text>
             <Text style={text}>
-              Welcome to {productName}! To complete your registration, please verify your email address by clicking the button below:
+              Welcome to {productName}! To complete your registration, please
+              verify your email address by clicking the button below:
             </Text>
             <div style={buttonWrapper}>
               <Link href={verificationUrl} target="_blank" style={button}>
@@ -141,14 +140,17 @@ export const VerificationEmail: FC<VerificationEmailProps> = ({
               </Link>
             </div>
             <Text style={text}>
-              If the button doesn't work, copy and paste this URL into your browser:
+              If the button doesn't work, copy and paste this URL into your
+              browser:
             </Text>
             <div style={codeContainer}>
               <Text style={codeText}>{verificationUrl}</Text>
             </div>
             <Text style={text}>
               This verification link will expire in {expirationInMinutes} minute
-              {expirationInMinutes !== 1 ? "s" : ""}. If you didn't create an account with {productName}, please ignore this email or contact our support team.
+              {expirationInMinutes !== 1 ? "s" : ""}. If you didn't create an
+              account with {productName}, please ignore this email or contact
+              our support team.
             </Text>
             <Text style={supportText}>
               Need help? Contact our support at{" "}

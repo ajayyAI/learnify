@@ -1,7 +1,7 @@
 {
   "extends": ["ultracite"],
   "files": {
-    "include": ["apps/web", "packages"],
+    "include": ["apps/web", "packages", "apps/app"],
     "ignore": [
       "**/node_modules",
       "**/dist",

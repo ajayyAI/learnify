@@ -7,8 +7,11 @@ import {
   Link,
   Text,
 } from "@react-email/components";
+import { CSSProperties, FC } from "react";
+
+// biome-ignore lint/correctness/noUnusedImports: <explanation>
+// biome-ignore lint/style/noNamespaceImport: <explanation>
 import * as React from "react";
-import { FC, CSSProperties } from "react";
 
 // Common style constants for a modern, production-ready design
 const primaryColor = "#7F3DFF"; // Violet accent
@@ -119,7 +122,9 @@ export const PasswordResetEmail: FC<PasswordResetEmailProps> = ({
   supportEmail = "support@learnify.com",
 }) => {
   // Sanitize user input to prevent XSS
-  const sanitizedUserName = userName.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const sanitizedUserName = userName
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
   return (
     <Html lang="en">
@@ -133,8 +138,8 @@ export const PasswordResetEmail: FC<PasswordResetEmailProps> = ({
           <div style={contentWrapper}>
             <Text style={text}>Hi {sanitizedUserName},</Text>
             <Text style={text}>
-              You recently requested to reset your password for your {productName} account.
-              Click the button below to proceed:
+              You recently requested to reset your password for your{" "}
+              {productName} account. Click the button below to proceed:
             </Text>
             <div style={buttonWrapper}>
               <Link href={resetUrl} target="_blank" style={button}>
@@ -142,17 +147,21 @@ export const PasswordResetEmail: FC<PasswordResetEmailProps> = ({
               </Link>
             </div>
             <Text style={text}>
-              If the button doesn't work, copy and paste this URL into your browser:
+              If the button doesn't work, copy and paste this URL into your
+              browser:
             </Text>
             <div style={codeContainer}>
               <Text style={codeText}>{resetUrl}</Text>
             </div>
             <Text style={text}>
-              This password reset link will expire in {expirationInMinutes} minute
+              This password reset link will expire in {expirationInMinutes}{" "}
+              minute
               {expirationInMinutes !== 1 ? "s" : ""}.
             </Text>
             <Text style={disclaimerText}>
-              If you didn't request this password reset, please ignore this email or contact our support team immediately as your account may be at risk.
+              If you didn't request this password reset, please ignore this
+              email or contact our support team immediately as your account may
+              be at risk.
             </Text>
             <Text style={supportText}>
               Need help? Contact our support at{" "}

@@ -1,10 +1,10 @@
 import '@learnify/design-system/styles/globals.css';
 import { DesignSystemProvider } from '@learnify/design-system';
 import { fonts } from '@learnify/design-system/lib/fonts';
+import { cn } from '@learnify/design-system/lib/utils';
+import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { createMetadata } from '@learnify/seo/metadata';
-import { cn } from '@learnify/design-system/lib/utils';
 
 type RootLayoutProperties = {
   readonly children: ReactNode;
