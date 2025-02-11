@@ -1,5 +1,5 @@
-import type * as React from 'react';
 import { cn } from '@learnify/design-system/lib/utils';
+import type * as React from 'react';
 
 type Props = {
   element?: 'H1' | 'H2';

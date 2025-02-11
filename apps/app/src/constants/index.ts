@@ -1,8 +1,5 @@
 import { type AuthFormProps, SIGN_IN_FORM, SIGN_UP_FORM } from './forms';
-import {
-  LANDING_PAGE_MENU,
-  type MenuProps,
-} from './menus';
+import { LANDING_PAGE_MENU, type MenuProps } from './menus';
 
 type LearnifyConstantsProps = {
   landingPageMenu: MenuProps[];

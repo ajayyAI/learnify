@@ -1,4 +1,4 @@
-import LandingPageNavbar from './_components/navbar';
+import LandingPageNavbar from '@/components/global/landing-navbar';
 import type * as React from 'react';
 
 const LandingPageLayout = ({ children }: { children: React.ReactNode }) => {

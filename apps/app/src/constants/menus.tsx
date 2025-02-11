@@ -1,8 +1,4 @@
-import {
-  About,
-  CreditCard,
-  Home,
-} from '@/icons';
+import { About, Courses, Home } from '@/icons';
 import type { JSX } from 'react';
 
 export type MenuProps = {
@@ -31,11 +27,11 @@ export const LANDING_PAGE_MENU: MenuProps[] = [
   {
     id: 1,
     label: 'Courses',
-    icon: <CreditCard />,
+    icon: <Courses />,
     path: '/courses',
   },
   {
-    id: 1,
+    id: 2,
     label: 'About',
     icon: <About />,
     path: '/about',

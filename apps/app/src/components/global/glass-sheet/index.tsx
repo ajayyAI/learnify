@@ -1,9 +1,9 @@
 import {
   Sheet,
   SheetContent,
-  SheetTrigger,
-  SheetTitle,
   SheetDescription,
+  SheetTitle,
+  SheetTrigger,
 } from '@learnify/design-system/components/ui/sheet';
 import { cn } from '@learnify/design-system/lib/utils';
 import type * as React from 'react';
@@ -37,7 +37,9 @@ const GlassSheet = ({
         )}
       >
         <SheetTitle className={cn('sr-only')}>{title}</SheetTitle>
-        <SheetDescription className={cn('sr-only')}>{description}</SheetDescription>
+        <SheetDescription className={cn('sr-only')}>
+          {description}
+        </SheetDescription>
         {children}
       </SheetContent>
     </Sheet>

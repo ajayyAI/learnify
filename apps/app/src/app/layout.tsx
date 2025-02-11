@@ -1,4 +1,4 @@
-import './styles/web.css';
+import './web.css';
 import '@learnify/design-system/styles/globals.css';
 import { DesignSystemProvider } from '@learnify/design-system';
 import { fonts } from '@learnify/design-system/lib/fonts';
