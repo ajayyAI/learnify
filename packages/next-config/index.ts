@@ -9,28 +9,37 @@ const otelRegex = /@opentelemetry\/instrumentation/;
 export const config: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'lh3.googleusercontent.com',
-        pathname: '/a/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'dqsd3q5beulcz.cloudfront.net',
-        pathname: '/image/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.amazonaws.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.mux.com',
-        pathname: '/**',
-      },
-    ],
+    remotePatterns:
+      process.env.NODE_ENV === 'development'
+        ? [
+            {
+              protocol: 'https',
+              hostname: '**',
+              pathname: '/**',
+            },
+          ]
+        : [
+            {
+              protocol: 'https',
+              hostname: 'lh3.googleusercontent.com',
+              pathname: '/a/**',
+            },
+            {
+              protocol: 'https',
+              hostname: 'dqsd3q5beulcz.cloudfront.net',
+              pathname: '/image/**',
+            },
+            {
+              protocol: 'https',
+              hostname: '*.amazonaws.com',
+              pathname: '/**',
+            },
+            {
+              protocol: 'https',
+              hostname: '*.mux.com',
+              pathname: '/**',
+            },
+          ],
   },
 
   // biome-ignore lint/suspicious/useAwait: rewrites is async

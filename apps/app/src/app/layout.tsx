@@ -1,5 +1,6 @@
 import './web.css';
 import '@learnify/design-system/styles/globals.css';
+import { ReactQueryProvider } from '@/providers/react-query';
 import { DesignSystemProvider } from '@learnify/design-system';
 import { fonts } from '@learnify/design-system/lib/fonts';
 import { cn } from '@learnify/design-system/lib/utils';
@@ -26,7 +27,9 @@ export default function RootLayout({ children }: RootLayoutProperties) {
       suppressHydrationWarning
     >
       <body>
-        <DesignSystemProvider>{children}</DesignSystemProvider>
+        <DesignSystemProvider>
+          <ReactQueryProvider>{children}</ReactQueryProvider>
+        </DesignSystemProvider>
       </body>
     </html>
   );

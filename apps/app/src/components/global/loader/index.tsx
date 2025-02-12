@@ -11,7 +11,7 @@ export const Loader = ({ loading, children, className }: LoaderProps) => {
   return loading ? (
     <div
       className={cn(
-        'flex h-screen w-full items-center justify-center',
+        'flex h-[calc(90vh-64px)] w-full items-center justify-center',
         className
       )}
     >
