@@ -57,14 +57,14 @@ const CourseList = () => {
               </div>
               <div className="mt-2 flex items-center">
                 <span className="font-bold text-lg text-white">
-                  $
+                  &#x20B9;
                   {discountPrice && price > discountPrice
                     ? discountPrice
                     : price}
                 </span>
                 {discountPrice && price > discountPrice && (
                   <span className="ml-1 text-gray-500 text-xs line-through">
-                    ${price}
+                    &#x20B9;{price}
                   </span>
                 )}
               </div>
