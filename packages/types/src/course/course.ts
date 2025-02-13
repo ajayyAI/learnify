@@ -217,6 +217,7 @@ export interface TCourse {
     key: string;
     filename: string;
     mimeType: string;
+    url?: string;
   };
 
   previewVideo?: {
@@ -225,6 +226,7 @@ export interface TCourse {
     key: string;
     filename: string;
     mimeType: string;
+    url?: string;
   };
 
   enrollmentCount: number;

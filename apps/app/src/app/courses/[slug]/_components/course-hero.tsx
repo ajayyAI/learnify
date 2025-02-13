@@ -4,6 +4,8 @@ import { useCourse } from '@/hooks/courses';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Clock, Globe, Subtitles } from 'lucide-react';
 import Link from 'next/link';
+import { MobileCourseInfo } from './mobile-course-info';
+
 interface CourseHeroProps {
   slug: string;
 }
@@ -24,40 +26,43 @@ export function CourseHero({ slug }: CourseHeroProps) {
 
   return (
     <div className="flex-1">
-      <Badge>{course.category.name}</Badge>
-      <h1 className="my-4 font-bold text-4xl text-white">{course.title}</h1>
-      <p className="mb-6 font-medium text-gray-200 text-xl">
-        {course.subtitle}
-      </p>
-      <div className="space-y-4 text-gray-300 text-sm">
-        <div>
-          Created by&nbsp;
-          {course.instructors?.map((instructor, i) => (
-            <Link
-              key={instructor.id}
-              href={`/instructors/${instructor.id}`}
-              className="text-purple-400 hover:text-purple-300"
-            >
-              <span>
-                {instructor.name}
-                {i < course.instructors.length - 1 && ', '}
-              </span>
-            </Link>
-          ))}
-        </div>
+      <MobileCourseInfo course={course} />
+      <div className="hidden lg:block">
+        <Badge>{course.category.name}</Badge>
+        <h1 className="my-4 font-bold text-4xl text-white">{course.title}</h1>
+        <p className="mb-6 font-medium text-gray-200 text-xl">
+          {course.subtitle}
+        </p>
+        <div className="space-y-4 text-gray-300 text-sm">
+          <div>
+            Created by&nbsp;
+            {course.instructors?.map((instructor, i) => (
+              <Link
+                key={instructor.id}
+                href={`/instructors/${instructor.id}`}
+                className="text-purple-400 hover:text-purple-300"
+              >
+                <span>
+                  {instructor.name}
+                  {i < course.instructors.length - 1 && ', '}
+                </span>
+              </Link>
+            ))}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-gray-400" />
-            <span>Last updated {formattedDate}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Globe className="h-4 w-4 text-gray-400" />
-            <span>{course.language}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Subtitles className="h-4 w-4 text-gray-400" />
-            <span>English [CC]</span>
+          <div className="flex flex-wrap items-center gap-6">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-gray-400" />
+              <span>Last updated {formattedDate}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Globe className="h-4 w-4 text-gray-400" />
+              <span>{course.language}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Subtitles className="h-4 w-4 text-gray-400" />
+              <span>English [CC]</span>
+            </div>
           </div>
         </div>
       </div>

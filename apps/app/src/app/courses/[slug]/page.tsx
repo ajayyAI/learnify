@@ -31,7 +31,9 @@ const CoursePage = async ({ params }: CoursePageProps) => {
         <div className="relative min-h-[400px] ">
           <div className="container relative mx-auto">
             <div className="mx-auto flex max-w-[1200px] items-start gap-8 px-4 py-12">
-              <CourseHero slug={slug} />
+              <div className="flex-1">
+                <CourseHero slug={slug} />
+              </div>
               <div className="hidden lg:block lg:w-[330px]">
                 <CourseSidebar slug={slug} />
               </div>

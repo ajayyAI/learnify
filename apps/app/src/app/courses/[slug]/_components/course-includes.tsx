@@ -13,28 +13,38 @@ const formatDuration = (totalSeconds: number): string => {
   return `${hours}h ${minutes}m ${seconds}s`;
 };
 
-const CourseIncludes = ({ course }: { course: TCourse }) => {
+interface CourseIncludesProps {
+  course: TCourse;
+}
+
+const CourseIncludes = ({ course }: CourseIncludesProps) => {
   return (
     <div className="space-y-4">
       <h3 className="font-semibold text-white">This course includes:</h3>
-      <ul className="space-y-2 text-gray-300 text-sm">
+      <ul className="flex flex-col gap-4 md:gap-6">
         <li className="flex items-center gap-2">
           <FileVideo className="h-4 w-4" />
-          <span>
+          <span className="text-sm sm:text-lg lg:text-sm">
             {formatDuration(course.totalDuration)} on-demand video content
           </span>
         </li>
         <li className="flex items-center gap-2">
           <TableOfContents className="h-4 w-4" />
-          <span>{course.sections?.length} sections</span>
+          <span className="text-sm sm:text-lg lg:text-sm">
+            {course.sections?.length} sections
+          </span>
         </li>
         <li className="flex items-center gap-2">
           <BookOpen className="h-4 w-4" />
-          <span>{course.totalLectures} lectures</span>
+          <span className="text-sm sm:text-lg lg:text-sm">
+            {course.totalLectures} lectures
+          </span>
         </li>
         <li className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4" />
-          <span>Certificate of completion</span>
+          <span className="text-sm sm:text-lg lg:text-sm">
+            Certificate of completion
+          </span>
         </li>
       </ul>
     </div>
