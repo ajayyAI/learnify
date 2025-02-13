@@ -1,12 +1,17 @@
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { cn } from "@/lib/utils"
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from '@learnify/design-system/components/ui/sheet';
+import { cn } from '@learnify/design-system/lib/utils';
+import type * as React from 'react';
 
 type GlassSheetProps = {
-  children: React.ReactNode
-  trigger: React.ReactNode
-  className?: string
-  triggerClass?: string
-}
+  children: React.ReactNode;
+  trigger: React.ReactNode;
+  className?: string;
+  triggerClass?: string;
+};
 
 const GlassSheet = ({
   children,
@@ -21,14 +26,14 @@ const GlassSheet = ({
       </SheetTrigger>
       <SheetContent
         className={cn(
-          "bg-clip-padding backdrop-filter backdrop--blur__safari backdrop-blur-3xl bg-opacity-20 bg-themeGray border-themeGray",
-          className,
+          'backdrop--blur__safari border-themeGray bg-themeGray bg-opacity-20 bg-clip-padding backdrop-blur-3xl backdrop-filter',
+          className
         )}
       >
         {children}
       </SheetContent>
     </Sheet>
-  )
-}
+  );
+};
 
-export default GlassSheet
+export default GlassSheet;

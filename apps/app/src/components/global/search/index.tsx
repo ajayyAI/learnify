@@ -1,20 +1,20 @@
-"use client"
+'use client';
 
-import { SearchIcon } from "lucide-react"
-import { cn } from "@learnify/design-system/lib/utils"
-import { Input } from "@learnify/design-system/components/ui/input"
-import { useSearch } from "@/hooks/search"
+import { useSearch } from '@/hooks/search';
+import { Input } from '@learnify/design-system/components/ui/input';
+import { cn } from '@learnify/design-system/lib/utils';
+import { SearchIcon } from 'lucide-react';
 
-type SearchType = "COURSES" | "USERS"
+type SearchType = 'COURSES' | 'USERS';
 
 type Props = {
-  className?: string
-  inputStyle?: string
-  placeholder?: string
-  searchType: SearchType
-  iconStyle?: string
-  glass?: boolean
-}
+  className?: string;
+  inputStyle?: string;
+  placeholder?: string;
+  searchType: SearchType;
+  iconStyle?: string;
+  glass?: boolean;
+};
 
 const Search = ({
   searchType,
@@ -24,7 +24,7 @@ const Search = ({
   inputStyle,
   placeholder,
 }: Props) => {
-  const { query, onSearchQuery } = useSearch(searchType)
+  const { query, onSearchQuery } = useSearch(searchType);
 
   return (
     <div
@@ -32,10 +32,10 @@ const Search = ({
         'flex items-center gap-2 border-2',
         className,
         glass &&
-          'backdrop--blur__safari bg-opacity-20 bg-clip-padding backdrop-blur-2xl backdrop-filter',
+          'backdrop--blur__safari bg-opacity-20 bg-clip-padding backdrop-blur-2xl backdrop-filter'
       )}
     >
-      <SearchIcon className={cn(iconStyle || "text-themeTextGray")} />
+      <SearchIcon className={cn(iconStyle || 'text-themeTextGray')} />
       <Input
         onChange={onSearchQuery}
         value={query}
@@ -44,7 +44,7 @@ const Search = ({
         type="text"
       />
     </div>
-  )
-}
+  );
+};
 
-export default Search
+export default Search;

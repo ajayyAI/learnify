@@ -17,10 +17,12 @@ const CoursesPage = async () => {
 
   return (
     <HydrationBoundary state={dehydrate(client)}>
-      <Navbar />
-        <h1 className='container py-5 font-bold text-2xl md:py-10 md:text-4xl'>
-          Explore Our Courses
-        </h1>
+      <div className="container">
+        <Navbar />
+      </div>
+      <h1 className="container py-5 font-bold text-2xl md:py-10 md:text-4xl">
+        Explore Our Courses
+      </h1>
       <div className="container grid gap-5 py-5 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4">
         <CourseList />
       </div>

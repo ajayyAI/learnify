@@ -1,5 +1,5 @@
 import GlassSheet from '@/components/global/glass-sheet';
-import { Logo, Logout } from '@/icons';
+import { Logout, LearnifyLogo } from '@/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { MenuIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -8,12 +8,16 @@ import Menu from './menu';
 const Navbar = () => {
   return (
     <div className="sticky top-0 z-50 flex w-full items-center justify-between py-5">
-      <div className="flex items-center gap-2">
-        <Logo />
-        <p className="font-bold text-2xl">learnify</p>
-      </div>
+      <Link href="/">
+        <div className="flex items-center gap-2">
+          <LearnifyLogo />
+          <p className="hidden font-bold text-sm sm:block sm:text-2xl">
+            learnify
+          </p>
+        </div>
+      </Link>
       <Menu orientation="desktop" />
-      <div className="flex gap-2">
+      <div className="flex sm:gap-2">
         <Link href="/sign-in">
           <Button
             variant="outline"

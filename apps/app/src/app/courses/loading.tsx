@@ -3,7 +3,10 @@ import Navbar from '@/components/global/navbar';
 const Loading = () => {
   return (
     <>
-      <Navbar />
+      <div className="container">
+        {/* main landing page navbar */}
+        <Navbar />
+      </div>
       <div className="container">
         <div className="flex h-[calc(90vh-64px)] w-full items-center justify-center">
           <div>

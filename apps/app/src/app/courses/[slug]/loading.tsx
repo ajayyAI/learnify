@@ -1,29 +1,34 @@
+import { Navbar } from '../_components/navbar';
+
 const Loading = () => {
   return (
-    <div className="flex h-[calc(90vh-64px)] w-full items-center justify-center">
-      <div>
-        <svg
-          aria-hidden="true"
-          className="inline h-8 w-8 animate-spin text-gray-200 dark:text-gray-600"
-          viewBox="0 0 100 101"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient
-              id="spinner-gradient"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="0%"
-            >
-              <stop offset="0%" stopColor="#AF5BF7" />
-              <stop offset="100%" stopColor="#6E2FDC" />
-            </linearGradient>
-          </defs>
+    <>
+      {/* main course page navbar */}
+      <Navbar />
+      <div className="flex h-[calc(90vh-64px)] w-full items-center justify-center">
+        <div>
+          <svg
+            aria-hidden="true"
+            className="inline h-8 w-8 animate-spin text-gray-200 dark:text-gray-600"
+            viewBox="0 0 100 101"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient
+                id="spinner-gradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+                <stop offset="0%" stopColor="#AF5BF7" />
+                <stop offset="100%" stopColor="#6E2FDC" />
+              </linearGradient>
+            </defs>
 
-          <path
-            d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591
+            <path
+              d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591
                C22.3858 100.591 0 78.2051 0 50.5908
                C0 22.9766 22.3858 0.59082 50 0.59082
                C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 
@@ -32,11 +37,11 @@ const Loading = () => {
                90.9186 50.5908C90.9186 27.9921 72.5987 
                9.67226 50 9.67226C27.4013 9.67226 9.08144 
                27.9921 9.08144 50.5908Z"
-            fill="currentColor"
-          />
+              fill="currentColor"
+            />
 
-          <path
-            d="M93.9676 39.0409C96.393 
+            <path
+              d="M93.9676 39.0409C96.393 
                38.4038 97.8624 35.9116 
                97.0079 33.5539C95.2932 
                28.8227 92.871 
@@ -72,12 +77,13 @@ const Loading = () => {
                38.2158 91.5421 
                39.6781 93.9676 
                39.0409Z"
-            fill="url(#spinner-gradient)"
-          />
-        </svg>
-        <span className="sr-only">Loading...</span>
+              fill="url(#spinner-gradient)"
+            />
+          </svg>
+          <span className="sr-only">Loading...</span>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

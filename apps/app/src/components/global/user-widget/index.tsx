@@ -1,9 +1,9 @@
-import { UserAvatar } from "./user"
+import { UserAvatar } from './user';
 
 export const UserWidget = () => {
   return (
-    <div className='hidden items-center gap-5 md:flex'>
+    <div className="flex items-center gap-5">
       <UserAvatar />
     </div>
-  )
-}
+  );
+};

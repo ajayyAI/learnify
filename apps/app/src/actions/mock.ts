@@ -273,5 +273,4 @@ export const courses = [
     reviews: 156734,
     instructors: [{ id: 'u3', name: 'Andrei Neagoie' }],
   },
-]
-
+];
