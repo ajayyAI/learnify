@@ -1,4 +1,4 @@
-import type { Content, ContentState } from './content';
+import type { Content, ContentState, ContentType } from './content';
 
 export enum CourseLevel {
   BEGINNER = 'BEGINNER',
@@ -85,7 +85,7 @@ export interface Course {
   previewVideoId?: string | null;
   instructors?: CourseInstructor[];
   sections?: Section[];
-  createdAt: Date;
+  createdAt?: Date;
   updatedAt: Date;
 }
 
@@ -189,3 +189,85 @@ export const COURSE_VALIDATION_RULES = {
 
   ASSET_ID_PATTERN: /^c[a-z0-9]{24}$/,
 } as const;
+
+// new types for course response
+export interface TCourse {
+  id: string;
+  categoryId: number;
+  category: {
+    id: number;
+    name: string;
+    slug: string;
+  };
+  slug: string;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  status: ContentState;
+  price: number;
+  discountPrice?: number;
+  language: string;
+  level: CourseLevel;
+  learningGoals: string[];
+  requirements: string[];
+
+  thumbnail?: {
+    id: string;
+    bucket: string;
+    key: string;
+    filename: string;
+    mimeType: string;
+  };
+
+  previewVideo?: {
+    id: string;
+    bucket: string;
+    key: string;
+    filename: string;
+    mimeType: string;
+  };
+
+  enrollmentCount: number;
+  rating: number;
+
+  instructors: Array<{
+    id: string;
+    name: string;
+    featured: boolean;
+    order: number;
+  }>;
+
+  sections: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    position: number;
+    isPublished: boolean;
+    contents: Array<{
+      id: string;
+      type: ContentType;
+      title: string;
+      description?: string;
+      position: number;
+      isPublished: boolean;
+      isPreview: boolean;
+      isFree: boolean;
+      duration?: number;
+      videoId?: string;
+      // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+      content?: any;
+      createdAt: Date;
+      updatedAt: Date;
+    }>;
+    createdAt: Date;
+    updatedAt: Date;
+  }>;
+
+  totalLectures: number;
+  totalDuration: number;
+
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt?: Date;
+  deletedAt?: Date;
+}

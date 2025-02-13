@@ -14,7 +14,9 @@ export const RatingStars: React.FC<RatingStarsProps> = ({
   maxStars = 5,
   className = '',
 }) => {
-  const stars = Array.from({ length: maxStars });
+  const roundedRating = Math.round(rating * 2) / 2;
+  const fullStars = Math.floor(roundedRating);
+  const hasHalfStar = roundedRating - fullStars === 0.5;
 
   return (
     <div
@@ -22,15 +24,51 @@ export const RatingStars: React.FC<RatingStarsProps> = ({
       aria-label={`Rating: ${rating.toFixed(1)} out of ${maxStars} with ${reviews} reviews`}
     >
       <div className="flex items-center">
-        {stars.map((_, i) => (
-          <StarIcon
-            key={i}
-            className={`h-4 w-4 ${
-              i < Math.floor(rating) ? 'text-yellow-400' : 'text-gray-300'
-            }`}
-            aria-hidden="true"
-          />
-        ))}
+        {Array.from({ length: maxStars }).map((_, i) => {
+          if (i < fullStars) {
+            return (
+              <StarIcon
+                key={i}
+                fill="currentColor"
+                stroke="#eab308"
+                className="h-4 w-4 text-yellow-500"
+                aria-hidden="true"
+              />
+            );
+          }
+          if (i === fullStars && hasHalfStar) {
+            return (
+              <div key={i} className="relative h-4 w-4">
+                <StarIcon
+                  fill="none"
+                  stroke="#eab308"
+                  className="h-4 w-4 text-gray-300"
+                  aria-hidden="true"
+                />
+                <div
+                  className="absolute top-0 left-0 h-4 overflow-hidden"
+                  style={{ width: '50%' }}
+                >
+                  <StarIcon
+                    fill="currentColor"
+                    stroke="#eab308"
+                    className="h-4 w-4 text-yellow-500"
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+            );
+          }
+          return (
+            <StarIcon
+              key={i}
+              fill="none"
+              stroke="#eab308"
+              className="h-4 w-4 text-gray-300"
+              aria-hidden="true"
+            />
+          );
+        })}
       </div>
       <span className="ml-2 text-muted-foreground text-sm">
         ({reviews.toLocaleString()})
