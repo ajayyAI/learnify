@@ -3,7 +3,7 @@ import type * as React from 'react';
 
 export interface RatingStarsProps {
   rating: number;
-  reviews: number;
+  reviews?: number;
   maxStars?: number;
   className?: string;
 }
@@ -70,9 +70,11 @@ export const RatingStars: React.FC<RatingStarsProps> = ({
           );
         })}
       </div>
-      <span className="ml-2 text-muted-foreground text-sm">
-        ({reviews.toLocaleString()})
-      </span>
+      {reviews && (
+        <span className="ml-2 text-muted-foreground text-sm">
+          ({reviews.toLocaleString()})
+        </span>
+      )}
     </div>
   );
 };

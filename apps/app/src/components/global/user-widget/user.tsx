@@ -15,7 +15,7 @@ export const UserAvatar = () => {
     <DropDown
       title="Account"
       trigger={
-        <Avatar className="cursor-pointer">
+        <Avatar className="h-8 w-8 cursor-pointer sm:h-10 sm:w-10">
           <AvatarImage alt="user" />
           <AvatarFallback>U</AvatarFallback>
         </Avatar>
