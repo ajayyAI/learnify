@@ -24,10 +24,7 @@ export const CourseInstructors: FC<CourseInstructorsProps> = ({ slug }) => {
       <h3 className="mb-4 font-bold text-2xl">{headingText}</h3>
       <div className="space-y-6">
         {instructors.map((instructor) => (
-          <div
-            key={instructor.instructorId}
-            className="mt-4 rounded-lg bg-card"
-          >
+          <div key={instructor.instructorId} className="mt-4 rounded-lg">
             <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4">
               <UserAvatar
                 className="h-16 w-16 sm:h-20 sm:w-20"

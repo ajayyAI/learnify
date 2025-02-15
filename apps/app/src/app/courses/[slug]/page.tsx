@@ -33,7 +33,7 @@ const CoursePage = async ({ params }: CoursePageProps) => {
   return (
     <HydrationBoundary state={dehydrate(client)}>
       <Navbar />
-      <BackdropGradient className="h-1/6 w-3/12 opacity-30">
+      <BackdropGradient className="h-[420px] w-[420px] opacity-30">
         <div className="relative min-h-[400px]">
           <div className="container mx-auto px-4">
             <div className="mx-auto flex max-w-[1200px] flex-col gap-8 py-12 lg:flex-row">
