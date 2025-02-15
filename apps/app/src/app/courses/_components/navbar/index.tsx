@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 export const Navbar = () => {
   return (
-    <div className="top-0 z-50 rounded-b-lg py-3">
+    <div className="top-0 z-50 rounded-b-lg py-3 pt-6">
       <div className="container flex w-full items-center justify-between">
         <Link href="/">
           <div className="flex items-center gap-2">

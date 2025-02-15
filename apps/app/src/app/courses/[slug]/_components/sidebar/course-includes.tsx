@@ -1,3 +1,4 @@
+import { formatDuration } from '@/lib/utils';
 import type { TCourse } from '@learnify/types';
 import {
   BookOpen,
@@ -6,13 +7,6 @@ import {
   TableOfContents,
 } from 'lucide-react';
 
-const formatDuration = (totalSeconds: number): string => {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return `${hours}h ${minutes}m ${seconds}s`;
-};
-
 interface CourseIncludesProps {
   course: TCourse;
 }
@@ -20,8 +14,10 @@ interface CourseIncludesProps {
 const CourseIncludes = ({ course }: CourseIncludesProps) => {
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold text-white">This course includes:</h3>
-      <ul className="flex flex-col gap-4 md:gap-6">
+      <h3 className="font-semibold text-base text-white">
+        This course includes:
+      </h3>
+      <ul className="flex flex-col gap-4 text-foreground/70 md:gap-6">
         <li className="flex items-center gap-2">
           <FileVideo className="h-4 w-4" />
           <span className="text-sm sm:text-lg lg:text-sm">

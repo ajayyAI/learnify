@@ -1,6 +1,7 @@
 'use client';
 
 import { useCourse } from '@/hooks/courses';
+import { calculateDiscountPercentage } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import Image from 'next/image';
@@ -19,13 +20,13 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
     return null;
   }
 
-  const discountPercentage = Math.round(
-    ((course.price - course.discountPrice) / course.price) * 100
-  );
+  const price = Number(course.price);
+  const discountPrice = Number(course.discountPrice);
+  const discountPercentage = calculateDiscountPercentage(price, discountPrice);
 
   const content = (
     <>
-      {course.thumbnail.url && (
+      {course.thumbnail?.url && (
         <div className="aspect-video w-full">
           <Image
             src={course.thumbnail.url}
@@ -42,14 +43,14 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
         <div className="mb-6">
           <div className="flex items-center gap-2">
             <span className="font-bold text-3xl text-white">
-              ₹{course.discountPrice}
+              ₹{discountPrice}
             </span>
-            {course.price > course.discountPrice && (
+            {price > discountPrice && (
               <span className="text-gray-400 text-lg line-through">
-                ₹{course.price}
+                ₹{price}
               </span>
             )}
-            {course.price > course.discountPrice && (
+            {price > discountPrice && (
               <span className="rounded-full bg-purple-600 px-2 py-1 font-bold text-sm text-white">
                 {discountPercentage}% off
               </span>

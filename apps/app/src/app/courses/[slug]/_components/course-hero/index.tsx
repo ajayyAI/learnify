@@ -4,7 +4,7 @@ import { useCourse } from '@/hooks/courses';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Clock, Globe, Subtitles } from 'lucide-react';
 import Link from 'next/link';
-import { MobileCourseInfo } from './mobile-course-info';
+import { MobileCourseInfo } from './course-info-mobile';
 
 interface CourseHeroProps {
   slug: string;
@@ -38,12 +38,12 @@ export function CourseHero({ slug }: CourseHeroProps) {
             Created by&nbsp;
             {course.instructors?.map((instructor, i) => (
               <Link
-                key={instructor.id}
-                href={`/instructors/${instructor.id}`}
+                key={instructor.instructorId}
+                href={`/instructors/${instructor.instructorId}`}
                 className="text-purple-400 hover:text-purple-300"
               >
                 <span>
-                  {instructor.name}
+                  {instructor.instructor.name}
                   {i < course.instructors.length - 1 && ', '}
                 </span>
               </Link>

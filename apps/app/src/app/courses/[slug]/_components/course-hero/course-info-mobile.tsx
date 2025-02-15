@@ -1,20 +1,21 @@
 'use client';
 
+import { calculateDiscountPercentage } from '@/lib/utils';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
 import type { TCourse } from '@learnify/types';
 import Image from 'next/image';
-import CourseIncludes from './course-includes';
+import CourseIncludes from '../sidebar/course-includes';
 
 interface MobileCourseInfoProps {
   course: TCourse;
 }
 
 export const MobileCourseInfo = ({ course }: MobileCourseInfoProps) => {
-  const discountPercentage =
-    course.price && course.discountPrice
-      ? Math.round(((course.price - course.discountPrice) / course.price) * 100)
-      : 0;
+  const discountPercentage = calculateDiscountPercentage(
+    Number(course.price),
+    Number(course.discountPrice)
+  );
 
   return (
     <div className="mb-8 space-y-6 lg:hidden">

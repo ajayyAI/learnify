@@ -19,6 +19,7 @@
     "@learnify/tailwind-config": "workspace:*",
     "@t3-oss/env-nextjs": "^0.11.1",
     "@tanstack/react-query": "^5.66.0",
+    "html-react-parser": "^5.2.2",
     "import-in-the-middle": "^1.12.0",
     "lucide-react": "^0.475.0",
     "next": "15.1.6",

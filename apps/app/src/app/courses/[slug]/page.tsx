@@ -6,11 +6,14 @@ import {
   dehydrate,
 } from '@tanstack/react-query';
 import { Navbar } from '../_components/navbar';
-import CourseContent from './_components/course-content';
+import { CourseContent } from './_components/course-contents';
+import { CourseDescription } from './_components/course-description';
 import { CourseHero } from './_components/course-hero';
-import { WhatYoullLearnCard } from './_components/course-learnings';
-import { CourseSidebar } from './_components/course-sidebar';
-import { CourseStats } from './_components/course-stats';
+import { CourseInstructors } from './_components/instructors';
+import { WhatYoullLearnCard } from './_components/learnings';
+import { CourseRequirements } from './_components/requirements';
+import { CourseSidebar } from './_components/sidebar';
+import { CourseStats } from './_components/stats';
 
 interface CoursePageProps {
   params: Promise<{
@@ -30,7 +33,7 @@ const CoursePage = async ({ params }: CoursePageProps) => {
   return (
     <HydrationBoundary state={dehydrate(client)}>
       <Navbar />
-      <BackdropGradient className="h-2/6 w-4/12 opacity-30">
+      <BackdropGradient className="h-1/6 w-3/12 opacity-30">
         <div className="relative min-h-[400px]">
           <div className="container mx-auto px-4">
             <div className="mx-auto flex max-w-[1200px] flex-col gap-8 py-12 lg:flex-row">
@@ -40,6 +43,9 @@ const CoursePage = async ({ params }: CoursePageProps) => {
                 <CourseStats slug={slug} />
                 <WhatYoullLearnCard slug={slug} />
                 <CourseContent slug={slug} />
+                <CourseRequirements slug={slug} />
+                <CourseDescription slug={slug} />
+                <CourseInstructors slug={slug} />
               </div>
               {/* Sidebar (visible on large screens) */}
               <div className="hidden lg:block lg:w-[330px]">

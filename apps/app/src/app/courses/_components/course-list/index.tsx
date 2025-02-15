@@ -22,7 +22,7 @@ const CourseList = () => {
       slug,
       thumbnail,
       title,
-      description,
+      subtitle,
       rating,
       price,
       discountPrice,
@@ -33,7 +33,7 @@ const CourseList = () => {
         <Card className="h-[320px] w-full overflow-hidden rounded-lg border bg-themeGray/30 shadow-md transition-shadow duration-300 hover:bg-themeGray/50 hover:shadow-lg">
           <div className="relative h-32 w-full">
             <Image
-              src={thumbnail.url}
+              src={thumbnail?.url || ''}
               alt={title}
               fill
               className="object-cover"
@@ -48,7 +48,7 @@ const CourseList = () => {
                 </CardTitle>
               </CardHeader>
               <p className="mt-1 line-clamp-2 text-gray-300 text-xs">
-                {truncateString(description)}
+                {truncateString(subtitle)}
               </p>
             </div>
             <div>
@@ -70,7 +70,8 @@ const CourseList = () => {
               </div>
               <div>
                 <span className="text-gray-400 text-xs">
-                  By {instructors?.[0]?.name || 'Unknown Instructor'}
+                  By{' '}
+                  {instructors?.[0]?.instructor?.name || 'Unknown Instructor'}
                 </span>
               </div>
             </div>
