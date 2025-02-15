@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@learnify/design-system/components/ui/button';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
 
@@ -123,7 +124,15 @@ export const ReadMore = ({
           onClick={handleToggle}
           onKeyDown={handleKeyboard}
         >
-          {isExpanded ? 'show less' : 'show more'}
+          {isExpanded ? (
+            <>
+              show less <ChevronUp className="ml-1 inline-block h-4 w-4" />
+            </>
+          ) : (
+            <>
+              show more <ChevronDown className="ml-1 inline-block h-4 w-4" />
+            </>
+          )}
         </Button>
       )}
     </div>
