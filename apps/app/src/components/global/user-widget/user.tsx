@@ -7,17 +7,26 @@ import {
   AvatarImage,
 } from '@learnify/design-system/components/ui/avatar';
 import { Button } from '@learnify/design-system/components/ui/button';
+import { cn } from '@learnify/design-system/lib/utils';
 import Link from 'next/link';
 import { DropDown } from '../drop-down';
 
-export const UserAvatar = () => {
+interface UserAvatarProps {
+  image?: string;
+  name?: string;
+  className?: string;
+}
+
+export const UserAvatar = ({ image, name, className }: UserAvatarProps) => {
   return (
     <DropDown
       title="Account"
       trigger={
-        <Avatar className="h-8 w-8 cursor-pointer sm:h-10 sm:w-10">
-          <AvatarImage alt="user" />
-          <AvatarFallback>U</AvatarFallback>
+        <Avatar
+          className={cn('h-8 w-8 cursor-pointer sm:h-10 sm:w-10', className)}
+        >
+          <AvatarImage alt="user" src={image || undefined} />
+          <AvatarFallback>{name?.[0] || 'U'}</AvatarFallback>
         </Avatar>
       }
     >

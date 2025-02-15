@@ -57,11 +57,13 @@ export function CourseHero({ slug }: CourseHeroProps) {
             </div>
             <div className="flex items-center gap-2">
               <Globe className="h-4 w-4 text-gray-400" />
-              <span>{course.language}</span>
+              <span>
+                {course.language === 'en' ? 'English' : course.language}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Subtitles className="h-4 w-4 text-gray-400" />
-              <span>English [CC]</span>
+              <span>{course.language === 'en' ? 'English [CC]' : '[CC]'}</span>
             </div>
           </div>
         </div>

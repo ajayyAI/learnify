@@ -15,7 +15,7 @@ export const CourseDescription: FC<CourseDescriptionProps> = ({ slug }) => {
   if (isLoading || !course) return null;
 
   return (
-    <div className="mb-8">
+    <div>
       <h3 className="mb-4 font-bold text-2xl">Course Description</h3>
       <ReadMore id="course-description" maxHeight={200}>
         <HtmlParser
