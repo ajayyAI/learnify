@@ -1,4 +1,3 @@
-import { env } from '@learnify/env';
 import { Status } from '@learnify/observability/status';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -32,7 +31,7 @@ export const Footer = () => {
         },
         {
           title: 'Docs',
-          href: env.NEXT_PUBLIC_DOCS_URL || '#',
+          href: process.env.NEXT_PUBLIC_DOCS_URL || '#',
         },
       ],
     },

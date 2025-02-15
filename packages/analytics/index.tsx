@@ -1,4 +1,3 @@
-import { env } from '@learnify/env';
 import type { ReactNode } from 'react';
 import { GoogleAnalytics } from './google';
 import { PostHogProvider } from './posthog/client';
@@ -12,8 +11,8 @@ export const AnalyticsProvider = ({ children }: AnalyticsProviderProps) => (
   <PostHogProvider>
     {children}
     <VercelAnalytics />
-    {env.NODE_ENV !== 'development' && (
-      <GoogleAnalytics gaId={env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+    {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
+      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
     )}
   </PostHogProvider>
 );

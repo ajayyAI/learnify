@@ -14,6 +14,7 @@ export const config: Config = {
     './lib/**/*.{ts,tsx}',
     './app/**/*.{ts,tsx}',
     './providers/**/*.{ts,tsx}',
+    './src/**/*.{ts,tsx}',
   ],
   theme: {
     container: {
@@ -25,6 +26,11 @@ export const config: Config = {
     },
     extend: {
       colors: {
+        themeBlack: '#09090B',
+        themeGray: '#27272A',
+        themeDarkGray: '#27272A',
+        themeTextGray: '#B4B0AE',
+        themeTextWhite: '#F7ECE9',
         border: 'hsl(var(--border) / <alpha-value>)',
         input: 'hsl(var(--input) / <alpha-value>)',
         ring: 'hsl(var(--ring) / <alpha-value>)',

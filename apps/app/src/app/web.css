@@ -1,0 +1,73 @@
+.radial {
+  /* Radial gradient from light purple to deeper purple to near-black */
+  background-image: radial-gradient(
+    ellipse farthest-side,
+    #f4ecff 0%,
+    #af5bf7 50%,
+    #0e0d11 100%
+  );
+  background-size: 100% 90%;
+  background-repeat: no-repeat;
+}
+
+.text-gradient {
+  /* Linear text gradient with purple tones */
+  background: linear-gradient(to right, #af5bf7 0%, #f4ecff 50%, #6e2fdc 100%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-radial {
+  /* Subtle radial overlay (with alpha) to near-black */
+  background-image: radial-gradient(
+    ellipse farthest-side,
+    rgba(175, 91, 247, 0.2) 30%,
+    #0e0d11 70%
+  );
+  background-size: 100% 50%;
+  background-repeat: no-repeat;
+}
+
+.text-radial--circle {
+  /* Circular variant */
+  background-image: radial-gradient(
+    circle farthest-side,
+    rgba(175, 91, 247, 0.35) 20%,
+    #0e0d11 70%
+  );
+  background-size: 50% 70%;
+  background-repeat: no-repeat;
+  background-position: top center;
+}
+
+.backdrop--blur__safari {
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.radial--blur {
+  -webkit-backdrop-filter: blur(100px);
+  filter: blur(100px);
+  background: #6e2fdc; /* Deep purple background */
+}
+
+/* Responsive tweak for mobile */
+@media only screen and (max-width: 800px) {
+  .text-radial--circle {
+    background-image: radial-gradient(
+      circle farthest-side,
+      rgba(175, 91, 247, 0.2) 20%,
+      #0e0d11 70%
+    );
+    background-size: 100% 50%;
+    background-repeat: no-repeat;
+    background-position: top center;
+  }
+}
+
+.swiper-autoheight .swiper-slide {
+  height: 100% !important;
+}
+
+.content-width-slide {
+  width: fit-content !important;
+}

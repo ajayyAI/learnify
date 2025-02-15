@@ -1,4 +1,4 @@
-import type { Content, ContentState } from './content';
+import type { Content, ContentState, ContentType } from './content';
 
 export enum CourseLevel {
   BEGINNER = 'BEGINNER',
@@ -85,7 +85,7 @@ export interface Course {
   previewVideoId?: string | null;
   instructors?: CourseInstructor[];
   sections?: Section[];
-  createdAt: Date;
+  createdAt?: Date;
   updatedAt: Date;
 }
 
@@ -189,3 +189,93 @@ export const COURSE_VALIDATION_RULES = {
 
   ASSET_ID_PATTERN: /^c[a-z0-9]{24}$/,
 } as const;
+
+// new types for course response
+export interface TInstructor {
+  id: string;
+  name: string;
+  email: string;
+  image?: string;
+  bio?: string;
+  headline?: string;
+  social?: { [key: string]: string | undefined };
+  website?: string;
+}
+
+export interface TCourse {
+  id: string;
+  categoryId: number;
+  // Marking slug optional since it’s missing in the output
+  category: {
+    id: number;
+    name: string;
+    slug?: string;
+  };
+  slug: string;
+  title: string;
+  subtitle: string;
+  description?: string;
+  status: ContentState;
+  price: number | string;
+  discountPrice?: number | string;
+  language: string;
+  level: CourseLevel;
+  learningGoals: string[];
+  requirements: string[];
+
+  thumbnail?: {
+    id: string;
+    url: string;
+  };
+  previewVideo?: {
+    id: string;
+    url?: string;
+  };
+
+  enrollmentCount: number;
+  rating: number;
+  reviews?: number;
+
+  instructors: Array<{
+    courseId: string;
+    instructorId: string;
+    featured: boolean;
+    order: number;
+    instructor: TInstructor;
+  }>;
+
+  sections: Array<{
+    id: string;
+    courseId: string;
+    title: string;
+    description?: string;
+    position: string;
+    isPublished: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+    contents: Array<{
+      id: string;
+      title: string;
+      description?: string;
+      type: ContentType;
+      content?: { [key: string]: string | undefined };
+      createdAt: Date;
+      updatedAt: Date;
+      isPreview: boolean;
+      sectionId: string;
+      position: string;
+      isPublished: boolean;
+      isFree: boolean;
+      duration?: number | null;
+      videoId?: string | null;
+    }>;
+  }>;
+
+  totalLectures: number;
+  totalDuration: number;
+
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt?: Date | null;
+  deletedAt?: Date | null;
+}

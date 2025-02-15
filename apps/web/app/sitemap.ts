@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import { env } from '@learnify/env';
 import type { MetadataRoute } from 'next';
 
 const appFolders = fs.readdirSync('app', { withFileTypes: true });
@@ -26,19 +25,19 @@ const legals = fs
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
-      url: env.NEXT_PUBLIC_APP_URL,
+      url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
       lastModified: new Date(),
     },
     ...pages.map((page) => ({
-      url: new URL(page, env.NEXT_PUBLIC_APP_URL).href,
+      url: new URL(page, process.env.NEXT_PUBLIC_APP_URL).href,
       lastModified: new Date(),
     })),
     ...blogs.map((blog) => ({
-      url: new URL(`blog/${blog}`, env.NEXT_PUBLIC_APP_URL).href,
+      url: new URL(`blog/${blog}`, process.env.NEXT_PUBLIC_APP_URL).href,
       lastModified: new Date(),
     })),
     ...legals.map((legal) => ({
-      url: new URL(`legal/${legal}`, env.NEXT_PUBLIC_APP_URL).href,
+      url: new URL(`legal/${legal}`, process.env.NEXT_PUBLIC_APP_URL).href,
       lastModified: new Date(),
     })),
   ];

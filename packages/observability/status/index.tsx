@@ -1,13 +1,32 @@
 import 'server-only';
-import { env } from '@learnify/env';
-import { getStatus } from './get';
+import type { BetterStackResponse } from './types';
+
+const apiKey = process.env.BETTERSTACK_API_KEY;
+const url = process.env.BETTERSTACK_URL;
 
 export const Status = async () => {
-  let statusColor = 'bg-success';
-  let statusLabel = 'All systems normal';
+  if (!apiKey || !url) {
+    return null;
+  }
+
+  let statusColor = 'bg-muted-foreground';
+  let statusLabel = 'Unable to fetch status';
 
   try {
-    const data = await getStatus();
+    const response = await fetch(
+      'https://uptime.betterstack.com/api/v2/monitors',
+      {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch status');
+    }
+
+    const { data } = (await response.json()) as BetterStackResponse;
 
     const status =
       data.filter((monitor) => monitor.attributes.status === 'up').length /
@@ -19,6 +38,9 @@ export const Status = async () => {
     } else if (status < 1) {
       statusColor = 'bg-warning';
       statusLabel = 'Partial outage';
+    } else {
+      statusColor = 'bg-success';
+      statusLabel = 'All systems normal';
     }
   } catch {
     statusColor = 'bg-muted-foreground';
@@ -30,7 +52,7 @@ export const Status = async () => {
       className="flex items-center gap-3 font-medium text-sm"
       target="_blank"
       rel="noreferrer"
-      href={env.BETTERSTACK_URL}
+      href={url}
     >
       <span className="relative flex h-2 w-2">
         <span

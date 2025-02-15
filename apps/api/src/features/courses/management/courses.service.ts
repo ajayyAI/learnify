@@ -84,8 +84,15 @@ export class CoursesService {
       this.prisma.course.count({ where }),
     ]);
 
+    const transformedItems = items.map((course) => ({
+      ...course,
+      enrollmentCount: course._count.enrollments,
+      reviews: course._count.reviews,
+      _count: undefined,
+    }));
+
     return {
-      items,
+      items: transformedItems,
       meta: {
         total,
         skip,

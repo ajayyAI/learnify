@@ -8,7 +8,6 @@ export type {
   FileUploadProps,
   UploadProgress as UploadProgressType,
   UploadProgressProps,
-  UploadPurpose,
   UploadStatus,
   ValidationRules,
 } from './types';

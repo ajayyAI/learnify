@@ -1,42 +1,15 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["**/.env.*local"],
+  "ui": "tui",
+  "envMode": "loose",
   "tasks": {
-    "//#format": {},
-    "//#lint": {},
-    "//#check": {},
-    "//#check:fix": {
-      "cache": false
-    },
     "build": {
       "dependsOn": ["^build", "test"],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "dist/**"
-      ],
-      "env": [
-        "ARCJET_KEY",
-        "BETTERSTACK_API_KEY",
-        "BETTERSTACK_URL",
-        "DATABASE_URL",
-        "FLAGS_SECRET",
-        "STRIPE_SECRET_KEY",
-        "RESEND_AUDIENCE_ID",
-        "RESEND_FROM",
-        "RESEND_TOKEN",
-        "SENTRY_AUTH_TOKEN",
-        "SENTRY_ORG",
-        "SENTRY_PROJECT",
-        "STRIPE_WEBHOOK_SECRET",
-        "SVIX_TOKEN"
-      ]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "test": {
       "dependsOn": ["^test"]
-    },
-    "lint": {
-      "dependsOn": ["^lint"]
     },
     "analyze": {
       "dependsOn": ["^analyze"]
@@ -44,6 +17,12 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "clean": {
+      "cache": false
+    },
+    "//#clean": {
+      "cache": false
     }
   }
 }

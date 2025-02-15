@@ -1,3 +1,3 @@
-import { initializeSentry } from '@learnify/next-config/instrumentation';
+import { initializeSentry } from '@learnify/observability/instrumentation';
 
 export const register = initializeSentry();

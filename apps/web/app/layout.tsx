@@ -3,6 +3,7 @@ import './web.css';
 import { SessionProvider } from '@/hooks/use-session';
 import { DesignSystemProvider } from '@learnify/design-system';
 import { fonts } from '@learnify/design-system/lib/fonts';
+import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -10,16 +11,12 @@ type RootLayoutProperties = {
   readonly children: ReactNode;
 };
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Learnify',
-    template: '%s | Learnify',
-  },
+const meta = {
+  title: 'Learnify',
   description: 'Learn and grow with Learnify',
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-  ),
 };
+
+export const metadata: Metadata = createMetadata(meta);
 
 export default function RootLayout({ children }: RootLayoutProperties) {
   return (

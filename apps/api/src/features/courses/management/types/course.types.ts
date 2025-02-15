@@ -16,7 +16,7 @@ export type CourseWithInstructors = Course & {
     enrollments: number;
     reviews: number;
   };
-  category: CourseCategory;
+  category: Partial<CourseCategory>;
   instructors: (CourseInstructor & {
     instructor: {
       id: string;
@@ -101,7 +101,12 @@ export const CourseIncludes = {
       reviews: true,
     },
   },
-  category: true,
+  category: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
   instructors: {
     include: {
       instructor: {

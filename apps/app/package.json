@@ -1,0 +1,42 @@
+{
+  "name": "app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3005",
+    "build": "next build",
+    "start": "next start",
+    "analyze": "ANALYZE=true pnpm build",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "typecheck": "tsc --noEmit --emitDeclarationOnly false"
+  },
+  "dependencies": {
+    "@sentry/nextjs": "^8.50.0",
+    "@learnify/design-system": "workspace:*",
+    "@learnify/next-config": "workspace:*",
+    "@learnify/observability": "workspace:*",
+    "@learnify/seo": "workspace:*",
+    "@learnify/tailwind-config": "workspace:*",
+    "@t3-oss/env-nextjs": "^0.11.1",
+    "@tanstack/react-query": "^5.66.0",
+    "html-react-parser": "^5.2.2",
+    "import-in-the-middle": "^1.12.0",
+    "lucide-react": "^0.475.0",
+    "next": "15.1.6",
+    "next-themes": "^0.4.4",
+    "react": "^19.0.0",
+    "react-dom": "19.0.0",
+    "require-in-the-middle": "^7.4.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@learnify/types": "workspace:*",
+    "@learnify/typescript-config": "workspace:*",
+    "@types/node": "^22.10.7",
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3"
+  }
+}
