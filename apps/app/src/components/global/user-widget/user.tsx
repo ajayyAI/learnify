@@ -1,6 +1,6 @@
 'use client';
 
-import { Logout, Settings } from '@/icons';
+import { BriefCaseDuoToneBlack, Dashboard, Logout, Settings } from '@/icons';
 import {
   Avatar,
   AvatarFallback,
@@ -15,9 +15,15 @@ interface UserAvatarProps {
   image?: string;
   name?: string;
   className?: string;
+  isAdmin?: boolean;
 }
 
-export const UserAvatar = ({ image, name, className }: UserAvatarProps) => {
+export const UserAvatar = ({
+  image,
+  name,
+  className,
+  isAdmin,
+}: UserAvatarProps) => {
   return (
     <DropDown
       title="Account"
@@ -25,21 +31,54 @@ export const UserAvatar = ({ image, name, className }: UserAvatarProps) => {
         <Avatar
           className={cn('h-8 w-8 cursor-pointer sm:h-10 sm:w-10', className)}
         >
-          <AvatarImage alt="user" src={image || undefined} />
+          <AvatarImage
+            alt={`${name || 'User'} avatar`}
+            src={image || undefined}
+          />
           <AvatarFallback>{name?.[0] || 'U'}</AvatarFallback>
         </Avatar>
       }
     >
-      <Link href="/settings" className="flex gap-x-2 px-2">
-        <Settings /> Settings
-      </Link>
-      <Button
-        variant="ghost"
-        className="flex w-full justify-start gap-x-2 px-2"
-      >
-        <Logout />
-        Logout
-      </Button>
+      <div className="flex flex-col gap-y-2">
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="flex items-center gap-x-2 rounded px-3 transition-colors"
+          >
+            <div className="flex w-6 flex-shrink-0 items-center justify-center">
+              <Dashboard />
+            </div>
+            <span>Admin Panel</span>
+          </Link>
+        )}
+        <Link
+          href="/enrolled-courses"
+          className="flex items-center gap-x-2 rounded px-3 transition-colors"
+        >
+          <div className="flex w-6 flex-shrink-0 items-center justify-center">
+            <BriefCaseDuoToneBlack />
+          </div>
+          <span>My learnings</span>
+        </Link>
+        <Link
+          href="/settings"
+          className="flex items-center gap-x-2 rounded px-3 transition-colors"
+        >
+          <div className="flex w-6 flex-shrink-0 items-center justify-center">
+            <Settings />
+          </div>
+          <span>Settings</span>
+        </Link>
+        <Button
+          variant="ghost"
+          className="flex items-center justify-start gap-x-2 rounded px-3 transition-colors"
+        >
+          <div className="flex w-6 flex-shrink-0 items-center justify-center">
+            <Logout />
+          </div>
+          <span>Logout</span>
+        </Button>
+      </div>
     </DropDown>
   );
 };
