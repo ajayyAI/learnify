@@ -109,6 +109,7 @@ export const courses: TCourse[] = [
             isFree: true,
             duration: 86,
             videoId: null,
+            isCompleted: true,
           },
           {
             id: 'l2',
@@ -125,6 +126,7 @@ export const courses: TCourse[] = [
             isFree: true,
             duration: 802,
             videoId: null,
+            isCompleted: true,
           },
           {
             id: 'l3',
@@ -141,6 +143,7 @@ export const courses: TCourse[] = [
             isFree: true,
             duration: 230,
             videoId: null,
+            isCompleted: false,
           },
         ],
       },
@@ -155,7 +158,7 @@ export const courses: TCourse[] = [
         updatedAt: new Date('2024-01-01T00:00:00.000Z'),
         contents: [
           {
-            id: 'l3',
+            id: 'l9',
             title: 'IAM Introduction',
             description: undefined,
             type: 'VIDEO' as ContentType,
@@ -169,9 +172,10 @@ export const courses: TCourse[] = [
             isFree: false,
             duration: 1078,
             videoId: null,
+            isCompleted: false,
           },
           {
-            id: 'l4',
+            id: 'l10',
             title: 'IAM Users & Groups',
             description: undefined,
             type: 'VIDEO' as ContentType,
@@ -185,6 +189,7 @@ export const courses: TCourse[] = [
             isFree: false,
             duration: 1125,
             videoId: null,
+            isCompleted: true,
           },
         ],
       },
@@ -663,5 +668,53 @@ export const courses: TCourse[] = [
     publishedAt: null,
     deletedAt: null,
     reviews: 0,
+  },
+];
+
+export const lectureMockData = [
+  {
+    id: 'l1',
+    title: 'Course Introduction',
+    playbackId: 'abc123',
+    playbackToken: 'token_xyz',
+    thumbnailToken: 'thumb_token_123',
+    poster: 'https://example.com/path/to/poster.jpg',
+    duration: 300,
+  },
+  {
+    id: 'l2',
+    title: 'JavaScript Fundamentals',
+    playbackId: 'def456',
+    playbackToken: 'token_abc',
+    thumbnailToken: 'thumb_token_456',
+    poster: 'https://example.com/path/to/poster2.jpg',
+    duration: 400,
+  },
+  {
+    id: 'l3',
+    title: 'Object-Oriented Programming',
+    playbackId: 'ghi789',
+    playbackToken: 'token_def',
+    thumbnailToken: 'thumb_token_789',
+    poster: 'https://example.com/path/to/poster3.jpg',
+    duration: 500,
+  },
+  {
+    id: 'l4',
+    title: 'Async Programming',
+    playbackId: 'jkl012',
+    playbackToken: 'token_ghi',
+    thumbnailToken: 'thumb_token_012',
+    poster: 'https://example.com/path/to/poster4.jpg',
+    duration: 600,
+  },
+  {
+    id: 'l5',
+    title: 'Real-World Project',
+    playbackId: 'mno345',
+    playbackToken: 'token_jkl',
+    thumbnailToken: 'thumb_token_345',
+    poster: 'https://example.com/path/to/poster5.jpg',
+    duration: 700,
   },
 ];

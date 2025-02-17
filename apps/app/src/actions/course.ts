@@ -1,6 +1,6 @@
 'use server';
 
-import { courses } from './mock';
+import { courses, lectureMockData } from './mock';
 
 export const onGetCourses = async () => {
   try {
@@ -35,6 +35,28 @@ export const onGetCourse = async (slug: string) => {
     return {
       status: 404,
       message: 'Course not found',
+    };
+  } catch (_error) {
+    return {
+      status: 400,
+      message: 'Oops! Something went wrong',
+    };
+  }
+};
+
+export const onGetLectureDetails = async (lectureId: string) => {
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    const lecture = lectureMockData.find((l) => l.id === lectureId);
+
+    if (lecture) {
+      return { status: 200, lecture };
+    }
+
+    return {
+      status: 404,
+      message: 'Lecture not found',
     };
   } catch (_error) {
     return {

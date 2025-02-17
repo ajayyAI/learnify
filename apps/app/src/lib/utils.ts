@@ -1,3 +1,5 @@
+import { ContentType, type TCourse } from '@learnify/types';
+
 export const truncateString = (string: string) => {
   return `${string.slice(0, 60)}...`;
 };
@@ -27,4 +29,31 @@ export const formatTime = (seconds: number) => {
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
   return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+};
+
+export const getSectionTotalDuration = (
+  contents: TCourse['sections'][number]['contents']
+): number =>
+  contents.reduce((acc, content) => {
+    if (
+      (content.type === ContentType.VIDEO ||
+        content.type === ContentType.DOCUMENT) &&
+      typeof content.duration === 'number'
+    ) {
+      return acc + content.duration;
+    }
+    return acc;
+  }, 0);
+
+export const renderContentDuration = (
+  content: TCourse['sections'][number]['contents'][number]
+) => {
+  if (
+    (content.type === ContentType.VIDEO ||
+      content.type === ContentType.DOCUMENT) &&
+    typeof content.duration === 'number'
+  ) {
+    return formatTime(content.duration);
+  }
+  return null;
 };

@@ -1,4 +1,8 @@
-import { onGetCourse, onGetCourses } from '@/actions/course';
+import {
+  onGetCourse,
+  onGetCourses,
+  onGetLectureDetails,
+} from '@/actions/course';
 import { useQuery } from '@tanstack/react-query';
 
 export const useCourses = () => {
@@ -11,10 +15,17 @@ export const useCourses = () => {
 };
 
 export const useCourse = (slug: string) => {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['course', slug],
     queryFn: () => onGetCourse(slug),
   });
 
-  return { data, isLoading };
+  return { data, isLoading, error };
+};
+
+export const useLecture = (lectureId: string) => {
+  return useQuery({
+    queryKey: ['lecture', lectureId],
+    queryFn: () => onGetLectureDetails(lectureId),
+  });
 };

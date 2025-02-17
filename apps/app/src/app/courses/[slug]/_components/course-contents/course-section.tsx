@@ -1,25 +1,12 @@
-import { formatDuration } from '@/lib/utils';
+import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
 import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@learnify/design-system/components/ui/accordion';
-import type { TCourse } from '@learnify/types';
+import { ContentType, type TCourse } from '@learnify/types';
 import { ChevronDownIcon } from 'lucide-react';
 import { ContentItem } from './course-content-item';
-
-export const getSectionTotalDuration = (
-  contents: TCourse['sections'][number]['contents']
-): number =>
-  contents.reduce((acc, content) => {
-    if (
-      (content.type === 'VIDEO' || content.type === 'DOCUMENT') &&
-      typeof content.duration === 'number'
-    ) {
-      return acc + content.duration;
-    }
-    return acc;
-  }, 0);
 
 interface SectionItemProps {
   section: TCourse['sections'][number];
@@ -28,7 +15,7 @@ interface SectionItemProps {
 export const SectionItem = ({ section }: SectionItemProps) => {
   const sectionTotalDuration = getSectionTotalDuration(section.contents);
   const videoCount = section.contents.filter(
-    (content) => content.type === 'VIDEO'
+    (content) => content.type === ContentType.VIDEO
   ).length;
 
   return (

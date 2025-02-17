@@ -27,7 +27,7 @@ export const CourseInstructors: FC<CourseInstructorsProps> = ({ slug }) => {
           <div key={instructor.instructorId} className="mt-4 rounded-lg">
             <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4">
               <UserAvatar
-                className="h-16 w-16 sm:h-20 sm:w-20"
+                className="h-16 w-16 sm:h-16 sm:w-16"
                 image={instructor.instructor.image}
                 name={instructor.instructor.name}
               />
