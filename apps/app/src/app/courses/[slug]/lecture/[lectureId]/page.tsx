@@ -4,8 +4,7 @@ import {
   QueryClient,
   dehydrate,
 } from '@tanstack/react-query';
-import { LectureSidebar } from './_components/sidebar';
-import { VideoPlayer } from './_components/video-player';
+import LectureContainer from './_components/lecture-container';
 
 interface LecturePageProps {
   params: Promise<{
@@ -14,32 +13,22 @@ interface LecturePageProps {
   }>;
 }
 
-const LecturePage = async ({ params }: LecturePageProps) => {
-  const client = new QueryClient();
+export default async function LecturePage({ params }: LecturePageProps) {
   const { lectureId, slug } = await params;
+  const queryClient = new QueryClient();
 
-  await client.prefetchQuery({
+  await queryClient.prefetchQuery({
     queryKey: ['lecture', lectureId],
     queryFn: () => onGetLectureDetails(lectureId),
   });
-
-  await client.prefetchQuery({
+  await queryClient.prefetchQuery({
     queryKey: ['course', slug],
     queryFn: () => onGetCourse(slug),
   });
 
   return (
-    <HydrationBoundary state={dehydrate(client)}>
-      <div className="flex h-screen flex-col lg:flex-row">
-        <div className="w-full lg:w-[80%]">
-          <VideoPlayer lectureId={lectureId} />
-        </div>
-        <div className="h-full w-full overflow-y-auto border-l lg:w-[20%]">
-          <LectureSidebar slug={slug} activeLectureId={lectureId} />
-        </div>
-      </div>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <LectureContainer initialLectureId={lectureId} slug={slug} />
     </HydrationBoundary>
   );
-};
-
-export default LecturePage;
+}

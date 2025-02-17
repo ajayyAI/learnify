@@ -1,10 +1,11 @@
 'use client';
 
 import { useLecture } from '@/hooks/courses';
-import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
-import { AlertCircle } from 'lucide-react';
-import dynamic from 'next/dynamic';
 import { Button } from '@learnify/design-system/components/ui/button';
+import { ContentType } from '@learnify/types/dist';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { DocumentViewer } from '../document-viewer';
 
 const BaseVideoPlayer = dynamic(
   () =>
@@ -12,8 +13,8 @@ const BaseVideoPlayer = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center">
-        <Skeleton className="h-full w-full rounded" />
+      <div className="relative flex aspect-video w-full items-center justify-center bg-black/80">
+        <Loader2 className="h-8 w-8 animate-spin text-purple-400" />
       </div>
     ),
   }
@@ -21,15 +22,17 @@ const BaseVideoPlayer = dynamic(
 
 interface VideoPlayerProps {
   lectureId: string;
+  isNavigating: boolean;
 }
 
-export const VideoPlayer = ({ lectureId }: VideoPlayerProps) => {
+export const VideoPlayer = ({ lectureId, isNavigating }: VideoPlayerProps) => {
   const { data, isLoading, error, refetch } = useLecture(lectureId);
+  const showLoader = isLoading || isNavigating;
 
-  if (isLoading) {
+  if (showLoader) {
     return (
-      <div className="relative aspect-video w-full">
-        <Skeleton className="h-full w-full rounded" />
+      <div className="relative flex aspect-video w-full items-center justify-center bg-black/80">
+        <Loader2 className="h-8 w-8 animate-spin text-purple-400" />
       </div>
     );
   }
@@ -40,7 +43,7 @@ export const VideoPlayer = ({ lectureId }: VideoPlayerProps) => {
         <div className="flex flex-col items-center gap-2 text-center">
           <AlertCircle className="h-10 w-10 text-red-500" aria-hidden="true" />
           <p className="text-lg text-white">
-            {error?.message || 'Failed to load video'}
+            {error?.message || 'Failed to load content'}
           </p>
           <Button
             variant="outline"
@@ -55,8 +58,11 @@ export const VideoPlayer = ({ lectureId }: VideoPlayerProps) => {
     );
   }
 
-  const { playbackId, playbackToken, title, poster } = data.lecture;
+  if (data.lecture.type === ContentType.DOCUMENT) {
+    return <DocumentViewer content={data.lecture?.content?.text || ''} />;
+  }
 
+  const { playbackId, playbackToken, title, poster } = data.lecture;
   return (
     <div className="relative aspect-video w-full">
       <BaseVideoPlayer

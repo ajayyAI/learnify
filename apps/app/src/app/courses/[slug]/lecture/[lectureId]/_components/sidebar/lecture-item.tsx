@@ -1,39 +1,45 @@
-import { formatDuration } from "@/lib/utils";
-import { Button } from "@learnify/design-system/components/ui/button";
-import type { TCourse } from "@learnify/types";
-import { PlayCircle, FileText, CheckCircle2 } from "lucide-react";
-import Link from "next/link";
-import { memo } from "react";
+import { formatDuration } from '@/lib/utils';
+import { Button } from '@learnify/design-system/components/ui/button';
+import type { TCourse } from '@learnify/types';
+import { CheckCircle2, FileText, PlayCircle } from 'lucide-react';
+import { memo } from 'react';
 
 interface LectureItemProps {
-  slug: string;
   content: TCourse['sections'][number]['contents'][number];
   active: boolean;
+  onLectureChange: (lectureId: string) => void;
 }
 
-export const LectureItem = memo(({ slug, content, active }: LectureItemProps) => {
-  const leftIcon =
-    content.type === 'VIDEO' ? (
-      <PlayCircle
-        className={`h-4 w-4 ${active ? 'text-purple-400' : 'text-muted-foreground'}`}
-      />
-    ) : (
-      <FileText
-        className={`h-4 w-4 ${active ? 'text-purple-400' : 'text-muted-foreground'}`}
-      />
-    );
+export const LectureItem = memo(
+  ({ content, active, onLectureChange }: LectureItemProps) => {
+    const leftIcon =
+      content.type === 'VIDEO' ? (
+        <PlayCircle
+          className={`h-4 w-4 ${
+            active ? 'text-purple-400' : 'text-muted-foreground'
+          }`}
+          aria-hidden="true"
+        />
+      ) : (
+        <FileText
+          className={`h-4 w-4 ${
+            active ? 'text-purple-400' : 'text-muted-foreground'
+          }`}
+          aria-hidden="true"
+        />
+      );
 
-  const completedIcon = content?.isCompleted ? (
-    <CheckCircle2 className="h-4 w-4 text-green-500" />
-  ) : null;
+    const completedIcon = content?.isCompleted ? (
+      <CheckCircle2 className="h-4 w-4 text-green-500" aria-hidden="true" />
+    ) : null;
 
-  return (
-    <Button
-      variant={active ? 'secondary' : 'ghost'}
-      className="w-full p-2"
-      asChild
-    >
-      <Link href={`/courses/${slug}/lecture/${content.id}`}>
+    return (
+      <Button
+        variant={active ? 'secondary' : 'ghost'}
+        className="w-full p-2 text-left"
+        onClick={() => onLectureChange(content.id)}
+        aria-current={active ? 'true' : 'false'}
+      >
         <div className="flex w-full items-center justify-between">
           <div className="flex items-center gap-2">
             {leftIcon}
@@ -48,7 +54,7 @@ export const LectureItem = memo(({ slug, content, active }: LectureItemProps) =>
           </div>
           {completedIcon}
         </div>
-      </Link>
-    </Button>
-  );
-});
+      </Button>
+    );
+  }
+);
