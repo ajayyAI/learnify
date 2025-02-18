@@ -1,9 +1,9 @@
 'use client';
 
 import { HtmlParser } from '@/components/global/html-parser';
+import { useFullscreen } from '@/hooks/full-screen';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Maximize2, Minimize2 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavigationOverlay } from '../navigation-overlay';
 
 interface DocumentViewerProps {
@@ -21,33 +21,7 @@ export const DocumentViewer = ({
   disablePrevious,
   disableNext,
 }: DocumentViewerProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isFullScreen, setIsFullScreen] = useState(false);
-
-  const toggleFullscreen = useCallback(() => {
-    if (!containerRef.current) return;
-    if (document.fullscreenElement) {
-      document
-        .exitFullscreen()
-        .then(() => setIsFullScreen(false))
-        .catch(console.error);
-    } else {
-      containerRef.current
-        .requestFullscreen()
-        .then(() => setIsFullScreen(true))
-        .catch(console.error);
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullScreen(!!document.fullscreenElement);
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () =>
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
+  const { containerRef, isFullScreen, toggleFullscreen } = useFullscreen();
 
   return (
     <div
