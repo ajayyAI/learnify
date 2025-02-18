@@ -110,6 +110,16 @@ export const courses: TCourse[] = [
             duration: 86,
             videoId: null,
             isCompleted: true,
+            resources: [
+              {
+                title: 'Slide Deck',
+                url: 'https://example.com/downloads/slide-deck.pdf',
+              },
+              {
+                title: 'Code Samples',
+                url: 'https://example.com/downloads/code.zip',
+              },
+            ],
           },
           {
             id: 'l2',
@@ -144,6 +154,12 @@ export const courses: TCourse[] = [
             duration: 230,
             videoId: null,
             isCompleted: false,
+            resources: [
+              {
+                title: 'Code Samples',
+                url: 'https://example.com/downloads/code.zip',
+              },
+            ],
           },
         ],
       },
@@ -869,6 +885,13 @@ export const lectureMockData = [
       `,
     },
     duration: 500,
+    resources: [
+      {
+        title: 'Slide Deck',
+        url: 'https://example.com/downloads/slide-deck.pdf',
+      },
+      { title: 'Code Samples', url: 'https://example.com/downloads/code.zip' },
+    ],
   },
   {
     id: 'l4',
@@ -899,5 +922,8 @@ export const lectureMockData = [
     thumbnailToken: 'thumb_token_3423',
     poster: 'https://example.com/path/to/poster5.jpg',
     duration: 790,
+    resources: [
+      { title: 'Code Samples', url: 'https://example.com/downloads/code.zip' },
+    ],
   },
 ];

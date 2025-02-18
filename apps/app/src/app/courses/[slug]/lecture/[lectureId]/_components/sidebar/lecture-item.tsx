@@ -1,7 +1,10 @@
+'use client';
+
+import { DropDown } from '@/components/global/drop-down';
 import { formatDuration } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import type { TCourse } from '@learnify/types';
-import { CheckCircle2, FileText, PlayCircle } from 'lucide-react';
+import { CheckCircle2, Download, FileText, PlayCircle } from 'lucide-react';
 import { memo } from 'react';
 
 interface LectureItemProps {
@@ -29,9 +32,42 @@ export const LectureItem = memo(
         />
       );
 
+    const downloadIcon = content.resources && content.resources.length > 0 && (
+      <DropDown
+        title="Download Resources"
+        trigger={
+          <Button
+            variant="ghost"
+            className="p-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Download className="h-4 w-4 text-muted-foreground" />
+          </Button>
+        }
+      >
+        <ul className="flex flex-col space-y-1">
+          {content.resources.map((resource, index) => (
+            <li key={index}>
+              <a
+                href={resource.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-400 text-sm hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {resource.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </DropDown>
+    );
+
     const completedIcon = content?.isCompleted ? (
       <CheckCircle2 className="h-4 w-4 text-green-500" aria-hidden="true" />
-    ) : null;
+    ) : (
+      <span className="inline-block h-4 w-4" aria-hidden="true" />
+    );
 
     return (
       <Button
@@ -52,7 +88,10 @@ export const LectureItem = memo(
               )}
             </div>
           </div>
-          {completedIcon}
+          <div className="flex items-center gap-2">
+            {downloadIcon}
+            {completedIcon}
+          </div>
         </div>
       </Button>
     );

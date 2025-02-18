@@ -12,7 +12,7 @@ import {
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { LectureItem } from './lecture-item';
 
 interface LectureSidebarProps {
@@ -53,11 +53,14 @@ export const LectureSidebar = ({
     return '';
   }, [data, activeLectureId]);
 
+  // Only set the active section open on the initial render.
+  const isInitialRender = useRef(true);
   useEffect(() => {
-    if (activeSectionId && !openSections.includes(activeSectionId)) {
-      setOpenSections([...openSections, activeSectionId]);
+    if (isInitialRender.current && activeSectionId) {
+      setOpenSections([activeSectionId]);
+      isInitialRender.current = false;
     }
-  }, [activeSectionId, openSections, setOpenSections]);
+  }, [activeSectionId, setOpenSections]);
 
   if (error) {
     return (
