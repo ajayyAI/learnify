@@ -37,11 +37,14 @@ export const LectureItem = memo(
         title="Download Resources"
         trigger={
           <Button
+            asChild
             variant="ghost"
             className="p-1"
             onClick={(e) => e.stopPropagation()}
           >
-            <Download className="h-4 w-4 text-muted-foreground" />
+            <span>
+              <Download className="h-4 w-4 text-muted-foreground" />
+            </span>
           </Button>
         }
       >

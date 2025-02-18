@@ -8,9 +8,19 @@ import { NavigationOverlay } from '../navigation-overlay';
 
 interface DocumentViewerProps {
   content: string;
+  onPrevious: () => void;
+  onNext: () => void;
+  disablePrevious: boolean;
+  disableNext: boolean;
 }
 
-export const DocumentViewer = ({ content }: DocumentViewerProps) => {
+export const DocumentViewer = ({
+  content,
+  onPrevious,
+  onNext,
+  disablePrevious,
+  disableNext,
+}: DocumentViewerProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
@@ -68,8 +78,10 @@ export const DocumentViewer = ({ content }: DocumentViewerProps) => {
       </div>
 
       <NavigationOverlay
-        onPrevious={() => console.log('Previous clicked')}
-        onNext={() => console.log('Next clicked')}
+        onPrevious={onPrevious}
+        onNext={onNext}
+        disablePrevious={disablePrevious}
+        disableNext={disableNext}
       />
 
       <div className="h-full overflow-auto">

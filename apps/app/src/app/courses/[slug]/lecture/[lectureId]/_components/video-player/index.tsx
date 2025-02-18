@@ -24,9 +24,20 @@ const BaseVideoPlayer = dynamic(
 interface VideoPlayerProps {
   lectureId: string;
   isNavigating: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+  disablePrevious: boolean;
+  disableNext: boolean;
 }
 
-export const VideoPlayer = ({ lectureId, isNavigating }: VideoPlayerProps) => {
+export const VideoPlayer = ({
+  lectureId,
+  isNavigating,
+  onPrevious,
+  onNext,
+  disablePrevious,
+  disableNext,
+}: VideoPlayerProps) => {
   const { data, isLoading, error, refetch } = useLecture(lectureId);
   const showLoader = isLoading || isNavigating;
 
@@ -60,7 +71,15 @@ export const VideoPlayer = ({ lectureId, isNavigating }: VideoPlayerProps) => {
   }
 
   if (data.lecture.type === ContentType.DOCUMENT) {
-    return <DocumentViewer content={data.lecture?.content?.text || ''} />;
+    return (
+      <DocumentViewer
+        content={data.lecture?.content?.text || ''}
+        onPrevious={onPrevious}
+        onNext={onNext}
+        disablePrevious={disablePrevious}
+        disableNext={disableNext}
+      />
+    );
   }
 
   const { playbackId, playbackToken, title, poster } = data.lecture;
@@ -73,10 +92,11 @@ export const VideoPlayer = ({ lectureId, isNavigating }: VideoPlayerProps) => {
         poster={poster}
         startTime={0}
       />
-
       <NavigationOverlay
-        onPrevious={() => console.log('Previous clicked')}
-        onNext={() => console.log('Next clicked')}
+        onPrevious={onPrevious}
+        onNext={onNext}
+        disablePrevious={disablePrevious}
+        disableNext={disableNext}
       />
     </div>
   );

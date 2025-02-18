@@ -29,7 +29,14 @@ export const LectureSidebar = ({
   onClose,
 }: LectureSidebarProps) => {
   const { data, isLoading, error } = useCourse(slug);
-  const { openSections, setOpenSections } = useLectureStore();
+  const { openSections, setOpenSections, setCourseSections } =
+    useLectureStore();
+
+  useEffect(() => {
+    if (data?.course?.sections) {
+      setCourseSections(data.course.sections);
+    }
+  }, [data, setCourseSections]);
 
   const isLectureActive = useCallback(
     (lectureId: string) => lectureId === activeLectureId,
