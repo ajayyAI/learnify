@@ -6,6 +6,7 @@ import { ContentType } from '@learnify/types/dist';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { DocumentViewer } from '../document-viewer';
+import { NavigationOverlay } from '../navigation-overlay';
 
 const BaseVideoPlayer = dynamic(
   () =>
@@ -49,7 +50,7 @@ export const VideoPlayer = ({ lectureId, isNavigating }: VideoPlayerProps) => {
             variant="outline"
             size="sm"
             onClick={() => refetch()}
-            className="mt-2 rounded-lg bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"
+            className="mt-2 cursor-pointer rounded-lg bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"
           >
             Retry
           </Button>
@@ -64,13 +65,18 @@ export const VideoPlayer = ({ lectureId, isNavigating }: VideoPlayerProps) => {
 
   const { playbackId, playbackToken, title, poster } = data.lecture;
   return (
-    <div className="relative aspect-video w-full">
+    <div className="group relative aspect-video w-full">
       <BaseVideoPlayer
         title={title}
         playbackId={playbackId}
         playbackToken={playbackToken}
         poster={poster}
         startTime={0}
+      />
+
+      <NavigationOverlay
+        onPrevious={() => console.log('Previous clicked')}
+        onNext={() => console.log('Next clicked')}
       />
     </div>
   );

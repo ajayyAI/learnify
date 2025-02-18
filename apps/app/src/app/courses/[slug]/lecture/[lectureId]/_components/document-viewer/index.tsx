@@ -4,6 +4,7 @@ import { HtmlParser } from '@/components/global/html-parser';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { NavigationOverlay } from '../navigation-overlay';
 
 interface DocumentViewerProps {
   content: string;
@@ -15,7 +16,6 @@ export const DocumentViewer = ({ content }: DocumentViewerProps) => {
 
   const toggleFullscreen = useCallback(() => {
     if (!containerRef.current) return;
-
     if (document.fullscreenElement) {
       document
         .exitFullscreen()
@@ -42,10 +42,11 @@ export const DocumentViewer = ({ content }: DocumentViewerProps) => {
   return (
     <div
       ref={containerRef}
-      className={`relative w-full bg-black ${isFullScreen ? 'h-screen' : 'aspect-video'}`}
+      className={`group relative w-full bg-black ${
+        isFullScreen ? 'h-screen' : 'aspect-video'
+      }`}
     >
-      {/* Floating control button */}
-      <div className="absolute top-2 right-2 z-10">
+      <div className="absolute top-2 right-2 z-30">
         <Button
           variant="ghost"
           onClick={toggleFullscreen}
@@ -65,6 +66,11 @@ export const DocumentViewer = ({ content }: DocumentViewerProps) => {
           )}
         </Button>
       </div>
+
+      <NavigationOverlay
+        onPrevious={() => console.log('Previous clicked')}
+        onNext={() => console.log('Next clicked')}
+      />
 
       <div className="h-full overflow-auto">
         <div className="flex min-h-full items-center justify-center p-4 py-20">
