@@ -53,14 +53,16 @@ export const LectureSidebar = ({
     return '';
   }, [data, activeLectureId]);
 
-  // Only set the active section open on the initial render.
-  const isInitialRender = useRef(true);
+  const prevActiveLectureId = useRef(activeLectureId);
+
   useEffect(() => {
-    if (isInitialRender.current && activeSectionId) {
-      setOpenSections([activeSectionId]);
-      isInitialRender.current = false;
+    if (prevActiveLectureId.current !== activeLectureId && activeSectionId) {
+      if (!openSections.includes(activeSectionId)) {
+        setOpenSections([...openSections, activeSectionId]);
+      }
+      prevActiveLectureId.current = activeLectureId;
     }
-  }, [activeSectionId, setOpenSections]);
+  }, [activeLectureId, activeSectionId, openSections, setOpenSections]);
 
   if (error) {
     return (
