@@ -2,6 +2,7 @@
 
 import { useCourse } from '@/hooks/courses';
 import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
+import { useLectureStore } from '@/store/lecture';
 import {
   Accordion,
   AccordionContent,
@@ -11,7 +12,7 @@ import {
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { X } from 'lucide-react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { LectureItem } from './lecture-item';
 
 interface LectureSidebarProps {
@@ -28,6 +29,7 @@ export const LectureSidebar = ({
   onClose,
 }: LectureSidebarProps) => {
   const { data, isLoading, error } = useCourse(slug);
+  const { openSections, setOpenSections } = useLectureStore();
 
   const isLectureActive = useCallback(
     (lectureId: string) => lectureId === activeLectureId,
@@ -51,10 +53,11 @@ export const LectureSidebar = ({
     return '';
   }, [data, activeLectureId]);
 
-  const defaultOpenSections = useMemo(
-    () => (activeSectionId ? [activeSectionId] : []),
-    [activeSectionId]
-  );
+  useEffect(() => {
+    if (activeSectionId && !openSections.includes(activeSectionId)) {
+      setOpenSections([...openSections, activeSectionId]);
+    }
+  }, [activeSectionId, openSections, setOpenSections]);
 
   if (error) {
     return (
@@ -102,7 +105,8 @@ export const LectureSidebar = ({
 
       <Accordion
         type="multiple"
-        defaultValue={defaultOpenSections}
+        value={openSections}
+        onValueChange={(values) => setOpenSections(values)}
         className="flex-1 overflow-y-auto"
       >
         {data.course.sections.map((section) => (

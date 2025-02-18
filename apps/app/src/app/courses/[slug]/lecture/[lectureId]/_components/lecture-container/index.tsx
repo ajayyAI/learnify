@@ -1,9 +1,10 @@
 'use client';
 
 import { onGetLectureDetails } from '@/actions/course';
+import { useLectureStore } from '@/store/lecture';
 import { QueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { LectureSidebar } from '../sidebar';
 import { VideoPlayer } from '../video-player';
 
@@ -16,49 +17,49 @@ export default function LectureContainer({
   initialLectureId,
   slug,
 }: LectureContainerProps) {
-  const [currentLectureId, setCurrentLectureId] = useState(initialLectureId);
-  const [isNavigating, setIsNavigating] = useState(false);
   const router = useRouter();
   const queryClient = new QueryClient();
+  const { activeLectureId, setActiveLecture, isNavigating, setNavigating } =
+    useLectureStore();
 
   useEffect(() => {
-    setCurrentLectureId(initialLectureId);
-  }, [initialLectureId]);
+    setActiveLecture(initialLectureId);
+  }, [initialLectureId, setActiveLecture]);
 
   const handleLectureChange = useCallback(
     async (newLectureId: string) => {
-      if (newLectureId === currentLectureId || isNavigating) return;
+      if (newLectureId === activeLectureId || isNavigating) return;
+      setNavigating(true);
+      setActiveLecture(newLectureId);
 
-      setIsNavigating(true);
-      setCurrentLectureId(newLectureId);
+      await queryClient.prefetchQuery({
+        queryKey: ['lecture', newLectureId],
+        queryFn: () => onGetLectureDetails(newLectureId),
+      });
 
-      try {
-        queryClient.prefetchQuery({
-          queryKey: ['lecture', newLectureId],
-          queryFn: () => onGetLectureDetails(newLectureId),
-        });
-
-        router.push(`/courses/${slug}/lecture/${newLectureId}`);
-      } finally {
-        setIsNavigating(false);
-      }
+      router.push(`/courses/${slug}/lecture/${newLectureId}`);
+      setNavigating(false);
     },
-    [currentLectureId, isNavigating, queryClient, router, slug]
+    [
+      activeLectureId,
+      isNavigating,
+      queryClient,
+      router,
+      setActiveLecture,
+      setNavigating,
+      slug,
+    ]
   );
 
   return (
     <div className="flex h-screen flex-col lg:flex-row">
       <div className="w-full lg:w-[80%]">
-        <VideoPlayer
-          key={currentLectureId}
-          lectureId={currentLectureId}
-          isNavigating={isNavigating}
-        />
+        <VideoPlayer lectureId={activeLectureId} isNavigating={isNavigating} />
       </div>
       <div className="h-full w-full overflow-y-auto border-l lg:w-[20%]">
         <LectureSidebar
           slug={slug}
-          activeLectureId={currentLectureId}
+          activeLectureId={activeLectureId}
           onLectureChange={handleLectureChange}
         />
       </div>
