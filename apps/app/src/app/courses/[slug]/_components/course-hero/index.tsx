@@ -39,7 +39,7 @@ export function CourseHero({ slug }: CourseHeroProps) {
             {course.instructors?.map((instructor, i) => (
               <Link
                 key={instructor.instructorId}
-                href={`/instructors/${instructor.instructorId}`}
+                href="#"
                 className="text-purple-400 hover:text-purple-300"
               >
                 <span>

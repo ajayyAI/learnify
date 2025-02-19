@@ -58,7 +58,7 @@ export const DocumentViewer = ({
         disableNext={disableNext}
       />
 
-      <div className="h-full overflow-auto">
+      <div className="absolute inset-0 overflow-auto">
         <div className="flex min-h-full items-center justify-center p-4 py-20">
           <div className="prose dark:prose-invert w-full max-w-3xl text-white">
             <HtmlParser html={content} />

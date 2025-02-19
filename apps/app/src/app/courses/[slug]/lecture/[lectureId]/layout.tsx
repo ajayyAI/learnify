@@ -1,13 +1,13 @@
 import LectureContainer from './_components/lecture-container';
 
-interface LecturePageProps {
+interface LectureLayoutProps {
   params: Promise<{
     lectureId: string;
     slug: string;
   }>;
 }
 
-export default async function LecturePage({ params }: LecturePageProps) {
+export default async function LectureLayout({ params }: LectureLayoutProps) {
   const { lectureId, slug } = await params;
 
   return <LectureContainer initialLectureId={lectureId} slug={slug} />;

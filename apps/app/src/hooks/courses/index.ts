@@ -6,21 +6,17 @@ import {
 import { useQuery } from '@tanstack/react-query';
 
 export const useCourses = () => {
-  const { data } = useQuery({
+  return useQuery({
     queryKey: ['courses'],
     queryFn: () => onGetCourses(),
   });
-
-  return { data };
 };
 
 export const useCourse = (slug: string) => {
-  const { data, isLoading, error } = useQuery({
+  return useQuery({
     queryKey: ['course', slug],
     queryFn: () => onGetCourse(slug),
   });
-
-  return { data, isLoading, error };
 };
 
 export const useLecture = (lectureId: string) => {

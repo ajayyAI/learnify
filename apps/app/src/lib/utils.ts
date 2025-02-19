@@ -1,4 +1,4 @@
-import { ContentType, type TCourse } from '@learnify/types';
+import { ContentType, CourseLevel, type TCourse } from '@learnify/types';
 
 export const truncateString = (string: string) => {
   return `${string.slice(0, 60)}...`;
@@ -57,3 +57,14 @@ export const renderContentDuration = (
   }
   return null;
 };
+
+export function getCourseLevelLabel(level: CourseLevel): string {
+  const labels = {
+    [CourseLevel.BEGINNER]: 'Beginner',
+    [CourseLevel.INTERMEDIATE]: 'Intermediate',
+    [CourseLevel.ADVANCED]: 'Advanced',
+    [CourseLevel.ALL_LEVELS]: 'All Levels',
+  };
+
+  return labels[level] || level;
+}

@@ -3,8 +3,9 @@
 import { useLectureNavigation } from '@/hooks/lecture';
 import { useLectureStore } from '@/store/lecture';
 import { useEffect } from 'react';
+import { CourseDescription } from '../course-description';
+import { LectureMediaPlayer } from '../lecture-media-player';
 import { LectureSidebar } from '../sidebar';
-import { VideoPlayer } from '../video-player';
 
 interface LectureContainerProps {
   initialLectureId: string;
@@ -43,9 +44,9 @@ export default function LectureContainer({
   };
 
   return (
-    <div className="flex h-screen flex-col lg:flex-row">
-      <div className="w-full lg:w-[80%]">
-        <VideoPlayer
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <div className="flex w-full flex-col lg:w-[80%]">
+        <LectureMediaPlayer
           isNavigating={isNavigating}
           lectureId={activeLectureId}
           onPrevious={onPrevious}
@@ -53,8 +54,10 @@ export default function LectureContainer({
           disablePrevious={!hasPrevious}
           disableNext={!hasNext}
         />
+        <CourseDescription slug={slug} />
       </div>
-      <div className="h-full w-full overflow-y-auto border-l lg:w-[20%]">
+
+      <div className="sticky top-0 h-screen w-full overflow-y-auto lg:w-[20%]">
         <LectureSidebar
           slug={slug}
           activeLectureId={activeLectureId}

@@ -99,7 +99,7 @@ export const LectureSidebar = ({
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col border">
       <div className="flex items-center justify-between border-b p-4 pr-2">
         <h2 className="font-semibold text-lg">Course Content</h2>
         {onClose && (

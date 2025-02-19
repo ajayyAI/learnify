@@ -1,3 +1,5 @@
+// Rename the file to: lecture-media-player/index.tsx
+
 'use client';
 
 import { useLecture } from '@/hooks/courses';
@@ -21,7 +23,7 @@ const BaseVideoPlayer = dynamic(
   }
 );
 
-interface VideoPlayerProps {
+interface LectureMediaPlayerProps {
   lectureId: string;
   isNavigating: boolean;
   onPrevious: () => void;
@@ -30,14 +32,14 @@ interface VideoPlayerProps {
   disableNext: boolean;
 }
 
-export const VideoPlayer = ({
+export const LectureMediaPlayer = ({
   lectureId,
   isNavigating,
   onPrevious,
   onNext,
   disablePrevious,
   disableNext,
-}: VideoPlayerProps) => {
+}: LectureMediaPlayerProps) => {
   const { data, isLoading, error, refetch } = useLecture(lectureId);
   const showLoader = isLoading || isNavigating;
 
