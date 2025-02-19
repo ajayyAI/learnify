@@ -31,10 +31,7 @@ export const CourseInstructors: FC<CourseInstructorsProps> = ({ slug }) => {
                 image={instructor.instructor.image}
                 name={instructor.instructor.name}
               />
-              <Link
-                href="#"
-                className="cursor-pointer"
-              >
+              <Link href="#" className="cursor-pointer">
                 <h4 className="font-semibold text-lg text-purple-400 underline underline-offset-4">
                   {instructor.instructor.name}
                 </h4>

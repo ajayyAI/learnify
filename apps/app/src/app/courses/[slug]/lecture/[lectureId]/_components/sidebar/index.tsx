@@ -35,6 +35,11 @@ export const LectureSidebar = ({
   useEffect(() => {
     if (data?.course?.sections) {
       setCourseSections(data.course.sections);
+      const completed = data.course.sections
+        .flatMap((s) => s.contents)
+        .filter((c) => c.isCompleted)
+        .map((c) => c.id);
+      useLectureStore.setState({ completedLectures: completed });
     }
   }, [data, setCourseSections]);
 
