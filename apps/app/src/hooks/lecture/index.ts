@@ -36,16 +36,23 @@ export const useLectureNavigation = (slug: string) => {
   const handleLectureChange = useCallback(
     async (newLectureId: string) => {
       if (newLectureId === activeLectureId || isNavigating) return;
-      setNavigating(true);
-      setActiveLecture(newLectureId);
 
-      await queryClient.prefetchQuery({
-        queryKey: ['lecture', newLectureId],
-        queryFn: () => onGetLectureDetails(newLectureId),
-      });
+      try {
+        setNavigating(true);
+        setActiveLecture(newLectureId);
 
-      router.push(`/courses/${slug}/lecture/${newLectureId}`);
-      setNavigating(false);
+        await queryClient.prefetchQuery({
+          queryKey: ['lecture', newLectureId],
+          queryFn: () => onGetLectureDetails(newLectureId),
+        });
+
+        router.push(`/courses/${slug}/lecture/${newLectureId}`);
+      } catch (error) {
+        // biome-ignore lint/suspicious/noConsole: <explanation>
+        console.error(error);
+      } finally {
+        setNavigating(false);
+      }
     },
     [
       activeLectureId,
