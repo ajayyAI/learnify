@@ -1,5 +1,3 @@
-// Rename the file to: lecture-media-player/index.tsx
-
 'use client';
 
 import { useLecture } from '@/hooks/courses';

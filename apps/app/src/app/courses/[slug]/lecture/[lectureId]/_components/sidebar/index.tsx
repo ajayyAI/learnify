@@ -88,7 +88,7 @@ export const LectureSidebar = ({
 
   if (isLoading) {
     return (
-      <div className="space-y-4 p-4">
+      <div className="flex h-full flex-col border">
         <Skeleton className="h-8 w-full rounded" />
         <Skeleton className="h-[200px] w-full rounded" />
       </div>

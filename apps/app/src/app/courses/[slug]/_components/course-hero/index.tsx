@@ -18,7 +18,8 @@ export function CourseHero({ slug }: CourseHeroProps) {
     return <div>Loading...</div>;
   }
 
-  const formattedDate = course.updatedAt?.toLocaleDateString('en-US', {
+  const updatedAt = course.updatedAt ? new Date(course.updatedAt) : new Date();
+  const formattedDate = updatedAt.toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric',

@@ -65,7 +65,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-4 lg:px-12">
-      <ReadMore id="course-description-readmore" maxHeight={550}>
+      <ReadMore id="course-description-read-more" maxHeight={550}>
         <CourseHeader course={course} />
         <Separator className="my-2" />
         <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
