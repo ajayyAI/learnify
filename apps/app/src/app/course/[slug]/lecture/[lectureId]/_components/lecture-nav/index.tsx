@@ -5,7 +5,6 @@ import { useCourse } from '@/hooks/courses';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
-import { Separator } from '@learnify/design-system/components/ui/separator';
 import Link from 'next/link';
 
 interface LectureNavProps {
@@ -18,15 +17,11 @@ const LectureNav = ({ slug }: LectureNavProps) => {
   const courseTitle = data?.course?.title || 'Course';
 
   return (
-    <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2">
-      <div className="flex items-center gap-2">
+    <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
+      <div className="flex items-center gap-5">
         <Link href="/">
           <LearnifyLogo />
         </Link>
-        <Separator
-          orientation="vertical"
-          className="mx-2 hidden h-6 bg-gray-300 sm:block"
-        />
         <div className="hidden sm:block">
           <span className="max-w-xs truncate font-bold text-lg text-white">
             {courseTitle}

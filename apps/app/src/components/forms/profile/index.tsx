@@ -7,6 +7,7 @@ import { Loader } from '@/components/global/loader';
 import { RichTextEditor } from '@/components/global/rich-text-editor';
 import { useProfile } from '@/hooks/student';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useEffect, useState } from 'react';
 import type * as React from 'react';
 import { useForm } from 'react-hook-form';
@@ -23,7 +24,7 @@ const ProfileEditForm: React.FC = () => {
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ProfileFormData>({
     resolver: zodResolver(ProfileEditSchema),
     defaultValues: {
@@ -36,7 +37,7 @@ const ProfileEditForm: React.FC = () => {
   });
 
   useEffect(() => {
-    setValue('bio', bioHTML);
+    setValue('bio', bioHTML, { shouldDirty: true });
   }, [bioHTML, setValue]);
 
   const handleImageChange = (files: FileList | null) => {
@@ -45,6 +46,7 @@ const ProfileEditForm: React.FC = () => {
 
   const onSubmit = (data: ProfileFormData) => {
     updateProfile(data);
+    toast.success('Profile updated successfully');
   };
 
   return (
@@ -107,7 +109,11 @@ const ProfileEditForm: React.FC = () => {
       </div>
 
       <div className="flex justify-end">
-        <GradientButton type="submit" className="w-[80px]">
+        <GradientButton
+          type="submit"
+          className="w-[80px]"
+          disabled={!isDirty || isPending}
+        >
           <Loader loading={isPending}>Save</Loader>
         </GradientButton>
       </div>
