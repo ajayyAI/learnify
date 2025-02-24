@@ -23,7 +23,10 @@ const LectureNav = ({ slug }: LectureNavProps) => {
         <Link href="/">
           <LearnifyLogo />
         </Link>
-        <Separator orientation="vertical" className="mx-2 h-6 bg-gray-300" />
+        <Separator
+          orientation="vertical"
+          className="mx-2 hidden h-6 bg-gray-300 sm:block"
+        />
         <div className="hidden sm:block">
           <span className="max-w-xs truncate font-bold text-lg text-white">
             {courseTitle}
