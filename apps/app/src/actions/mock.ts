@@ -109,6 +109,17 @@ export const courses: TCourse[] = [
             isFree: true,
             duration: 86,
             videoId: null,
+            isCompleted: true,
+            resources: [
+              {
+                title: 'Slide Deck',
+                url: 'https://example.com/downloads/slide-deck.pdf',
+              },
+              {
+                title: 'Code Samples',
+                url: 'https://example.com/downloads/code.zip',
+              },
+            ],
           },
           {
             id: 'l2',
@@ -125,6 +136,7 @@ export const courses: TCourse[] = [
             isFree: true,
             duration: 802,
             videoId: null,
+            isCompleted: true,
           },
           {
             id: 'l3',
@@ -141,6 +153,13 @@ export const courses: TCourse[] = [
             isFree: true,
             duration: 230,
             videoId: null,
+            isCompleted: false,
+            resources: [
+              {
+                title: 'Code Samples',
+                url: 'https://example.com/downloads/code.zip',
+              },
+            ],
           },
         ],
       },
@@ -155,7 +174,7 @@ export const courses: TCourse[] = [
         updatedAt: new Date('2024-01-01T00:00:00.000Z'),
         contents: [
           {
-            id: 'l3',
+            id: 'l9',
             title: 'IAM Introduction',
             description: undefined,
             type: 'VIDEO' as ContentType,
@@ -169,9 +188,10 @@ export const courses: TCourse[] = [
             isFree: false,
             duration: 1078,
             videoId: null,
+            isCompleted: false,
           },
           {
-            id: 'l4',
+            id: 'l10',
             title: 'IAM Users & Groups',
             description: undefined,
             type: 'VIDEO' as ContentType,
@@ -185,6 +205,7 @@ export const courses: TCourse[] = [
             isFree: false,
             duration: 1125,
             videoId: null,
+            isCompleted: true,
           },
         ],
       },
@@ -663,5 +684,246 @@ export const courses: TCourse[] = [
     publishedAt: null,
     deletedAt: null,
     reviews: 0,
+  },
+];
+
+export const lectureMockData = [
+  {
+    id: 'l1',
+    title: 'Course Introduction',
+    type: 'VIDEO' as ContentType,
+    playbackId: 'abc123',
+    playbackToken: 'token_xyz',
+    thumbnailToken: 'thumb_token_123',
+    poster: 'https://example.com/path/to/poster.jpg',
+    duration: 300,
+  },
+  {
+    id: 'l2',
+    title: 'JavaScript Fundamentals',
+    type: 'VIDEO' as ContentType,
+    playbackId: 'def456',
+    playbackToken: 'token_abc',
+    thumbnailToken: 'thumb_token_456',
+    poster: 'https://example.com/path/to/poster2.jpg',
+    duration: 400,
+  },
+  {
+    id: 'l3',
+    title: 'Object-Oriented Programming',
+    type: 'DOCUMENT' as ContentType,
+    content: {
+      text: `
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+        <h1>Object-Oriented Programming</h1>
+        <p>
+          Object-oriented programming (OOP) is a programming paradigm that uses objects and classes to organize and structure code.
+          OOP allows developers to create reusable code and model real-world objects and systems.
+        </p>
+        <ul>
+          <li>Classes and objects</li>
+          <li>Inheritance</li>
+          <li>Polymorphism</li>
+          <li>Encapsulation</li>
+        </ul>
+        <p>
+          In this lecture, we will cover the basics of object-oriented programming and how to use it to write more efficient and maintainable code.
+        </p>
+      `,
+    },
+    duration: 500,
+    resources: [
+      {
+        title: 'Slide Deck',
+        url: 'https://example.com/downloads/slide-deck.pdf',
+      },
+      { title: 'Code Samples', url: 'https://example.com/downloads/code.zip' },
+    ],
+  },
+  {
+    id: 'l4',
+    title: 'Async Programming',
+    type: 'VIDEO' as ContentType,
+    playbackId: 'jkl012',
+    playbackToken: 'token_ghi',
+    thumbnailToken: 'thumb_token_012',
+    poster: 'https://example.com/path/to/poster4.jpg',
+    duration: 600,
+  },
+  {
+    id: 'l5',
+    title: 'Real-World Project',
+    type: 'VIDEO' as ContentType,
+    playbackId: 'mno345',
+    playbackToken: 'token_jkl',
+    thumbnailToken: 'thumb_token_345',
+    poster: 'https://example.com/path/to/poster5.jpg',
+    duration: 700,
+  },
+  {
+    id: 'l8',
+    title: 'Project Review',
+    type: 'VIDEO' as ContentType,
+    playbackId: 'mno34325',
+    playbackToken: 'token_jk23l',
+    thumbnailToken: 'thumb_token_3423',
+    poster: 'https://example.com/path/to/poster5.jpg',
+    duration: 790,
+    resources: [
+      { title: 'Code Samples', url: 'https://example.com/downloads/code.zip' },
+    ],
   },
 ];

@@ -268,6 +268,8 @@ export interface TCourse {
       isFree: boolean;
       duration?: number | null;
       videoId?: string | null;
+      isCompleted?: boolean;
+      resources?: Array<{ title: string; url: string }>;
     }>;
   }>;
 
