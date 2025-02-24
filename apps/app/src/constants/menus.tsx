@@ -4,7 +4,7 @@ import {
   Courses,
   Dashboard,
   Home,
-  Settings,
+  Profile,
 } from '@/icons';
 import type { JSX } from 'react';
 
@@ -62,8 +62,8 @@ export const USER_WIDGET_MENU: MenuProps[] = [
   },
   {
     id: 2,
-    label: 'Settings',
-    icon: <Settings />,
-    path: '/settings',
+    label: 'Profile',
+    icon: <Profile />,
+    path: '/profile',
   },
 ];
