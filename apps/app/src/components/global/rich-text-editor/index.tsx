@@ -34,7 +34,7 @@ import {
 import { type ReactNode, useCallback, useEffect } from 'react';
 
 const EDITOR_STYLES = {
-  base: 'prose prose-gray dark:prose-invert prose-sm sm:prose-base lg:prose-lg max-w-none focus:outline-none min-h-[150px] px-3 py-2 leading-tight',
+  base: 'prose prose-gray dark:prose-invert prose-sm sm:prose-base max-w-none focus:outline-none min-h-[150px] px-3 py-2 leading-tight prose-p:my-1',
 } as const;
 
 interface RichTextEditorProps {

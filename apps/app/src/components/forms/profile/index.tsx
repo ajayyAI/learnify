@@ -106,9 +106,11 @@ const ProfileEditForm: React.FC = () => {
         />
       </div>
 
-      <GradientButton type="submit" className="w-[80px]">
-        <Loader loading={isPending}>Save</Loader>
-      </GradientButton>
+      <div className="flex justify-end">
+        <GradientButton type="submit" className="w-[80px]">
+          <Loader loading={isPending}>Save</Loader>
+        </GradientButton>
+      </div>
     </form>
   );
 };
