@@ -7,7 +7,7 @@ import Menu from './menu';
 
 const Navbar = () => {
   return (
-    <div className="sticky top-0 z-50 flex w-full items-center justify-between py-5">
+    <div className="container sticky top-0 z-50 flex w-full items-center justify-between py-5">
       <Link href="/">
         <div className="flex items-center gap-2">
           <LearnifyLogo />

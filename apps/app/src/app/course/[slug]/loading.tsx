@@ -1,10 +1,6 @@
-import { Navbar } from '../_components/navbar';
-
 const Loading = () => {
   return (
     <>
-      {/* main course page navbar */}
-      <Navbar />
       <div className="flex h-[calc(90vh-64px)] w-full items-center justify-center">
         <div>
           <svg

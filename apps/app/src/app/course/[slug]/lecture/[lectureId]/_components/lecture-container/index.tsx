@@ -45,7 +45,7 @@ export default function LectureContainer({
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <div className="flex w-full flex-col lg:w-[80%]">
+      <div className="flex w-full flex-col lg:w-[77%]">
         <LectureMediaPlayer
           isNavigating={isNavigating}
           lectureId={activeLectureId}
@@ -57,7 +57,7 @@ export default function LectureContainer({
         <CourseDescription slug={slug} />
       </div>
 
-      <div className="sticky top-0 h-screen w-full overflow-y-auto lg:w-[20%]">
+      <div className="sticky top-0 h-screen w-full overflow-y-auto lg:w-[23%]">
         <LectureSidebar
           slug={slug}
           activeLectureId={activeLectureId}

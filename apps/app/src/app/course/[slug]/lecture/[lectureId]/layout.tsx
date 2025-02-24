@@ -5,6 +5,7 @@ import {
   dehydrate,
 } from '@tanstack/react-query';
 import LectureContainer from './_components/lecture-container';
+import LectureNav from './_components/lecture-nav';
 
 interface LectureLayoutProps {
   params: Promise<{
@@ -25,6 +26,7 @@ export default async function LectureLayout({ params }: LectureLayoutProps) {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
+      <LectureNav slug={slug} />
       <LectureContainer initialLectureId={lectureId} slug={slug} />
     </HydrationBoundary>
   );

@@ -1,5 +1,4 @@
 import { onGetCourses } from '@/actions/course';
-import Navbar from '@/components/global/navbar';
 import {
   HydrationBoundary,
   QueryClient,
@@ -17,9 +16,6 @@ const CoursesPage = async () => {
 
   return (
     <HydrationBoundary state={dehydrate(client)}>
-      <div className="container">
-        <Navbar />
-      </div>
       <h1 className="container py-5 font-bold text-2xl md:py-10 md:text-4xl">
         Explore Our Courses
       </h1>

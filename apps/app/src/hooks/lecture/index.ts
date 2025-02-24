@@ -46,7 +46,7 @@ export const useLectureNavigation = (slug: string) => {
           queryFn: () => onGetLectureDetails(newLectureId),
         });
 
-        router.push(`/courses/${slug}/lecture/${newLectureId}`);
+        router.push(`/course/${slug}/lecture/${newLectureId}`);
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error(error);

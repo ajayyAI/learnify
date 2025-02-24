@@ -29,7 +29,7 @@ const CourseList = () => {
       instructors,
       reviews,
     }) => (
-      <Link href={`/courses/${slug}`} key={id} className="block">
+      <Link href={`/course/${slug}`} key={id} className="block">
         <Card className="min-h-[320px] w-full overflow-hidden rounded-lg border bg-themeGray/30 shadow-md transition-shadow duration-300 hover:bg-themeGray/50 hover:shadow-lg">
           <div className="relative aspect-video w-full">
             <Image
