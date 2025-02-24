@@ -1,5 +1,6 @@
 'use client';
 
+import { GradientButton } from '@/components/global/gradient-button';
 import { useCourse } from '@/hooks/courses';
 import { calculateDiscountPercentage } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
@@ -59,12 +60,9 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
         </div>
 
         <div className="space-y-4">
-          <Button
-            size="lg"
-            className="w-full bg-gradient-to-r from-[#6e2fdc] to-[#af5bf7] font-bold text-lg text-white hover:from-[#6e2fdc]/95 hover:to-[#af5bf7]/95"
-          >
+          <GradientButton size="lg" className="text-xl">
             Enroll Now
-          </Button>
+          </GradientButton>
 
           <div className="flex flex-row items-center justify-center gap-2">
             <input
