@@ -8,12 +8,12 @@ import {
 import { CourseContent } from './_components/course-contents';
 import { CourseDescription } from './_components/course-description';
 import { CourseHero } from './_components/course-hero';
-import CourseNav from './_components/course-navbar';
 import { CourseInstructors } from './_components/instructors';
 import { WhatYoullLearnCard } from './_components/learnings';
 import { CourseRequirements } from './_components/requirements';
 import { CourseSidebar } from './_components/sidebar';
 import { CourseStats } from './_components/stats';
+import Navbar from '@/components/global/navbar';
 
 interface CoursePageProps {
   params: Promise<{
@@ -32,7 +32,7 @@ const CoursePage = async ({ params }: CoursePageProps) => {
 
   return (
     <HydrationBoundary state={dehydrate(client)}>
-      <CourseNav />
+      <Navbar showMenu={false} />
       <BackdropGradient className="h-[420px] w-[420px] opacity-30">
         <div className="relative min-h-[400px]">
           <div className="container mx-auto px-4">

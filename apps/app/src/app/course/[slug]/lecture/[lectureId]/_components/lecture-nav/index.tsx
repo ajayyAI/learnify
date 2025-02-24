@@ -1,9 +1,12 @@
 'use client';
 
 import { useCourse } from '@/hooks/courses';
+import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import Link from 'next/link';
+import { Button } from '@learnify/design-system/components/ui/button';
+import { UserWidget } from '@/components/global/user-widget';
 
 interface LectureNavProps {
   slug: string;
@@ -11,6 +14,7 @@ interface LectureNavProps {
 
 const LectureNav = ({ slug }: LectureNavProps) => {
   const { data } = useCourse(slug);
+  const { user } = useSession();
   const courseTitle = data?.course?.title || 'Course';
 
   return (
@@ -26,6 +30,13 @@ const LectureNav = ({ slug }: LectureNavProps) => {
           </span>
         </div>
       </div>
+      {user ? (
+        <UserWidget />
+      ) : (
+        <Link href="/sign-in">
+          <Button variant="outline">Login</Button>
+        </Link>
+      )}
     </div>
   );
 };
