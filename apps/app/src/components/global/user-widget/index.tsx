@@ -5,7 +5,7 @@ export const UserWidget = () => {
   const { user } = useSession();
   return (
     <div className="flex items-center gap-5">
-      <UserAvatar 
+      <UserAvatar
         image={user?.image}
         name={user?.name}
         isAdmin={user?.role === 'ADMIN'}

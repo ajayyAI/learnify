@@ -58,7 +58,7 @@ export const UserAvatar = ({
           <div className="flex w-6 flex-shrink-0 items-center justify-center">
             <BriefCaseDuoToneBlack />
           </div>
-          <span>My learnings</span>
+          <span>Enrolled courses</span>
         </Link>
         <Link
           href="/settings"

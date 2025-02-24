@@ -1,16 +1,16 @@
 import GlassSheet from '@/components/global/glass-sheet';
+import { useSession } from '@/hooks/session';
 import { Logout, LearnifyLogo } from '@/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { MenuIcon } from 'lucide-react';
 import Link from 'next/link';
-import Menu from './menu';
-import { useSession } from '@/hooks/session';
 import { UserWidget } from '../user-widget';
+import Menu from './menu';
 
 const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
   const { user } = useSession();
   return (
-    <div className='sticky top-0 z-50 flex w-full items-center justify-between py-5 sm:container'>
+    <div className="sticky top-0 z-50 flex w-full items-center justify-between py-5 sm:container">
       <Link href="/">
         <div className="flex items-center gap-2">
           <LearnifyLogo />
@@ -34,19 +34,19 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
             </Button>
           </Link>
         )}
-          <GlassSheet
-            triggerClass="lg:hidden"
-            trigger={
-              <Button variant="ghost" className="hover:bg-transparent">
-                <MenuIcon size={30} />
-              </Button>
-            }
-            title="Mobile Navigation Menu"
-            description="Use this menu to navigate the site."
-          >
-            <Menu orientation="mobile" />
-          </GlassSheet>
-      </div> 
+        <GlassSheet
+          triggerClass="lg:hidden"
+          trigger={
+            <Button variant="ghost" className="hover:bg-transparent">
+              <MenuIcon size={30} />
+            </Button>
+          }
+          title="Mobile Navigation Menu"
+          description="Use this menu to navigate the site."
+        >
+          <Menu orientation="mobile" />
+        </GlassSheet>
+      </div>
     </div>
   );
 };

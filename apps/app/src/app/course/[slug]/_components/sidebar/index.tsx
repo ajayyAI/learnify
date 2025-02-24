@@ -86,7 +86,7 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
   );
 
   return (
-    <div className="relative">
+    <div className="sticky top-32 z-10">
       <div className="pointer-events-none absolute inset-0">
         <div
           className={cn(

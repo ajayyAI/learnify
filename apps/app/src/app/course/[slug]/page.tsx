@@ -1,5 +1,6 @@
 import { onGetCourse } from '@/actions/course';
 import BackdropGradient from '@/components/global/backdrop-gradient';
+import Navbar from '@/components/global/navbar';
 import {
   HydrationBoundary,
   QueryClient,
@@ -13,7 +14,6 @@ import { WhatYoullLearnCard } from './_components/learnings';
 import { CourseRequirements } from './_components/requirements';
 import { CourseSidebar } from './_components/sidebar';
 import { CourseStats } from './_components/stats';
-import Navbar from '@/components/global/navbar';
 
 interface CoursePageProps {
   params: Promise<{

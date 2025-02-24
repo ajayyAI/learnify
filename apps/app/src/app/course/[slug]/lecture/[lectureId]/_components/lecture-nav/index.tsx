@@ -1,12 +1,12 @@
 'use client';
 
+import { UserWidget } from '@/components/global/user-widget';
 import { useCourse } from '@/hooks/courses';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
+import { Button } from '@learnify/design-system/components/ui/button';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import Link from 'next/link';
-import { Button } from '@learnify/design-system/components/ui/button';
-import { UserWidget } from '@/components/global/user-widget';
 
 interface LectureNavProps {
   slug: string;
