@@ -1,6 +1,6 @@
 'use client';
 
-import { USER_WIDGET_MENU } from '@/constants/menus';
+import { LEARNIFY_CONSTANTS } from '@/constants';
 import { Logout } from '@/icons';
 import {
   Avatar,
@@ -41,7 +41,7 @@ export const UserAvatar = ({
       }
     >
       <div className="flex flex-col gap-y-2">
-        {USER_WIDGET_MENU.map((item) => {
+        {LEARNIFY_CONSTANTS.userWidgetMenu.map((item) => {
           if (item.isAdmin && !isAdmin) return null;
           return (
             <Link

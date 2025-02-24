@@ -1,14 +1,16 @@
 import { type AuthFormProps, SIGN_IN_FORM, SIGN_UP_FORM } from './forms';
-import { LANDING_PAGE_MENU, type MenuProps } from './menus';
+import { LANDING_PAGE_MENU, type MenuProps, USER_WIDGET_MENU } from './menus';
 
 type LearnifyConstantsProps = {
   landingPageMenu: MenuProps[];
+  userWidgetMenu: MenuProps[];
   signUpForm: AuthFormProps[];
   signInForm: AuthFormProps[];
 };
 
 export const LEARNIFY_CONSTANTS: LearnifyConstantsProps = {
   landingPageMenu: LANDING_PAGE_MENU,
+  userWidgetMenu: USER_WIDGET_MENU,
   signUpForm: SIGN_UP_FORM,
   signInForm: SIGN_IN_FORM,
 };
