@@ -1,6 +1,7 @@
 'use client';
 
-import { BriefCaseDuoToneBlack, Dashboard, Logout, Settings } from '@/icons';
+import { USER_WIDGET_MENU } from '@/constants/menus';
+import { Logout } from '@/icons';
 import {
   Avatar,
   AvatarFallback,
@@ -40,38 +41,24 @@ export const UserAvatar = ({
       }
     >
       <div className="flex flex-col gap-y-2">
-        {isAdmin && (
-          <Link
-            href="/admin"
-            className="flex items-center gap-x-2 rounded px-3 transition-colors"
-          >
-            <div className="flex w-6 flex-shrink-0 items-center justify-center">
-              <Dashboard />
-            </div>
-            <span>Admin Panel</span>
-          </Link>
-        )}
-        <Link
-          href="/enrolled-courses"
-          className="flex items-center gap-x-2 rounded px-3 transition-colors"
-        >
-          <div className="flex w-6 flex-shrink-0 items-center justify-center">
-            <BriefCaseDuoToneBlack />
-          </div>
-          <span>Enrolled courses</span>
-        </Link>
-        <Link
-          href="/settings"
-          className="flex items-center gap-x-2 rounded px-3 transition-colors"
-        >
-          <div className="flex w-6 flex-shrink-0 items-center justify-center">
-            <Settings />
-          </div>
-          <span>Settings</span>
-        </Link>
+        {USER_WIDGET_MENU.map((item) => {
+          if (item.isAdmin && !isAdmin) return null;
+          return (
+            <Link
+              key={item.id}
+              href={item.path}
+              className="flex items-center gap-x-2 rounded px-3 transition-colors"
+            >
+              <div className="flex w-6 flex-shrink-0 items-center justify-center">
+                {item.icon}
+              </div>
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
         <Button
-          variant="ghost"
-          className="flex items-center justify-start gap-x-2 rounded px-3 transition-colors"
+          variant="link"
+          className="flex items-center justify-start gap-x-2 rounded px-3 text-red-400 transition-colors hover:no-underline"
         >
           <div className="flex w-6 flex-shrink-0 items-center justify-center">
             <Logout />
