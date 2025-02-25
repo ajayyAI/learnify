@@ -1,10 +1,7 @@
 import { Module } from "@nestjs/common";
-import { AuthModule } from "./auth/auth.module";
-import { CoursesModule } from "./courses/courses.module";
 import { HealthModule } from "./health/health.module";
-import { MediaModule } from "./media/media.module";
 
-const FEATURE_MODULES = [AuthModule, HealthModule, CoursesModule, MediaModule];
+const FEATURE_MODULES = [HealthModule];
 
 @Module({
   imports: [...FEATURE_MODULES],

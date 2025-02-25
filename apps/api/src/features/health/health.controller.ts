@@ -8,7 +8,6 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 })
 export class HealthController {
   @Get()
-  // @Public()
   @ApiOperation({ summary: "Check API health" })
   @ApiResponse({
     status: 200,
