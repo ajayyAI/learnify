@@ -10,7 +10,7 @@ const SignInForm = () => {
   const { isPending, onAuthenticateUser, register, errors } = useAuthSignIn();
 
   return (
-    <form className="mt-5 flex flex-col gap-3" onSubmit={onAuthenticateUser}>
+    <form className="mt-10 flex flex-col gap-4" onSubmit={onAuthenticateUser}>
       {LEARNIFY_CONSTANTS.signInForm.map((field) => (
         <FormGenerator
           {...field}

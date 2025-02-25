@@ -6,11 +6,9 @@ import Link from 'next/link';
 const SignInPage = () => {
   return (
     <>
-      <h5 className="pb-2 font-bold text-base text-themeTextWhite">Login</h5>
+      <h5 className="pb-2 font-bold text-3xl text-themeTextWhite">Login</h5>
       <p className="text-sm text-themeTextGray leading-tight">
-        Welcome back! Access our top-tier courses to advance your skills,
-        explore new subjects, and enjoy the flexibility of learning at your own
-        pace.
+        Welcome back to the journey of learning!
       </p>
       <SignInForm />
       <div className="relative my-10 w-full">

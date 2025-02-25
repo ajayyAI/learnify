@@ -22,7 +22,7 @@ const SignUpForm = () => {
   return (
     <form
       onSubmit={onInitiateUserRegistration}
-      className="mt-10 flex flex-col gap-3"
+      className="mt-10 flex flex-col gap-4"
     >
       {verifying ? (
         <div className="mb-5 flex flex-col items-center gap-4">
