@@ -1,6 +1,7 @@
 import {
   onGetCourse,
   onGetCourses,
+  onGetEnrolledCourses,
   onGetLectureDetails,
 } from '@/actions/course';
 import { useQuery } from '@tanstack/react-query';
@@ -23,5 +24,12 @@ export const useLecture = (lectureId: string) => {
   return useQuery({
     queryKey: ['lecture', lectureId],
     queryFn: () => onGetLectureDetails(lectureId),
+  });
+};
+
+export const useEnrolledCourses = () => {
+  return useQuery({
+    queryKey: ['enrolled-courses'],
+    queryFn: onGetEnrolledCourses,
   });
 };

@@ -12,6 +12,12 @@ interface CourseHeaderProps {
 export function CourseHeader({ course }: CourseHeaderProps) {
   return (
     <div className="space-y-6">
+      {course.title && (
+        <p className="block font-medium text-xl sm:hidden md:text-2xl">
+          {course.title}
+        </p>
+      )}
+
       {course.subtitle && (
         <p className="font-medium text-muted-foreground text-xl md:text-2xl">
           {course.subtitle}

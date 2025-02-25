@@ -276,6 +276,8 @@ export interface TCourse {
   totalLectures: number;
   totalDuration: number;
 
+  progress?: number;
+
   createdAt: Date;
   updatedAt: Date;
   publishedAt?: Date | null;

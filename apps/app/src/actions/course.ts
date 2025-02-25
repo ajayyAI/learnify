@@ -65,3 +65,23 @@ export const onGetLectureDetails = async (lectureId: string) => {
     };
   }
 };
+
+export const onGetEnrolledCourses = async () => {
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    const enrolledCourses = courses.slice(0, 2);
+    if (enrolledCourses && enrolledCourses.length > 0) {
+      return { status: 200, courses: enrolledCourses };
+    }
+    return {
+      status: 404,
+      message: 'No enrolled courses found',
+    };
+  } catch (_error) {
+    return {
+      status: 400,
+      message: 'Oops! Something went wrong',
+    };
+  }
+};

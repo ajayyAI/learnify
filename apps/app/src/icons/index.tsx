@@ -48,3 +48,4 @@ export { Unlike } from './unlike';
 export { WhiteLabel } from './white-label';
 export { ZapDouToneBlack } from './zap-duotone-black';
 export { LearnifyLogo } from './learnify-logo';
+export { Profile } from './profile';
