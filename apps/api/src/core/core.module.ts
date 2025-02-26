@@ -1,12 +1,13 @@
-import { Module } from "@nestjs/common";
+import { Global, Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_GUARD, APP_PIPE } from "@nestjs/core";
+import { APP_PIPE } from "@nestjs/core";
 import { ZodValidationPipe } from "nestjs-zod";
 import { LoggerModule } from "../infrastructure/logging/logger.module";
 import { PrismaModule } from "../infrastructure/prisma/prisma.module";
+import { AppConfigService } from "./config/config.service";
 import { validationSchema } from "./config/validation.schema";
-import { RolesGuard } from "./guards/roles.guard";
 
+@Global()
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -17,15 +18,12 @@ import { RolesGuard } from "./guards/roles.guard";
     PrismaModule,
   ],
   providers: [
+    AppConfigService,
     {
       provide: APP_PIPE,
       useClass: ZodValidationPipe,
     },
-    {
-      provide: APP_GUARD,
-      useClass: RolesGuard,
-    },
   ],
-  exports: [PrismaModule],
+  exports: [AppConfigService, PrismaModule],
 })
 export class CoreModule {}

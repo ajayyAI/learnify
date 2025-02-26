@@ -10,8 +10,6 @@ export const validationSchema = z.object({
   ENABLE_SWAGGER: z.coerce.boolean().optional(),
   CORS_ORIGINS: z.string().optional(),
   DATABASE_URL: z.string().url(),
-
-  // AWS Configuration
   AWS_REGION: z.string(),
   AWS_ACCESS_KEY_ID: z.string(),
   AWS_SECRET_ACCESS_KEY: z.string(),
@@ -21,13 +19,12 @@ export const validationSchema = z.object({
   CLOUDFRONT_DISTRIBUTION_URL: z.string().url(),
   CLOUDFRONT_KEY_PAIR_ID: z.string(),
   CLOUDFRONT_PRIVATE_KEY: z.string(),
-
   APP_URL: z.string().url(),
   FRONTEND_URL: z.string().url("Frontend URL must be a valid URL"),
-
-  // OAuth Configuration
   GOOGLE_CLIENT_ID: z.string(),
   GOOGLE_CLIENT_SECRET: z.string(),
+  BETTER_AUTH_SECRET: z.string(),
+  RESEND_API_KEY: z.string(),
 });
 
 export type Config = z.infer<typeof validationSchema>;
