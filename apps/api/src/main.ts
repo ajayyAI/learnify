@@ -1,12 +1,12 @@
 import { join } from "node:path";
 import { VersioningType } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Logger } from "nestjs-pino";
 import { setupMiddleware } from "./app.middleware";
 import { AppModule } from "./app.module";
-import { setupSwagger } from "./swagger";
+import { AppConfigService } from "./core/config/config.service";
+import { setupApiDocumentation } from "./docs";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -19,7 +19,7 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
 
   // Global prefix and versioning
-  const configService = app.get(ConfigService);
+  const configService = app.get(AppConfigService);
   app.setGlobalPrefix(configService.get("API_PREFIX"));
   app.enableVersioning({
     type: VersioningType.URI,
@@ -32,8 +32,8 @@ async function bootstrap() {
   // Setup middleware
   setupMiddleware(app);
 
-  // Setup Swagger documentation
-  setupSwagger(app);
+  // Setup Scalar documentation
+  setupApiDocumentation(app, configService);
 
   const port = configService.get("PORT");
   await app.listen(port);
@@ -44,8 +44,11 @@ async function bootstrap() {
     .log(`Health check endpoint: http://localhost:${port}/api/v1/health`);
   app
     .get(Logger)
+    .log(`Auth documentation: http://localhost:${port}/api/auth/reference`);
+  app
+    .get(Logger)
     .log(
-      `API documentation: http://localhost:${port}/${configService.get("API_PREFIX")}/docs`,
+      `API documentation: http://localhost:${port}/${configService.get("API_PREFIX")}/reference`,
     );
 }
 

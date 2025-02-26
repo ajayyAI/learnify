@@ -10,8 +10,6 @@ export const validationSchema = z.object({
   ENABLE_SWAGGER: z.coerce.boolean().optional(),
   CORS_ORIGINS: z.string().optional(),
   DATABASE_URL: z.string().url(),
-
-  // AWS Configuration
   AWS_REGION: z.string(),
   AWS_ACCESS_KEY_ID: z.string(),
   AWS_SECRET_ACCESS_KEY: z.string(),
@@ -21,35 +19,12 @@ export const validationSchema = z.object({
   CLOUDFRONT_DISTRIBUTION_URL: z.string().url(),
   CLOUDFRONT_KEY_PAIR_ID: z.string(),
   CLOUDFRONT_PRIVATE_KEY: z.string(),
-
   APP_URL: z.string().url(),
-
-  // JWT Configuration
-  JWT_ACCESS_SECRET: z
-    .string()
-    .min(32, "Access token secret should be at least 32 characters"),
-  JWT_REFRESH_SECRET: z
-    .string()
-    .min(32, "Refresh token secret should be at least 32 characters"),
-  JWT_ACCESS_EXPIRY: z
-    .string()
-    .regex(
-      /^\d+[mhd]$/,
-      "Access token expiry must be in format: 15m, 24h, or 7d",
-    )
-    .default("15m"),
-  JWT_REFRESH_EXPIRY: z
-    .string()
-    .regex(
-      /^\d+[mhd]$/,
-      "Refresh token expiry must be in format: 15m, 24h, or 7d",
-    )
-    .default("7d"),
-
-  // OAuth Configuration
+  FRONTEND_URL: z.string().url("Frontend URL must be a valid URL"),
   GOOGLE_CLIENT_ID: z.string(),
   GOOGLE_CLIENT_SECRET: z.string(),
-  FRONTEND_URL: z.string().url("Frontend URL must be a valid URL"),
+  BETTER_AUTH_SECRET: z.string(),
+  RESEND_API_KEY: z.string(),
 });
 
 export type Config = z.infer<typeof validationSchema>;

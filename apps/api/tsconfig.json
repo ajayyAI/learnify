@@ -3,6 +3,10 @@
   "compilerOptions": {
     "outDir": "./dist",
     "baseUrl": "./",
-    "jsx": "react"
+    "jsx": "react",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@learnify/*": ["../../packages/*"]
+    }
   }
 }

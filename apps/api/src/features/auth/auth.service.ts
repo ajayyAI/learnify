@@ -1,0 +1,76 @@
+import { AppConfigService } from "@/core/config/config.service";
+import { EmailService } from "@/infrastructure/email/email.service";
+import { PrismaService } from "@/infrastructure/prisma/prisma.service";
+import { Injectable } from "@nestjs/common";
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { openAPI } from "better-auth/plugins";
+
+@Injectable()
+export class AuthService {
+  public auth;
+
+  constructor(
+    private prisma: PrismaService,
+    private emailService: EmailService,
+    private configService: AppConfigService,
+  ) {
+    this.auth = betterAuth({
+      appName: "learnify_api",
+      basePath: "/api/auth",
+      trustedOrigins: this.getTrustedOrigins(),
+      database: prismaAdapter(this.prisma, {
+        provider: "postgresql",
+      }),
+      socialProviders: {
+        google: {
+          clientId: this.configService.get("GOOGLE_CLIENT_ID"),
+          clientSecret: this.configService.get("GOOGLE_CLIENT_SECRET"),
+          redirectURI: `${this.configService.get("APP_URL")}/api/auth/callback/google`,
+          mapProfileToUser: (profile) => ({
+            firstName: profile.given_name,
+            lastName: profile.family_name,
+          }),
+        },
+      },
+      emailAndPassword: {
+        enabled: true,
+        autoSignIn: true,
+        minPasswordLength: 8,
+        maxPasswordLength: 24,
+        requireEmailVerification: true,
+        sendResetPassword: async ({ user, url }) => {
+          await this.emailService.emails.send({
+            from: "Acme <onboarding@resend.dev>",
+            to: user.email,
+            subject: "Reset Password",
+            html: `Click the link to reset your password: ${url}`,
+          });
+        },
+      },
+      emailVerification: {
+        sendOnSignUp: true,
+        autoSignInAfterVerification: true,
+        sendVerificationEmail: async ({ user, url }) => {
+          await this.emailService.emails.send({
+            from: "Acme <onboarding@resend.dev>",
+            to: user.email,
+            subject: "Email Verification",
+            html: `Click the link to verify your email: ${url}`,
+          });
+        },
+      },
+      plugins: [openAPI()],
+    });
+  }
+
+  private getTrustedOrigins(): string[] {
+    const nodeEnv = this.configService.get("NODE_ENV");
+    if (nodeEnv === "production") {
+      const corsOrigins =
+        this.configService.get("CORS_ORIGINS")?.split(",") || [];
+      return corsOrigins;
+    }
+    return ["http://localhost:3000", "http://localhost:3005"];
+  }
+}
