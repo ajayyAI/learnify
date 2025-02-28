@@ -4,7 +4,7 @@ import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Injectable } from "@nestjs/common";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { openAPI } from "better-auth/plugins";
+import { magicLink, openAPI } from "better-auth/plugins";
 
 @Injectable()
 export class AuthService {
@@ -60,7 +60,20 @@ export class AuthService {
           });
         },
       },
-      plugins: [openAPI()],
+      plugins: [
+        openAPI(),
+        magicLink({
+          disableSignUp: true,
+          sendMagicLink: async ({ email, url }) => {
+            await this.emailService.emails.send({
+              from: "Acme <onboarding@resend.dev>",
+              to: email,
+              subject: "Magic Link",
+              html: `Click the link to sign in into your account: ${url}`,
+            });
+          },
+        }),
+      ],
     });
   }
 

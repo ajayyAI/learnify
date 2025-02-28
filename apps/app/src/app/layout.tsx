@@ -15,6 +15,9 @@ type RootLayoutProperties = {
 const meta = {
   title: 'Home',
   description: 'Learn and grow with Learnify',
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3005'
+  ),
 };
 
 export const metadata: Metadata = createMetadata(meta);

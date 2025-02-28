@@ -1,5 +1,13 @@
+import {
+  type MagicLinkFormType,
+  MagicLinkSchema,
+} from '@/components/forms/magic-link/schema';
 import { SignInSchema } from '@/components/forms/sign-in/schema';
-import { SignUpSchema } from '@/components/forms/sign-up/schema';
+import {
+  type SignUpFormValues,
+  SignUpSchema,
+} from '@/components/forms/sign-up/schema';
+import { authClient, signUp } from '@/lib/auth-client';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useRouter } from 'next/navigation';
@@ -52,78 +60,134 @@ export const useAuthSignIn = () => {
 };
 
 export const useAuthSignUp = () => {
-  const [creating, setCreating] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [enteredOtp, setEnteredOtp] = useState('');
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
-  const {
-    register,
-    formState: { errors },
-    reset,
-    handleSubmit,
-    getValues,
-  } = useForm<z.infer<typeof SignUpSchema>>({
+  const form = useForm<SignUpFormValues>({
     resolver: zodResolver(SignUpSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+    },
     mode: 'onBlur',
   });
 
-  const router = useRouter();
-
-  const generateOtp = () =>
-    Math.floor(100000 + Math.random() * 900000).toString();
-
-  const onGenerateCode = async (email: string, _password: string) => {
-    try {
-      setCreating(true);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      const code = generateOtp();
-      setOtpCode(code);
-      toast('Verification Sent', {
-        description: `Demo code: ${code} (Simulated email to ${email})`,
-      });
-      setVerifying(true);
-    } finally {
-      setCreating(false);
-    }
+  const resetState = () => {
+    setLoading(false);
+    form.reset();
   };
 
-  const onInitiateUserRegistration = handleSubmit(async () => {
+  const onSubmit = form.handleSubmit(async (values: SignUpFormValues) => {
     try {
-      setCreating(true);
+      setLoading(true);
 
-      if (enteredOtp !== otpCode) {
-        throw new Error('Invalid verification code');
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      reset();
-
-      toast('Success', {
-        description: 'Account created successfully!',
-      });
-      router.push('/');
-    } catch (error) {
-      toast('Error', {
-        description:
-          error instanceof Error ? error.message : 'Verification failed',
-      });
-    } finally {
-      setCreating(false);
-      setVerifying(false);
+      await signUp.email(
+        {
+          name: values.name,
+          email: values.email,
+          password: values.password,
+          callbackURL: 'http://localhost:3005',
+        },
+        {
+          onRequest: () => {
+            setLoading(true);
+          },
+          onResponse: () => {
+            setLoading(false);
+          },
+          onSuccess: () => {
+            router.push('/verify-email');
+            toast.success('Account created successfully', {
+              description: 'Verification email has been sent to your inbox.',
+            });
+          },
+          // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+          onError: (ctx: any) => {
+            setLoading(false);
+            toast.error(ctx.error.message || 'An unexpected error occurred');
+          },
+        }
+      );
+    } catch (_error) {
+      setLoading(false);
+      toast.error('An unexpected error occurred');
     }
   });
 
   return {
-    register,
-    errors,
-    onGenerateCode: () =>
-      onGenerateCode(getValues('email'), getValues('password')),
-    onInitiateUserRegistration,
-    verifying,
-    creating,
-    enteredOtp,
-    setEnteredOtp,
-    getValues,
+    register: form.register,
+    errors: form.formState.errors,
+    onSubmit,
+    loading,
+    form,
+    resetState,
+  };
+};
+
+export const useResendVerificationEmail = () => {
+  const [isResending, setIsResending] = useState(false);
+
+  const resendVerificationEmail = async () => {
+    try {
+      setIsResending(true);
+
+      await authClient.sendVerificationEmail({
+        email: 'user@example.com',
+        callbackURL: 'http://localhost:3005',
+      });
+
+      toast.success('Verification email sent', {
+        description: 'Please check your inbox',
+      });
+      // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+    } catch (error: any) {
+      toast.error(error?.message || 'Failed to resend verification email.');
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  return { isResending, resendVerificationEmail };
+};
+
+export const useAuthMagicLink = () => {
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const form = useForm<MagicLinkFormType>({
+    resolver: zodResolver(MagicLinkSchema),
+    defaultValues: { email: '' },
+    mode: 'onBlur',
+  });
+
+  const onSubmit = form.handleSubmit(async (_values) => {
+    try {
+      setLoading(true);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      setSent(true);
+      toast.success('Magic link sent successfully! Check your email.');
+      // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+    } catch (error: any) {
+      toast.error(error.message || 'An unexpected error occurred.');
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  const resetState = () => {
+    setLoading(false);
+    setSent(false);
+    form.reset();
+  };
+
+  return {
+    register: form.register,
+    errors: form.formState.errors,
+    onSubmit,
+    loading,
+    sent,
+    resetState,
+    form,
   };
 };

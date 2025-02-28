@@ -1,3 +1,4 @@
+import withPlaiceholder from '@plaiceholder/next';
 import { config, withAnalyzer } from '@learnify/next-config';
 import { withSentry } from '@learnify/observability/next-config';
 import type { NextConfig } from 'next';
@@ -14,4 +15,4 @@ if (process.env.ANALYZE === 'true') {
   nextConfig = withAnalyzer(nextConfig);
 }
 
-export default nextConfig;
+export default withPlaiceholder(nextConfig);

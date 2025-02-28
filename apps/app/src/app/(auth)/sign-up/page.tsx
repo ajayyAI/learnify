@@ -11,13 +11,17 @@ const SignUpPage = () => {
         Join our community of learners today!
       </p>
       <SignUpForm />
-      <div className="relative my-10 w-full">
-        <div className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 transform bg-black p-1 text-[10px] text-themeTextGray sm:p-3 sm:text-xs">
+
+      <div className="relative my-7 flex w-full items-center sm:my-10">
+        <Separator className="flex-1 bg-themeGray" />
+        <span className="px-2 text-[10px] text-themeTextGray sm:px-3 sm:text-xs">
           OR CONTINUE WITH
-        </div>
-        <Separator orientation="horizontal" className="bg-themeGray" />
+        </span>
+        <Separator className="flex-1 bg-themeGray" />
       </div>
+
       <GoogleAuthButton />
+
       <p className="mt-4 text-center text-muted-foreground text-sm">
         Already have an account?&nbsp;
         <Link href="/sign-in" className="underline hover:text-brand">

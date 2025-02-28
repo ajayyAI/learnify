@@ -1,23 +1,24 @@
+import { PASSWORD_REGEX } from '@/constants/regex';
 import { z } from 'zod';
 
-const passwordRegex = /^[a-zA-Z0-9_.-]*$/;
-
 export const SignUpSchema = z.object({
-  firstname: z
+  name: z
     .string()
-    .min(3, { message: 'first name must be atleast 3 characters' }),
-  lastname: z
+    .min(3, { message: 'First name must be at least 3 characters' })
+    .trim(),
+  email: z
     .string()
-    .min(3, { message: 'last name must be atleast 3 characters' }),
-  email: z.string().email('You must give a valid email'),
+    .email('Please enter a valid email address')
+    .trim()
+    .toLowerCase(),
   password: z
     .string()
-    .min(8, { message: 'Your password must be atleast 8 characters long' })
-    .max(64, {
-      message: 'Your password can not be longer then 64 characters long',
-    })
+    .min(8, { message: 'Password must be at least 8 characters' })
+    .max(64, { message: 'Password cannot be longer than 64 characters' })
     .refine(
-      (value) => passwordRegex.test(value ?? ''),
-      'password should contain only alphabets and numbers'
+      (value) => PASSWORD_REGEX.test(value),
+      'Password should contain only letters and numbers'
     ),
 });
+
+export type SignUpFormValues = z.infer<typeof SignUpSchema>;

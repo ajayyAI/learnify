@@ -1,23 +1,58 @@
+'use client';
+
+import MagicLinkForm from '@/components/forms/magic-link/page';
 import SignInForm from '@/components/forms/sign-in';
 import { GoogleAuthButton } from '@/components/global/google-oauth-button';
 import { Separator } from '@learnify/design-system/components/ui/separator';
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@learnify/design-system/components/ui/tabs';
 import Link from 'next/link';
+import { useState } from 'react';
 
 const SignInPage = () => {
+  const [activeTab, setActiveTab] = useState<string>('email');
+
   return (
     <>
       <h5 className="pb-2 font-bold text-3xl text-themeTextWhite">Login</h5>
       <p className="text-sm text-themeTextGray leading-tight">
         Welcome back to the journey of learning!
       </p>
-      <SignInForm />
-      <div className="relative my-10 w-full">
-        <div className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 transform bg-black p-1 text-themeTextGray text-xs sm:p-3">
+
+      <Tabs
+        defaultValue="email"
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="mt-6 w-full"
+      >
+        <TabsList className="grid w-full grid-cols-2 rounded-xl border border-gray-700/30 bg-gray-900/30 backdrop-blur-sm">
+          <TabsTrigger value="email">Email Login</TabsTrigger>
+          <TabsTrigger value="magic">Magic Link</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="email" className="mt-4">
+          <SignInForm />
+        </TabsContent>
+
+        <TabsContent value="magic" className="mt-4">
+          <MagicLinkForm />
+        </TabsContent>
+      </Tabs>
+
+      <div className="relative my-7 flex w-full items-center sm:my-10">
+        <Separator className="flex-1 bg-themeGray" />
+        <span className="px-2 text-[10px] text-themeTextGray sm:px-3 sm:text-xs">
           OR CONTINUE WITH
-        </div>
-        <Separator orientation="horizontal" className="bg-themeGray" />
+        </span>
+        <Separator className="flex-1 bg-themeGray" />
       </div>
+
       <GoogleAuthButton />
+
       <p className="mt-4 text-center text-muted-foreground text-sm">
         New to Learnify?&nbsp;
         <Link href="/sign-up" className="underline hover:text-brand">

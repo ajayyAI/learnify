@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { DropDown } from '../drop-down';
 
 interface UserAvatarProps {
-  image?: string;
+  image?: string | null;
   name?: string;
   className?: string;
   isAdmin?: boolean;
