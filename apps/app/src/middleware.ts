@@ -8,22 +8,23 @@ const authRoutes = [
   '/verify-email',
 ];
 
-const protectedRoutes = ['/profile', '/settings', '/enrolled-courses'];
+const protectedRoutes = ['/profile', '/enrolled-courses', '/course'];
 
 export async function middleware(request: NextRequest) {
   try {
-    const session = request.headers.get('cookie') || '';
+    const cookies = request.cookies;
     const path = request.nextUrl.pathname;
     const isAuthRoute = authRoutes.some((route) => path.startsWith(route));
     const isProtectedRoute = protectedRoutes.some((route) =>
       path.startsWith(route)
     );
 
-    if (isAuthRoute && session) {
+    const hasValidSession = cookies.has('learnify.session_token');
+    if (isAuthRoute && hasValidSession) {
       return NextResponse.redirect(new URL('/', request.url));
     }
 
-    if (isProtectedRoute && !session) {
+    if (isProtectedRoute && !hasValidSession) {
       const loginUrl = new URL('/sign-in', request.url);
       return NextResponse.redirect(loginUrl);
     }
@@ -36,9 +37,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Exclude _next internals and static file extensions (unless in query)
     '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx|xlsx?|zip|webmanifest)).*)',
-    // Always run for API routes
     '/(api|trpc)(.*)',
   ],
 };
