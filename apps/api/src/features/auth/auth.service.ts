@@ -74,6 +74,20 @@ export class AuthService {
           },
         }),
       ],
+      advanced: {
+        cookiePrefix: "learnify",
+      },
+      session: {
+        cookieCache: {
+          enabled: true,
+          maxAge: 5 * 60,
+        },
+      },
+      account: {
+        accountLinking: {
+          enabled: true,
+        },
+      },
     });
   }
 
