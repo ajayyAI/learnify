@@ -5,20 +5,39 @@ type LoaderProps = {
   loading: boolean;
   children: React.ReactNode;
   className?: string;
+  spinnerSize?: 'sm' | 'md' | 'lg';
+  text?: string;
 };
 
-export const Loader = ({ loading, children, className }: LoaderProps) => {
-  return loading ? (
+export const Loader = ({
+  loading,
+  children,
+  className,
+  spinnerSize = 'md',
+  text,
+}: LoaderProps) => {
+  if (!loading) return children;
+
+  // Size mapping
+  const sizeMap = {
+    sm: 'h-6 w-6',
+    md: 'h-8 w-8',
+    lg: 'h-12 w-12',
+  };
+
+  return (
     <div
       className={cn(
         'flex h-[calc(90vh-64px)] w-full items-center justify-center',
         className
       )}
+      aria-busy={true}
+      aria-live="polite"
     >
-      <div>
+      <div className="flex flex-col items-center">
         <svg
           aria-hidden="true"
-          className="inline h-8 w-8 animate-spin text-gray-200 dark:text-gray-600"
+          className={cn('animate-spin', sizeMap[spinnerSize])}
           viewBox="0 0 100 101"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -36,6 +55,7 @@ export const Loader = ({ loading, children, className }: LoaderProps) => {
             </linearGradient>
           </defs>
 
+          {/* Outer ring with explicit color */}
           <path
             d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591
                C22.3858 100.591 0 78.2051 0 50.5908
@@ -46,9 +66,10 @@ export const Loader = ({ loading, children, className }: LoaderProps) => {
                90.9186 50.5908C90.9186 27.9921 72.5987 
                9.67226 50 9.67226C27.4013 9.67226 9.08144 
                27.9921 9.08144 50.5908Z"
-            fill="currentColor"
+            fill="#E5E7EB"
           />
 
+          {/* Spinning arc */}
           <path
             d="M93.9676 39.0409C96.393 
                38.4038 97.8624 35.9116 
@@ -89,10 +110,10 @@ export const Loader = ({ loading, children, className }: LoaderProps) => {
             fill="url(#spinner-gradient)"
           />
         </svg>
-        <span className="sr-only">Loading...</span>
+
+        {text && <p className="mt-2 text-gray-600 text-sm">{text}</p>}
+        <span className="sr-only">Loading{text ? `: ${text}` : '...'}</span>
       </div>
     </div>
-  ) : (
-    children
   );
 };

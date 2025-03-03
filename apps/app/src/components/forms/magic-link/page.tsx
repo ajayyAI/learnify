@@ -10,7 +10,7 @@ const MagicLinkForm = () => {
 
   if (sent) {
     return (
-      <div className="mt-8 rounded-xl border border-gray-700/30 bg-gray-800/20 p-4 backdrop-blur-sm">
+      <div className="mt-8 rounded-xl border border-white/30 bg-gray-800/20 p-4 backdrop-blur-sm">
         <h6 className="mb-2 font-medium text-themeTextWhite">
           Magic Link Sent!
         </h6>

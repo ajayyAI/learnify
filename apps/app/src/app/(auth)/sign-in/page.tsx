@@ -36,6 +36,14 @@ const SignInPage = () => {
 
         <TabsContent value="email" className="mt-4">
           <SignInForm />
+          <div className="mt-2 text-center">
+            <Link
+              href="/forgot-password"
+              className="text-themeTextGray text-xs hover:text-themeTextWhite"
+            >
+              Forgot password?
+            </Link>
+          </div>
         </TabsContent>
 
         <TabsContent value="magic" className="mt-4">
@@ -54,7 +62,7 @@ const SignInPage = () => {
       <GoogleAuthButton />
 
       <p className="mt-4 text-center text-muted-foreground text-sm">
-        New to Learnify?&nbsp;
+        Don't have an account?&nbsp;
         <Link href="/sign-up" className="underline hover:text-brand">
           Sign Up
         </Link>

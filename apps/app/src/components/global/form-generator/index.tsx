@@ -55,7 +55,7 @@ export const FormGenerator = ({
             id={inputId}
             type={type}
             placeholder={placeholder}
-            className="rounded-2xl border-themeGray bg-themeBlack"
+            className="rounded-2xl border-white/30"
             autoComplete={
               type === 'password'
                 ? 'current-password'
@@ -96,7 +96,7 @@ export const FormGenerator = ({
         <Label className="flex flex-col gap-2" htmlFor={`textarea-${name}`}>
           {label && label}
           <Textarea
-            className="rounded-2xl border-themeGray bg-themeBlack"
+            className="rounded-2xl border-white/30"
             id={`textarea-${name}`}
             placeholder={placeholder}
             {...register(name)}

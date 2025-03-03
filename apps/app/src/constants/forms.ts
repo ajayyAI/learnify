@@ -47,3 +47,5 @@ export const SIGN_IN_FORM: AuthFormProps[] = [
     type: 'password',
   },
 ];
+
+export type SocialProvider = 'google' | 'github' | 'facebook' | 'twitter';

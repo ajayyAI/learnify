@@ -1,17 +1,28 @@
 import {
+  type ForgotPasswordFormType,
+  ForgotPasswordSchema,
+} from '@/components/forms/forgot-password/schema';
+import {
   type MagicLinkFormType,
   MagicLinkSchema,
 } from '@/components/forms/magic-link/schema';
+import {
+  type ResetPasswordFormType,
+  ResetPasswordSchema,
+} from '@/components/forms/reset-password/schema';
 import { SignInSchema } from '@/components/forms/sign-in/schema';
 import {
   type SignUpFormValues,
   SignUpSchema,
 } from '@/components/forms/sign-up/schema';
-import { authClient, signUp } from '@/lib/auth-client';
+import type { SocialProvider } from '@/constants/forms';
+import { useHydration } from '@/hooks/hydration';
+import { authClient, signIn, signUp } from '@/lib/auth-client';
+import { useAuthStore } from '@/store/auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
@@ -28,27 +39,54 @@ export const useAuthSignIn = () => {
 
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
+  const { initVerification } = useAuthStore();
 
-  const dummyAuth = async (email: string, password: string) => {
-    setIsPending(true);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsPending(false);
+  const auth = async (email: string, password: string) => {
+    try {
+      await signIn.email(
+        {
+          email,
+          password,
+          callbackURL: getCallbackURL(),
+        },
+        {
+          onRequest: () => {
+            setIsPending(true);
+          },
+          onResponse: () => {
+            setIsPending(false);
+          },
+          onSuccess: () => {
+            toast.success('Welcome back!');
+            reset();
+            setTimeout(() => {
+              router.push('/');
+            }, 500);
+          },
+          onError: (ctx) => {
+            if (ctx.error.status === 403) {
+              initVerification(email);
 
-    if (email === 'user@example.com' && password === 'password123') {
-      reset();
-      toast('Success', {
-        description: 'Welcome back!',
-      });
-      router.push('/callback/sign-in');
-    } else {
-      toast('Error', {
-        description: 'Email or password is incorrect. Please try again.',
-      });
+              router.push('/verify-email');
+              toast.info('Email verification required', {
+                description:
+                  'A verification email has been sent to your inbox.',
+              });
+              return;
+            }
+
+            toast.error(ctx.error.message || 'An unexpected error occurred');
+          },
+        }
+      );
+    } catch (error) {
+      toast.error(handleAuthError(error));
+      setIsPending(false);
     }
   };
 
   const onAuthenticateUser = handleSubmit((values) => {
-    dummyAuth(values.email, values.password);
+    auth(values.email, values.password);
   });
 
   return {
@@ -62,6 +100,7 @@ export const useAuthSignIn = () => {
 export const useAuthSignUp = () => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { initVerification } = useAuthStore();
 
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(SignUpSchema),
@@ -87,7 +126,7 @@ export const useAuthSignUp = () => {
           name: values.name,
           email: values.email,
           password: values.password,
-          callbackURL: 'http://localhost:3005',
+          callbackURL: getCallbackURL(),
         },
         {
           onRequest: () => {
@@ -97,21 +136,23 @@ export const useAuthSignUp = () => {
             setLoading(false);
           },
           onSuccess: () => {
+            initVerification(values.email);
+
             router.push('/verify-email');
             toast.success('Account created successfully', {
               description: 'Verification email has been sent to your inbox.',
             });
           },
-          // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-          onError: (ctx: any) => {
+          onError: (ctx) => {
             setLoading(false);
             toast.error(ctx.error.message || 'An unexpected error occurred');
           },
         }
       );
-    } catch (_error) {
+    } catch (error) {
       setLoading(false);
-      toast.error('An unexpected error occurred');
+      const errorMessage = handleAuthError(error);
+      toast.error(errorMessage);
     }
   });
 
@@ -125,30 +166,89 @@ export const useAuthSignUp = () => {
   };
 };
 
-export const useResendVerificationEmail = () => {
+export const useVerification = () => {
   const [isResending, setIsResending] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const router = useRouter();
+  const isHydrated = useHydration();
 
-  const resendVerificationEmail = async () => {
+  const {
+    verification,
+    isVerificationActive,
+    canResendEmail,
+    recordResendAttempt,
+    clearVerification,
+  } = useAuthStore();
+
+  useEffect(() => {
+    if (isHydrated && !isVerificationActive()) {
+      clearVerification();
+      router.push('/sign-in');
+    }
+  }, [isHydrated, isVerificationActive, clearVerification, router]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+
+    const updateCooldown = () => {
+      const { canResend, timeRemaining } = canResendEmail();
+      setCooldownSeconds(canResend ? 0 : timeRemaining || 0);
+    };
+
+    updateCooldown();
+    const interval = setInterval(updateCooldown, 1000);
+
+    return () => clearInterval(interval);
+  }, [isHydrated, canResendEmail]);
+
+  const handleResendEmail = async () => {
+    const resendCheck = canResendEmail();
+    if (!resendCheck.canResend) {
+      if (resendCheck.reason === 'Maximum resend attempts reached') {
+        toast.error('Maximum attempts reached', {
+          description: 'Please try again later or contact support',
+        });
+      }
+      return;
+    }
+
+    if (!verification.email) {
+      toast.error('No verification email provided');
+      return;
+    }
+
     try {
       setIsResending(true);
 
       await authClient.sendVerificationEmail({
-        email: 'user@example.com',
-        callbackURL: 'http://localhost:3005',
+        email: verification.email,
+        callbackURL: getCallbackURL(),
       });
+
+      recordResendAttempt();
 
       toast.success('Verification email sent', {
         description: 'Please check your inbox',
       });
-      // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-    } catch (error: any) {
-      toast.error(error?.message || 'Failed to resend verification email.');
+    } catch (error) {
+      toast.error('Failed to resend verification email', {
+        description: handleAuthError(error),
+      });
     } finally {
       setIsResending(false);
     }
   };
 
-  return { isResending, resendVerificationEmail };
+  return {
+    email: verification.email,
+    isResending,
+    cooldownSeconds,
+    isButtonDisabled: !isHydrated || isResending || cooldownSeconds > 0,
+    getButtonText: () =>
+      cooldownSeconds > 0 ? `Resend in ${cooldownSeconds}s` : 'Resend Email',
+    handleResendEmail,
+    isHydrated,
+  };
 };
 
 export const useAuthMagicLink = () => {
@@ -161,15 +261,28 @@ export const useAuthMagicLink = () => {
     mode: 'onBlur',
   });
 
-  const onSubmit = form.handleSubmit(async (_values) => {
+  const onSubmit = form.handleSubmit(async (values) => {
     try {
       setLoading(true);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      setSent(true);
-      toast.success('Magic link sent successfully! Check your email.');
-      // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-    } catch (error: any) {
-      toast.error(error.message || 'An unexpected error occurred.');
+
+      await signIn.magicLink(
+        {
+          email: values.email,
+          callbackURL: getCallbackURL(),
+        },
+        {
+          onError: (ctx) => {
+            toast.error(ctx.error.message || 'An unexpected error occurred');
+          },
+          onSuccess: () => {
+            setSent(true);
+            toast.success('Magic link sent successfully! Check your email.');
+          },
+        }
+      );
+    } catch (error) {
+      const errorMessage = handleAuthError(error);
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -190,4 +303,195 @@ export const useAuthMagicLink = () => {
     resetState,
     form,
   };
+};
+
+export const useAuthForgotPassword = () => {
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const form = useForm<ForgotPasswordFormType>({
+    resolver: zodResolver(ForgotPasswordSchema),
+    defaultValues: { email: '' },
+    mode: 'onBlur',
+  });
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      setLoading(true);
+      await authClient.forgetPassword({
+        email: values.email,
+        redirectTo: getCallbackURL('/reset-password'),
+      });
+      setSent(true);
+      toast.success('Password reset link sent successfully!', {
+        description: 'Check your email for the password reset link.',
+      });
+    } catch (error) {
+      const errorMessage = handleAuthError(error);
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  const resetState = () => {
+    setLoading(false);
+    setSent(false);
+    form.reset();
+  };
+
+  return {
+    register: form.register,
+    errors: form.formState.errors,
+    onSubmit,
+    loading,
+    sent,
+    resetState,
+    form,
+  };
+};
+
+export const useAuthResetPassword = (token: string) => {
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const router = useRouter();
+
+  const form = useForm<ResetPasswordFormType>({
+    resolver: zodResolver(ResetPasswordSchema),
+    defaultValues: {
+      password: '',
+      confirmPassword: '',
+    },
+    mode: 'onBlur',
+  });
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      setLoading(true);
+      await authClient.resetPassword({
+        token,
+        newPassword: values.password,
+      });
+      setSuccess(true);
+      toast.success('Password reset successful!');
+
+      setTimeout(() => {
+        router.push('/sign-in');
+      }, 2000);
+    } catch (error) {
+      const errorMessage = handleAuthError(error);
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  return {
+    register: form.register,
+    errors: form.formState.errors,
+    onSubmit,
+    loading,
+    success,
+    form,
+  };
+};
+
+export const useAuthSocial = (provider: SocialProvider) => {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const handleSocialSignIn = async () => {
+    try {
+      await signIn.social(
+        {
+          provider,
+          callbackURL: getCallbackURL(),
+        },
+        {
+          onRequest: () => {
+            setError(null);
+            setSuccess(null);
+            setLoading(true);
+          },
+          onError: (ctx) => {
+            const errorMessage = ctx.error.message || 'Something went wrong';
+            setError(errorMessage);
+            toast.error(errorMessage);
+          },
+        }
+      );
+    } catch (error) {
+      const errorMessage = handleAuthError(error);
+      setError(errorMessage);
+      toast.error(errorMessage);
+      setLoading(false);
+    }
+  };
+
+  const resetState = () => {
+    setLoading(false);
+    setError(null);
+    setSuccess(null);
+  };
+
+  return {
+    loading,
+    error,
+    success,
+    handleSocialSignIn,
+    resetState,
+  };
+};
+
+export const useAuthSignOut = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    try {
+      setIsLoading(true);
+      await authClient.signOut({
+        fetchOptions: {
+          onSuccess: () => {
+            toast.success('Signed out successfully');
+            router.push('/sign-in');
+          },
+          onError: (error) => {
+            toast.error('Sign out failed', {
+              description: handleAuthError(error),
+            });
+          },
+        },
+      });
+    } catch (error) {
+      toast.error('Sign out failed', {
+        description: handleAuthError(error),
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return {
+    handleSignOut,
+    isLoading,
+  };
+};
+
+// * utils * //
+const getCallbackURL = (path = ''): string => {
+  const origin = window.location.origin;
+  const normalizedPath = path
+    ? path.startsWith('/')
+      ? path
+      : `/${path}`
+    : '/';
+  return `${origin}${normalizedPath}`;
+};
+
+const handleAuthError = (error: unknown) => {
+  const errorMessage =
+    error instanceof Error ? error.message : 'An unexpected error occurred';
+  return errorMessage;
 };
