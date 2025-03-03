@@ -1,3 +1,5 @@
+'use client';
+
 import GlassSheet from '@/components/global/glass-sheet';
 import { useSession } from '@/hooks/session';
 import { Logout, LearnifyLogo } from '@/icons';
@@ -9,6 +11,7 @@ import Menu from './menu';
 
 const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
   const { user } = useSession();
+
   return (
     <div className="sticky top-0 z-50 flex w-full items-center justify-between py-5 sm:container">
       <Link href="/">

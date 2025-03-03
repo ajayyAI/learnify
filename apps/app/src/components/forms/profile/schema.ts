@@ -1,19 +1,11 @@
+import { VALIDATORS } from '@/components/forms/shared';
 import { z } from 'zod';
 
 export const ProfileEditSchema = z.object({
-  firstName: z.string().min(1, { message: 'First name is required' }),
-  lastName: z.string().min(1, { message: 'Last name is required' }),
-  headline: z.string().optional(),
-  bio: z.string().optional(),
-  image: z
-    .any()
-    .optional()
-    .refine(
-      (file: FileList | undefined) => {
-        if (!file || file.length === 0) return true;
-        const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-        return validTypes.includes(file[0].type);
-      },
-      { message: 'Only JPEG or PNG images are accepted' }
-    ),
+  name: VALIDATORS.NAME,
+  headline: VALIDATORS.TEXT_FIELD('Headline', 100),
+  bio: VALIDATORS.TEXT_FIELD('Bio', 2000),
+  image: VALIDATORS.IMAGE,
 });
+
+export type ProfileEditFormValues = z.infer<typeof ProfileEditSchema>;

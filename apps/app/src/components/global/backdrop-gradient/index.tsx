@@ -11,7 +11,10 @@ const BackdropGradient = ({ children, className, container }: Props) => {
   return (
     <div className={cn('relative flex w-full flex-col', container)}>
       <div
-        className={cn('radial--blur absolute mx-10 rounded-[50%]', className)}
+        className={cn(
+          'radial--blur pointer-events-none absolute mx-10 rounded-[50%]',
+          className
+        )}
       />
       {children}
     </div>

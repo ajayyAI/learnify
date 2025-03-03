@@ -32,36 +32,49 @@ export const FormGenerator = ({
   type,
   lines,
 }: FormGeneratorProps) => {
+  const inputId = `input-${name}`;
+
+  const ErrorMessageComponent = () => (
+    <ErrorMessage
+      errors={errors}
+      name={name}
+      render={({ message }) => (
+        <p className="text-red-400 text-xs sm:text-sm">
+          {message === 'Required' ? '' : message}
+        </p>
+      )}
+    />
+  );
+
   switch (inputType) {
     case 'input':
       return (
-        <Label className="flex flex-col gap-2" htmlFor={`input-${label}`}>
+        <Label className="flex flex-col gap-2" htmlFor={inputId}>
           {label && label}
           <Input
-            id={`input-${label}`}
+            id={inputId}
             type={type}
             placeholder={placeholder}
-            className="border-themeGray bg-themeBlack"
+            className="rounded-2xl border-white/30"
+            autoComplete={
+              type === 'password'
+                ? 'current-password'
+                : type === 'email'
+                  ? 'email'
+                  : 'on'
+            }
             {...register(name)}
           />
-          <ErrorMessage
-            errors={errors}
-            name={name}
-            render={({ message }) => (
-              <p className="mt-2 text-red-400">
-                {message === 'Required' ? '' : message}
-              </p>
-            )}
-          />
+          <ErrorMessageComponent />
         </Label>
       );
     case 'select':
       return (
-        <Label htmlFor={`select-${label}`} className="flex flex-col gap-2">
+        <Label htmlFor={`select-${name}`} className="flex flex-col gap-2">
           {label && label}
           <select
-            id={`select-${label}`}
-            className="w-full rounded-lg border-[1px] bg-transparent p-3"
+            id={`select-${name}`}
+            className="w-full rounded-2xl border-[1px] bg-transparent p-3"
             {...register(name)}
           >
             {options?.length &&
@@ -75,37 +88,21 @@ export const FormGenerator = ({
                 </option>
               ))}
           </select>
-          <ErrorMessage
-            errors={errors}
-            name={name}
-            render={({ message }) => (
-              <p className="mt-2 text-red-400">
-                {message === 'Required' ? '' : message}
-              </p>
-            )}
-          />
+          <ErrorMessageComponent />
         </Label>
       );
     case 'textarea':
       return (
-        <Label className="flex flex-col gap-2" htmlFor={`input-${label}`}>
+        <Label className="flex flex-col gap-2" htmlFor={`textarea-${name}`}>
           {label && label}
           <Textarea
-            className="border-themeGray bg-themeBlack"
-            id={`input-${label}`}
+            className="rounded-2xl border-white/30"
+            id={`textarea-${name}`}
             placeholder={placeholder}
             {...register(name)}
             rows={lines}
           />
-          <ErrorMessage
-            errors={errors}
-            name={name}
-            render={({ message }) => (
-              <p className="mt-2 text-red-400">
-                {message === 'Required' ? '' : message}
-              </p>
-            )}
-          />
+          <ErrorMessageComponent />
         </Label>
       );
     default:

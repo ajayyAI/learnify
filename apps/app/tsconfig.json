@@ -6,7 +6,10 @@
       "@/*": ["./src/*"],
       "@learnify/*": ["../../packages/*"],
       "react": ["./node_modules/@types/react"]
-    }
+    },
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false
   },
   "include": [
     "next-env.d.ts",

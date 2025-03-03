@@ -13,7 +13,6 @@ export const validationSchema = z.object({
   AWS_REGION: z.string(),
   AWS_ACCESS_KEY_ID: z.string(),
   AWS_SECRET_ACCESS_KEY: z.string(),
-  AWS_SES_FROM_EMAIL: z.string().email(),
   AWS_PUBLIC_ASSET_BUCKET: z.string(),
   AWS_PRIVATE_ASSET_BUCKET: z.string(),
   CLOUDFRONT_DISTRIBUTION_URL: z.string().url(),
@@ -25,6 +24,7 @@ export const validationSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string(),
   BETTER_AUTH_SECRET: z.string(),
   RESEND_API_KEY: z.string(),
+  EMAIL_FROM: z.string(),
 });
 
 export type Config = z.infer<typeof validationSchema>;

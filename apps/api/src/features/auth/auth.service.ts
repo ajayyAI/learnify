@@ -4,7 +4,7 @@ import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Injectable } from "@nestjs/common";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { openAPI } from "better-auth/plugins";
+import { magicLink, openAPI } from "better-auth/plugins";
 
 @Injectable()
 export class AuthService {
@@ -40,11 +40,10 @@ export class AuthService {
         maxPasswordLength: 24,
         requireEmailVerification: true,
         sendResetPassword: async ({ user, url }) => {
-          await this.emailService.emails.send({
-            from: "Acme <onboarding@resend.dev>",
+          await this.emailService.sendPasswordResetEmail({
             to: user.email,
-            subject: "Reset Password",
-            html: `Click the link to reset your password: ${url}`,
+            url,
+            name: user.name,
           });
         },
       },
@@ -52,15 +51,39 @@ export class AuthService {
         sendOnSignUp: true,
         autoSignInAfterVerification: true,
         sendVerificationEmail: async ({ user, url }) => {
-          await this.emailService.emails.send({
-            from: "Acme <onboarding@resend.dev>",
+          await this.emailService.sendVerificationEmail({
             to: user.email,
-            subject: "Email Verification",
-            html: `Click the link to verify your email: ${url}`,
+            url,
+            name: user.name,
           });
         },
       },
-      plugins: [openAPI()],
+      plugins: [
+        openAPI(),
+        magicLink({
+          disableSignUp: true,
+          sendMagicLink: async ({ email, url }) => {
+            await this.emailService.sendMagicLinkEmail({
+              to: email,
+              url,
+            });
+          },
+        }),
+      ],
+      advanced: {
+        cookiePrefix: "learnify",
+      },
+      session: {
+        cookieCache: {
+          enabled: true,
+          maxAge: 5 * 60,
+        },
+      },
+      account: {
+        accountLinking: {
+          enabled: true,
+        },
+      },
     });
   }
 

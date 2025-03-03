@@ -11,8 +11,8 @@ const GlassCard = ({ children, className }: Props) => {
   return (
     <Card
       className={cn(
-        className,
-        'backdrop--blur__safari rounded-2xl border-themeGray bg-themeGray bg-opacity-40 bg-clip-padding backdrop-blur-4xl backdrop-filter'
+        'rounded-2xl border border-gray-500/20 bg-gray/25 shadow-[0_20px_50px_rgba(0,_0,_0,_0.7)] backdrop-blur-xl',
+        className
       )}
     >
       {children}
