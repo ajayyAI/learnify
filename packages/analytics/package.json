@@ -9,7 +9,7 @@
   "dependencies": {
     "@next/third-parties": "^15.1.5",
     "@vercel/analytics": "^1.4.1",
-    "posthog-js": "^1.207.2",
+    "posthog-js": "^1.225.0",
     "posthog-node": "^4.4.1",
     "react": "^19.0.0",
     "server-only": "^0.0.1"
