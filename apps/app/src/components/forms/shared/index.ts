@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-const PASSWORD_REGEX =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,64}$/;
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/;
 const NAME_REGEX = /^[a-zA-Z\s-']+$/;
 const VALID_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/jpg'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -13,7 +12,7 @@ export const VALIDATORS = {
     .max(64, { message: 'Password cannot be longer than 64 characters' })
     .refine(
       (value) => PASSWORD_REGEX.test(value),
-      'Password must include at least one uppercase letter, one lowercase letter, one number, and one special character'
+      'Password must include at least one uppercase letter, one lowercase letter, and one number'
     ),
 
   EMAIL: z

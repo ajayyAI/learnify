@@ -40,11 +40,10 @@ export class AuthService {
         maxPasswordLength: 24,
         requireEmailVerification: true,
         sendResetPassword: async ({ user, url }) => {
-          await this.emailService.emails.send({
-            from: "Acme <onboarding@resend.dev>",
+          await this.emailService.sendPasswordResetEmail({
             to: user.email,
-            subject: "Reset Password",
-            html: `Click the link to reset your password: ${url}`,
+            url,
+            name: user.name,
           });
         },
       },
@@ -52,11 +51,10 @@ export class AuthService {
         sendOnSignUp: true,
         autoSignInAfterVerification: true,
         sendVerificationEmail: async ({ user, url }) => {
-          await this.emailService.emails.send({
-            from: "Acme <onboarding@resend.dev>",
+          await this.emailService.sendVerificationEmail({
             to: user.email,
-            subject: "Email Verification",
-            html: `Click the link to verify your email: ${url}`,
+            url,
+            name: user.name,
           });
         },
       },
@@ -65,11 +63,9 @@ export class AuthService {
         magicLink({
           disableSignUp: true,
           sendMagicLink: async ({ email, url }) => {
-            await this.emailService.emails.send({
-              from: "Acme <onboarding@resend.dev>",
+            await this.emailService.sendMagicLinkEmail({
               to: email,
-              subject: "Magic Link",
-              html: `Click the link to sign in into your account: ${url}`,
+              url,
             });
           },
         }),
