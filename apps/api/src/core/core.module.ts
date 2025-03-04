@@ -1,29 +1,34 @@
-import { Global, Module } from "@nestjs/common";
-import { ConfigModule } from "@nestjs/config";
-import { APP_PIPE } from "@nestjs/core";
+import { Module } from "@nestjs/common";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ZodValidationPipe } from "nestjs-zod";
+import { AuthModule } from "../features/auth/auth.module";
 import { LoggerModule } from "../infrastructure/logging/logger.module";
 import { PrismaModule } from "../infrastructure/prisma/prisma.module";
-import { AppConfigService } from "./config/config.service";
-import { validationSchema } from "./config/validation.schema";
+import { ConfigModule } from "./config/config.module";
+import { AllExceptionsFilter } from "./filters/all-exceptions.filter";
+import { AuthGuard } from "./guards";
+import { ApiResponseInterceptor } from "./interceptors/api-response.interceptor";
 
-@Global()
 @Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      validate: (config) => validationSchema.parse(config),
-    }),
-    LoggerModule,
-    PrismaModule,
-  ],
+  imports: [ConfigModule, LoggerModule, PrismaModule, AuthModule],
   providers: [
-    AppConfigService,
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
+    },
     {
       provide: APP_PIPE,
       useClass: ZodValidationPipe,
     },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ApiResponseInterceptor,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard,
+    },
   ],
-  exports: [AppConfigService, PrismaModule],
+  exports: [PrismaModule],
 })
 export class CoreModule {}

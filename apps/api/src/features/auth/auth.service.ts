@@ -6,9 +6,11 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { magicLink, openAPI } from "better-auth/plugins";
 
+type BetterAuthInstance = ReturnType<typeof betterAuth>;
+
 @Injectable()
 export class AuthService {
-  public auth;
+  public auth: BetterAuthInstance;
 
   constructor(
     private prisma: PrismaService,

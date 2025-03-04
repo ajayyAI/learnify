@@ -1,4 +1,4 @@
-interface ValidationError {
+export interface ValidationError {
   field: string;
   message: string;
   code: string;
@@ -11,6 +11,15 @@ export interface ApiError {
   errors?: ValidationError[];
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
 export interface ApiResponseMeta {
   timestamp: string;
   requestId: string;
@@ -18,14 +27,7 @@ export interface ApiResponseMeta {
   method: string;
   statusCode: HttpStatus;
   processingTime?: number;
-  pagination?: {
-    page: number;
-    limit: number;
-    totalItems: number;
-    totalPages: number;
-    hasNextPage: boolean;
-    hasPreviousPage: boolean;
-  };
+  pagination?: PaginationMeta;
 }
 
 export interface ApiResponse<T> {
@@ -36,7 +38,6 @@ export interface ApiResponse<T> {
 }
 
 // --- codes ---
-
 export enum HttpStatus {
   CONTINUE = 100,
   SWITCHING_PROTOCOLS = 101,
@@ -89,40 +90,23 @@ export enum HttpStatus {
 }
 
 export enum ErrorCode {
-  // Validation Errors (400)
   VALIDATION_ERROR = 'VALIDATION_ERROR',
   INVALID_REQUEST = 'INVALID_REQUEST',
-
-  // Authentication Errors (401)
   UNAUTHORIZED = 'UNAUTHORIZED',
   INVALID_CREDENTIALS = 'INVALID_CREDENTIALS',
   TOKEN_EXPIRED = 'TOKEN_EXPIRED',
-
-  // Authorization Errors (403)
   FORBIDDEN = 'FORBIDDEN',
   INSUFFICIENT_PERMISSIONS = 'INSUFFICIENT_PERMISSIONS',
-
-  // Not Found (404)
   NOT_FOUND = 'NOT_FOUND',
   RESOURCE_NOT_FOUND = 'RESOURCE_NOT_FOUND',
-
-  // Conflict Errors (409)
   CONFLICT = 'CONFLICT',
   DUPLICATE_ENTRY = 'DUPLICATE_ENTRY',
   RESOURCE_EXISTS = 'RESOURCE_EXISTS',
-
-  // Business Logic Errors (422)
   BUSINESS_ERROR = 'BUSINESS_ERROR',
   INVALID_STATE = 'INVALID_STATE',
-
-  // Rate Limiting (429)
   TOO_MANY_REQUESTS = 'TOO_MANY_REQUESTS',
-
-  // Server Errors (500)
   INTERNAL_ERROR = 'INTERNAL_ERROR',
   DATABASE_ERROR = 'DATABASE_ERROR',
   EXTERNAL_SERVICE_ERROR = 'EXTERNAL_SERVICE_ERROR',
-
-  // Service Unavailable (503)
   SERVICE_UNAVAILABLE = 'SERVICE_UNAVAILABLE',
 }

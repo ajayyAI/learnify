@@ -38,18 +38,34 @@ async function bootstrap() {
   const port = configService.get("PORT");
   await app.listen(port);
 
-  app.get(Logger).log(`Application is running on: http://localhost:${port}`);
-  app
-    .get(Logger)
-    .log(`Health check endpoint: http://localhost:${port}/api/v1/health`);
-  app
-    .get(Logger)
-    .log(`Auth documentation: http://localhost:${port}/api/auth/reference`);
-  app
-    .get(Logger)
-    .log(
-      `API documentation: http://localhost:${port}/${configService.get("API_PREFIX")}/reference`,
-    );
+  const logger = app.get(Logger);
+  logger.log(`Application is running on: http://localhost:${port}`);
+  logger.log(`Health check endpoint: http://localhost:${port}/api/v1/health`);
+  logger.log(`Auth documentation: http://localhost:${port}/api/auth/reference`);
+  logger.log(
+    `API documentation: http://localhost:${port}/${configService.get("API_PREFIX")}/reference`,
+  );
+
+  const signals = ["SIGTERM", "SIGINT", "SIGUSR2"];
+
+  for (const signal of signals) {
+    process.on(signal, async () => {
+      logger.log(`Received ${signal} signal. Starting graceful shutdown...`);
+
+      try {
+        await app.close();
+        logger.log("Application shut down successfully");
+        process.exit(0);
+      } catch (error) {
+        logger.error("Error during application shutdown", error);
+        process.exit(1);
+      }
+    });
+  }
 }
 
-bootstrap();
+bootstrap().catch((err) => {
+  // biome-ignore lint/suspicious/noConsole: <explanation>
+  console.error("Error starting application:", err);
+  process.exit(1);
+});
