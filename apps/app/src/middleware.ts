@@ -1,3 +1,4 @@
+import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 
 const authRoutes = [
@@ -12,14 +13,17 @@ const protectedRoutes = ['/profile', '/enrolled-courses', '/course'];
 
 export async function middleware(request: NextRequest) {
   try {
-    const cookies = request.cookies;
+    const sessionCookie = getSessionCookie(request, {
+      cookiePrefix: 'learnify',
+    });
+    const hasValidSession = sessionCookie != null;
+
     const path = request.nextUrl.pathname;
     const isAuthRoute = authRoutes.some((route) => path.startsWith(route));
     const isProtectedRoute = protectedRoutes.some((route) =>
       path.startsWith(route)
     );
 
-    const hasValidSession = cookies.has('learnify.session_token');
     if (isAuthRoute && hasValidSession) {
       return NextResponse.redirect(new URL('/', request.url));
     }
