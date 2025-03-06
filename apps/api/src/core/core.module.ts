@@ -5,9 +5,9 @@ import { AuthModule } from "../features/auth/auth.module";
 import { LoggerModule } from "../infrastructure/logging/logger.module";
 import { PrismaModule } from "../infrastructure/prisma/prisma.module";
 import { ConfigModule } from "./config/config.module";
-import { AllExceptionsFilter } from "./filters/all-exceptions.filter";
-import { AuthGuard } from "./guards";
-import { ApiResponseInterceptor } from "./interceptors/api-response.interceptor";
+import { AllExceptionsFilter } from "./filters";
+import { AuthGuard, RolesGuard } from "./guards";
+import { ApiResponseInterceptor } from "./interceptors";
 
 @Module({
   imports: [ConfigModule, LoggerModule, PrismaModule, AuthModule],
@@ -27,6 +27,10 @@ import { ApiResponseInterceptor } from "./interceptors/api-response.interceptor"
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
   exports: [PrismaModule],
