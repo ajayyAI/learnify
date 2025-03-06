@@ -10,6 +10,7 @@ export const validationSchema = z.object({
   ENABLE_SWAGGER: z.coerce.boolean().optional(),
   CORS_ORIGINS: z.string().optional(),
   DATABASE_URL: z.string().url(),
+  DATABASE_CONNECTION_LIMIT: z.coerce.number().default(10),
   AWS_REGION: z.string(),
   AWS_ACCESS_KEY_ID: z.string(),
   AWS_SECRET_ACCESS_KEY: z.string(),
