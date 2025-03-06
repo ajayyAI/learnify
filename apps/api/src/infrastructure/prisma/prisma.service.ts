@@ -192,13 +192,11 @@ export class PrismaService
     const signals = ["SIGINT", "SIGTERM", "SIGUSR2"] as const;
 
     for (const signal of signals) {
-      // Remove existing listeners
       process
         .listeners(signal)
         .filter((listener) => listener.name === "prismaShutdownHook")
         .forEach((listener) => process.removeListener(signal, listener));
 
-      // Add new listener
       const shutdownHook = async () => {
         this.logger.log(
           `${signal} received, closing database connections gracefully`,
@@ -224,8 +222,6 @@ export class PrismaService
   private static createPrismaOptions(
     configService: AppConfigService,
   ): Prisma.PrismaClientOptions {
-    const isProd = process.env.NODE_ENV === "production";
-
     return {
       log: [
         { level: "warn", emit: "event" },
@@ -236,9 +232,6 @@ export class PrismaService
           url: configService.get("DATABASE_URL"),
         },
       },
-      ...(isProd && {
-        connectionLimit: configService.get("DATABASE_CONNECTION_LIMIT") || 10,
-      }),
     };
   }
 }

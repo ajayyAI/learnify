@@ -1,14 +1,18 @@
+import { BaseRepository } from "@/core/repositories/base.repository";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Category, Prisma } from "@prisma/client";
+import { PaginatedResponse } from "@learnify/types";
 import slugify from "slugify";
 import { CategoryQueryDto } from "./dto/category-query.dto";
 import { CreateCategoryDto } from "./dto/create-category.dto";
 import { UpdateCategoryDto } from "./dto/update-category.dto";
 
 @Injectable()
-export class CategoryRepository {
-  constructor(private prisma: PrismaService) {}
+export class CategoryRepository extends BaseRepository {
+  constructor(private prisma: PrismaService) {
+    super("CategoryRepository");
+  }
 
   async create(data: CreateCategoryDto): Promise<Category> {
     const slug = data.slug || slugify(data.name, { lower: true, strict: true });
@@ -45,7 +49,7 @@ export class CategoryRepository {
 
   async findAll(
     params: CategoryQueryDto,
-  ): Promise<{ data: Category[]; total: number }> {
+  ): Promise<PaginatedResponse<Category>> {
     const { skip, take, orderBy, parentId, includeChildren } = params;
 
     const where: Prisma.CategoryWhereInput = {};
@@ -71,9 +75,10 @@ export class CategoryRepository {
       };
     }
 
-    const data = await this.prisma.category.findMany(query);
+    const items = await this.prisma.category.findMany(query);
 
-    return { data, total };
+    // Create standardized paginated response
+    return this.createPaginatedResult(items, total, { skip, take });
   }
 
   async findAllFlat(): Promise<Category[]> {

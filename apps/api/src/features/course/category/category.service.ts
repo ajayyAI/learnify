@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Category } from "@prisma/client";
+import { PaginatedResponse } from "@learnify/types";
 import { CategoryRepository } from "./category.repository";
 import { CategoryQueryDto } from "./dto/category-query.dto";
 import { CreateCategoryDto } from "./dto/create-category.dto";
@@ -24,20 +25,12 @@ export class CategoryService {
     }
   }
 
-  async findAll(
-    query: CategoryQueryDto,
-  ): Promise<{ data: Category[]; total: number; skip: number; take: number }> {
+  async findAll(query: CategoryQueryDto): Promise<PaginatedResponse<Category>> {
     this.logger.debug(
       `Fetching categories with query: ${JSON.stringify(query)}`,
     );
     try {
-      const { data, total } = await this.categoryRepository.findAll(query);
-      return {
-        data,
-        total,
-        skip: query.skip,
-        take: query.take,
-      };
+      return await this.categoryRepository.findAll(query);
     } catch (error) {
       this.logger.error(
         `Failed to fetch categories: ${error.message}`,
