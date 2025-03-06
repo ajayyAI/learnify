@@ -107,17 +107,4 @@ export class CategoryService {
       throw error;
     }
   }
-
-  async getHierarchy(): Promise<Category[]> {
-    this.logger.debug("Fetching category hierarchy");
-    try {
-      return await this.categoryRepository.getHierarchy();
-    } catch (error) {
-      this.logger.error(
-        `Failed to fetch category hierarchy: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
 }

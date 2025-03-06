@@ -5,7 +5,11 @@ import { AuthModule } from "../features/auth/auth.module";
 import { LoggerModule } from "../infrastructure/logging/logger.module";
 import { PrismaModule } from "../infrastructure/prisma/prisma.module";
 import { ConfigModule } from "./config/config.module";
-import { AllExceptionsFilter } from "./filters";
+import {
+  AllExceptionsFilter,
+  PrismaExceptionFilter,
+  ZodValidationExceptionFilter,
+} from "./filters";
 import { AuthGuard, RolesGuard } from "./guards";
 import { ApiResponseInterceptor } from "./interceptors";
 
@@ -15,6 +19,14 @@ import { ApiResponseInterceptor } from "./interceptors";
     {
       provide: APP_FILTER,
       useClass: AllExceptionsFilter,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: ZodValidationExceptionFilter,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: PrismaExceptionFilter,
     },
     {
       provide: APP_PIPE,

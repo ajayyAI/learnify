@@ -1,5 +1,4 @@
 import { HttpException, HttpStatus, Logger } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
 import {
   ApiError,
   ApiResponse,
@@ -7,7 +6,7 @@ import {
   ValidationError,
 } from "@learnify/types";
 import { Request } from "express";
-import { ZodError } from "zod";
+
 import { createApiError, mapHttpStatusToErrorCode } from "./error.utils";
 import { createResponseMetadata } from "./request.utils";
 
@@ -61,36 +60,6 @@ function handleHttpException(error: HttpException): {
   return { statusCode, errorCode, message, validationErrors };
 }
 
-function handleZodError(
-  error: ZodError,
-  isProduction: boolean,
-): {
-  statusCode: number;
-  errorCode: ErrorCode;
-  message: string;
-  validationErrors: ValidationError[];
-  details?: string;
-} {
-  const statusCode = HttpStatus.BAD_REQUEST;
-  const errorCode = ErrorCode.VALIDATION_ERROR;
-  const message = "The provided data is invalid";
-
-  const validationErrors = error.errors.map((err) => {
-    const fieldPath = err.path.length > 0 ? err.path.join(".") : "unknown";
-    return {
-      field: fieldPath,
-      message: formatZodErrorMessage(err.message),
-      code: err.code.toLowerCase(),
-    };
-  });
-
-  const details = isProduction
-    ? undefined
-    : error.format()._errors?.join(", ") || "Validation failed";
-
-  return { statusCode, errorCode, message, validationErrors, details };
-}
-
 export function processError(
   error: unknown,
   options: ErrorHandlerOptions,
@@ -111,19 +80,6 @@ export function processError(
     errorCode = result.errorCode;
     message = result.message;
     validationErrors = result.validationErrors;
-  } else if (error instanceof ZodError) {
-    const result = handleZodError(error, options.isProduction);
-    statusCode = result.statusCode;
-    errorCode = result.errorCode;
-    message = result.message;
-    validationErrors = result.validationErrors;
-    details = result.details;
-  } else if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    const prismaError = processPrismaError(error);
-    statusCode = prismaError.statusCode;
-    errorCode = prismaError.errorCode;
-    message = prismaError.message;
-    details = prismaError.details;
   } else if (error instanceof Error) {
     message = error.message;
     stack = error.stack;
@@ -202,60 +158,4 @@ export function handleApiError(
       HttpStatus.INTERNAL_SERVER_ERROR,
     );
   }
-}
-
-function processPrismaError(exception: Prisma.PrismaClientKnownRequestError): {
-  statusCode: number;
-  errorCode: ErrorCode;
-  message: string;
-  details?: string;
-} {
-  let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
-  let errorCode = ErrorCode.INTERNAL_ERROR;
-  let message = "Database error";
-  let details: string | undefined;
-
-  switch (exception.code) {
-    case "P2002": {
-      statusCode = HttpStatus.CONFLICT;
-      errorCode = ErrorCode.CONFLICT;
-      const target = exception.meta?.target as string[] | undefined;
-      const field = target ? target.join(", ") : "field";
-      message = `A record with this ${field} already exists`;
-      break;
-    }
-    case "P2003": {
-      statusCode = HttpStatus.BAD_REQUEST;
-      errorCode = ErrorCode.INVALID_REQUEST;
-      message = "Related record not found";
-      break;
-    }
-    case "P2001":
-    case "P2018":
-    case "P2025": {
-      statusCode = HttpStatus.NOT_FOUND;
-      errorCode = ErrorCode.NOT_FOUND;
-      message = "Record not found";
-      break;
-    }
-    case "P2011": {
-      statusCode = HttpStatus.BAD_REQUEST;
-      errorCode = ErrorCode.INVALID_REQUEST;
-      message = "Required field missing";
-      break;
-    }
-    default:
-      details = `${exception.code}: ${exception.message}`;
-  }
-
-  return { statusCode, errorCode, message, details };
-}
-
-function formatZodErrorMessage(message: string): string {
-  return message
-    .replace(/String/g, "Value")
-    .replace(/Number/g, "Value")
-    .replace(/must be/g, "should be")
-    .replace(/Invalid/g, "Invalid value")
-    .trim();
 }

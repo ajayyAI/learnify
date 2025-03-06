@@ -1,6 +1,11 @@
 import { BaseRepository } from "@/core/repositories/base.repository";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { Category, Prisma } from "@prisma/client";
 import { PaginatedResponse } from "@learnify/types";
 import slugify from "slugify";
@@ -22,7 +27,9 @@ export class CategoryRepository extends BaseRepository {
     });
 
     if (existingCategory) {
-      throw new Error(`Category with slug '${slug}' already exists`);
+      throw new ConflictException(
+        `Category with slug '${slug}' already exists`,
+      );
     }
 
     if (data.parentId) {
@@ -50,7 +57,14 @@ export class CategoryRepository extends BaseRepository {
   async findAll(
     params: CategoryQueryDto,
   ): Promise<PaginatedResponse<Category>> {
-    const { skip, take, orderBy, parentId, includeChildren } = params;
+    const {
+      skip,
+      take,
+      orderByField,
+      orderByDirection,
+      parentId,
+      includeChildren,
+    } = params;
 
     const where: Prisma.CategoryWhereInput = {};
 
@@ -64,9 +78,7 @@ export class CategoryRepository extends BaseRepository {
       where,
       skip,
       take,
-      orderBy: orderBy
-        ? { [orderBy.field]: orderBy.direction }
-        : { createdAt: "desc" },
+      orderBy: { [orderByField]: orderByDirection },
     };
 
     if (includeChildren) {
@@ -77,7 +89,6 @@ export class CategoryRepository extends BaseRepository {
 
     const items = await this.prisma.category.findMany(query);
 
-    // Create standardized paginated response
     return this.createPaginatedResult(items, total, { skip, take });
   }
 
@@ -140,12 +151,14 @@ export class CategoryRepository extends BaseRepository {
       });
 
       if (existingCategory && existingCategory.id !== id) {
-        throw new Error(`Category with slug '${data.slug}' already exists`);
+        throw new ConflictException(
+          `Category with slug '${data.slug}' already exists`,
+        );
       }
     }
 
     if (data.name && !data.slug) {
-      data.slug = slugify(data.name);
+      data.slug = slugify(data.name, { lower: true, strict: true });
 
       const existingCategory = await this.prisma.category.findUnique({
         where: { slug: data.slug },
@@ -158,7 +171,7 @@ export class CategoryRepository extends BaseRepository {
 
     if (data.parentId) {
       if (data.parentId === id) {
-        throw new Error("Category cannot be its own parent");
+        throw new BadRequestException("Category cannot be its own parent");
       }
 
       await this.ensureNoCircularReference(id, data.parentId);
@@ -178,7 +191,9 @@ export class CategoryRepository extends BaseRepository {
     });
 
     if (childrenCount > 0) {
-      throw new Error("Cannot delete a category that has child categories");
+      throw new ConflictException(
+        "Cannot delete a category that has child categories",
+      );
     }
 
     const coursesCount = await this.prisma.course.count({
@@ -186,44 +201,14 @@ export class CategoryRepository extends BaseRepository {
     });
 
     if (coursesCount > 0) {
-      throw new Error("Cannot delete a category that has associated courses");
+      throw new ConflictException(
+        "Cannot delete a category that has associated courses",
+      );
     }
 
     return this.prisma.category.delete({
       where: { id },
     });
-  }
-
-  async getHierarchy(): Promise<Category[]> {
-    const rootCategories = await this.prisma.category.findMany({
-      where: { parentId: null },
-      include: { children: true },
-      orderBy: { name: "asc" },
-    });
-
-    for (const rootCategory of rootCategories) {
-      await this.populateChildren(rootCategory);
-    }
-
-    return rootCategories;
-  }
-
-  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-  private async populateChildren(category: any): Promise<void> {
-    if (category.children && category.children.length > 0) {
-      for (const child of category.children) {
-        const children = await this.prisma.category.findMany({
-          where: { parentId: child.id },
-          orderBy: { name: "asc" },
-        });
-
-        child.children = children;
-
-        if (children.length > 0) {
-          await this.populateChildren(child);
-        }
-      }
-    }
   }
 
   private async ensureNoCircularReference(
@@ -235,11 +220,13 @@ export class CategoryRepository extends BaseRepository {
 
     while (currentParentId) {
       if (visitedIds.has(currentParentId)) {
-        throw new Error("Circular reference detected in category hierarchy");
+        throw new BadRequestException(
+          "Circular reference detected in category hierarchy",
+        );
       }
 
       if (currentParentId === categoryId) {
-        throw new Error(
+        throw new BadRequestException(
           "Cannot set a child category as the parent (circular reference)",
         );
       }

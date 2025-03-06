@@ -78,16 +78,18 @@ export class CategoryController {
     example: 10,
   })
   @ApiQuery({
-    name: "orderBy.field",
+    name: "orderByField",
     required: false,
     type: String,
     description: "Field to order by",
+    example: "createdAt",
   })
   @ApiQuery({
-    name: "orderBy.direction",
+    name: "orderByDirection",
     required: false,
     enum: ["asc", "desc"],
     description: "Direction of ordering",
+    example: "desc",
   })
   @ApiQuery({
     name: "parentId",
@@ -107,7 +109,14 @@ export class CategoryController {
     description: "List of categories",
   })
   async findAll(
-    @Query(new ValidationPipe({ transform: true })) query: CategoryQueryDto,
+    @Query(
+      new ValidationPipe({
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+        forbidNonWhitelisted: false,
+      }),
+    )
+    query: CategoryQueryDto,
   ) {
     return await this.categoryService.findAll(query);
   }
@@ -121,17 +130,6 @@ export class CategoryController {
   })
   async findAllFlat() {
     return await this.categoryService.findAllFlat();
-  }
-
-  @Get("hierarchy")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get hierarchical tree of categories" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Hierarchical tree of categories",
-  })
-  async getHierarchy() {
-    return await this.categoryService.getHierarchy();
   }
 
   @Get(":id")
