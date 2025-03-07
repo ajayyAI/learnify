@@ -15,7 +15,6 @@ import {
   ValidationPipe,
 } from "@nestjs/common";
 import {
-  ApiBearerAuth,
   ApiBody,
   ApiOperation,
   ApiParam,
@@ -40,7 +39,6 @@ export class CategoryController {
   @Post()
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  @ApiBearerAuth()
   @ApiOperation({ summary: "Create a new category" })
   @ApiBody({ type: CreateCategoryDto })
   @ApiResponse({
@@ -187,7 +185,6 @@ export class CategoryController {
   @Patch(":id")
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiBearerAuth()
   @ApiOperation({ summary: "Update a category" })
   @ApiParam({ name: "id", description: "Category ID" })
   @ApiBody({ type: UpdateCategoryDto })
@@ -218,7 +215,6 @@ export class CategoryController {
   @Delete(":id")
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiBearerAuth()
   @ApiOperation({ summary: "Delete a category" })
   @ApiParam({ name: "id", description: "Category ID" })
   @ApiResponse({
