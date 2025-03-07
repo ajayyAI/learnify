@@ -17,16 +17,12 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest();
+
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-
-    if (isPublic) {
-      return true;
-    }
-
-    const request = context.switchToHttp().getRequest();
 
     if (request.path.startsWith("/api/auth/")) {
       return true;
@@ -37,14 +33,26 @@ export class AuthGuard implements CanActivate {
         headers: fromNodeHeaders(request.headers),
       });
 
+      if (session) {
+        request.user = session.user;
+      }
+
+      if (isPublic) {
+        return true;
+      }
+
       if (!session) {
         throw new UnauthorizedException("Authentication required");
       }
 
-      request.user = session.user;
-
       return true;
     } catch (_error) {
+      // For public routes, allow access even if authentication fails
+      if (isPublic) {
+        return true;
+      }
+
+      // For protected routes, deny access
       throw new UnauthorizedException("Authentication failed");
     }
   }
