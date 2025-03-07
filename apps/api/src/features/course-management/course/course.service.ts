@@ -186,10 +186,16 @@ export class CourseService {
     }
   }
 
+  /**
+   * Restores an archived course to draft status
+   *
+   * @param id - The ID of the archived course to restore
+   * @returns The restored course with DRAFT status
+   */
   async unarchiveCourse(id: string): Promise<Course> {
     this.logger.log(`Unarchiving course with ID: ${id}`);
     try {
-      return await this.courseRepository.unArchivedCourse(id);
+      return await this.courseRepository.unarchiveCourse(id);
     } catch (error) {
       this.logger.error(
         `Failed to unarchive course: ${error.message}`,
