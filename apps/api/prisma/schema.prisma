@@ -102,6 +102,11 @@ enum NotificationType {
   PROMOTION
 }
 
+enum ResourceType {
+  INTERNAL
+  EXTERNAL
+}
+
 model User {
   id                String                 @id @default(cuid())
   name              String
@@ -200,7 +205,7 @@ model Asset {
   metadata        Json?            @db.JsonB
   altText         String?          @db.Text
   courses         Course[]         @relation("CourseThumbnail")
-  coursePreview   Course[]         @relation("CoursePreviewVideo")
+  coursePromo     Course[]         @relation("CoursePromoVideo")
   lessons         Lesson[]         @relation("LessonMedia")
   lessonResources LessonResource[]
   createdAt       DateTime         @default(now())
@@ -216,17 +221,18 @@ model Asset {
 }
 
 model LessonResource {
-  id           String   @id @default(cuid())
+  id           String       @id @default(cuid())
   lessonId     String
-  assetId      String
-  title        String?  @db.VarChar(100)
-  displayOrder Int      @default(0)
-  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  asset        Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  assetId      String?
+  externalUrl  String?      @db.Text
+  resourceType ResourceType @default(INTERNAL)
+  title        String       @db.VarChar(100)
+  displayOrder Int          @default(0)
+  lesson       Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  asset        Asset?       @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
-  @@unique([lessonId, assetId])
   @@index([lessonId])
   @@index([assetId])
   @@map("lesson_resource")
@@ -268,8 +274,8 @@ model Course {
   salePriceEndDate    DateTime?
   thumbnailId         String?
   thumbnail           Asset?             @relation("CourseThumbnail", fields: [thumbnailId], references: [id], onDelete: SetNull)
-  previewVideoId      String?
-  previewVideo        Asset?             @relation("CoursePreviewVideo", fields: [previewVideoId], references: [id], onDelete: SetNull)
+  promoVideoId        String?
+  promoVideo          Asset?             @relation("CoursePromoVideo", fields: [promoVideoId], references: [id], onDelete: SetNull)
   durationSeconds     Int                @default(0)
   lessonCount         Int                @default(0)
   enrollmentCount     Int                @default(0)
@@ -296,7 +302,7 @@ model Course {
   @@index([publishedAt])
   @@index([slug])
   @@index([thumbnailId])
-  @@index([previewVideoId])
+  @@index([promoVideoId])
   @@map("course")
 }
 
