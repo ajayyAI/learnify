@@ -108,7 +108,12 @@ export const VALIDATION = {
  */
 export const INCLUDE_OPTIONS = {
   BASIC: {
-    category: true,
+    category: {
+      select: {
+        id: true,
+        name: true,
+      },
+    },
     instructors: {
       include: {
         instructor: {
@@ -118,14 +123,30 @@ export const INCLUDE_OPTIONS = {
             email: true,
             image: true,
             headline: true,
+            bio: true,
+            socialLinks: true,
+            website: true,
           },
         },
       },
     },
-    thumbnail: true,
+    thumbnail: {
+      select: {
+        id: true,
+        objectKey: true,
+        fileName: true,
+        mimeType: true,
+        altText: true,
+      },
+    },
   },
   DETAILED: {
-    category: true,
+    category: {
+      select: {
+        id: true,
+        name: true,
+      },
+    },
     creator: {
       select: {
         id: true,
@@ -145,12 +166,33 @@ export const INCLUDE_OPTIONS = {
             email: true,
             image: true,
             headline: true,
+            bio: true,
+            socialLinks: true,
+            website: true,
           },
         },
       },
     },
-    thumbnail: true,
-    promoVideo: true,
+    thumbnail: {
+      select: {
+        id: true,
+        objectKey: true,
+        fileName: true,
+        mimeType: true,
+        altText: true,
+      },
+    },
+    promoVideo: {
+      select: {
+        id: true,
+        objectKey: true,
+        muxPlaybackId: true,
+        muxAssetId: true,
+        fileName: true,
+        mimeType: true,
+        duration: true,
+      },
+    },
     chapters: {
       orderBy: { displayOrder: "asc" },
       include: {
@@ -175,8 +217,26 @@ export const INCLUDE_OPTIONS = {
         },
       },
     },
-    thumbnail: true,
-    promoVideo: true,
+    thumbnail: {
+      select: {
+        id: true,
+        objectKey: true,
+        fileName: true,
+        mimeType: true,
+        altText: true,
+      },
+    },
+    promoVideo: {
+      select: {
+        id: true,
+        objectKey: true,
+        muxPlaybackId: true,
+        muxAssetId: true,
+        fileName: true,
+        mimeType: true,
+        duration: true,
+      },
+    },
     category: true,
     instructors: {
       include: {

@@ -1,3 +1,4 @@
+import { AppConfigService } from "@/core/config/config.service";
 import { BaseRepository } from "@/core/repositories/base.repository";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Injectable, NotFoundException } from "@nestjs/common";
@@ -10,6 +11,7 @@ import {
 } from "../constants/course.constants";
 import { CourseQueryDto } from "../dto";
 import {
+  CourseFormatterOptions,
   buildCourseWhereConditions,
   formatCourseForPresentation,
 } from "../utils/course.utils";
@@ -19,8 +21,14 @@ import {
  */
 @Injectable()
 export class CourseQueryService extends BaseRepository {
-  constructor(private prisma: PrismaService) {
+  private readonly formatterOptions: CourseFormatterOptions;
+
+  constructor(
+    private prisma: PrismaService,
+    private configService: AppConfigService,
+  ) {
     super("CourseQueryService");
+    this.formatterOptions = { configService: this.configService };
   }
 
   /**
@@ -64,7 +72,9 @@ export class CourseQueryService extends BaseRepository {
     }
 
     const items = await this.prisma.course.findMany(query);
-    const formattedItems = items.map(formatCourseForPresentation);
+    const formattedItems = items.map((item) =>
+      formatCourseForPresentation(item, this.formatterOptions),
+    );
 
     return this.createPaginatedResult(formattedItems, total, { skip, take });
   }
@@ -89,7 +99,7 @@ export class CourseQueryService extends BaseRepository {
       );
     }
 
-    return formatCourseForPresentation(course);
+    return formatCourseForPresentation(course, this.formatterOptions);
   }
 
   /**
@@ -112,7 +122,7 @@ export class CourseQueryService extends BaseRepository {
       );
     }
 
-    return formatCourseForPresentation(course);
+    return formatCourseForPresentation(course, this.formatterOptions);
   }
 
   /**

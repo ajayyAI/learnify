@@ -1,5 +1,10 @@
+import { AppConfigService } from "@/core/config/config.service";
+import {
+  getPromoVideoUrls,
+  getThumbnailUrl,
+} from "@/infrastructure/assets/asset-url.utils";
 import { Logger } from "@nestjs/common";
-import { Course, Prisma, PublishStatus } from "@prisma/client";
+import { Asset, Course, Prisma, PublishStatus } from "@prisma/client";
 import slugify from "slugify";
 import { LOG_MESSAGES } from "../constants/course.constants";
 import { UpdateCourseDto } from "../dto";
@@ -147,16 +152,74 @@ export function hasContentUpdates(data: UpdateCourseDto): boolean {
 }
 
 /**
- * Formats a course for presentation, removing sensitive fields
+ * Interface for course formatter options
+ */
+export interface CourseFormatterOptions {
+  readonly configService: AppConfigService;
+}
+
+/**
+ * Formats a course for presentation, removing sensitive fields and processing assets
  * @param course - Course object from database with potential includes
- * @returns Formatted course object
+ * @param options - Formatter options containing services needed for URL generation
+ * @returns Formatted course object with processed data
  */
 export function formatCourseForPresentation<
-  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-  T extends Course & { _count?: any },
->(course: T): Omit<T, "_count"> {
+  T extends Course & {
+    _count?: unknown;
+    thumbnail?: Partial<Asset> | null;
+    promoVideo?: Partial<Asset> | null;
+  },
+>(course: T, options: CourseFormatterOptions): Omit<T, "_count"> {
   // Remove any sensitive internal fields
-  const { _count, ...formattedCourse } = course;
+  const {
+    _count,
+    thumbnailId,
+    promoVideoId,
+    categoryId,
+    creatorId,
+    ...formattedCourse
+  } = course;
+
+  // Transform the thumbnail to a URL if present
+  if (formattedCourse.thumbnail) {
+    const thumbnailUrl = getThumbnailUrl(
+      formattedCourse.thumbnail,
+      options.configService,
+    );
+
+    // Replace the thumbnail asset with just the URL
+    (formattedCourse as unknown as { thumbnailUrl: string }).thumbnailUrl =
+      thumbnailUrl;
+    (formattedCourse as unknown as { thumbnail: Asset | null }).thumbnail =
+      undefined;
+  }
+
+  // Transform the promo video to URLs if present
+  if (formattedCourse.promoVideo) {
+    const { playbackUrl, thumbnailUrl } = getPromoVideoUrls(
+      formattedCourse.promoVideo,
+      options.configService,
+    );
+
+    // Replace the promo video asset with just the URLs
+    (
+      formattedCourse as unknown as {
+        promoVideoUrl: string;
+        promoVideoThumbnailUrl: string;
+      }
+    ).promoVideoUrl = playbackUrl;
+
+    (
+      formattedCourse as unknown as {
+        promoVideoThumbnailUrl: string;
+      }
+    ).promoVideoThumbnailUrl = thumbnailUrl;
+
+    // Remove the original asset object
+    (formattedCourse as unknown as { promoVideo: Asset | null }).promoVideo =
+      undefined;
+  }
 
   return formattedCourse as Omit<T, "_count">;
 }
