@@ -52,7 +52,6 @@ export class AuthGuard implements CanActivate {
         return true;
       }
 
-      // For protected routes, deny access
       throw new UnauthorizedException("Authentication failed");
     }
   }

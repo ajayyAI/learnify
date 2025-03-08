@@ -34,6 +34,10 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException("User role required for this route");
     }
 
+    if (!user.isActive) {
+      throw new ForbiddenException("User is not active");
+    }
+
     if (user.role === UserRole.ADMIN) {
       return true;
     }

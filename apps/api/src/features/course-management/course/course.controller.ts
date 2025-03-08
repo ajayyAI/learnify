@@ -13,6 +13,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
   ValidationPipe,
 } from "@nestjs/common";
 import {
@@ -26,6 +27,7 @@ import {
 import { PublishStatus, UserRole } from "@prisma/client";
 import { CourseService } from "./course.service";
 import { CourseQueryDto, CreateCourseDto, UpdateCourseDto } from "./dto";
+import { CourseOwnerGuard } from "./guards/course-owner.guard";
 
 @ApiTags("courses")
 @Controller({
@@ -36,7 +38,7 @@ export class CourseController {
   constructor(private readonly courseService: CourseService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create a new course" })
   @ApiBody({ type: CreateCourseDto })
@@ -262,7 +264,8 @@ export class CourseController {
   }
 
   @Patch(":id")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update a course" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -287,18 +290,13 @@ export class CourseController {
   async update(
     @Param("id") id: string,
     @Body() updateCourseDto: UpdateCourseDto,
-    @CurrentUser() user: { id: string; role: UserRole },
   ) {
-    if (user.role !== UserRole.ADMIN) {
-      throw new ForbiddenException(
-        "You don't have permission to update this course",
-      );
-    }
     return await this.courseService.update(id, updateCourseDto);
   }
 
   @Delete(":id")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Soft delete a course" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -315,18 +313,7 @@ export class CourseController {
     status: HttpStatus.NOT_FOUND,
     description: "Course not found",
   })
-  async remove(
-    @Param("id") id: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ) {
-    const course = await this.courseService.findById(id);
-
-    if (user.role !== UserRole.ADMIN && course.creatorId !== user.id) {
-      throw new ForbiddenException(
-        "You don't have permission to delete this course",
-      );
-    }
-
+  async remove(@Param("id") id: string) {
     return await this.courseService.remove(id);
   }
 
@@ -357,7 +344,8 @@ export class CourseController {
   }
 
   @Post(":id/instructors/:instructorId")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Add instructor to course" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -394,16 +382,7 @@ export class CourseController {
     isFeatured: boolean,
     @Query("canEdit", new DefaultValuePipe(false), ParseBoolPipe)
     canEdit: boolean,
-    @CurrentUser() user: { id: string; role: UserRole },
   ) {
-    const course = await this.courseService.findById(id);
-
-    if (user.role !== UserRole.ADMIN && course.creatorId !== user.id) {
-      throw new ForbiddenException(
-        "You don't have permission to add instructors to this course",
-      );
-    }
-
     await this.courseService.addInstructor(
       id,
       instructorId,
@@ -414,7 +393,8 @@ export class CourseController {
   }
 
   @Delete(":id/instructors/:instructorId")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Remove instructor from course" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -435,22 +415,14 @@ export class CourseController {
   async removeInstructor(
     @Param("id") id: string,
     @Param("instructorId") instructorId: string,
-    @CurrentUser() user: { id: string; role: UserRole },
   ) {
-    const course = await this.courseService.findById(id);
-
-    if (user.role !== UserRole.ADMIN && course.creatorId !== user.id) {
-      throw new ForbiddenException(
-        "You don't have permission to remove instructors from this course",
-      );
-    }
-
     await this.courseService.removeInstructor(id, instructorId);
     return { message: "Instructor removed successfully" };
   }
 
   @Post(":id/publish")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Publish a course" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -471,26 +443,13 @@ export class CourseController {
     status: HttpStatus.CONFLICT,
     description: "Course cannot be published (missing required content)",
   })
-  async publishCourse(
-    @Param("id") id: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ) {
-    const course = await this.courseService.findById(id);
-
-    const isAdmin = user.role === UserRole.ADMIN;
-    const isCreator = course.creatorId === user.id;
-
-    if (!(isAdmin || isCreator)) {
-      throw new ForbiddenException(
-        "You don't have permission to publish this course",
-      );
-    }
-
+  async publishCourse(@Param("id") id: string) {
     return await this.courseService.publishCourse(id);
   }
 
   @Post(":id/unpublish")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Unpublish a course (set to DRAFT)" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -511,26 +470,13 @@ export class CourseController {
     status: HttpStatus.CONFLICT,
     description: "Course cannot be unpublished (has active enrollments)",
   })
-  async unpublishCourse(
-    @Param("id") id: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ) {
-    const course = await this.courseService.findById(id);
-
-    const isAdmin = user.role === UserRole.ADMIN;
-    const isCreator = course.creatorId === user.id;
-
-    if (!(isAdmin || isCreator)) {
-      throw new ForbiddenException(
-        "You don't have permission to unpublish this course",
-      );
-    }
-
+  async unpublishCourse(@Param("id") id: string) {
     return await this.courseService.unpublishCourse(id);
   }
 
   @Post(":id/archive")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Archive a course" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -551,25 +497,13 @@ export class CourseController {
     status: HttpStatus.CONFLICT,
     description: "Course cannot be archived (has active enrollments)",
   })
-  async archiveCourse(
-    @Param("id") id: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ) {
-    const course = await this.courseService.findById(id);
-
-    const isAdmin = user.role === UserRole.ADMIN;
-    const isCreator = course.creatorId === user.id;
-
-    if (!(isAdmin || isCreator)) {
-      throw new ForbiddenException(
-        "You don't have permission to archive this course",
-      );
-    }
+  async archiveCourse(@Param("id") id: string) {
     return await this.courseService.archiveCourse(id);
   }
 
   @Post(":id/unarchive")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Unarchive a course (set to DRAFT)" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -590,20 +524,7 @@ export class CourseController {
     status: HttpStatus.BAD_REQUEST,
     description: "Course is not archived",
   })
-  async unarchiveCourse(
-    @Param("id") id: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ) {
-    const course = await this.courseService.findById(id);
-
-    const isAdmin = user.role === UserRole.ADMIN;
-    const isCreator = course.creatorId === user.id;
-
-    if (!(isAdmin || isCreator)) {
-      throw new ForbiddenException(
-        "You don't have permission to unarchive this course",
-      );
-    }
+  async unarchiveCourse(@Param("id") id: string) {
     return await this.courseService.unarchiveCourse(id);
   }
 }

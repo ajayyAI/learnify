@@ -95,6 +95,12 @@ export class AuthService {
             defaultValue: UserRole.STUDENT,
             input: false,
           },
+          isActive: {
+            type: "boolean",
+            required: false,
+            defaultValue: true,
+            input: false,
+          },
         },
       },
     });
