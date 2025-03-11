@@ -25,6 +25,12 @@ export const validationSchema = z.object({
   BETTER_AUTH_SECRET: z.string(),
   RESEND_API_KEY: z.string(),
   EMAIL_FROM: z.string(),
+
+  MUX_TOKEN_ID: z.string(),
+  MUX_TOKEN_SECRET: z.string(),
+  MUX_WEBHOOK_SECRET: z.string(),
+  MUX_SIGNING_KEY: z.string().optional(),
+  MUX_SIGNING_KEY_SECRET: z.string().optional(),
 });
 
 export type Config = z.infer<typeof validationSchema>;

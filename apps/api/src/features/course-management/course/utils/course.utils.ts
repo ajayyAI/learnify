@@ -1,8 +1,5 @@
 import { AppConfigService } from "@/core/config/config.service";
-import {
-  getPromoVideoUrls,
-  getThumbnailUrl,
-} from "@/infrastructure/assets/asset-url.utils";
+import { getThumbnailUrl } from "@/infrastructure/assets/asset-url.utils";
 import { Logger } from "@nestjs/common";
 import { Asset, Course, Prisma, PublishStatus } from "@prisma/client";
 import slugify from "slugify";
@@ -197,28 +194,7 @@ export function formatCourseForPresentation<
 
   // Transform the promo video to URLs if present
   if (formattedCourse.promoVideo) {
-    const { playbackUrl, thumbnailUrl } = getPromoVideoUrls(
-      formattedCourse.promoVideo,
-      options.configService,
-    );
-
-    // Replace the promo video asset with just the URLs
-    (
-      formattedCourse as unknown as {
-        promoVideoUrl: string;
-        promoVideoThumbnailUrl: string;
-      }
-    ).promoVideoUrl = playbackUrl;
-
-    (
-      formattedCourse as unknown as {
-        promoVideoThumbnailUrl: string;
-      }
-    ).promoVideoThumbnailUrl = thumbnailUrl;
-
-    // Remove the original asset object
-    (formattedCourse as unknown as { promoVideo: Asset | null }).promoVideo =
-      undefined;
+    // TODO: Add promo video URL generation logic
   }
 
   return formattedCourse as Omit<T, "_count">;
