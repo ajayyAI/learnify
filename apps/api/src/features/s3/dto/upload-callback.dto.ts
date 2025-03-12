@@ -2,19 +2,40 @@ import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
 /**
- * Schema for S3 upload completion callback
+ * Schema for S3 event notifications
+ * Based on the Amazon S3 Event Notification structure
+ * @see https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-content-structure.html
  */
-export const S3UploadCallbackSchema = z
+export const S3EventRecordSchema = z.object({
+  eventName: z.string().nonempty(),
+  s3: z.object({
+    bucket: z.object({
+      name: z.string().nonempty(),
+    }),
+    object: z.object({
+      key: z.string().nonempty(),
+      size: z.number().optional(),
+      eTag: z.string().optional(),
+    }),
+  }),
+});
+
+const S3UploadCallbackSchemaForEvent = z
   .object({
-    assetId: z.string().trim(),
-    etag: z.string().optional(),
-    bucket: z.string(),
-    key: z.string(),
-    version: z.string().optional(),
+    Records: z.array(S3EventRecordSchema),
   })
   .strict();
 
 /**
- * DTO for S3 upload completion callback
+ * Type for S3 event record
  */
-export class S3UploadCallbackDto extends createZodDto(S3UploadCallbackSchema) {}
+export type S3EventRecord = z.infer<typeof S3EventRecordSchema>;
+
+/**
+ * DTO for S3 event notifications
+ * Based on the Amazon S3 Event Notification structure
+ * @see https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-content-structure.html
+ */
+export class S3UploadCallbackDto extends createZodDto(
+  S3UploadCallbackSchemaForEvent,
+) {}

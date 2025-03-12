@@ -11,7 +11,6 @@ import {
   HttpStatus,
   Logger,
   Post,
-  UnauthorizedException,
 } from "@nestjs/common";
 import {
   ApiBody,
@@ -32,15 +31,22 @@ export class MuxController {
 
   /**
    * Handles Mux webhook events.
+   * Processes asset creation, readiness, errors, and upload cancellation events.
+   *
    * @param body Webhook payload.
    * @param signature Mux signature.
+   * @returns Standard API response with success status
    */
   @Post("webhook")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Process Mux webhook event" })
+  @ApiOperation({
+    summary: "Process Mux webhook event",
+    description:
+      "Securely processes incoming Mux webhook events for asset status tracking",
+  })
   @ApiHeader({
     name: "mux-signature",
-    description: "Mux webhook signature",
+    description: "Mux webhook signature for request verification",
     required: true,
   })
   @ApiBody({ description: "Webhook event payload", type: MuxWebhookDto })
@@ -59,16 +65,30 @@ export class MuxController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: "Webhook processed successfully",
+    schema: {
+      type: "object",
+      properties: {
+        message: { type: "string", example: "Webhook processed successfully" },
+        data: {
+          type: "object",
+          properties: {
+            eventType: { type: "string", example: "video.asset.ready" },
+          },
+        },
+      },
+    },
   })
   public async handleWebhook(
     @Body() body: MuxWebhookDto,
     @Headers("mux-signature") signature: string,
   ) {
-    if (!this.muxWebhookService.verifyWebhookSignature(body, signature)) {
-      this.logger.warn("Invalid webhook signature");
-      throw new UnauthorizedException("Invalid webhook signature");
-    }
-
     await this.muxWebhookService.handleWebhookEvent(body, signature);
+
+    return {
+      message: "Webhook processed successfully",
+      data: {
+        eventType: body.type,
+      },
+    };
   }
 }

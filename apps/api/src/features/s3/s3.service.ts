@@ -4,6 +4,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   GetObjectCommandInput,
+  HeadObjectCommand,
   PutObjectCommand,
   PutObjectCommandInput,
   S3Client,
@@ -13,15 +14,12 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
-  NotFoundException,
 } from "@nestjs/common";
 import { AssetStatus, AssetType } from "@prisma/client";
 import {
   ASSET_CONFIG,
   ERROR_MESSAGES,
 } from "../assets/constants/asset.constants";
-import { S3_CALLBACK_ERROR_MESSAGES } from "./constants/s3.constant";
-import { S3UploadCallbackDto } from "./dto/upload-callback.dto";
 import {
   S3DownloadUrlOptions,
   S3DownloadUrlResult,
@@ -223,89 +221,83 @@ export class S3Service {
     }
   }
 
-  public async processCallback(
-    callbackDto: S3UploadCallbackDto,
-  ): Promise<S3CallbackResult> {
-    const { assetId, bucket, key, etag, version } = callbackDto;
-
-    this.logger.debug(`Processing S3 callback for asset: ${assetId}`);
-
-    // Find the asset
-    const asset = await this.prisma.asset.findUnique({
-      where: { id: assetId },
-    });
-
-    if (!asset) {
-      const errorMessage = S3_CALLBACK_ERROR_MESSAGES.ASSET_NOT_FOUND.replace(
-        "%s",
-        assetId,
-      );
-      this.logger.error(errorMessage);
-      throw new NotFoundException(errorMessage);
-    }
-
-    if (asset.bucketName !== bucket) {
-      const errorMessage = S3_CALLBACK_ERROR_MESSAGES.BUCKET_MISMATCH;
+  public async getObjectMetadata(objectKey: string, bucketName: string) {
+    try {
+      const command = new HeadObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+      });
+      return await this.s3Client.send(command);
+    } catch (error) {
       this.logger.error(
-        `${errorMessage} - expected: ${asset.bucketName}, received: ${bucket}`,
+        `Failed to get object metadata for ${objectKey}: ${error.message}`,
+        error.stack,
       );
-      return {
-        assetId,
-        status: asset.status,
-      };
+      throw new Error(`Failed to get object metadata: ${error.message}`);
     }
+  }
 
-    if (asset.objectKey !== key) {
-      const errorMessage = S3_CALLBACK_ERROR_MESSAGES.OBJECT_KEY_MISMATCH;
-      this.logger.error(
-        `${errorMessage} - expected: ${asset.objectKey}, received: ${key}`,
-      );
-      return {
-        assetId,
-        status: asset.status,
-      };
-    }
-
-    const existingMetadata =
-      asset.metadata &&
-      typeof asset.metadata === "object" &&
-      !Array.isArray(asset.metadata)
-        ? (asset.metadata as Record<string, unknown>)
-        : {};
+  /**
+   * Verifies that an S3 upload was successful by checking file size and content type.
+   *
+   * @param asset - The asset to verify (must contain id, objectKey, bucketName, fileSizeBytes, mimeType)
+   * @throws Error if verification fails
+   */
+  public async verifyS3Upload(asset: {
+    id: string;
+    objectKey: string;
+    bucketName: string;
+    fileSizeBytes: number;
+    mimeType?: string;
+  }): Promise<void> {
+    this.logger.debug(
+      `Verifying S3 upload for asset: ${asset.id} (${asset.objectKey})`,
+    );
 
     try {
-      const updatedAsset = await this.prisma.asset.update({
-        where: { id: assetId },
-        data: {
-          status: AssetStatus.READY,
-          metadata: {
-            ...existingMetadata,
-            etag,
-            version,
-            uploadCompletedAt: new Date().toISOString(),
-          },
-        },
-      });
+      // Get the metadata of the uploaded object from S3
+      const { ContentLength, ContentType } = await this.getObjectMetadata(
+        asset.objectKey,
+        asset.bucketName,
+      );
 
-      this.logger.log(`Asset ${assetId} updated to READY status`);
+      // Compare file sizes to ensure integrity
+      if (ContentLength !== asset.fileSizeBytes) {
+        const errorMessage = `File size mismatch. Expected ${asset.fileSizeBytes} bytes, but received ${ContentLength} bytes`;
+        this.logger.warn(errorMessage);
+        throw new Error(errorMessage);
+      }
 
-      return {
-        assetId,
-        status: updatedAsset.status,
-      };
+      // Verify content type if available
+      if (
+        ContentType &&
+        asset.mimeType &&
+        !this.isContentTypeCompatible(ContentType, asset.mimeType)
+      ) {
+        const errorMessage = `Content type mismatch. Expected ${asset.mimeType}, got ${ContentType}`;
+        this.logger.warn(errorMessage);
+        throw new Error(errorMessage);
+      }
+
+      this.logger.debug(
+        `S3 upload verified successfully for asset: ${asset.id}`,
+      );
     } catch (error) {
-      const errorMessage =
-        S3_CALLBACK_ERROR_MESSAGES.ASSET_UPDATE_FAILED.replace(
-          "%s",
-          error.message,
-        );
-
+      const errorMessage = `Upload verification failed: ${error.message}`;
       this.logger.error(errorMessage, error.stack);
-
-      return {
-        assetId,
-        status: asset.status,
-      };
+      throw new Error(errorMessage);
     }
+  }
+
+  /**
+   * Checks if the actual content type is compatible with the expected content type.
+   * Handles cases where the content type includes parameters like charset.
+   *
+   * @param actual - The actual content type from S3
+   * @param expected - The expected content type from the asset
+   * @returns True if the content types are compatible
+   */
+  private isContentTypeCompatible(actual: string, expected: string): boolean {
+    return actual.split(";")[0].toLowerCase() === expected.toLowerCase();
   }
 }

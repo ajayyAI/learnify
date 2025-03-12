@@ -24,7 +24,6 @@ import type { User } from "@prisma/client";
 import {
   CoursePromoVideoDto,
   CourseThumbnailDto,
-  LessonDocumentDto,
   LessonResourceDto,
   LessonVideoDto,
   UserAvatarDto,
@@ -32,17 +31,24 @@ import {
 import { AssetLessonService } from "./services/asset-lesson.service";
 import { AssetPublicService } from "./services/asset-public.service";
 
+/**
+ * Controller for asset-related endpoints.
+ * Provides endpoints for creating assets and generating URLs.
+ */
 @ApiTags("assets")
 @Controller({ path: "assets", version: "1" })
 export class AssetController {
   constructor(
-    private readonly assetService: AssetPublicService,
+    private readonly assetPublicService: AssetPublicService,
     private readonly assetLessonService: AssetLessonService,
     private readonly prisma: PrismaService,
   ) {}
 
   /**
-   * Create a course thumbnail asset and generate an upload URL
+   * Create a course thumbnail asset and generate an upload URL.
+   *
+   * @param dto - CourseThumbnailDto containing asset details.
+   * @returns AssetUploadResult.
    */
   @Post("course/thumbnail")
   @Roles(UserRole.ADMIN)
@@ -59,11 +65,14 @@ export class AssetController {
   })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
   public async createCourseThumbnail(@Body() dto: CourseThumbnailDto) {
-    return await this.assetService.createCourseThumbnail(dto);
+    return await this.assetPublicService.createCourseThumbnail(dto);
   }
 
   /**
-   * Create a course promo video asset and generate an upload URL
+   * Create a course promo video asset and generate an upload URL.
+   *
+   * @param dto - CoursePromoVideoDto containing asset details.
+   * @returns AssetUploadResult.
    */
   @Post("course/promo-video")
   @Roles(UserRole.ADMIN)
@@ -80,11 +89,16 @@ export class AssetController {
   })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
   public async createCoursePromoVideo(@Body() dto: CoursePromoVideoDto) {
-    return await this.assetService.createCoursePromoVideo(dto);
+    return await this.assetPublicService.createCoursePromoVideo(dto);
   }
 
   /**
-   * Create a user avatar asset and generate an upload URL
+   * Create a user avatar asset and generate an upload URL.
+   * User profile update occurs after upload confirmation.
+   *
+   * @param dto - UserAvatarDto containing asset details.
+   * @param user - Current authenticated user.
+   * @returns AssetUploadResult.
    */
   @Post("user/avatar")
   @Roles(UserRole.ADMIN, UserRole.STUDENT)
@@ -107,12 +121,14 @@ export class AssetController {
     if (user.role !== UserRole.ADMIN && dto.userId !== user.id) {
       throw new NotFoundException("User not found");
     }
-
-    return await this.assetService.createUserAvatar(dto);
+    return await this.assetPublicService.createUserAvatar(dto);
   }
 
   /**
-   * Get course promo video URLs
+   * Get course promo video URLs.
+   *
+   * @param courseId - The course ID.
+   * @returns An object containing playbackUrl and thumbnailUrl.
    */
   @Get("course/:courseId/promo-video-urls")
   @HttpCode(HttpStatus.OK)
@@ -127,11 +143,15 @@ export class AssetController {
     description: "Course not found",
   })
   public async getCoursePromoVideoUrls(@Param("courseId") courseId: string) {
-    return await this.assetService.getCoursePromoVideoUrls(courseId);
+    return await this.assetPublicService.getCoursePromoVideoUrls(courseId);
   }
 
   /**
-   * Create a lesson video asset and generate an upload URL
+   * Create a lesson video asset and generate an upload URL.
+   *
+   * @param dto - LessonVideoDto containing asset details.
+   * @param user - Current authenticated user.
+   * @returns AssetUploadResult.
    */
   @Post("video")
   @Roles(UserRole.ADMIN)
@@ -157,92 +177,55 @@ export class AssetController {
         dto.lessonId,
       );
     }
-
     return await this.assetLessonService.createLessonVideo(dto);
   }
 
   /**
-   * Create a lesson document asset and generate an upload URL
+   * Creates a lesson resource (supplementary material) asset
+   * Supports both internal (file uploads) and external (URL-based) resources
    */
-  @Post("document")
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Create lesson document asset" })
-  @ApiBody({ type: LessonDocumentDto })
+  @Post("lesson/resource")
+  @ApiOperation({ summary: "Create a lesson resource (file or URL)" })
   @ApiResponse({
     status: HttpStatus.CREATED,
-    description: "Lesson document asset created and upload URL generated",
+    description:
+      "Lesson resource created successfully (upload URL provided for internal resources)",
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
     description: "Invalid input data",
   })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  public async createLessonDocument(
-    @Body() dto: LessonDocumentDto,
-    @CurrentUser() user: User,
-  ) {
-    if (user.role === UserRole.INSTRUCTOR) {
-      await this.assetLessonService.verifyInstructorLessonAccess(
-        user.id,
-        dto.lessonId,
-      );
-    }
-
-    return await this.assetLessonService.createLessonDocument(dto);
-  }
-
-  /**
-   * Create a lesson resource asset and generate an upload URL
-   */
-  @Post("resource")
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: "Create lesson resource asset" })
-  @ApiBody({ type: LessonResourceDto })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: "Lesson resource asset created and upload URL generated",
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: "Invalid input data",
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  public async createLessonResource(
+  async lessonResource(
     @Body() dto: LessonResourceDto,
-    @CurrentUser() user: User,
+    @CurrentUser() user: { id: string },
   ) {
-    // Verify instructor has access to this lesson
-    if (user.role === UserRole.INSTRUCTOR) {
-      await this.assetLessonService.verifyInstructorLessonAccess(
-        user.id,
-        dto.lessonId,
-      );
-    }
-
+    await this.assetLessonService.verifyInstructorLessonAccess(
+      user.id,
+      dto.lessonId,
+    );
     return await this.assetLessonService.createLessonResource(dto);
   }
 
   /**
-   * Generate a download URL for a lesson asset
+   * Generate a download URL for a lesson asset.
+   *
+   * @param assetId - The asset ID.
+   * @param user - Current authenticated user.
+   * @returns AssetDownloadResult.
    */
   @Get("download/:assetId")
   @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Generate download URL for lesson asset" })
   @ApiParam({ name: "assetId", description: "Asset ID" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Download URL generated",
-  })
+  @ApiResponse({ status: HttpStatus.OK, description: "Download URL generated" })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: "Asset not found" })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
   public async generateDownloadUrl(
     @Param("assetId") assetId: string,
     @CurrentUser() user: User,
   ) {
-    // For students, verify they have access to this lesson
     if (user.role === UserRole.STUDENT) {
       const asset = await this.prisma.asset.findUnique({
         where: { id: assetId },
@@ -271,25 +254,25 @@ export class AssetController {
           },
         },
       });
-
       if (!asset) {
         throw new NotFoundException(`Asset with ID ${assetId} not found`);
       }
-
       const hasAccess = asset.lessonResources.some(
         (resource) => resource.lesson?.chapter?.course?.enrollments.length > 0,
       );
-
       if (!hasAccess) {
         throw new ForbiddenException("You do not have access to this resource");
       }
     }
-
     return await this.assetLessonService.generateDownloadUrl(assetId);
   }
 
   /**
-   * Get lesson resources
+   * Get lesson resources.
+   *
+   * @param lessonId - The lesson ID.
+   * @param user - Current authenticated user.
+   * @returns List of lesson resources.
    */
   @Get("lesson/:lessonId/resources")
   @Roles(UserRole.ADMIN, UserRole.STUDENT)
@@ -317,18 +300,20 @@ export class AssetController {
         throw new ForbiddenException("You do not have access to this lesson");
       }
     } else if (user.role === UserRole.INSTRUCTOR) {
-      // Verify instructor has access to this lesson
       await this.assetLessonService.verifyInstructorLessonAccess(
         user.id,
         lessonId,
       );
     }
-
     return await this.assetLessonService.getLessonResources(lessonId);
   }
 
   /**
-   * Get lesson video streaming data
+   * Get lesson video streaming data.
+   *
+   * @param lessonId - The lesson ID.
+   * @param user - Current authenticated user.
+   * @returns An object containing streamingUrl, thumbnailUrl, and playbackId.
    */
   @Get("lesson/:lessonId/video")
   @Roles(UserRole.ADMIN, UserRole.STUDENT)
@@ -361,7 +346,116 @@ export class AssetController {
         lessonId,
       );
     }
-
     return await this.assetLessonService.getLessonVideoData(lessonId);
+  }
+
+  @Post(":assetId/confirm")
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
+  @ApiOperation({
+    summary: "Confirm successful asset upload",
+    description:
+      "Manually confirms that an asset has been successfully uploaded to S3 and updates its status",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Asset confirmed and processed",
+    schema: {
+      type: "object",
+      properties: {
+        message: {
+          type: "string",
+          example: "Asset confirmed and processed successfully",
+        },
+        data: {
+          type: "object",
+          properties: {
+            assetId: { type: "string", format: "uuid" },
+            status: { type: "string", example: "READY" },
+          },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid asset status or verification failed",
+  })
+  @ApiResponse({
+    status: 403,
+    description: "Unauthorized confirmation attempt",
+  })
+  @ApiResponse({ status: 404, description: "Asset not found" })
+  async confirmAssetUpload(
+    @Param("assetId", ParseUUIDPipe) assetId: string,
+    @CurrentUser() user: User,
+  ) {
+    await this.assetPublicService.confirmAssetUpload(assetId, user);
+
+    return {
+      message: "Asset confirmed and processed successfully",
+      data: {
+        assetId,
+        status: "READY",
+      },
+    };
+  }
+
+  @Post("lesson/:assetId/confirm")
+  @ApiOperation({
+    summary: "Confirm a lesson asset upload",
+    description:
+      "Confirms that a lesson asset has been uploaded and updates its status. For video assets, this also starts MUX processing.",
+  })
+  @ApiParam({
+    name: "assetId",
+    description: "ID of the asset to confirm",
+    example: "clq2wjxxx0000aabbccddeeff",
+  })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      type: "object",
+      properties: {
+        message: {
+          type: "string",
+          example: "Asset confirmed and processed successfully",
+        },
+        data: {
+          type: "object",
+          properties: {
+            assetId: {
+              type: "string",
+              example: "clq2wjxxx0000aabbccddeeff",
+            },
+          },
+        },
+      },
+    },
+    description: "The asset was confirmed successfully",
+  })
+  @ApiResponse({ status: 404, description: "Asset not found" })
+  @ApiResponse({
+    status: 400,
+    description: "Asset is not in a valid state for confirmation",
+  })
+  @ApiResponse({
+    status: 403,
+    description: "User does not have permission to confirm this asset",
+  })
+  public async confirmLessonAssetUpload(
+    @Param("assetId") assetId: string,
+    @CurrentUser() user: User,
+  ): Promise<{
+    message: string;
+    data: { assetId: string };
+  }> {
+    await this.assetLessonService.confirmAssetUpload(assetId, user);
+
+    return {
+      message: "Asset confirmed and processed successfully",
+      data: {
+        assetId,
+      },
+    };
   }
 }

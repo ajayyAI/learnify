@@ -37,3 +37,13 @@ export interface S3DownloadUrlResult {
   readonly url: string;
   readonly expiresAt: Date;
 }
+
+/**
+ * Result interface for S3 event processing
+ */
+export interface ProcessingResult {
+  success: boolean;
+  message: string;
+  assetId?: string;
+  error?: Error;
+}

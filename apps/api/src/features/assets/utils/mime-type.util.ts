@@ -12,6 +12,7 @@ export const MimeTypePatterns = {
   AUDIO: /^audio\//,
   // Document formats
   DOCUMENT: [
+    // Standard document formats
     "application/pdf",
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -21,6 +22,15 @@ export const MimeTypePatterns = {
     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "text/plain",
     "text/csv",
+    // Additional document formats
+    "application/vnd.oasis.opendocument.text",
+    "application/vnd.oasis.opendocument.spreadsheet",
+    "application/vnd.oasis.opendocument.presentation",
+    "application/rtf",
+    "text/markdown",
+    "application/epub+zip",
+    "application/x-iwork-pages-sffpages",
+    "application/x-iwork-numbers-sffnumbers",
   ],
 };
 
@@ -34,9 +44,31 @@ export const CommonMimeTypes = {
     "image/gif",
     "image/svg+xml",
     "image/webp",
+    "image/tiff",
+    "image/bmp",
+    "image/heic",
+    "image/heif",
   ],
-  VIDEO: ["video/mp4", "video/webm", "video/quicktime", "video/x-msvideo"],
-  AUDIO: ["audio/mpeg", "audio/wav", "audio/ogg", "audio/webm"],
+  VIDEO: [
+    "video/mp4",
+    "video/webm",
+    "video/quicktime",
+    "video/x-msvideo",
+    "video/x-ms-wmv",
+    "video/mpeg",
+    "video/3gpp",
+    "video/x-matroska",
+  ],
+  AUDIO: [
+    "audio/mpeg",
+    "audio/wav",
+    "audio/ogg",
+    "audio/webm",
+    "audio/aac",
+    "audio/flac",
+    "audio/x-m4a",
+    "audio/mp4",
+  ],
   DOCUMENT: MimeTypePatterns.DOCUMENT,
 };
 
@@ -47,16 +79,22 @@ export const MimeTypeUtil = {
    * @returns The corresponding AssetType
    */
   getAssetTypeFromMimeType(mimeType: string): AssetType {
-    if (MimeTypePatterns.IMAGE.test(mimeType)) {
+    if (!mimeType) {
+      return AssetType.OTHER;
+    }
+
+    const normalizedMimeType = mimeType.toLowerCase().trim();
+
+    if (this.isImage(normalizedMimeType)) {
       return AssetType.IMAGE;
     }
-    if (MimeTypePatterns.VIDEO.test(mimeType)) {
+    if (this.isVideo(normalizedMimeType)) {
       return AssetType.VIDEO;
     }
-    if (MimeTypePatterns.AUDIO.test(mimeType)) {
+    if (this.isAudio(normalizedMimeType)) {
       return AssetType.AUDIO;
     }
-    if (MimeTypePatterns.DOCUMENT.includes(mimeType)) {
+    if (this.isDocument(normalizedMimeType)) {
       return AssetType.DOCUMENT;
     }
     return AssetType.OTHER;
@@ -68,7 +106,17 @@ export const MimeTypeUtil = {
    * @returns Boolean indicating if the MIME type is an image
    */
   isImage(mimeType: string): boolean {
-    return MimeTypePatterns.IMAGE.test(mimeType);
+    if (!mimeType) return false;
+
+    const normalizedMimeType = mimeType.toLowerCase().trim();
+
+    // Check against common image types first for exact match
+    if (CommonMimeTypes.IMAGE.includes(normalizedMimeType)) {
+      return true;
+    }
+
+    // Fall back to pattern matching
+    return MimeTypePatterns.IMAGE.test(normalizedMimeType);
   },
 
   /**
@@ -77,7 +125,20 @@ export const MimeTypeUtil = {
    * @returns Boolean indicating if the MIME type is a video
    */
   isVideo(mimeType: string): boolean {
-    return MimeTypePatterns.VIDEO.test(mimeType);
+    if (!mimeType) return false;
+
+    const normalizedMimeType = mimeType.toLowerCase().trim();
+
+    // Check against common video types first for exact match
+    if (CommonMimeTypes.VIDEO.includes(normalizedMimeType)) {
+      return true;
+    }
+
+    // Fall back to pattern matching, but exclude audio/video combos that should be considered audio
+    return (
+      MimeTypePatterns.VIDEO.test(normalizedMimeType) &&
+      !normalizedMimeType.includes("audio")
+    );
   },
 
   /**
@@ -86,7 +147,11 @@ export const MimeTypeUtil = {
    * @returns Boolean indicating if the MIME type is a document
    */
   isDocument(mimeType: string): boolean {
-    return MimeTypePatterns.DOCUMENT.includes(mimeType);
+    if (!mimeType) return false;
+
+    const normalizedMimeType = mimeType.toLowerCase().trim();
+
+    return MimeTypePatterns.DOCUMENT.includes(normalizedMimeType);
   },
 
   /**
@@ -95,13 +160,23 @@ export const MimeTypeUtil = {
    * @returns Boolean indicating if the MIME type is an audio file
    */
   isAudio(mimeType: string): boolean {
-    return MimeTypePatterns.AUDIO.test(mimeType);
+    if (!mimeType) return false;
+
+    const normalizedMimeType = mimeType.toLowerCase().trim();
+
+    // Check against common audio types first for exact match
+    if (CommonMimeTypes.AUDIO.includes(normalizedMimeType)) {
+      return true;
+    }
+
+    // Fall back to pattern matching
+    return MimeTypePatterns.AUDIO.test(normalizedMimeType);
   },
 
   /**
-   * Get a list of allowed MIME types for a specific asset type
-   * @param assetType - The asset type to get allowed MIME types for
-   * @returns Array of allowed MIME type strings or patterns
+   * Gets allowed MIME types for a specific asset type
+   * @param assetType - The asset type
+   * @returns Array of allowed MIME types
    */
   getAllowedTypesForAssetType(assetType: AssetType): string[] {
     switch (assetType) {

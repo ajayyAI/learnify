@@ -6,8 +6,17 @@ export const ASSET_CONFIG = {
   UPLOAD_EXPIRY_SECONDS: 3600,
   DOWNLOAD_EXPIRY_SECONDS: 1800,
   MAX_VIDEO_DURATION_SECONDS: 7200,
-  MAX_FILE_SIZE_BYTES: 100 * 1024 * 1024,
+  MAX_FILE_SIZE_BYTES: 100 * 1024 * 1024, // 100MB default
+  // Type-specific file size limits
+  MAX_FILE_SIZES: {
+    VIDEO: 1024 * 1024 * 1024, // 1GB for videos
+    IMAGE: 10 * 1024 * 1024, // 10MB for images
+    DOCUMENT: 50 * 1024 * 1024, // 50MB for documents
+    AUDIO: 100 * 1024 * 1024, // 100MB for audio
+    OTHER: 100 * 1024 * 1024, // 100MB for other types
+  },
   PUBLIC_CORS_ORIGIN: "*",
+  STALE_PENDING_THRESHOLD_HOURS: 24,
 } as const;
 
 /**
@@ -53,35 +62,6 @@ export const ERROR_MESSAGES = {
 } as const;
 
 /**
- * Entity-specific asset relations
- */
-export const ENTITY_RELATIONS = {
-  COURSE: {
-    THUMBNAIL: "thumbnail",
-    PROMO_VIDEO: "promoVideo",
-  },
-  LESSON: {
-    MEDIA: "mediaAsset",
-  },
-  USER: {
-    AVATAR: "image",
-  },
-  LESSON_RESOURCE: {
-    ASSET: "asset",
-  },
-} as const;
-
-/**
- * Entity type constants for improved type safety
- */
-export const ENTITY_TYPES = {
-  COURSE: "course",
-  LESSON: "lesson",
-  USER: "user",
-  LESSON_RESOURCE: "lesson_resource",
-} as const;
-
-/**
  * Asset status transitions
  * Defines allowed status transitions to ensure state integrity
  */
@@ -102,12 +82,4 @@ export const ASSET_STATUS_DESCRIPTIONS = {
   READY: "Asset is ready for use",
   ERROR: "Error occurred during asset processing",
   DELETED: "Asset has been deleted",
-} as const;
-
-/**
- * Storage providers
- */
-export const STORAGE_PROVIDERS = {
-  S3: "s3",
-  MUX: "mux",
 } as const;

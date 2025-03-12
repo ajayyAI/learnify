@@ -227,7 +227,6 @@ model LessonResource {
   externalUrl  String?      @db.Text
   resourceType ResourceType @default(INTERNAL)
   title        String       @db.VarChar(100)
-  displayOrder Int          @default(0)
   lesson       Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   asset        Asset?       @relation(fields: [assetId], references: [id], onDelete: Cascade)
   createdAt    DateTime     @default(now())

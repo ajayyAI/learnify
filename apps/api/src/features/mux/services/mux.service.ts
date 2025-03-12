@@ -16,7 +16,9 @@ import {
 } from "../types/mux.types";
 
 /**
- * MuxService class.
+ * Service for interfacing with Mux.
+ * Provides methods to create direct uploads, generate signed playback URLs,
+ * and retrieve video playback data.
  */
 @Injectable()
 export class MuxService implements OnModuleInit {
@@ -33,12 +35,15 @@ export class MuxService implements OnModuleInit {
       tokenId: this.configService.get("MUX_TOKEN_ID"),
       tokenSecret: this.configService.get("MUX_TOKEN_SECRET"),
     });
-
     this.signingKey = this.configService.get("MUX_SIGNING_KEY");
     this.signingKeySecret = this.configService.get("MUX_SIGNING_KEY_SECRET");
   }
 
-  async onModuleInit() {
+  /**
+   * Lifecycle hook that confirms connectivity to Mux.
+   * @returns Promise<void>
+   */
+  public async onModuleInit(): Promise<void> {
     try {
       await this.muxClient.video.assets.list({ limit: 1 });
       this.logger.log("Successfully connected to Mux");
@@ -50,9 +55,12 @@ export class MuxService implements OnModuleInit {
 
   /**
    * Creates a direct upload URL via Mux.
-   * Uses passthrough to reliably associate uploaded media with our database records.
-   * @param options Upload options.
-   * @returns Mux upload result.
+   * The passthrough field is used to associate the uploaded media with a database record.
+   *
+   * @param options - Upload options including assetId, fileName, corsOrigin, and playbackPolicy.
+   * @param tx - Optional Prisma transaction client.
+   * @returns A promise that resolves to a MuxUploadResult.
+   * @throws InternalServerErrorException if creation fails.
    */
   public async createDirectUpload(
     options: MuxUploadOptions,
@@ -64,7 +72,6 @@ export class MuxService implements OnModuleInit {
       corsOrigin = "*",
       playbackPolicy = "public",
     } = options;
-
     this.logger.debug(
       `Creating Mux direct upload for asset ${assetId} with filename ${fileName}`,
     );
@@ -80,20 +87,32 @@ export class MuxService implements OnModuleInit {
         },
       });
 
-      // Update asset status to PROCESSING in the database.
+      const assetRecord = await this.prisma.asset.findUnique({
+        where: { id: assetId },
+        select: { metadata: true },
+      });
+      const existingMetadata =
+        assetRecord &&
+        typeof assetRecord.metadata === "object" &&
+        assetRecord.metadata !== null
+          ? assetRecord.metadata
+          : {};
+
+      // Update asset status to PROCESSING and attach muxUploadId metadata.
       await (tx ?? this.prisma).asset.update({
         where: { id: assetId },
         data: {
           status: AssetStatus.PROCESSING,
           fileName,
           metadata: {
+            ...existingMetadata,
             muxUploadId: directUpload.id,
           },
         },
       });
 
-      const expiresAt: Date = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 7);
+      // Calculate expiration date (e.g., 7 days from now).
+      const expiresAt: Date = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
       this.logger.debug(`Created Mux direct upload for asset ${assetId}`);
       return {
         uploadId: directUpload.id,
@@ -111,7 +130,10 @@ export class MuxService implements OnModuleInit {
 
   /**
    * Deletes a Mux asset.
-   * @param muxAssetId Mux asset ID.
+   *
+   * @param muxAssetId - The Mux asset ID to delete.
+   * @returns A promise that resolves when deletion is complete.
+   * @throws Error if deletion fails.
    */
   public async deleteAsset(muxAssetId: string): Promise<void> {
     try {
@@ -127,9 +149,12 @@ export class MuxService implements OnModuleInit {
   }
 
   /**
-   * Generate both playback and thumbnail tokens
-   * @param playbackId Mux playback ID
-   * @param expiresIn JWT expiration time (default: 1h)
+   * Generates playback and thumbnail tokens for a given playback ID.
+   *
+   * @param playbackId - The Mux playback ID.
+   * @param expiresIn - Token expiration duration (default: "1h").
+   * @returns A promise that resolves to MuxTokens.
+   * @throws Error if token generation fails.
    */
   public async generateTokens(
     playbackId: string,
@@ -162,44 +187,59 @@ export class MuxService implements OnModuleInit {
 
   /**
    * Generates a signed playback URL for private videos.
-   * @param playbackId Mux playback ID.
-   * @param expiresInSeconds Expiration time in seconds.
-   * @returns Signed playback URL.
+   *
+   * @param playbackId - The Mux playback ID.
+   * @param expiresInSeconds - Expiration time in seconds (default: 3600).
+   * @returns A promise that resolves to a signed playback URL.
+   * @throws Error if playbackId is missing or token generation fails.
    */
   public async generateSignedPlaybackUrl(
     playbackId: string,
     expiresInSeconds = 3600,
   ): Promise<string> {
-    if (!playbackId) throw new Error("Playback ID is required");
-
+    if (!playbackId) {
+      throw new Error("Playback ID is required");
+    }
     try {
-      // Generate token with proper expiration
       const tokens = await this.generateTokens(
         playbackId,
         `${expiresInSeconds}s`,
       );
-
       return `https://stream.mux.com/${playbackId}.m3u8?token=${tokens.playback.token}`;
     } catch (error) {
-      this.logger.error(`Failed to generate signed URL: ${playbackId}`, error);
+      this.logger.error(
+        `Failed to generate signed URL for playback ID: ${playbackId}`,
+        error,
+      );
       throw error;
     }
   }
 
   /**
-   * Retrieves video playback data for a Mux playback ID
-   * @param playbackId Mux playback ID
-   * @param options Optional options for playback generation
-   * @returns Object containing all relevant playback URLs and metadata
+   * Retrieves video playback data for a given Mux playback ID.
+   *
+   * @param playbackId - The Mux playback ID.
+   * @param options - Optional playback options. Options may include:
+   *                  - private (boolean): Whether the video is private.
+   *                  - expiresInSeconds (number): Token expiration time in seconds (default: 3600).
+   * @returns A promise that resolves to VideoPlaybackData.
+   * @throws Error if playbackId is missing or token generation fails.
    */
   public async getVideoPlaybackData(
     playbackId: string,
-    options: Record<string, unknown> = {},
+    options: {
+      private?: boolean;
+      expiresInSeconds?: number;
+      time?: number;
+      width?: number;
+      format?: string;
+    } = {},
   ): Promise<VideoPlaybackData> {
-    if (!playbackId) throw new Error("Playback ID is required");
-
-    const isPrivate = options.private;
-    const expiresInSeconds = options.expiresInSeconds || 3600;
+    if (!playbackId) {
+      throw new Error("Playback ID is required");
+    }
+    const isPrivate: boolean = Boolean(options.private);
+    const expiresInSeconds: number = options.expiresInSeconds || 3600;
 
     let streamingUrl: string;
     let tokens: MuxTokens | null = null;
@@ -211,21 +251,18 @@ export class MuxService implements OnModuleInit {
       streamingUrl = `https://stream.mux.com/${playbackId}.m3u8`;
     }
 
-    // HLS URL is the same as streaming URL
-    const hlsUrl = streamingUrl;
-
-    // Generate MP4 URL
+    // HLS URL is identical to the streaming URL.
+    const hlsUrl: string = streamingUrl;
+    // Generate MP4 URL.
     let mp4Url = `https://stream.mux.com/${playbackId}/high.mp4`;
     if (isPrivate && tokens) {
       mp4Url = `${mp4Url}?token=${tokens.playback.token}`;
     }
-
-    // Generate thumbnail URL
-    let thumbnailUrl = this.getThumbnailUrl(playbackId, options);
+    // Generate thumbnail URL.
+    let thumbnailUrl: string = this.getThumbnailUrl(playbackId, options);
     if (isPrivate && tokens) {
       thumbnailUrl = `${thumbnailUrl}${thumbnailUrl.includes("?") ? "&" : "?"}token=${tokens.thumbnail.token}`;
     }
-
     return {
       playbackId,
       streamingUrl,
@@ -237,21 +274,26 @@ export class MuxService implements OnModuleInit {
   }
 
   /**
-   * Generates a thumbnail URL for a Mux playback ID
-   * @param playbackId Mux playback ID
-   * @param options Thumbnail options like time and format
-   * @returns Thumbnail URL string
+   * Generates a thumbnail URL for a given Mux playback ID.
+   *
+   * @param playbackId - The Mux playback ID.
+   * @param options - Optional thumbnail options. Options may include:
+   *                  - time (number): Time in seconds for the thumbnail (default: 0).
+   *                  - width (number): Thumbnail width (default: 640).
+   *                  - format (string): Image format (default: "jpg").
+   * @returns The generated thumbnail URL.
+   * @throws Error if playbackId is missing.
    */
   public getThumbnailUrl(
     playbackId: string,
-    options: Record<string, unknown> = {},
+    options: { time?: number; width?: number; format?: string } = {},
   ): string {
-    if (!playbackId) throw new Error("Playback ID is required");
-
-    const time = options.time !== undefined ? options.time : 0; // Time in seconds
-    const width = options.width || 640;
-    const format = options.format || "jpg";
-
+    if (!playbackId) {
+      throw new Error("Playback ID is required");
+    }
+    const time: number = options.time !== undefined ? options.time : 0;
+    const width: number = options.width || 640;
+    const format: string = options.format || "jpg";
     return `https://image.mux.com/${playbackId}/thumbnail.${format}?time=${time}&width=${width}`;
   }
 }
