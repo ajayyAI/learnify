@@ -1,4 +1,4 @@
-import { CurrentUser, Roles } from "@/core/decorators";
+import { CurrentUser, Public, Roles } from "@/core/decorators";
 import {
   Body,
   Controller,
@@ -127,6 +127,7 @@ export class AssetController {
    * @param courseId - The course ID.
    * @returns An object containing playbackUrl and thumbnailUrl.
    */
+  @Public()
   @Get("course/:courseId/promo-video-urls")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get course promo video URLs" })
