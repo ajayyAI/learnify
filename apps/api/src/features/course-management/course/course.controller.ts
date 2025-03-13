@@ -26,8 +26,14 @@ import {
 } from "@nestjs/swagger";
 import { PublishStatus, UserRole } from "@prisma/client";
 import { CourseService } from "./course.service";
-import { CourseQueryDto, CreateCourseDto, UpdateCourseDto } from "./dto";
+import {
+  CourseQueryDto,
+  CreateCourseDto,
+  StatusUpdateDto,
+  UpdateCourseDto,
+} from "./dto";
 import { CourseOwnerGuard } from "./guards/course-owner.guard";
+import { CourseStatusResponse } from "./interfaces";
 
 @ApiTags("courses")
 @Controller({
@@ -298,6 +304,42 @@ export class CourseController {
     return await this.courseService.update(id, updateCourseDto);
   }
 
+  @Patch(":id/status")
+  @Roles(UserRole.ADMIN)
+  @UseGuards(CourseOwnerGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Update course status" })
+  @ApiParam({ name: "id", description: "Course ID" })
+  @ApiBody({ type: StatusUpdateDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Status updated successfully",
+    type: CourseStatusResponse,
+  })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "Forbidden resource",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Course not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid status or missing requirements",
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: "Status transition not allowed",
+  })
+  async updateStatus(
+    @Param("id") id: string,
+    @Body() statusUpdateDto: StatusUpdateDto,
+  ) {
+    return await this.courseService.updateStatus(id, statusUpdateDto);
+  }
+
   @Delete(":id")
   @Roles(UserRole.ADMIN)
   @UseGuards(CourseOwnerGuard)
@@ -422,113 +464,5 @@ export class CourseController {
   ) {
     await this.courseService.removeInstructor(id, instructorId);
     return { message: "Instructor removed successfully" };
-  }
-
-  @Post(":id/publish")
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Publish a course" })
-  @ApiParam({ name: "id", description: "Course ID" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Course published successfully",
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "Forbidden resource",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: "Course cannot be published (missing required content)",
-  })
-  async publishCourse(@Param("id") id: string) {
-    return await this.courseService.publishCourse(id);
-  }
-
-  @Post(":id/unpublish")
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Unpublish a course (set to DRAFT)" })
-  @ApiParam({ name: "id", description: "Course ID" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Course unpublished successfully",
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "Forbidden resource",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: "Course cannot be unpublished (has active enrollments)",
-  })
-  async unpublishCourse(@Param("id") id: string) {
-    return await this.courseService.unpublishCourse(id);
-  }
-
-  @Post(":id/archive")
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Archive a course" })
-  @ApiParam({ name: "id", description: "Course ID" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Course archived successfully",
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "Forbidden resource",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: "Course cannot be archived (has active enrollments)",
-  })
-  async archiveCourse(@Param("id") id: string) {
-    return await this.courseService.archiveCourse(id);
-  }
-
-  @Post(":id/unarchive")
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Unarchive a course (set to DRAFT)" })
-  @ApiParam({ name: "id", description: "Course ID" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Course unarchived successfully",
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "Forbidden resource",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: "Course is not archived",
-  })
-  async unarchiveCourse(@Param("id") id: string) {
-    return await this.courseService.unarchiveCourse(id);
   }
 }

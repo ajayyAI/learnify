@@ -1,7 +1,13 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Course } from "@prisma/client";
 import { PaginatedResponse } from "@learnify/types";
-import { CourseQueryDto, CreateCourseDto, UpdateCourseDto } from "./dto";
+import {
+  CourseQueryDto,
+  CreateCourseDto,
+  StatusUpdateDto,
+  UpdateCourseDto,
+} from "./dto";
+import { CourseStatusResponse } from "./interfaces";
 import { CourseInstructorService } from "./services/course-instructor.service";
 import { CourseMutationService } from "./services/course-mutation.service";
 import { CourseQueryService } from "./services/course-query.service";
@@ -213,74 +219,18 @@ export class CourseService {
   }
 
   /**
-   * Publish a course
+   * Update course status (publish/unpublish/archive)
    * @param id - Course ID
-   * @returns Published course
+   * @param statusUpdateDto - Status update data
+   * @returns Updated course status response
    */
-  async publishCourse(id: string): Promise<Course> {
-    this.logger.log(`Publishing course with ID: ${id}`);
-    try {
-      return await this.courseStatusService.publishCourse(id);
-    } catch (error) {
-      this.logger.error(
-        `Failed to publish course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Unpublish a course (set to DRAFT)
-   * @param id - Course ID
-   * @returns Unpublished course
-   */
-  async unpublishCourse(id: string): Promise<Course> {
-    this.logger.log(`Unpublishing course with ID: ${id}`);
-    try {
-      return await this.courseStatusService.unpublishCourse(id);
-    } catch (error) {
-      this.logger.error(
-        `Failed to unpublish course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Archive a course
-   * @param id - Course ID
-   * @returns Archived course
-   */
-  async archiveCourse(id: string): Promise<Course> {
-    this.logger.log(`Archiving course with ID: ${id}`);
-    try {
-      return await this.courseStatusService.archiveCourse(id);
-    } catch (error) {
-      this.logger.error(
-        `Failed to archive course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Restores an archived course to draft status
-   * @param id - The ID of the archived course to restore
-   * @returns The restored course with DRAFT status
-   */
-  async unarchiveCourse(id: string): Promise<Course> {
-    this.logger.log(`Unarchiving course with ID: ${id}`);
-    try {
-      return await this.courseStatusService.unarchiveCourse(id);
-    } catch (error) {
-      this.logger.error(
-        `Failed to unarchive course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
+  async updateStatus(
+    id: string,
+    statusUpdateDto: StatusUpdateDto,
+  ): Promise<CourseStatusResponse> {
+    this.logger.log(
+      `Updating course ${id} status to ${statusUpdateDto.status}`,
+    );
+    return await this.courseStatusService.updateStatus(id, statusUpdateDto);
   }
 }

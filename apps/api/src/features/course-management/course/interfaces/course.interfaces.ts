@@ -1,4 +1,4 @@
-import { CourseLevel, PublishStatus } from "@prisma/client";
+import { Course, CourseLevel, PublishStatus } from "@prisma/client";
 
 /**
  * Interface for course validation results
@@ -33,4 +33,15 @@ export interface CourseSearchParams {
 export interface DependencyCount {
   activeEnrollments?: number;
   pendingPayments?: number;
+}
+
+export class CourseStatusResponse {
+  course: Course;
+  previousStatus: PublishStatus;
+  statusChangedAt: Date;
+}
+
+export interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
 }

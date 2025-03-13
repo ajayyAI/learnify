@@ -1,6 +1,12 @@
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Injectable, Logger } from "@nestjs/common";
-import { AssetStatus, ContentType, Course } from "@prisma/client";
+import {
+  AssetStatus,
+  ContentType,
+  Course,
+  PaymentStatus,
+  PublishStatus,
+} from "@prisma/client";
 import {
   LOG_MESSAGES,
   VALIDATION_ERRORS,
@@ -81,7 +87,7 @@ export class CourseValidationService {
     const pendingPayments = await this.prisma.payment.count({
       where: {
         courseId,
-        status: "PENDING",
+        status: PaymentStatus.PENDING,
       },
     });
 
@@ -225,7 +231,7 @@ export class CourseValidationService {
     }
 
     // If course is published, restrict certain changes
-    if (course.status === "PUBLISHED") {
+    if (course.status === PublishStatus.PUBLISHED) {
       if (updateData.price && !course.price?.equals(updateData.price)) {
         // Check if there are active enrollments
         const { activeEnrollments } =
