@@ -9,7 +9,6 @@ import {
   HttpStatus,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
   Post,
 } from "@nestjs/common";
 import {
@@ -288,7 +287,7 @@ export class AssetController {
     description: "Lesson not found",
   })
   public async getLessonResources(
-    @Param("lessonId", ParseUUIDPipe) lessonId: string,
+    @Param("lessonId") lessonId: string,
     @CurrentUser() user: User,
   ) {
     if (user.role === UserRole.STUDENT) {
@@ -329,7 +328,7 @@ export class AssetController {
     description: "Lesson not found",
   })
   public async getLessonVideoData(
-    @Param("lessonId", ParseUUIDPipe) lessonId: string,
+    @Param("lessonId") lessonId: string,
     @CurrentUser() user: User,
   ) {
     if (user.role === UserRole.STUDENT) {
@@ -386,7 +385,7 @@ export class AssetController {
   })
   @ApiResponse({ status: 404, description: "Asset not found" })
   async confirmAssetUpload(
-    @Param("assetId", ParseUUIDPipe) assetId: string,
+    @Param("assetId") assetId: string,
     @CurrentUser() user: User,
   ) {
     await this.assetPublicService.confirmAssetUpload(assetId, user);

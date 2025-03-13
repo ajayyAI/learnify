@@ -111,24 +111,28 @@ export class CourseController {
     required: false,
     enum: ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL_LEVELS"],
     description: "Filter by course level",
+    example: "BEGINNER",
   })
   @ApiQuery({
     name: "status",
     required: false,
     enum: ["DRAFT", "PUBLISHED", "ARCHIVED"],
     description: "Filter by publish status",
+    example: "PUBLISHED",
   })
   @ApiQuery({
     name: "searchTerm",
     required: false,
     type: String,
     description: "Search term for course title or description",
+    example: "",
   })
   @ApiQuery({
     name: "includeRelations",
     required: false,
     type: Boolean,
     description: "Include course relations (creator, category, etc.)",
+    example: false,
   })
   @ApiResponse({
     status: HttpStatus.OK,

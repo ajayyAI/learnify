@@ -234,7 +234,7 @@ export class ChapterRepository extends BaseRepository {
 
     if (chapter.lessons.length > 0) {
       throw new BadRequestException(
-        `Chapter with ID '${id}' has lessons and cannot be deleted`,
+        `Chapter with ID '${id}' cannot be deleted because it contains lessons`,
       );
     }
 

@@ -2,60 +2,81 @@ import { CourseLevel, PublishStatus } from "@prisma/client";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
+const OrderDirectionEnum = z.enum(["asc", "desc"]);
+
+const allowedCourseOrderFields = [
+  "id",
+  "createdAt",
+  "updatedAt",
+  "title",
+  "price",
+  "salePrice",
+] as const;
+
+const emptyStringToUndefined = (val: unknown) =>
+  typeof val === "string" && val.trim() === "" ? undefined : val;
+
 export const CourseQuerySchema = z.object({
   skip: z
-    .union([
-      z.string().transform((val) => Number.parseInt(val, 10)),
-      z.number(),
-    ])
-    .pipe(
-      z
-        .number()
-        .int()
-        .min(0, { message: "Skip must be a non-negative integer" }),
-    )
+    .preprocess((val) => {
+      if (typeof val === "string") {
+        const trimmed = val.trim();
+        if (trimmed === "") return undefined;
+        const parsed = Number.parseInt(trimmed, 10);
+        return Number.isNaN(parsed) ? undefined : parsed;
+      }
+      return val;
+    }, z.number().int().min(0).default(0))
     .optional()
-    .default(0)
     .describe("Number of items to skip for pagination"),
   take: z
-    .union([
-      z.string().transform((val) => Number.parseInt(val, 10)),
-      z.number(),
-    ])
-    .pipe(z.number().int().min(1, { message: "Take must be at least 1" }))
+    .preprocess((val) => {
+      if (typeof val === "string") {
+        const trimmed = val.trim();
+        if (trimmed === "") return undefined;
+        const parsed = Number.parseInt(trimmed, 10);
+        return Number.isNaN(parsed) ? undefined : parsed;
+      }
+      return val;
+    }, z.number().int().min(1).default(10))
     .optional()
-    .default(10)
     .describe("Number of items to take for pagination"),
   orderByField: z
-    .string()
-    .optional()
-    .default("createdAt")
+    .preprocess(
+      emptyStringToUndefined,
+      z.enum(allowedCourseOrderFields).default("createdAt"),
+    )
     .describe("Field to order by"),
-  orderByDirection: z
-    .enum(["asc", "desc"])
-    .optional()
+  orderByDirection: OrderDirectionEnum.optional()
     .default("desc")
     .describe("Direction of ordering"),
-  categoryId: z.string().optional().describe("Filter by category ID"),
-  creatorId: z.string().optional().describe("Filter by creator ID"),
+  categoryId: z
+    .preprocess(emptyStringToUndefined, z.string().optional())
+    .describe("Filter by category ID"),
+  creatorId: z
+    .preprocess(emptyStringToUndefined, z.string().optional())
+    .describe("Filter by creator ID"),
   level: z
-    .nativeEnum(CourseLevel)
-    .optional()
+    .preprocess(emptyStringToUndefined, z.nativeEnum(CourseLevel).optional())
     .describe("Filter by course level"),
   status: z
-    .nativeEnum(PublishStatus)
-    .optional()
+    .preprocess(emptyStringToUndefined, z.nativeEnum(PublishStatus).optional())
     .describe("Filter by publish status"),
   searchTerm: z
-    .string()
-    .trim()
-    .optional()
+    .preprocess((val) => {
+      if (typeof val === "string") {
+        const trimmed = val.trim();
+        return trimmed === "" ? undefined : trimmed;
+      }
+      return val;
+    }, z.string().optional())
     .describe("Search term for course title or description"),
   includeRelations: z
-    .union([z.string().transform((val) => val === "true"), z.boolean()])
-    .pipe(z.boolean())
+    .preprocess(
+      (val) => (typeof val === "string" ? val === "true" : val),
+      z.boolean().default(false),
+    )
     .optional()
-    .default(false)
     .describe("Include course relations"),
 });
 

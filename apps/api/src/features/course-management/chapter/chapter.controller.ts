@@ -81,24 +81,28 @@ export class ChapterController {
     required: false,
     type: Number,
     description: "Number of items to skip",
+    example: 0,
   })
   @ApiQuery({
     name: "take",
     required: false,
     type: Number,
     description: "Number of items to take",
+    example: 10,
   })
   @ApiQuery({
     name: "orderByField",
     required: false,
     type: String,
     description: "Field to order by",
+    example: "displayOrder",
   })
   @ApiQuery({
     name: "orderByDirection",
     required: false,
     enum: ["asc", "desc"],
     description: "Order direction",
+    example: "desc",
   })
   @ApiQuery({
     name: "courseId",
@@ -111,6 +115,7 @@ export class ChapterController {
     required: false,
     type: Boolean,
     description: "Include lessons",
+    example: false,
   })
   @ApiResponse({ status: HttpStatus.OK, description: "List of chapters" })
   async findAll(

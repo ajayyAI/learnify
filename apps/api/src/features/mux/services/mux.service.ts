@@ -76,6 +76,8 @@ export class MuxService implements OnModuleInit {
       `Creating Mux direct upload for asset ${assetId} with filename ${fileName}`,
     );
 
+    const client = tx ?? this.prisma;
+
     try {
       const directUpload = await this.muxClient.video.uploads.create({
         cors_origin: corsOrigin,
@@ -87,7 +89,7 @@ export class MuxService implements OnModuleInit {
         },
       });
 
-      const assetRecord = await this.prisma.asset.findUnique({
+      const assetRecord = await client.asset.findUnique({
         where: { id: assetId },
         select: { metadata: true },
       });
@@ -99,7 +101,7 @@ export class MuxService implements OnModuleInit {
           : {};
 
       // Update asset status to PROCESSING and attach muxUploadId metadata.
-      await (tx ?? this.prisma).asset.update({
+      await client.asset.update({
         where: { id: assetId },
         data: {
           status: AssetStatus.PROCESSING,

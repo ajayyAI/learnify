@@ -1,5 +1,6 @@
 import { AppConfigService } from "@/core/config/config.service";
 import { MuxService } from "@/features/mux/services/mux.service";
+import { VideoPlaybackData } from "@/features/mux/types";
 import { S3Service } from "@/features/s3/s3.service";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
@@ -102,12 +103,15 @@ export class AssetLessonService {
         });
 
         // Use Mux for direct upload with a private (signed) playback policy.
-        const uploadResult = await this.muxService.createDirectUpload({
-          assetId: asset.id,
-          fileName: asset.fileName,
-          corsOrigin: "*",
-          playbackPolicy: "signed",
-        });
+        const uploadResult = await this.muxService.createDirectUpload(
+          {
+            assetId: asset.id,
+            fileName: asset.fileName,
+            corsOrigin: "*",
+            playbackPolicy: "signed",
+          },
+          prisma,
+        );
 
         this.logger.debug(
           LOG_MESSAGES.UPLOAD_URL_GENERATED.replace("%s", asset.id),
@@ -488,31 +492,23 @@ export class AssetLessonService {
    * @param lessonId - The lesson ID.
    * @returns An object with streamingUrl, thumbnailUrl, and playbackId.
    */
-  public async getLessonVideoData(lessonId: string): Promise<{
-    streamingUrl: string;
-    thumbnailUrl: string;
-    playbackId: string;
-  }> {
+  public async getLessonVideoData(
+    lessonId: string,
+  ): Promise<VideoPlaybackData | null> {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
       include: { mediaAsset: true },
     });
     if (!lesson?.mediaAsset || lesson.mediaAsset.type !== AssetType.VIDEO) {
-      return { streamingUrl: "", thumbnailUrl: "", playbackId: "" };
+      return null;
     }
     const asset = lesson.mediaAsset;
     if (asset.muxPlaybackId) {
-      const videoData = await this.muxService.getVideoPlaybackData(
-        asset.muxPlaybackId,
-        { private: true },
-      );
-      return {
-        streamingUrl: videoData.streamingUrl,
-        thumbnailUrl: videoData.thumbnailUrl,
-        playbackId: videoData.playbackId,
-      };
+      return await this.muxService.getVideoPlaybackData(asset.muxPlaybackId, {
+        private: true,
+      });
     }
-    return { streamingUrl: "", thumbnailUrl: "", playbackId: "" };
+    return null;
   }
 
   /**
