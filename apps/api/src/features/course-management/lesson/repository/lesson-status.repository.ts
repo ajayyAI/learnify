@@ -40,6 +40,13 @@ export class LessonStatusRepository {
    */
   async updateStatus(id: string, data: StatusUpdateDto): Promise<Lesson> {
     const lesson = await this.findLesson(id);
+
+    if (lesson.status === data.status) {
+      lesson.chapter = undefined;
+      lesson.resources = undefined;
+      return lesson;
+    }
+
     if (data.status === PublishStatus.PUBLISHED) {
       this.validateForPublishing(lesson);
     }
