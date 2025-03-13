@@ -17,6 +17,8 @@ import {
   AssetVisibility,
   EnrollmentStatus,
   ResourceType,
+  User,
+  UserRole,
 } from "@prisma/client";
 import { ASSET_CONFIG, ERROR_MESSAGES, LOG_MESSAGES } from "../constants";
 import { LessonDocumentDto, LessonVideoDto } from "../dto/lesson-content.dto";
@@ -409,8 +411,16 @@ export class AssetLessonService {
    */
   public async generateDownloadUrl(
     assetId: string,
+    user: User,
   ): Promise<AssetDownloadResult> {
     this.logger.debug(`Generating download URL for asset: ${assetId}`);
+
+    if (user.role === UserRole.STUDENT) {
+      const hasAccess = await this.verifyStudentAssetAccess(user.id, assetId);
+      if (!hasAccess) {
+        throw new ForbiddenException("You do not have access to this resource");
+      }
+    }
 
     const asset = await this.prisma.asset.findUnique({
       where: { id: assetId },
@@ -571,5 +581,56 @@ export class AssetLessonService {
       },
     });
     return !!enrollment;
+  }
+
+  /**
+   * Verifies that a student has access to a specific asset.
+   *
+   * @param studentId - The student's user ID.
+   * @param assetId - The asset ID.
+   * @returns True if the student has access, false otherwise.
+   * @throws NotFoundException if the asset is not found.
+   */
+  public async verifyStudentAssetAccess(
+    studentId: string,
+    assetId: string,
+  ): Promise<boolean> {
+    const asset = await this.prisma.asset.findUnique({
+      where: { id: assetId },
+      include: {
+        lessonResources: {
+          include: {
+            lesson: {
+              include: {
+                chapter: {
+                  include: {
+                    course: {
+                      include: {
+                        enrollments: {
+                          where: {
+                            userId: studentId,
+                            status: EnrollmentStatus.ACTIVE,
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!asset) {
+      throw new NotFoundException(`Asset with ID ${assetId} not found`);
+    }
+
+    const hasAccess = asset.lessonResources.some(
+      (resource) => resource.lesson?.chapter?.course?.enrollments.length > 0,
+    );
+
+    return hasAccess;
   }
 }

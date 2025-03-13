@@ -1,5 +1,4 @@
 import { CurrentUser, Roles } from "@/core/decorators";
-import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
   Body,
   Controller,
@@ -18,7 +17,7 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { EnrollmentStatus, UserRole } from "@prisma/client";
+import { AssetStatus, UserRole } from "@prisma/client";
 import type { User } from "@prisma/client";
 import {
   CoursePromoVideoDto,
@@ -40,7 +39,6 @@ export class AssetController {
   constructor(
     private readonly assetPublicService: AssetPublicService,
     private readonly assetLessonService: AssetLessonService,
-    private readonly prisma: PrismaService,
   ) {}
 
   /**
@@ -149,7 +147,6 @@ export class AssetController {
    * Create a lesson video asset and generate an upload URL.
    *
    * @param dto - LessonVideoDto containing asset details.
-   * @param user - Current authenticated user.
    * @returns AssetUploadResult.
    */
   @Post("video")
@@ -166,25 +163,18 @@ export class AssetController {
     description: "Invalid input data",
   })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  public async createLessonVideo(
-    @Body() dto: LessonVideoDto,
-    @CurrentUser() user: User,
-  ) {
-    if (user.role === UserRole.INSTRUCTOR) {
-      await this.assetLessonService.verifyInstructorLessonAccess(
-        user.id,
-        dto.lessonId,
-      );
-    }
+  public async createLessonVideo(@Body() dto: LessonVideoDto) {
     return await this.assetLessonService.createLessonVideo(dto);
   }
 
   /**
    * Creates a lesson resource (supplementary material) asset
-   * Supports both internal (file uploads) and external (URL-based) resources
    */
   @Post("lesson/resource")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create a lesson resource (file or URL)" })
+  @ApiBody({ type: LessonResourceDto })
   @ApiResponse({
     status: HttpStatus.CREATED,
     description:
@@ -195,14 +185,7 @@ export class AssetController {
     description: "Invalid input data",
   })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  async lessonResource(
-    @Body() dto: LessonResourceDto,
-    @CurrentUser() user: { id: string },
-  ) {
-    await this.assetLessonService.verifyInstructorLessonAccess(
-      user.id,
-      dto.lessonId,
-    );
+  public async lessonResource(@Body() dto: LessonResourceDto) {
     return await this.assetLessonService.createLessonResource(dto);
   }
 
@@ -225,45 +208,7 @@ export class AssetController {
     @Param("assetId") assetId: string,
     @CurrentUser() user: User,
   ) {
-    if (user.role === UserRole.STUDENT) {
-      const asset = await this.prisma.asset.findUnique({
-        where: { id: assetId },
-        include: {
-          lessonResources: {
-            include: {
-              lesson: {
-                include: {
-                  chapter: {
-                    include: {
-                      course: {
-                        include: {
-                          enrollments: {
-                            where: {
-                              userId: user.id,
-                              status: EnrollmentStatus.ACTIVE,
-                            },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      });
-      if (!asset) {
-        throw new NotFoundException(`Asset with ID ${assetId} not found`);
-      }
-      const hasAccess = asset.lessonResources.some(
-        (resource) => resource.lesson?.chapter?.course?.enrollments.length > 0,
-      );
-      if (!hasAccess) {
-        throw new ForbiddenException("You do not have access to this resource");
-      }
-    }
-    return await this.assetLessonService.generateDownloadUrl(assetId);
+    return await this.assetLessonService.generateDownloadUrl(assetId, user);
   }
 
   /**
@@ -298,11 +243,6 @@ export class AssetController {
       if (!hasAccess) {
         throw new ForbiddenException("You do not have access to this lesson");
       }
-    } else if (user.role === UserRole.INSTRUCTOR) {
-      await this.assetLessonService.verifyInstructorLessonAccess(
-        user.id,
-        lessonId,
-      );
     }
     return await this.assetLessonService.getLessonResources(lessonId);
   }
@@ -339,11 +279,6 @@ export class AssetController {
       if (!hasAccess) {
         throw new ForbiddenException("You do not have access to this lesson");
       }
-    } else if (user.role === UserRole.INSTRUCTOR) {
-      await this.assetLessonService.verifyInstructorLessonAccess(
-        user.id,
-        lessonId,
-      );
     }
     return await this.assetLessonService.getLessonVideoData(lessonId);
   }
@@ -394,12 +329,13 @@ export class AssetController {
       message: "Asset confirmed and processed successfully",
       data: {
         assetId,
-        status: "READY",
+        status: AssetStatus.READY,
       },
     };
   }
 
   @Post("lesson/:assetId/confirm")
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
   @ApiOperation({
     summary: "Confirm a lesson asset upload",
     description:
