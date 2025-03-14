@@ -1,5 +1,11 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { Lesson, LessonProgress } from "@prisma/client";
+import { PrismaService } from "@/infrastructure/prisma/prisma.service";
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
+import { Lesson, LessonProgress, UserRole } from "@prisma/client";
 import { PaginatedResponse } from "@learnify/types";
 import {
   CreateLessonDto,
@@ -28,6 +34,7 @@ export class LessonService {
     private readonly lessonRepository: LessonRepository,
     private readonly lessonStatusRepository: LessonStatusRepository,
     private readonly lessonProgressRepository: LessonProgressRepository,
+    private readonly prisma: PrismaService,
   ) {}
 
   /**
@@ -127,11 +134,15 @@ export class LessonService {
    * Update progress for a specific lesson
    * @param lessonId Lesson ID
    * @param progressData Progress update data
+   * @param userId Current user ID for authorization
+   * @param userRole Current user role for authorization bypass (admins)
    * @returns The lesson progress update result
    */
   async updateProgress(
     lessonId: string,
     progressData: LessonProgressUpdateDto,
+    userId: string,
+    userRole: UserRole,
   ): Promise<LessonProgressUpdateResult> {
     this.logger.log(`Updating progress for lesson: ${lessonId}`);
 
@@ -147,6 +158,13 @@ export class LessonService {
       );
     }
 
+    // Verify enrollment belongs to the user (skip for admins)
+    await this.verifyEnrollmentOwnership(
+      progressData.enrollmentId,
+      userId,
+      userRole,
+    );
+
     return await this.lessonProgressRepository.updateProgress(
       lessonId,
       progressData.enrollmentId,
@@ -158,15 +176,23 @@ export class LessonService {
    * Mark a lesson as completed
    * @param lessonId Lesson ID
    * @param enrollmentId Enrollment ID
+   * @param userId Current user ID for authorization
+   * @param userRole Current user role for authorization bypass (admins)
    * @returns The lesson progress update result
    */
   async markLessonCompleted(
     lessonId: string,
     enrollmentId: string,
+    userId: string,
+    userRole: UserRole,
   ): Promise<LessonProgressUpdateResult> {
     this.logger.log(
       `Marking lesson ${lessonId} as completed for enrollment ${enrollmentId}`,
     );
+
+    // Verify enrollment belongs to the user (skip for admins)
+    await this.verifyEnrollmentOwnership(enrollmentId, userId, userRole);
+
     return await this.lessonProgressRepository.markLessonCompleted(
       lessonId,
       enrollmentId,
@@ -177,12 +203,19 @@ export class LessonService {
    * Get progress for a specific lesson in an enrollment
    * @param lessonId Lesson ID
    * @param enrollmentId Enrollment ID
+   * @param userId Current user ID for authorization
+   * @param userRole Current user role for authorization bypass (admins)
    * @returns The lesson progress or null if not found
    */
   async getLessonProgress(
     lessonId: string,
     enrollmentId: string,
+    userId: string,
+    userRole: UserRole,
   ): Promise<LessonProgress | null> {
+    // Verify enrollment belongs to the user (skip for admins)
+    await this.verifyEnrollmentOwnership(enrollmentId, userId, userRole);
+
     return await this.lessonProgressRepository.getLessonProgress(
       lessonId,
       enrollmentId,
@@ -192,13 +225,55 @@ export class LessonService {
   /**
    * Get all progress records for an enrollment
    * @param enrollmentId Enrollment ID
+   * @param userId Current user ID for authorization
+   * @param userRole Current user role for authorization bypass (admins)
    * @returns Array of lesson progress records
    */
   async getAllProgressForEnrollment(
     enrollmentId: string,
+    userId: string,
+    userRole: UserRole,
   ): Promise<LessonProgress[]> {
+    // Verify enrollment belongs to the user (skip for admins)
+    await this.verifyEnrollmentOwnership(enrollmentId, userId, userRole);
+
     return await this.lessonProgressRepository.getAllProgressForEnrollment(
       enrollmentId,
     );
+  }
+
+  /**
+   * Verify that an enrollment belongs to the specified user
+   * @param enrollmentId Enrollment ID to verify
+   * @param userId User ID to check against
+   * @param userRole User role for admin bypass
+   * @throws ForbiddenException if the enrollment doesn't belong to the user
+   */
+  private async verifyEnrollmentOwnership(
+    enrollmentId: string,
+    userId: string,
+    userRole: UserRole,
+  ): Promise<void> {
+    // Admins can access any enrollment
+    if (userRole === UserRole.ADMIN) {
+      return;
+    }
+
+    const enrollment = await this.prisma.enrollment.findUnique({
+      where: { id: enrollmentId },
+      select: { userId: true },
+    });
+
+    if (!enrollment) {
+      throw new NotFoundException(
+        `Enrollment with ID '${enrollmentId}' not found`,
+      );
+    }
+
+    if (enrollment.userId !== userId) {
+      throw new ForbiddenException(
+        "User does not have access to this enrollment",
+      );
+    }
   }
 }

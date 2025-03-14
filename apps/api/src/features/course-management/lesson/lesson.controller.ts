@@ -310,11 +310,21 @@ export class LessonController {
     status: HttpStatus.BAD_REQUEST,
     description: "Invalid progress data",
   })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have access to this enrollment",
+  })
   async updateProgress(
     @Param("id") id: string,
     @Body() progressUpdateDto: LessonProgressUpdateDto,
+    @CurrentUser() user: { id: string; role: UserRole },
   ): Promise<LessonProgressUpdateResult> {
-    return await this.lessonService.updateProgress(id, progressUpdateDto);
+    return await this.lessonService.updateProgress(
+      id,
+      progressUpdateDto,
+      user.id,
+      user.role,
+    );
   }
 
   /**
@@ -338,11 +348,21 @@ export class LessonController {
     status: HttpStatus.NOT_FOUND,
     description: "Lesson or enrollment not found",
   })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have access to this enrollment",
+  })
   async markCompleted(
     @Param("id") id: string,
     @Query("enrollmentId") enrollmentId: string,
+    @CurrentUser() user: { id: string; role: UserRole },
   ): Promise<LessonProgressUpdateResult> {
-    return await this.lessonService.markLessonCompleted(id, enrollmentId);
+    return await this.lessonService.markLessonCompleted(
+      id,
+      enrollmentId,
+      user.id,
+      user.role,
+    );
   }
 
   /**
@@ -366,11 +386,21 @@ export class LessonController {
     status: HttpStatus.NOT_FOUND,
     description: "Lesson or enrollment not found",
   })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have access to this enrollment",
+  })
   async getLessonProgress(
     @Param("id") id: string,
     @Query("enrollmentId") enrollmentId: string,
+    @CurrentUser() user: { id: string; role: UserRole },
   ): Promise<LessonProgress | null> {
-    return await this.lessonService.getLessonProgress(id, enrollmentId);
+    return await this.lessonService.getLessonProgress(
+      id,
+      enrollmentId,
+      user.id,
+      user.role,
+    );
   }
 
   /**
@@ -388,9 +418,18 @@ export class LessonController {
     status: HttpStatus.NOT_FOUND,
     description: "Enrollment not found",
   })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have access to this enrollment",
+  })
   async getAllProgressForEnrollment(
     @Param("enrollmentId") enrollmentId: string,
+    @CurrentUser() user: { id: string; role: UserRole },
   ): Promise<LessonProgress[]> {
-    return await this.lessonService.getAllProgressForEnrollment(enrollmentId);
+    return await this.lessonService.getAllProgressForEnrollment(
+      enrollmentId,
+      user.id,
+      user.role,
+    );
   }
 }
