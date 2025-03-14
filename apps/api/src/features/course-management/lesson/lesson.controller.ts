@@ -22,16 +22,18 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { ContentType, Lesson, UserRole } from "@prisma/client";
+import { ContentType, Lesson, LessonProgress, UserRole } from "@prisma/client";
 import { PaginatedResponse } from "@learnify/types";
 import {
   CreateLessonDto,
+  LessonProgressUpdateDto,
   LessonQueryDto,
   ReorderLessonDto,
   StatusUpdateDto,
   UpdateLessonDto,
 } from "./dto";
 import { LessonService } from "./lesson.service";
+import { LessonProgressUpdateResult } from "./types/lesson-progress.types";
 import { ReorderLessonsResult } from "./types/lesson.types";
 
 /**
@@ -285,6 +287,110 @@ export class LessonController {
   async reorderLesson(
     @Body() reorderLessonDto: ReorderLessonDto,
   ): Promise<ReorderLessonsResult> {
-    return await this.lessonService.reorderLesson(reorderLessonDto);
+    return await this.lessonService.reorder(reorderLessonDto);
+  }
+
+  /**
+   * Update progress for a specific lesson
+   */
+  @Patch(":id/progress")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Update progress for a lesson" })
+  @ApiParam({ name: "id", description: "Lesson ID" })
+  @ApiBody({ type: LessonProgressUpdateDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Lesson progress updated successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Lesson or enrollment not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid progress data",
+  })
+  async updateProgress(
+    @Param("id") id: string,
+    @Body() progressUpdateDto: LessonProgressUpdateDto,
+  ): Promise<LessonProgressUpdateResult> {
+    return await this.lessonService.updateProgress(id, progressUpdateDto);
+  }
+
+  /**
+   * Mark a lesson as completed
+   */
+  @Patch(":id/complete")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Mark a lesson as completed" })
+  @ApiParam({ name: "id", description: "Lesson ID" })
+  @ApiQuery({
+    name: "enrollmentId",
+    required: true,
+    type: String,
+    description: "Enrollment ID",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Lesson marked as completed successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Lesson or enrollment not found",
+  })
+  async markCompleted(
+    @Param("id") id: string,
+    @Query("enrollmentId") enrollmentId: string,
+  ): Promise<LessonProgressUpdateResult> {
+    return await this.lessonService.markLessonCompleted(id, enrollmentId);
+  }
+
+  /**
+   * Get progress for a specific lesson in an enrollment
+   */
+  @Get(":id/progress")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get progress for a specific lesson" })
+  @ApiParam({ name: "id", description: "Lesson ID" })
+  @ApiQuery({
+    name: "enrollmentId",
+    required: true,
+    type: String,
+    description: "Enrollment ID",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Lesson progress retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Lesson or enrollment not found",
+  })
+  async getLessonProgress(
+    @Param("id") id: string,
+    @Query("enrollmentId") enrollmentId: string,
+  ): Promise<LessonProgress | null> {
+    return await this.lessonService.getLessonProgress(id, enrollmentId);
+  }
+
+  /**
+   * Get all progress records for an enrollment
+   */
+  @Get("enrollment/:enrollmentId/progress")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get all progress records for an enrollment" })
+  @ApiParam({ name: "enrollmentId", description: "Enrollment ID" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Enrollment progress retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Enrollment not found",
+  })
+  async getAllProgressForEnrollment(
+    @Param("enrollmentId") enrollmentId: string,
+  ): Promise<LessonProgress[]> {
+    return await this.lessonService.getAllProgressForEnrollment(enrollmentId);
   }
 }

@@ -1,15 +1,20 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { Lesson } from "@prisma/client";
+import { Lesson, LessonProgress } from "@prisma/client";
 import { PaginatedResponse } from "@learnify/types";
 import {
   CreateLessonDto,
+  LessonProgressUpdateDto,
   LessonQueryDto,
   ReorderLessonDto,
   StatusUpdateDto,
   UpdateLessonDto,
 } from "./dto";
-import { LessonStatusRepository } from "./repository/lesson-status.repository";
-import { LessonRepository } from "./repository/lesson.repository";
+import {
+  LessonProgressRepository,
+  LessonRepository,
+  LessonStatusRepository,
+} from "./repository";
+import { LessonProgressUpdateResult } from "./types/lesson-progress.types";
 import { ReorderLessonsResult } from "./types/lesson.types";
 
 /**
@@ -22,6 +27,7 @@ export class LessonService {
   constructor(
     private readonly lessonRepository: LessonRepository,
     private readonly lessonStatusRepository: LessonStatusRepository,
+    private readonly lessonProgressRepository: LessonProgressRepository,
   ) {}
 
   /**
@@ -104,17 +110,95 @@ export class LessonService {
   }
 
   /**
-   * Reorder lesson to a new position
-   * More efficient than reordering all lessons when only one needs to be moved
-   * @param reorderLessonDto Data with lesson ID, chapter ID, and new display order
-   * @returns Result containing updated lessons and count
+   * Reorder lessons within a chapter
+   * @param reorderLessonDto Data for reordering lessons
+   * @returns Results of the reordering operation
    */
-  async reorderLesson(
+  async reorder(
     reorderLessonDto: ReorderLessonDto,
   ): Promise<ReorderLessonsResult> {
     this.logger.log(
-      `Reordering lesson ${reorderLessonDto.lessonId} to position ${reorderLessonDto.newDisplayOrder}`,
+      `Reordering lessons in chapter: ${reorderLessonDto.chapterId}`,
     );
-    return await this.lessonRepository.reorderLesson(reorderLessonDto);
+    return await this.lessonRepository.reorder(reorderLessonDto);
+  }
+
+  /**
+   * Update progress for a specific lesson
+   * @param lessonId Lesson ID
+   * @param progressData Progress update data
+   * @returns The lesson progress update result
+   */
+  async updateProgress(
+    lessonId: string,
+    progressData: LessonProgressUpdateDto,
+  ): Promise<LessonProgressUpdateResult> {
+    this.logger.log(`Updating progress for lesson: ${lessonId}`);
+
+    if (progressData.timeSpentSeconds) {
+      this.logger.debug(
+        `Time spent update: ${progressData.timeSpentSeconds} seconds`,
+      );
+    }
+
+    if (progressData.watchedSeconds) {
+      this.logger.debug(
+        `Watched seconds update: ${progressData.watchedSeconds} seconds`,
+      );
+    }
+
+    return await this.lessonProgressRepository.updateProgress(
+      lessonId,
+      progressData.enrollmentId,
+      progressData,
+    );
+  }
+
+  /**
+   * Mark a lesson as completed
+   * @param lessonId Lesson ID
+   * @param enrollmentId Enrollment ID
+   * @returns The lesson progress update result
+   */
+  async markLessonCompleted(
+    lessonId: string,
+    enrollmentId: string,
+  ): Promise<LessonProgressUpdateResult> {
+    this.logger.log(
+      `Marking lesson ${lessonId} as completed for enrollment ${enrollmentId}`,
+    );
+    return await this.lessonProgressRepository.markLessonCompleted(
+      lessonId,
+      enrollmentId,
+    );
+  }
+
+  /**
+   * Get progress for a specific lesson in an enrollment
+   * @param lessonId Lesson ID
+   * @param enrollmentId Enrollment ID
+   * @returns The lesson progress or null if not found
+   */
+  async getLessonProgress(
+    lessonId: string,
+    enrollmentId: string,
+  ): Promise<LessonProgress | null> {
+    return await this.lessonProgressRepository.getLessonProgress(
+      lessonId,
+      enrollmentId,
+    );
+  }
+
+  /**
+   * Get all progress records for an enrollment
+   * @param enrollmentId Enrollment ID
+   * @returns Array of lesson progress records
+   */
+  async getAllProgressForEnrollment(
+    enrollmentId: string,
+  ): Promise<LessonProgress[]> {
+    return await this.lessonProgressRepository.getAllProgressForEnrollment(
+      enrollmentId,
+    );
   }
 }

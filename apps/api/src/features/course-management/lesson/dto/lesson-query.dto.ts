@@ -1,3 +1,4 @@
+import { emptyStringToUndefined } from "@/core/utils";
 import { ContentType } from "@prisma/client";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
@@ -21,9 +22,6 @@ const allowedOrderFields = [
   "updatedAt",
   "publishedAt",
 ] as const;
-
-const emptyStringToUndefined = (val: unknown) =>
-  typeof val === "string" && val.trim() === "" ? undefined : val;
 
 export const LessonQuerySchema = z
   .object({

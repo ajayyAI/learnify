@@ -350,7 +350,7 @@ export class LessonRepository extends BaseRepository {
    * @returns Result containing updated lessons and count
    * @throws NotFoundException if the lesson or chapter is not found
    */
-  async reorderLesson(data: ReorderLessonDto): Promise<ReorderLessonsResult> {
+  async reorder(data: ReorderLessonDto): Promise<ReorderLessonsResult> {
     if (!data.lessonId) {
       throw new BadRequestException("Lesson ID is required for reordering");
     }
