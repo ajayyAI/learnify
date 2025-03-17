@@ -61,6 +61,8 @@ enum EnrollmentStatus {
   COMPLETED
   EXPIRED
   REFUNDED
+  CANCELED
+  PENDING
 }
 
 enum QuestionType {

@@ -31,6 +31,10 @@ export const validationSchema = z.object({
   MUX_WEBHOOK_SECRET: z.string(),
   MUX_SIGNING_KEY: z.string().optional(),
   MUX_SIGNING_KEY_SECRET: z.string().optional(),
+
+  RAZORPAY_KEY_ID: z.string(),
+  RAZORPAY_KEY_SECRET: z.string(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export type Config = z.infer<typeof validationSchema>;

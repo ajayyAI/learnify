@@ -53,6 +53,7 @@
     "nestjs-pino": "^4.2.0",
     "nestjs-zod": "^4.2.0",
     "pino-http": "^10.3.0",
+    "razorpay": "^2.9.6",
     "react": "^19.0.0",
     "react-dom": "19.0.0",
     "reflect-metadata": "^0.2.2",

@@ -91,7 +91,6 @@ export class EnrollmentRepository extends BaseRepository {
         status: data.status || EnrollmentStatus.ACTIVE,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
         progressPercentage: data.progressPercentage || 0,
-        lastLessonId: data.lastLessonId,
       },
     });
   }

@@ -38,12 +38,6 @@ export const CreateEnrollmentSchema = z
       .max(100)
       .default(0)
       .describe("Current progress percentage in the course"),
-
-    lastLessonId: z
-      .string()
-      .trim()
-      .optional()
-      .describe("ID of the last accessed lesson"),
   })
   .strict();
 
