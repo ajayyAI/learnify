@@ -11,6 +11,7 @@ import { setupApiDocumentation } from "./docs";
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
+    rawBody: true,
   });
 
   app.set("trust proxy", true);

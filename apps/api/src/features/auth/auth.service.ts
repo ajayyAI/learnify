@@ -2,6 +2,7 @@ import { AppConfigService } from "@/core/config/config.service";
 import { EmailService } from "@/infrastructure/email/email.service";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Injectable } from "@nestjs/common";
+import { UserRole } from "@prisma/client";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { magicLink, openAPI } from "better-auth/plugins";
@@ -84,6 +85,22 @@ export class AuthService {
       account: {
         accountLinking: {
           enabled: true,
+        },
+      },
+      user: {
+        additionalFields: {
+          role: {
+            type: "string",
+            required: false,
+            defaultValue: UserRole.STUDENT,
+            input: false,
+          },
+          isActive: {
+            type: "boolean",
+            required: false,
+            defaultValue: true,
+            input: false,
+          },
         },
       },
     });

@@ -7,7 +7,7 @@ export const validationSchema = z.object({
   PORT: z.coerce.number().default(3001),
   API_PREFIX: z.string().default("api"),
   API_VERSION: z.string().default("v1"),
-  ENABLE_SWAGGER: z.coerce.boolean().optional(),
+  ENABLE_SWAGGER: z.coerce.boolean().default(true),
   CORS_ORIGINS: z.string().optional(),
   DATABASE_URL: z.string().url(),
   AWS_REGION: z.string(),
@@ -25,6 +25,16 @@ export const validationSchema = z.object({
   BETTER_AUTH_SECRET: z.string(),
   RESEND_API_KEY: z.string(),
   EMAIL_FROM: z.string(),
+
+  MUX_TOKEN_ID: z.string(),
+  MUX_TOKEN_SECRET: z.string(),
+  MUX_WEBHOOK_SECRET: z.string(),
+  MUX_SIGNING_KEY: z.string().optional(),
+  MUX_SIGNING_KEY_SECRET: z.string().optional(),
+
+  RAZORPAY_KEY_ID: z.string(),
+  RAZORPAY_KEY_SECRET: z.string(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export type Config = z.infer<typeof validationSchema>;
