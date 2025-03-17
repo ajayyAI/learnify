@@ -6,6 +6,7 @@ import {
   Home,
   Profile,
 } from '@/icons';
+import { BookOpen, CreditCard, Grid, HomeIcon, Users } from 'lucide-react';
 import type { JSX } from 'react';
 
 export type MenuProps = {
@@ -51,7 +52,7 @@ export const USER_WIDGET_MENU: MenuProps[] = [
     id: 0,
     label: 'Admin Panel',
     icon: <Dashboard />,
-    path: '/admin',
+    path: '/dashboard',
     isAdmin: true,
   },
   {
@@ -65,5 +66,38 @@ export const USER_WIDGET_MENU: MenuProps[] = [
     label: 'Profile',
     icon: <Profile />,
     path: '/profile',
+  },
+];
+
+export const ADMIN_MENU: MenuProps[] = [
+  {
+    id: 0,
+    label: 'Dashboard',
+    icon: <HomeIcon />,
+    path: '/dashboard',
+  },
+  {
+    id: 1,
+    label: 'Courses',
+    icon: <BookOpen />,
+    path: '/dashboard/courses',
+  },
+  {
+    id: 2,
+    label: 'Users',
+    icon: <Users />,
+    path: '/dashboard/users',
+  },
+  {
+    id: 3,
+    label: 'Categories',
+    icon: <Grid />,
+    path: '/dashboard/categories',
+  },
+  {
+    id: 4,
+    label: 'Payments',
+    icon: <CreditCard />,
+    path: '/dashboard/payments',
   },
 ];
