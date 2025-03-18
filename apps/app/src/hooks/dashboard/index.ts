@@ -1,5 +1,4 @@
 import {
-  getCategoriesData,
   getCoursesData,
   getDashboardAnalytics,
   getRecentEnrollments,
@@ -114,17 +113,6 @@ export const useCoursesTable = () => {
   return useQuery({
     queryKey: ['admin', 'courses'],
     queryFn: getCoursesData,
-    staleTime: 5 * 60 * 1000,
-  });
-};
-
-/**
- * Hook for fetching categories table data
- */
-export const useCategoriesTable = () => {
-  return useQuery({
-    queryKey: ['admin', 'categories'],
-    queryFn: getCategoriesData,
     staleTime: 5 * 60 * 1000,
   });
 };

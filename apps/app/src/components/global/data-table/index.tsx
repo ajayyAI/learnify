@@ -22,9 +22,9 @@ import {
   Table as UITable,
 } from '@learnify/design-system/components/ui/table';
 
-import { DataTablePagination } from './_components/data-table-pagination';
-import { DataTableToolbar } from './_components/data-table-toolbar';
-import { DataTableViewOptions } from './_components/data-table-view-options';
+import { DataTablePagination } from './data-table-pagination';
+import { DataTableToolbar } from './data-table-toolbar';
+import { DataTableViewOptions } from './data-table-view-options';
 import type { DataTableProps } from './types';
 
 export function DataTable<TData, TValue>({

@@ -1,11 +1,10 @@
 'use client';
 
-import { DataTable } from '@/app/(admin)/_components/data-table';
-import { categoryColumns } from '@/app/(admin)/_components/data-table/columns/category-columns';
-import { useCategoriesTable } from '@/hooks/dashboard';
-import { Button } from '@learnify/design-system/components/ui/button';
+import { DataTable } from '@/components/global/data-table';
+import { useCategoriesTable } from '@/hooks/category';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
-import { FolderPlus } from 'lucide-react';
+import { AddCategoryModal } from './_components/add-category-modal';
+import { categoryColumns } from './_components/category-columns';
 
 const CategoriesPage = () => {
   const { data: categories, isLoading } = useCategoriesTable();
@@ -14,10 +13,7 @@ const CategoriesPage = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="font-bold text-3xl">Categories</h1>
-        <Button>
-          <FolderPlus className="mr-2 h-4 w-4" />
-          Add Category
-        </Button>
+        <AddCategoryModal />
       </div>
 
       <div className="rounded-md border">

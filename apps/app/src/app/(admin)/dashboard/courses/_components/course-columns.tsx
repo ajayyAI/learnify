@@ -6,9 +6,9 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { format, formatDistanceToNow } from 'date-fns';
 import { BarChart2, Copy, Edit, ExternalLink } from 'lucide-react';
 
-import { DataTableColumnHeader } from '../_components/data-table-column-header';
-import { DataTableRowActions } from '../_components/data-table-row-actions';
-import type { Course } from '../types';
+import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
+import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
+import type { Course } from '@learnify/types';
 
 export const courseColumns: ColumnDef<Course>[] = [
   {

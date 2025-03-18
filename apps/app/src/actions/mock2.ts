@@ -434,8 +434,6 @@ export const mockCategories = [
     description:
       'Learn web development technologies like HTML, CSS, JavaScript, React, and more.',
     parentId: null,
-    parentName: null,
-    isActive: true,
     courseCount: 5,
     createdAt: '2024-01-15T10:00:00Z',
     updatedAt: '2024-03-10T09:30:00Z',
@@ -447,8 +445,6 @@ export const mockCategories = [
     description:
       'Master data analysis, machine learning, and statistical methods.',
     parentId: null,
-    parentName: null,
-    isActive: true,
     courseCount: 3,
     createdAt: '2024-01-16T11:30:00Z',
     updatedAt: '2024-03-11T10:15:00Z',
@@ -459,8 +455,6 @@ export const mockCategories = [
     slug: 'mobile-development',
     description: 'Build mobile applications for iOS and Android platforms.',
     parentId: null,
-    parentName: null,
-    isActive: true,
     courseCount: 2,
     createdAt: '2024-01-17T09:15:00Z',
     updatedAt: '2024-03-12T08:45:00Z',
@@ -471,8 +465,6 @@ export const mockCategories = [
     slug: 'cloud-computing',
     description: 'Learn about cloud services, deployment, and infrastructure.',
     parentId: null,
-    parentName: null,
-    isActive: true,
     courseCount: 2,
     createdAt: '2024-01-18T14:45:00Z',
     updatedAt: '2024-03-13T15:20:00Z',
@@ -484,8 +476,6 @@ export const mockCategories = [
     description:
       'Understand security principles, threats, and protective measures.',
     parentId: null,
-    parentName: null,
-    isActive: true,
     courseCount: 1,
     createdAt: '2024-01-19T13:30:00Z',
     updatedAt: '2024-03-14T12:10:00Z',
@@ -497,8 +487,6 @@ export const mockCategories = [
     description:
       'Create beautiful user interfaces and enhance user experience.',
     parentId: null,
-    parentName: null,
-    isActive: false,
     courseCount: 0,
     createdAt: '2024-01-20T16:20:00Z',
     updatedAt: '2024-03-15T17:05:00Z',
@@ -510,8 +498,6 @@ export const mockCategories = [
     description:
       'Learn about continuous integration, delivery, and deployment.',
     parentId: null,
-    parentName: null,
-    isActive: true,
     courseCount: 1,
     createdAt: '2024-01-21T10:10:00Z',
     updatedAt: '2024-03-16T11:30:00Z',

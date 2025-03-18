@@ -1,12 +1,12 @@
 'use client';
 
-import { DataTable } from '@/app/(admin)/_components/data-table';
-import { userColumns } from '@/app/(admin)/_components/data-table/columns/user-columns';
+import { DataTable } from '@/components/global/data-table';
 import { useUsersTable } from '@/hooks/dashboard';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
+import type { User } from '@learnify/types';
 import { UserPlus } from 'lucide-react';
-import type { User } from '../../_components/data-table/types';
+import { userColumns } from './_components/user-columns';
 
 const UsersPage = () => {
   const { data: users, isLoading } = useUsersTable();

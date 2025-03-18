@@ -1,12 +1,13 @@
 'use client';
 
-import { DataTable } from '@/app/(admin)/_components/data-table';
-import { courseColumns } from '@/app/(admin)/_components/data-table/columns/course-columns';
+import { courseColumns } from '@/app/(admin)/dashboard/courses/_components/course-columns';
+import { DataTable } from '@/components/global/data-table';
 import { useCoursesTable } from '@/hooks/dashboard';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { PlusCircle } from 'lucide-react';
-import type { Course } from '../../_components/data-table/types';
+
+import type { Course } from '@learnify/types';
 
 const CoursesPage = () => {
   const { data: courses, isLoading } = useCoursesTable();

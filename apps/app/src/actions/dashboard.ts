@@ -2,7 +2,6 @@
 
 import {
   dashboardAnalytics,
-  mockCategories,
   mockCourses,
   mockUsers,
   recentEnrollments,
@@ -63,11 +62,6 @@ export const getRecentEnrollments = async () => {
 export const getUsersData = async () => {
   await new Promise((resolve) => setTimeout(resolve, 800));
   return mockUsers;
-};
-
-export const getCategoriesData = async () => {
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  return mockCategories;
 };
 
 export const getCoursesData = async () => {

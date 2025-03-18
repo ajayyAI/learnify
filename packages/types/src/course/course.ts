@@ -111,3 +111,49 @@ export interface TCourse {
   publishedAt?: Date | null;
   deletedAt?: Date | null;
 }
+
+/**
+ * Course entity type definition based on Prisma schema
+ */
+export type Course = {
+  id: string;
+  title: string;
+  slug: string;
+  subtitle?: string | null;
+  description?: string | null;
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  categoryId: string;
+  categoryName: string;
+  level: CourseLevel;
+  language: string;
+  price: number;
+  salePrice?: number | null;
+  salePriceEndDate?: string | null;
+  durationSeconds: number;
+  lessonCount: number;
+  enrollmentCount: number;
+  averageRating: number;
+  reviewCount: number;
+  creatorId: string;
+  instructorName: string;
+  thumbnailId?: string | null;
+  thumbnailUrl?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string | null;
+  lastContentUpdateAt?: string | null;
+};
+
+/**
+ * Category entity type definition based on Prisma schema
+ */
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  parentId?: string | null;
+  courseCount: number;
+  createdAt: string;
+  updatedAt: string;
+};

@@ -1,5 +1,7 @@
 'use client';
 
+import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
+import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
 import {
   Avatar,
   AvatarFallback,
@@ -7,13 +9,10 @@ import {
 } from '@learnify/design-system/components/ui/avatar';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
+import type { User } from '@learnify/types';
 import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { Copy, Mail, ShieldCheck, UserCog, UserX } from 'lucide-react';
-
-import { DataTableColumnHeader } from '../_components/data-table-column-header';
-import { DataTableRowActions } from '../_components/data-table-row-actions';
-import type { User } from '../types';
 
 export const userColumns: ColumnDef<User>[] = [
   {

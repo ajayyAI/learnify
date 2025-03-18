@@ -1,12 +1,13 @@
 export type AuthFormProps = {
   id: string;
   type: 'email' | 'text' | 'password';
-  inputType: 'select' | 'input';
+  inputType: 'select' | 'input' | 'textarea';
   options?: { value: string; label: string; id: string }[];
   label?: string;
   placeholder: string;
   name: string;
 };
+
 export const SIGN_UP_FORM: AuthFormProps[] = [
   {
     id: '1',
@@ -45,6 +46,33 @@ export const SIGN_IN_FORM: AuthFormProps[] = [
     placeholder: 'Password',
     name: 'password',
     type: 'password',
+  },
+];
+
+export const CATEGORY_FORM: AuthFormProps[] = [
+  {
+    id: '1',
+    inputType: 'input',
+    placeholder: 'Category Name',
+    name: 'name',
+    type: 'text',
+    label: 'Name',
+  },
+  {
+    id: '2',
+    inputType: 'input',
+    placeholder: 'category-slug',
+    name: 'slug',
+    type: 'text',
+    label: 'Slug',
+  },
+  {
+    id: '3',
+    inputType: 'textarea',
+    placeholder: 'A brief description of this category',
+    name: 'description',
+    type: 'text',
+    label: 'Description',
   },
 ];
 

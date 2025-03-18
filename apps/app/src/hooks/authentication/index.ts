@@ -127,6 +127,7 @@ export const useAuthSignUp = () => {
           email: values.email,
           password: values.password,
           callbackURL: getCallbackURL(),
+          role: '',
         },
         {
           onRequest: () => {
