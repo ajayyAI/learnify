@@ -3,11 +3,12 @@
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
-import { Book, Copy, Edit } from 'lucide-react';
+import { Book, Copy, Edit, Trash2 } from 'lucide-react';
 
 import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
 import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
 import type { Category } from '@learnify/types';
+import { DeleteCategoryModal } from './delete-category-modal';
 import { EditCategoryModal } from './edit-category-modal';
 
 export const categoryColumns: ColumnDef<Category>[] = [
@@ -126,12 +127,28 @@ export const categoryColumns: ColumnDef<Category>[] = [
                 },
                 icon: <Edit className="h-4 w-4" />,
               },
+              {
+                label: 'Delete category',
+                onClick: () => {
+                  const deleteButton = document.getElementById(
+                    `delete-category-${category.id}`
+                  );
+                  if (deleteButton) {
+                    deleteButton.click();
+                  }
+                },
+                icon: <Trash2 className="h-4 w-4 text-destructive" />,
+              },
             ]}
           />
           <span className="hidden">
             <EditCategoryModal
               category={category}
               id={`edit-category-${category.id}`}
+            />
+            <DeleteCategoryModal
+              category={category}
+              id={`delete-category-${category.id}`}
             />
           </span>
         </>

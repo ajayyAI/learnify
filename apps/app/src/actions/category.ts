@@ -1,6 +1,7 @@
 import type { CategoryFormValues } from '@/components/forms/category/schema';
 import {
   createCategory as apiCreateCategory,
+  deleteCategory as apiDeleteCategory,
   updateCategory as apiUpdateCategory,
   getAllCategories,
 } from '@/services';
@@ -99,6 +100,39 @@ export const editCategory = async (
   } catch (error: unknown) {
     const errorMessage =
       error instanceof Error ? error.message : 'Failed to update category';
+    return {
+      success: false,
+      status: 500,
+      message: errorMessage,
+    };
+  }
+};
+
+/**
+ * Deletes a category
+ * @param id - Category ID
+ * @returns Success response
+ */
+export const deleteCategory = async (id: string) => {
+  try {
+    const response = await apiDeleteCategory(id);
+
+    if (response.error) {
+      return {
+        success: false,
+        status: response.status,
+        message: response.error,
+      };
+    }
+
+    return {
+      success: true,
+      status: 200,
+      data: null,
+    };
+  } catch (error: unknown) {
+    const errorMessage =
+      error instanceof Error ? error.message : 'Failed to delete category';
     return {
       success: false,
       status: 500,

@@ -54,3 +54,15 @@ export interface TransformedPaginatedResponse<T> {
   readonly items: T[];
   readonly pagination: PaginationMeta;
 }
+
+export interface ApiMutationResponse<T> {
+  readonly success: boolean;
+  readonly data: T | null;
+  readonly error?: {
+    readonly message: string;
+    readonly code?: string;
+  };
+  readonly message?: string;
+  readonly status: number;
+  readonly pagination?: PaginationMeta;
+}
