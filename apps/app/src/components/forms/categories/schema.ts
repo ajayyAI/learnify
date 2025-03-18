@@ -11,7 +11,7 @@ export const CategorySchema = z.object({
       message:
         'Slug can only contain lowercase letters, numbers, and hyphens, and cannot start or end with a hyphen',
     }),
-  description: VALIDATORS.TEXT_FIELD('Description', 15),
+  description: VALIDATORS.TEXT_FIELD('Description', { maxLength: 500 }),
   parentId: z.string().optional().nullable(),
 });
 

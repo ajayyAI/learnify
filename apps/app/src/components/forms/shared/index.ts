@@ -32,9 +32,12 @@ export const VALIDATORS = {
       'Name should only contain letters, spaces, hyphens, and apostrophes'
     ),
 
-  TEXT_FIELD: (fieldName: string, maxLength = 500) =>
+  TEXT_FIELD: (fieldName: string, { minLength = 0, maxLength = 500 }) =>
     z
       .string()
+      .min(minLength, {
+        message: `${fieldName} must be at least ${minLength} characters`,
+      })
       .max(maxLength, {
         message: `${fieldName} cannot be longer than ${maxLength} characters`,
       })

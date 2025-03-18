@@ -8,10 +8,12 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { FolderPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 export const AddCategoryModal = () => {
   const router = useRouter();
   const { mutate, isPending } = useAddCategory();
+  const [open, setOpen] = useState(false);
 
   const handleSubmit = (data: CategoryFormValues) => {
     mutate(
@@ -26,6 +28,7 @@ export const AddCategoryModal = () => {
           if (response.success) {
             toast.success(`${data.name} has been created successfully`);
             router.refresh();
+            setOpen(false);
           } else {
             toast.error('Failed to create category');
           }
@@ -47,6 +50,8 @@ export const AddCategoryModal = () => {
       }
       title="Add Category"
       description="Create a new category for organizing courses."
+      open={open}
+      onOpenChange={setOpen}
     >
       <CategoryForm
         onSubmit={handleSubmit}

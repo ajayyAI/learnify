@@ -9,6 +9,7 @@ import { toast } from '@learnify/design-system/components/ui/sonner';
 import type { Category } from '@learnify/types';
 import { Edit } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 type EditCategoryModalProps = {
   category: Category;
@@ -18,6 +19,7 @@ type EditCategoryModalProps = {
 export const EditCategoryModal = ({ category, id }: EditCategoryModalProps) => {
   const router = useRouter();
   const { mutate, isPending } = useEditCategory();
+  const [open, setOpen] = useState(false);
 
   const handleSubmit = (data: CategoryFormValues) => {
     mutate(
@@ -34,6 +36,7 @@ export const EditCategoryModal = ({ category, id }: EditCategoryModalProps) => {
           if (response.success) {
             toast.success(`${data.name} has been updated successfully`);
             router.refresh();
+            setOpen(false);
           } else {
             toast.error('Failed to update category');
           }
@@ -54,6 +57,8 @@ export const EditCategoryModal = ({ category, id }: EditCategoryModalProps) => {
       }
       title="Edit Category"
       description="Update the selected category details."
+      open={open}
+      onOpenChange={setOpen}
     >
       <CategoryForm
         initialData={category}
