@@ -1,44 +1,17 @@
 'use client';
 
-import CategoryForm from '@/components/forms/categories';
-import type { CategoryFormValues } from '@/components/forms/categories/schema';
+import CategoryForm from '@/components/forms/category';
 import { GlassModal } from '@/components/global/glass-modal';
 import { useAddCategory } from '@/hooks/category';
 import { Button } from '@learnify/design-system/components/ui/button';
-import { toast } from '@learnify/design-system/components/ui/sonner';
 import { FolderPlus } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export const AddCategoryModal = () => {
-  const router = useRouter();
-  const { mutate, isPending } = useAddCategory();
   const [open, setOpen] = useState(false);
-
-  const handleSubmit = (data: CategoryFormValues) => {
-    mutate(
-      {
-        name: data.name,
-        slug: data.slug,
-        description: data.description || '',
-        parentId: null,
-      },
-      {
-        onSuccess: (response) => {
-          if (response.success) {
-            toast.success(`${data.name} has been created successfully`);
-            router.refresh();
-            setOpen(false);
-          } else {
-            toast.error('Failed to create category');
-          }
-        },
-        onError: () => {
-          toast.error('Error creating category');
-        },
-      }
-    );
-  };
+  const { handleSubmit, isPending } = useAddCategory({
+    onSuccess: () => setOpen(false),
+  });
 
   return (
     <GlassModal

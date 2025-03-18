@@ -6,12 +6,17 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { Category, Prisma } from "@prisma/client";
+import { Category, Prisma, PublishStatus } from "@prisma/client";
 import { PaginatedResponse } from "@learnify/types";
 import slugify from "slugify";
 import { CategoryQueryDto } from "./dto/category-query.dto";
 import { CreateCategoryDto } from "./dto/create-category.dto";
 import { UpdateCategoryDto } from "./dto/update-category.dto";
+
+type CategoryWithCourses = Category & {
+  courses: { id: string }[];
+  children?: Category[];
+};
 
 @Injectable()
 export class CategoryRepository extends BaseRepository {
@@ -58,12 +63,12 @@ export class CategoryRepository extends BaseRepository {
     params: CategoryQueryDto,
   ): Promise<PaginatedResponse<Category>> {
     const {
-      skip,
-      take,
-      orderByField,
-      orderByDirection,
+      skip = 0,
+      take = 10,
+      orderByField = "createdAt",
+      orderByDirection = "desc",
       parentId,
-      includeChildren,
+      includeChildren = false,
     } = params;
 
     const where: Prisma.CategoryWhereInput = {};
@@ -79,17 +84,28 @@ export class CategoryRepository extends BaseRepository {
       skip,
       take,
       orderBy: { [orderByField]: orderByDirection },
+      include: {
+        courses: {
+          where: { status: PublishStatus.PUBLISHED },
+          select: { id: true },
+        },
+        ...(includeChildren ? { children: true } : {}),
+      },
     };
 
-    if (includeChildren) {
-      query.include = {
-        children: true,
-      };
-    }
+    const items = (await this.prisma.category.findMany(
+      query,
+    )) as CategoryWithCourses[];
 
-    const items = await this.prisma.category.findMany(query);
+    const itemsWithCourseCount = items.map((category) => ({
+      ...category,
+      courseCount: category.courses.length,
+    }));
 
-    return this.createPaginatedResult(items, total, { skip, take });
+    return this.createPaginatedResult(itemsWithCourseCount, total, {
+      skip,
+      take,
+    });
   }
 
   async findAllFlat(): Promise<Category[]> {
@@ -106,7 +122,7 @@ export class CategoryRepository extends BaseRepository {
             parent: true,
             children: true,
             courses: {
-              where: { status: "PUBLISHED" },
+              where: { status: PublishStatus.PUBLISHED },
               select: { id: true, title: true, slug: true },
             },
           }
@@ -128,7 +144,7 @@ export class CategoryRepository extends BaseRepository {
             parent: true,
             children: true,
             courses: {
-              where: { status: "PUBLISHED" },
+              where: { status: PublishStatus.PUBLISHED },
               select: { id: true, title: true, slug: true },
             },
           }

@@ -25,7 +25,7 @@ const CategoriesPage = () => {
         ) : (
           <DataTable
             columns={categoryColumns}
-            data={categories || []}
+            data={categories?.data || []}
             filterKey="name"
             filterPlaceholder="Filter categories..."
           />

@@ -62,15 +62,17 @@ export function createApiResponse<T>(
 ): ApiResponse<T> {
   if (isPaginatedResponse(data)) {
     const paginatedData = data as PaginatedResponse<unknown>;
-
-    const pagination = {
-      ...paginatedData.meta.pagination,
-      totalPages: Math.max(1, paginatedData.meta.pagination.totalPages),
-    };
-
     return {
       success: true,
-      data: paginatedData.items as unknown as T,
+      data: {
+        items: paginatedData.items,
+        meta: {
+          pagination: {
+            ...paginatedData.meta.pagination,
+            totalPages: Math.max(1, paginatedData.meta.pagination.totalPages),
+          },
+        },
+      } as unknown as T,
       meta: {
         timestamp: new Date().toISOString(),
         requestId,
@@ -78,14 +80,12 @@ export function createApiResponse<T>(
         method: request.method,
         statusCode,
         processingTime,
-        pagination,
         apiVersion,
       },
     };
   }
 
   const responseData = data === undefined ? null : data;
-
   return {
     success: true,
     data: responseData,
