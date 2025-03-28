@@ -5,8 +5,9 @@ import { GradientButton } from '@/components/global/gradient-button';
 import { LearnifyLogo } from '@/icons';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
-const ResetPasswordRedirect = () => {
+const ResetPasswordContent = () => {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const error = searchParams.get('error');
@@ -91,6 +92,14 @@ const ResetPasswordRedirect = () => {
         </Link>
       </p>
     </div>
+  );
+};
+
+const ResetPasswordRedirect = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ResetPasswordContent />
+    </Suspense>
   );
 };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCourse } from '@/hooks/courses';
+import { useCourse } from '@/hooks/course';
 import type { FC } from 'react';
 
 interface CourseRequirementsProps {

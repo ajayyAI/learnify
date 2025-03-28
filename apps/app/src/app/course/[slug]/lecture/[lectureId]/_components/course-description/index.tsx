@@ -1,6 +1,6 @@
 'use client';
 
-import { useCourse } from '@/hooks/courses';
+import { useCourse } from '@/hooks/course';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';

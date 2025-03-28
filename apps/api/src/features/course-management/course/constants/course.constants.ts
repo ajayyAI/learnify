@@ -16,7 +16,7 @@ export const PAGINATION = {
  * Validation threshold constants
  */
 export const VALIDATION_THRESHOLDS = {
-  MIN_TITLE_LENGTH: 5,
+  MIN_TITLE_LENGTH: 3,
   MAX_TITLE_LENGTH: 100,
   MIN_SUBTITLE_LENGTH: 10,
   MAX_SUBTITLE_LENGTH: 200,
@@ -34,7 +34,7 @@ export const VALIDATION_THRESHOLDS = {
 export const VALIDATION_ERRORS = {
   COURSE_NOT_FOUND: "Course not found",
   TITLE_REQUIRED: "Course must have a title",
-  TITLE_TOO_SHORT: "Course title must be at least 5 characters long",
+  TITLE_TOO_SHORT: "Course title must be at least 3 characters long",
   TITLE_TOO_LONG: "Course title cannot exceed 100 characters",
   SUBTITLE_REQUIRED: "Course must have a subtitle",
   SUBTITLE_TOO_SHORT: "Course subtitle must be at least 10 characters long",

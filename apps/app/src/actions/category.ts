@@ -12,7 +12,7 @@ import {
  * @param limit - Items per page
  * @returns Categories data with pagination
  */
-export const getCategoriesData = async (page = 1, limit = 10) => {
+export const getCategories = async (page = 1, limit = 10) => {
   try {
     const response = await getAllCategories({ page, limit });
     if (response.error) {

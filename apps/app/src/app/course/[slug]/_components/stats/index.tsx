@@ -1,7 +1,7 @@
 'use client';
 
 import { RatingStars } from '@/components/global/rating-star';
-import { useCourse } from '@/hooks/courses';
+import { useCourse } from '@/hooks/course';
 import { Card } from '@learnify/design-system/components/ui/card';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Crown, Users } from 'lucide-react';

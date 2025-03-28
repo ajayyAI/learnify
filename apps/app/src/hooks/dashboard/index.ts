@@ -1,11 +1,12 @@
+import { onGetCourses } from '@/actions/course';
 import {
-  getCoursesData,
   getDashboardAnalytics,
   getRecentEnrollments,
   getRecentUsers,
   getUsersData,
 } from '@/actions/dashboard';
 import { dashboardAnalytics } from '@/actions/mock2';
+import type { CourseQueryParams } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 
 type AnalyticsValue = {
@@ -109,10 +110,12 @@ export const useUsersTable = () => {
 /**
  * Hook for fetching courses table data
  */
-export const useCoursesTable = () => {
+export const useCourses = (params?: CourseQueryParams) => {
   return useQuery({
-    queryKey: ['admin', 'courses'],
-    queryFn: getCoursesData,
+    queryKey: ['admin', 'courses', params],
+    queryFn: async () => {
+      return await onGetCourses(params);
+    },
     staleTime: 5 * 60 * 1000,
   });
 };

@@ -1,27 +1,20 @@
 'use client';
 
+import { AddCourseModal } from '@/app/(admin)/dashboard/courses/_components/add-course-modal';
 import { courseColumns } from '@/app/(admin)/dashboard/courses/_components/course-columns';
 import { DataTable } from '@/components/global/data-table';
-import { useCoursesTable } from '@/hooks/dashboard';
-import { Button } from '@learnify/design-system/components/ui/button';
+import { useCourses } from '@/hooks/dashboard';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
-import { PlusCircle } from 'lucide-react';
-
-import type { Course } from '@learnify/types';
 
 const CoursesPage = () => {
-  const { data: courses, isLoading } = useCoursesTable();
+  const { data: courses, isLoading } = useCourses({ includeRelations: true });
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="font-bold text-3xl">Courses</h1>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Create Course
-        </Button>
+        <AddCourseModal />
       </div>
-
       <div className="rounded-md border">
         {isLoading ? (
           <div className="space-y-4 p-8">
@@ -31,7 +24,7 @@ const CoursesPage = () => {
         ) : (
           <DataTable
             columns={courseColumns}
-            data={(courses as Course[]) || []}
+            data={courses?.data || []}
             filterKey="title"
             filterPlaceholder="Filter courses..."
           />

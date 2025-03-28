@@ -1,13 +1,13 @@
 'use client';
 
 import { DataTable } from '@/components/global/data-table';
-import { useCategoriesTable } from '@/hooks/category';
+import { useCategories } from '@/hooks/category';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { AddCategoryModal } from './_components/add-category-modal';
 import { categoryColumns } from './_components/category-columns';
 
 const CategoriesPage = () => {
-  const { data: categories, isLoading } = useCategoriesTable();
+  const { data: categories, isLoading } = useCategories();
 
   return (
     <div className="space-y-6">
@@ -25,7 +25,7 @@ const CategoriesPage = () => {
         ) : (
           <DataTable
             columns={categoryColumns}
-            data={categories?.data || []}
+            data={categories || []}
             filterKey="name"
             filterPlaceholder="Filter categories..."
           />

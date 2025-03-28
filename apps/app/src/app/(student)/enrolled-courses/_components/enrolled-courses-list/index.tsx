@@ -1,7 +1,7 @@
 'use client';
 
 import { Loader } from '@/components/global/loader';
-import { useEnrolledCourses } from '@/hooks/courses';
+import { useEnrolledCourses } from '@/hooks/course';
 import EnrolledCourseCard from '../enrolled-course-card';
 
 const EnrolledCoursesList = () => {

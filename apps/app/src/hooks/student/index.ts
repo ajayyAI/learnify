@@ -1,42 +1,49 @@
 'use client';
 
 import { ProfileEditSchema } from '@/components/forms/profile/schema';
+import { getProfile, updateProfile } from '@/services';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from '@learnify/design-system/components/ui/sonner';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
 export type ProfileFormData = z.infer<typeof ProfileEditSchema>;
 
-export interface Profile {
-  firstName: string;
-  lastName: string;
+interface User {
+  name: string;
   headline?: string;
   bio?: string;
-  image?: string;
 }
 
-const uploadImageToS3 = async (file: File): Promise<string> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve(`https://s3-bucket-url.com/${file.name}`);
-    }, 1000);
-  });
-};
+const queryKey = ['profile'];
 
 export const useProfile = () => {
-  const [profile, setProfile] = useState<Profile>({
-    firstName: 'John',
-    lastName: 'Doe',
-    headline: 'Software Developer',
-    bio: '<p>This is my bio</p>',
-    image: 'https://dummyimage.com/300',
+  const queryClient = useQueryClient();
+
+  const {
+    data: profile,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const response = await getProfile();
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to fetch profile');
+      }
+      return response.data as User;
+    },
   });
-  const [isPending, setIsPending] = useState(false);
-  const [bioHTML, setBioHTML] = useState<string>(profile.bio || '');
-  const [isBioModified, setIsBioModified] = useState(false);
-  const [isImageModified, setIsImageModified] = useState(false);
+
+  const [bioHTML, setBioHTML] = useState(profile?.bio || '');
+
+  useEffect(() => {
+    if (profile) {
+      setBioHTML(profile.bio || '');
+    }
+  }, [profile]);
 
   const {
     register,
@@ -46,77 +53,75 @@ export const useProfile = () => {
   } = useForm<ProfileFormData>({
     resolver: zodResolver(ProfileEditSchema),
     defaultValues: {
-      firstName: profile.firstName,
-      lastName: profile.lastName,
-      headline: profile.headline || '',
-      bio: profile.bio || '',
-      image: undefined,
+      name: profile?.name || '',
+      headline: profile?.headline || '',
+      bio: profile?.bio || '',
     },
   });
 
   useEffect(() => {
+    if (profile) {
+      setValue('name', profile.name);
+      setValue('headline', profile.headline || '');
+      setValue('bio', profile.bio || '');
+    }
+  }, [profile, setValue]);
+
+  useEffect(() => {
     setValue('bio', bioHTML, { shouldDirty: true });
-    setIsBioModified(bioHTML !== profile.bio);
-  }, [bioHTML, setValue, profile.bio]);
+  }, [bioHTML, setValue]);
 
-  const handleImageChange = (files: FileList | null) => {
-    setValue('image', files || undefined, {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-    setIsImageModified(!!files && files.length > 0);
-  };
+  const { mutate, isPending } = useMutation({
+    mutationFn: (data: Partial<User>) => updateProfile(data),
+    onMutate: async (newData) => {
+      await queryClient.cancelQueries({ queryKey });
 
-  const isFormModified = isDirty || isBioModified || isImageModified;
-  const hasValidationErrors = Object.keys(errors).length > 0;
+      const previousProfile = queryClient.getQueryData<User>(queryKey);
 
-  const updateProfile = async (data: ProfileFormData) => {
-    if (!isFormModified || hasValidationErrors) {
-      return;
-    }
+      queryClient.setQueryData<User>(queryKey, (old) => {
+        if (!old) return previousProfile;
+        return { ...old, ...newData };
+      });
 
-    setIsPending(true);
-    try {
-      let imageUrl = profile.image;
-      if (data.image && data.image.length > 0) {
-        const file = data.image[0];
-        imageUrl = await uploadImageToS3(file);
+      return { previousProfile };
+    },
+    onSuccess: (response) => {
+      if (response.success && response.data) {
+        toast.success('Profile updated successfully');
+      } else {
+        toast.error(response.message || 'Failed to update profile');
+        queryClient.invalidateQueries({ queryKey });
       }
+    },
+    onError: (error, _newData, context) => {
+      if (context?.previousProfile) {
+        queryClient.setQueryData(queryKey, context.previousProfile);
+      }
+      toast.error(error?.message || 'Error updating profile');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey });
+    },
+  });
 
-      const updatedProfile = {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        headline: data.headline,
-        bio: data.bio,
-        image: imageUrl,
-      };
-
-      setProfile(updatedProfile);
-      setIsBioModified(false);
-      setIsImageModified(false);
-
-      toast.success('Profile updated successfully');
-    } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: <explanation>
-      console.error('Profile update failed:', error);
-      toast.error('Failed to update profile');
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  const onSubmit = handleSubmit(updateProfile);
+  const onSubmit = handleSubmit((data) => {
+    mutate({
+      name: data.name,
+      headline: data.headline,
+      bio: data.bio,
+    });
+  });
 
   return {
     profile,
-    isPending,
+    isLoading,
+    error,
     register,
     errors,
-    isFormModified,
-    hasValidationErrors,
-    onSubmit,
+    isDirty,
+    isPending,
     bioHTML,
     setBioHTML,
-    handleImageChange,
+    onSubmit,
   };
 };

@@ -1,6 +1,9 @@
 import {
   type AuthFormProps,
   CATEGORY_FORM,
+  COURSE_FORM,
+  COURSE_LESSON_FORM,
+  COURSE_SECTION_FORM,
   SIGN_IN_FORM,
   SIGN_UP_FORM,
 } from './forms';
@@ -18,6 +21,9 @@ type LearnifyConstantsProps = {
   signInForm: AuthFormProps[];
   categoryForm: AuthFormProps[];
   adminMenu: MenuProps[];
+  courseLesson: AuthFormProps[];
+  courseChapters: AuthFormProps[];
+  courseForm: AuthFormProps[];
 };
 
 export const LEARNIFY_CONSTANTS: LearnifyConstantsProps = {
@@ -27,4 +33,7 @@ export const LEARNIFY_CONSTANTS: LearnifyConstantsProps = {
   signInForm: SIGN_IN_FORM,
   categoryForm: CATEGORY_FORM,
   adminMenu: ADMIN_MENU,
+  courseForm: COURSE_FORM,
+  courseChapters: COURSE_SECTION_FORM,
+  courseLesson: COURSE_LESSON_FORM,
 };

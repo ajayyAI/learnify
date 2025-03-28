@@ -2,7 +2,7 @@ import {
   addCategory,
   deleteCategory,
   editCategory,
-  getCategoriesData,
+  getCategories,
 } from '@/actions/category';
 import {
   type CategoryFormValues,
@@ -49,11 +49,15 @@ export const useCategoryForm = (initialData?: Category) => {
   };
 };
 
-export const useCategoriesTable = () => {
+export const useCategories = () => {
   return useQuery({
     queryKey,
     queryFn: async () => {
-      return await getCategoriesData();
+      const response = await getCategories();
+      if (!response.success || !response.data) {
+        throw new Error('Failed to fetch categories');
+      }
+      return response.data;
     },
     staleTime: 5 * 60 * 1000,
   });

@@ -42,6 +42,7 @@ export const UpdateCourseSchema = z
     salePriceEndDate: z.coerce
       .date()
       .optional()
+      .nullable()
       .describe("Sale price end date"),
     thumbnailId: z.string().optional().describe("Thumbnail asset ID"),
     promoVideoId: z.string().optional().describe("Promo video asset ID"),

@@ -155,25 +155,16 @@ export class CourseController {
     query: CourseQueryDto,
     @CurrentUser() user?: { id: string; role: UserRole },
   ) {
-    if (query.status && query.status !== PublishStatus.PUBLISHED) {
-      if (!user) {
-        throw new ForbiddenException(
-          "Authentication required to view non-published courses",
-        );
-      }
+    const isAdmin = user?.role === UserRole.ADMIN;
 
-      const isAdmin = user.role === UserRole.ADMIN;
-      const isInstructor = user.role === UserRole.INSTRUCTOR;
-
-      if (!(isAdmin || isInstructor)) {
+    if (query.status !== undefined) {
+      if (query.status !== PublishStatus.PUBLISHED && !isAdmin) {
         throw new ForbiddenException(
           "You don't have permission to view non-published courses",
         );
       }
-
-      if (isInstructor) {
-        query.creatorId = user.id;
-      }
+    } else if (!isAdmin) {
+      query.status = PublishStatus.PUBLISHED;
     }
 
     return await this.courseService.findAll(query);

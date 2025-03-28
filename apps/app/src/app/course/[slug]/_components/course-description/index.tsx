@@ -2,7 +2,7 @@
 
 import { HtmlParser } from '@/components/global/html-parser';
 import { ReadMore } from '@/components/global/read-more';
-import { useCourse } from '@/hooks/courses';
+import { useCourse } from '@/hooks/course';
 import type { FC } from 'react';
 
 interface CourseDescriptionProps {

@@ -4,11 +4,13 @@ import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import type { ColumnDef } from '@tanstack/react-table';
 import { format, formatDistanceToNow } from 'date-fns';
-import { BarChart2, Copy, Edit, ExternalLink } from 'lucide-react';
+import { BarChart2, Copy, Edit, ExternalLink, Trash2 } from 'lucide-react';
 
 import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
 import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
 import type { Course } from '@learnify/types';
+import { useRouter } from 'next/navigation';
+import { DeleteCourseModal } from './delete-course-modal';
 
 export const courseColumns: ColumnDef<Course>[] = [
   {
@@ -47,13 +49,16 @@ export const courseColumns: ColumnDef<Course>[] = [
     enableHiding: false,
   },
   {
-    accessorKey: 'categoryName',
+    accessorKey: 'category.name',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Category" />
     ),
-    cell: ({ row }) => (
-      <div className="capitalize">{row.getValue('categoryName')}</div>
-    ),
+    cell: ({ row }) => {
+      const categoryName = row.original.category?.name;
+      return (
+        <div className="capitalize">{categoryName ?? 'Uncategorized'}</div>
+      );
+    },
   },
   {
     accessorKey: 'level',
@@ -151,11 +156,24 @@ export const courseColumns: ColumnDef<Course>[] = [
     ),
   },
   {
-    accessorKey: 'instructorName',
+    id: 'instructorNames',
+    accessorFn: (row) => {
+      if (!row.instructors || row.instructors.length === 0) {
+        return 'N/A';
+      }
+      const names = row.instructors
+        .map((instRel) => instRel.instructor?.name)
+        .filter((name) => !!name);
+
+      return names.join(', ');
+    },
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Instructor" />
+      <DataTableColumnHeader column={column} title="Instructor(s)" />
     ),
-    cell: ({ row }) => <div>{row.getValue('instructorName')}</div>,
+    cell: ({ row }) => {
+      const instructorNames = row.getValue('instructorNames') as string;
+      return <div className="max-w-[200px] truncate">{instructorNames}</div>;
+    },
   },
   {
     accessorKey: 'publishedAt',
@@ -186,36 +204,55 @@ export const courseColumns: ColumnDef<Course>[] = [
     id: 'actions',
     cell: ({ row }) => {
       const course = row.original;
-
+      const router = useRouter();
       return (
-        <DataTableRowActions
-          row={row}
-          actions={[
-            {
-              label: 'Copy ID',
-              onClick: () => navigator.clipboard.writeText(course.id),
-              icon: <Copy className="h-4 w-4" />,
-              showSeparatorAfter: true,
-            },
-            {
-              label: 'View course',
-              onClick: () => window.open(`/courses/${course.slug}`, '_blank'),
-              icon: <ExternalLink className="h-4 w-4" />,
-            },
-            {
-              label: 'Edit course',
-              onClick: () =>
-                window.open(`/admin/courses/edit/${course.id}`, '_blank'),
-              icon: <Edit className="h-4 w-4" />,
-            },
-            {
-              label: 'View analytics',
-              onClick: () =>
-                window.open(`/admin/courses/${course.id}/analytics`, '_blank'),
-              icon: <BarChart2 className="h-4 w-4" />,
-            },
-          ]}
-        />
+        <>
+          <DataTableRowActions
+            row={row}
+            actions={[
+              {
+                label: 'Copy ID',
+                onClick: () => navigator.clipboard.writeText(course.id),
+                icon: <Copy className="h-4 w-4" />,
+                showSeparatorAfter: true,
+              },
+              {
+                label: 'View course',
+                onClick: () => window.open(`/course/${course.slug}`, '_blank'),
+                icon: <ExternalLink className="h-4 w-4" />,
+              },
+              {
+                label: 'View analytics',
+                onClick: () => window.open('/dashboard/courses', '_blank'),
+                icon: <BarChart2 className="h-4 w-4" />,
+              },
+              {
+                label: 'Edit course',
+                onClick: () =>
+                  router.push(`/dashboard/courses/edit/${course.id}`),
+                icon: <Edit className="h-4 w-4" />,
+              },
+              {
+                label: 'Delete course',
+                onClick: () => {
+                  const deleteButton = document.getElementById(
+                    `delete-course-${course.id}`
+                  );
+                  if (deleteButton) {
+                    deleteButton.click();
+                  }
+                },
+                icon: <Trash2 className="h-4 w-4 text-destructive" />,
+              },
+            ]}
+          />
+          <span className="hidden">
+            <DeleteCourseModal
+              course={course}
+              id={`delete-course-${course.id}`}
+            />
+          </span>
+        </>
       );
     },
   },

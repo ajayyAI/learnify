@@ -121,23 +121,40 @@ export type Course = {
   slug: string;
   subtitle?: string | null;
   description?: string | null;
-  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  status: PublishStatus;
   categoryId: string;
-  categoryName: string;
+  category: {
+    id: string;
+    name: string;
+  };
   level: CourseLevel;
   language: string;
   price: number;
   salePrice?: number | null;
   salePriceEndDate?: string | null;
+  learningObjectives?: string[];
+  prerequisites?: string[];
   durationSeconds: number;
   lessonCount: number;
   enrollmentCount: number;
   averageRating: number;
   reviewCount: number;
   creatorId: string;
-  instructorName: string;
+  instructors: Array<{
+    courseId: string;
+    instructorId: string;
+    instructor: TInstructor;
+  }>;
   thumbnailId?: string | null;
-  thumbnailUrl?: string | null;
+  thumbnail?: {
+    id: string;
+    url: string;
+  } | null;
+  previewVideoId?: string | null;
+  previewVideo?: {
+    id: string;
+    url: string;
+  } | null;
   createdAt: string;
   updatedAt: string;
   publishedAt?: string | null;
@@ -157,3 +174,9 @@ export type Category = {
   createdAt: string;
   updatedAt: string;
 };
+
+export enum PublishStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+  ARCHIVED = 'ARCHIVED',
+}

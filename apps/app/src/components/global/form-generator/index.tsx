@@ -19,6 +19,7 @@ type FormGeneratorProps = {
   name: string;
   errors: FieldErrors<FieldValues>;
   lines?: number;
+  onFocus?: () => void;
 };
 
 export const FormGenerator = ({
@@ -31,6 +32,7 @@ export const FormGenerator = ({
   errors,
   type,
   lines,
+  onFocus,
 }: FormGeneratorProps) => {
   const inputId = `input-${name}`;
 
@@ -76,6 +78,7 @@ export const FormGenerator = ({
             id={`select-${name}`}
             className="w-full rounded-2xl border-[1px] bg-transparent p-3"
             {...register(name)}
+            onFocus={onFocus}
           >
             {options?.length &&
               options.map((option) => (
