@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from '@learnify/design-system/components/ui/card';
 
-const CoursePreviewTab = () => {
+const CoursePreview = () => {
   return (
     <Card>
       <CardHeader>
@@ -26,4 +26,4 @@ const CoursePreviewTab = () => {
   );
 };
 
-export default CoursePreviewTab;
+export default CoursePreview;

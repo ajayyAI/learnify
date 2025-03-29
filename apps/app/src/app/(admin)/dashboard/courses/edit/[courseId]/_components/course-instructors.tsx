@@ -8,22 +8,22 @@ import {
   CardTitle,
 } from '@learnify/design-system/components/ui/card';
 
-const CourseChaptersTab = () => {
+const CourseInstructors = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Course Chapters</CardTitle>
+        <CardTitle>Course Instructors</CardTitle>
         <CardDescription>
-          Organize and manage your course chapters and lessons
+          Course instructors will be implemented here.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <p className="text-muted-foreground">
-          Chapter management features will be implemented here.
+          Course instructors will be implemented here.
         </p>
       </CardContent>
     </Card>
   );
 };
 
-export default CourseChaptersTab;
+export default CourseInstructors;

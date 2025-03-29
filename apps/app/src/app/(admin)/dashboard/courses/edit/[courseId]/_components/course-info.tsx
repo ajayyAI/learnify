@@ -6,7 +6,7 @@ import type { RefObject } from 'react';
 import type { CourseInfoValues, CoursePricingValues } from './forms';
 import CourseInfoForm from './forms/course-info-form';
 
-type CourseInfoTabProps = {
+type CourseInfoProps = {
   course: Course;
   onSubmit: (data: Partial<CourseInfoValues & CoursePricingValues>) => void;
   isLoading: boolean;
@@ -14,13 +14,13 @@ type CourseInfoTabProps = {
   formRef?: RefObject<HTMLFormElement | null>;
 };
 
-const CourseInfoTab = ({
+const CourseInfo = ({
   course,
   onSubmit,
   isLoading,
   isPending,
   formRef,
-}: CourseInfoTabProps) => {
+}: CourseInfoProps) => {
   if (isLoading) {
     return <Loader loading={true}>Loading course info...</Loader>;
   }
@@ -38,4 +38,4 @@ const CourseInfoTab = ({
   );
 };
 
-export default CourseInfoTab;
+export default CourseInfo;

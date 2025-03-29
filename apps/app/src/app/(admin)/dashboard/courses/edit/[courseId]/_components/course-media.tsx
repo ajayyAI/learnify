@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from '@learnify/design-system/components/ui/card';
 
-const CourseMediaTab = () => {
+const CourseMedia = () => {
   return (
     <Card>
       <CardHeader>
@@ -26,4 +26,4 @@ const CourseMediaTab = () => {
   );
 };
 
-export default CourseMediaTab;
+export default CourseMedia;

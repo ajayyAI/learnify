@@ -51,7 +51,6 @@ const ProfileEditForm: React.FC = () => {
         </label>
         <RichTextEditor
           id="bio-editor"
-          variant="profile"
           value={bioHTML}
           onChange={setBioHTML}
           error={errors.bio?.message as string | undefined}
