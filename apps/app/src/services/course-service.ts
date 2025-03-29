@@ -1,4 +1,4 @@
-import type { CourseFormValues } from '@/components/forms/course/schema';
+import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
 import { apiClient } from '@/lib/api/api-client';
 import type {
   ApiClientResponse,
@@ -11,7 +11,7 @@ const COURSE_BASE_PATH = '/api/v1/courses';
 
 // Type aliases for immutability, consistent with the category service
 type ReadonlyCourse = Readonly<Course>;
-type ReadonlyCourseFormValues = Readonly<CourseFormValues>;
+type ReadonlyCourseFormValues = Readonly<CourseCreateFormValues>;
 
 /**
  * Retrieves all courses with pagination
@@ -60,12 +60,18 @@ export const getAllCourses = async (
 /**
  * Gets a course by its ID
  * @param id - Course ID
+ * @param includeRelations - Whether to include relations
  * @returns Course data
  */
 export const getCourseById = async (
-  id: string
+  id: string,
+  { includeRelations = false }: { includeRelations?: boolean }
 ): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}`);
+  return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}`, {
+    params: {
+      includeRelations,
+    },
+  });
 };
 
 /**

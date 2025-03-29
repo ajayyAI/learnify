@@ -13,6 +13,7 @@ type UseSelectOptionsProps<T> = {
   getOption: (item: T) => Option;
   placeholderLabel?: string;
   lazy?: boolean;
+  selectedValue?: string;
 };
 
 export const useSelectOptions = <T>({
@@ -21,14 +22,13 @@ export const useSelectOptions = <T>({
   placeholderLabel = 'Select an option',
   lazy = false,
 }: UseSelectOptionsProps<T>) => {
-  const placeholderOption: Option = {
-    value: '',
-    label: placeholderLabel,
-    id: 'placeholder',
-  };
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
   const options = useMemo(() => {
+    const placeholderOption: Option = {
+      value: '',
+      label: placeholderLabel,
+      id: 'placeholder',
+    };
+
     if (lazy && !query.isFetching && !query.data && !query.isError) {
       return [placeholderOption];
     }
@@ -55,7 +55,8 @@ export const useSelectOptions = <T>({
       ];
     }
 
-    const fetchedOptions = query.data?.map(getOption) || [];
+    const fetchedOptions = query.data?.map((item) => getOption(item)) || [];
+
     return [placeholderOption, ...fetchedOptions];
   }, [
     query.isLoading,
@@ -64,6 +65,7 @@ export const useSelectOptions = <T>({
     query.data,
     getOption,
     lazy,
+    placeholderLabel,
   ]);
 
   return { options };

@@ -1,11 +1,11 @@
 'use client';
 
-import CourseForm from '@/components/forms/course';
 import { GlassModal } from '@/components/global/glass-modal';
 import { useCreateCourse } from '@/hooks/course';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { FolderPlus } from 'lucide-react';
 import { useState } from 'react';
+import { CourseCreateForm } from './forms';
 
 export const AddCourseModal = () => {
   const [open, setOpen] = useState(false);
@@ -26,7 +26,7 @@ export const AddCourseModal = () => {
       open={open}
       onOpenChange={setOpen}
     >
-      <CourseForm
+      <CourseCreateForm
         onSubmit={handleSubmit}
         isLoading={isPending}
         submitText="Create Course"

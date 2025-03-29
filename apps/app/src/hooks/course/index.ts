@@ -4,10 +4,8 @@ import {
   onGetEnrolledCourses,
   onGetLectureDetails,
 } from '@/actions/course';
-import {
-  type CourseFormValues,
-  CourseSchema,
-} from '@/components/forms/course/schema';
+import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
+import type { CourseEditFormValues } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/forms';
 import type { ApiClientResponse } from '@/lib/api/types';
 import {
   createCourse,
@@ -18,7 +16,6 @@ import {
   updateCourse,
   updateCourseStatus,
 } from '@/services';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import type { Course, PublishStatus } from '@learnify/types';
 import {
@@ -27,7 +24,6 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
 
 const courseListQueryKey: QueryKey = ['admin', 'courses'];
 const getCourseQueryKey = (id: string): QueryKey => ['admin', 'course', id];
@@ -39,64 +35,27 @@ const getCourseBySlugQueryKey = (slug: string): QueryKey => [
 ];
 
 /**
- * Hook for managing course form state and validation
- * @param initialData - Optional initial course data for edit mode
- * @returns Form handling utilities with validation
- */
-export const useCourseForm = (initialData?: Course) => {
-  const defaultValues: Partial<CourseFormValues> = {
-    title: initialData?.title || '',
-    subtitle: initialData?.subtitle || '',
-    description: initialData?.description || '',
-    categoryId: initialData?.categoryId || initialData?.category?.id || '',
-    level: initialData?.level || undefined,
-    price: initialData?.price ? String(initialData.price) : undefined,
-    salePrice: initialData?.salePrice
-      ? String(initialData.salePrice)
-      : undefined,
-    salePriceEndDate: initialData?.salePriceEndDate
-      ? new Date(initialData.salePriceEndDate)
-      : null,
-    learningObjectives: initialData?.learningObjectives || [],
-    prerequisites: initialData?.prerequisites || [],
-  };
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-    control,
-  } = useForm<CourseFormValues>({
-    resolver: zodResolver(CourseSchema),
-    defaultValues,
-  });
-
-  return {
-    register,
-    handleSubmit,
-    errors,
-    reset,
-    control,
-  };
-};
-
-/**
  * Hook for fetching a course by ID
  * @param id - Course ID
  * @returns Query result containing course data
  */
-export const useCourseById = (id: string) => {
+export const useCourseById = ({
+  courseId,
+  options: { includeRelations = false },
+}: { courseId: string; options: { includeRelations?: boolean } }) => {
   return useQuery({
-    queryKey: getCourseQueryKey(id),
+    queryKey: getCourseQueryKey(courseId),
     queryFn: async () => {
-      const response: ApiClientResponse<Course> = await getCourseById(id);
+      const response: ApiClientResponse<Course> = await getCourseById(
+        courseId,
+        { includeRelations }
+      );
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to fetch course');
       }
       return response.data;
     },
-    enabled: !!id,
+    enabled: !!courseId,
   });
 };
 
@@ -132,16 +91,8 @@ export const useCreateCourse = ({
   const queryClient = useQueryClient();
 
   const { mutate, isPending } = useMutation({
-    mutationFn: async (data: CourseFormValues) => {
-      // Only send the minimal required properties according to API DTO
-      const createData = {
-        title: data.title,
-        categoryId: data.categoryId,
-        subtitle: data.subtitle || '',
-        level: data.level,
-      };
-      const response: ApiClientResponse<Course> =
-        await createCourse(createData);
+    mutationFn: async (data: CourseCreateFormValues) => {
+      const response: ApiClientResponse<Course> = await createCourse(data);
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to create course');
       }
@@ -187,7 +138,7 @@ export const useCreateCourse = ({
     },
   });
 
-  const handleSubmit = (data: CourseFormValues) => {
+  const handleSubmit = (data: CourseCreateFormValues) => {
     mutate(data);
   };
 
@@ -211,7 +162,7 @@ export const useUpdateCourse = ({
 
   const getOptimisticCourse = (
     previousCourse: Course,
-    newData: Partial<CourseFormValues>
+    newData: CourseEditFormValues
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   ): Course => ({
     ...previousCourse,
@@ -222,7 +173,7 @@ export const useUpdateCourse = ({
         : previousCourse.subtitle || '',
     description:
       newData.description !== undefined
-        ? newData.description || ''
+        ? newData.description
         : previousCourse.description || '',
     categoryId:
       newData.categoryId !== undefined
@@ -237,6 +188,10 @@ export const useUpdateCourse = ({
       newData.salePrice !== undefined
         ? Number(newData.salePrice)
         : previousCourse.salePrice,
+    salePriceEndDate:
+      newData.salePriceEndDate !== undefined
+        ? newData.salePriceEndDate?.toISOString() || null
+        : previousCourse.salePriceEndDate,
     learningObjectives:
       newData.learningObjectives !== undefined
         ? newData.learningObjectives
@@ -245,11 +200,10 @@ export const useUpdateCourse = ({
       newData.prerequisites !== undefined
         ? newData.prerequisites
         : previousCourse.prerequisites,
-    updatedAt: new Date().toISOString(),
   });
 
   const { mutate, isPending } = useMutation({
-    mutationFn: async (data: Partial<CourseFormValues>) => {
+    mutationFn: async (data: CourseEditFormValues) => {
       const response: ApiClientResponse<Course> = await updateCourse(
         courseId,
         data
@@ -260,54 +214,28 @@ export const useUpdateCourse = ({
       return response.data;
     },
     onMutate: async (newData) => {
-      const cachedCourse = queryClient.getQueryData<Course>(courseQueryKey);
-      const courseSlugQueryKey = cachedCourse?.slug
-        ? getCourseBySlugQueryKey(cachedCourse.slug)
-        : null;
-
       await queryClient.cancelQueries({ queryKey: courseQueryKey });
       await queryClient.cancelQueries({ queryKey: courseListQueryKey });
-      if (courseSlugQueryKey) {
-        await queryClient.cancelQueries({ queryKey: courseSlugQueryKey });
-      }
 
-      const previousCourse = cachedCourse;
+      const previousCourse = queryClient.getQueryData<Course>(courseQueryKey);
       const previousCourses =
         queryClient.getQueryData<Course[]>(courseListQueryKey);
-      const previousCourseBySlug = courseSlugQueryKey
-        ? queryClient.getQueryData<Course>(courseSlugQueryKey)
-        : null;
 
-      if (!previousCourse) {
-        return {
-          previousCourse,
-          previousCourses,
-          previousCourseBySlug,
-          courseSlugQueryKey,
-        };
+      if (previousCourse) {
+        const updatedCourse = getOptimisticCourse(previousCourse, newData);
+        queryClient.setQueryData<Course>(courseQueryKey, updatedCourse);
+
+        if (previousCourses) {
+          queryClient.setQueryData<Course[]>(
+            courseListQueryKey,
+            previousCourses.map((course) =>
+              course.id === courseId ? updatedCourse : course
+            )
+          );
+        }
       }
 
-      const optimisticCourse = getOptimisticCourse(previousCourse, newData);
-
-      queryClient.setQueryData(courseQueryKey, optimisticCourse);
-
-      if (previousCourses) {
-        queryClient.setQueryData<Course[]>(
-          courseListQueryKey,
-          previousCourses.map((c) => (c.id === courseId ? optimisticCourse : c))
-        );
-      }
-
-      if (courseSlugQueryKey) {
-        queryClient.setQueryData(courseSlugQueryKey, optimisticCourse);
-      }
-
-      return {
-        previousCourse,
-        previousCourses,
-        previousCourseBySlug,
-        courseSlugQueryKey,
-      };
+      return { previousCourse, previousCourses };
     },
     onSuccess: (data) => {
       toast.success('Course updated successfully');
@@ -317,18 +245,9 @@ export const useUpdateCourse = ({
       if (context?.previousCourse) {
         queryClient.setQueryData(courseQueryKey, context.previousCourse);
       }
-
       if (context?.previousCourses) {
         queryClient.setQueryData(courseListQueryKey, context.previousCourses);
       }
-
-      if (context?.courseSlugQueryKey && context.previousCourseBySlug) {
-        queryClient.setQueryData(
-          context.courseSlugQueryKey,
-          context.previousCourseBySlug
-        );
-      }
-
       const errorMessage =
         error instanceof Error ? error.message : 'Failed to update course';
       toast.error(errorMessage);
@@ -336,17 +255,10 @@ export const useUpdateCourse = ({
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: courseQueryKey });
       queryClient.invalidateQueries({ queryKey: courseListQueryKey });
-
-      const currentCourse = queryClient.getQueryData<Course>(courseQueryKey);
-      if (currentCourse?.slug) {
-        queryClient.invalidateQueries({
-          queryKey: getCourseBySlugQueryKey(currentCourse.slug),
-        });
-      }
     },
   });
 
-  const handleSubmit = (data: CourseFormValues) => {
+  const handleSubmit = (data: CourseEditFormValues) => {
     mutate(data);
   };
 

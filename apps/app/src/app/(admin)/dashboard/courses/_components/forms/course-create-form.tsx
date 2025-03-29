@@ -4,29 +4,49 @@ import { FormGenerator } from '@/components/global/form-generator';
 import { Loader } from '@/components/global/loader';
 import { LEARNIFY_CONSTANTS } from '@/constants';
 import { useCategories } from '@/hooks/category';
-import { useCourseForm } from '@/hooks/course';
 import { useSelectOptions } from '@/hooks/select-options';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
 import type { Course } from '@learnify/types';
 import { useMemo } from 'react';
-import type { CourseFormValues } from './schema';
+import { useForm } from 'react-hook-form';
+import { type CourseCreateFormValues, CourseCreateSchema } from './schema';
 
 type Category = { id: string; name: string };
 
-type CourseFormProps = {
-  initialData?: Course;
-  onSubmit: (data: CourseFormValues) => void;
+type CourseCreateFormProps = {
+  initialData?: Partial<Course>;
+  onSubmit: (data: CourseCreateFormValues) => void;
   isLoading: boolean;
   submitText?: string;
 };
 
-const CourseForm = ({
+const CourseCreateForm = ({
   initialData,
   onSubmit,
   isLoading,
-  submitText = 'Save Changes',
-}: CourseFormProps) => {
-  const { register, errors, handleSubmit } = useCourseForm(initialData);
+  submitText = 'Create Course',
+}: CourseCreateFormProps) => {
+  const defaultValues = useMemo(
+    () => ({
+      title: initialData?.title || '',
+      subtitle: initialData?.subtitle || '',
+      categoryId: initialData?.categoryId || initialData?.category?.id || '',
+      level: initialData?.level || undefined,
+    }),
+    [initialData]
+  );
+
+  const {
+    register,
+    control,
+    formState: { errors },
+    handleSubmit,
+  } = useForm<CourseCreateFormValues>({
+    resolver: zodResolver(CourseCreateSchema),
+    defaultValues,
+  });
+
   const categoriesQuery = useCategories();
 
   const { options: categoryOptions } = useSelectOptions({
@@ -43,7 +63,7 @@ const CourseForm = ({
 
   const formFields = useMemo(
     () =>
-      LEARNIFY_CONSTANTS.courseForm.map((field) => {
+      LEARNIFY_CONSTANTS.courseAddForm.map((field) => {
         if (field.name === 'categoryId') {
           return {
             ...field,
@@ -63,6 +83,7 @@ const CourseForm = ({
           {...field}
           register={register}
           errors={errors}
+          control={control}
         />
       ))}
       <Button
@@ -76,4 +97,4 @@ const CourseForm = ({
   );
 };
 
-export default CourseForm;
+export default CourseCreateForm;

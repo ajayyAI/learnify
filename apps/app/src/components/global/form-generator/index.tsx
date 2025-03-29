@@ -1,8 +1,11 @@
+import { RichTextEditor } from '@/components/global/rich-text-editor';
 import { ErrorMessage } from '@hookform/error-message';
 import { Input } from '@learnify/design-system/components/ui/input';
 import { Label } from '@learnify/design-system/components/ui/label';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
+import { Controller } from 'react-hook-form';
 import type {
+  Control,
   FieldErrors,
   FieldValues,
   UseFormRegister,
@@ -10,12 +13,19 @@ import type {
 
 type FormGeneratorProps = {
   type?: 'text' | 'email' | 'password' | 'number';
-  inputType: 'select' | 'input' | 'textarea';
-  options?: { value: string; label: string; id: string }[];
+  inputType: 'select' | 'input' | 'textarea' | 'rich-text' | 'array-input';
+  options?: {
+    value: string;
+    label: string;
+    id: string;
+    disabled?: boolean;
+  }[];
   label?: string;
   placeholder: string;
   // biome-ignore lint/suspicious/noExplicitAny: <explanation>
   register: UseFormRegister<any>;
+  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+  control?: Control<any>;
   name: string;
   errors: FieldErrors<FieldValues>;
   lines?: number;
@@ -24,10 +34,11 @@ type FormGeneratorProps = {
 
 export const FormGenerator = ({
   inputType,
-  options,
+  options = [],
   label,
   placeholder,
   register,
+  control,
   name,
   errors,
   type,
@@ -70,30 +81,63 @@ export const FormGenerator = ({
           <ErrorMessageComponent />
         </Label>
       );
-    case 'select':
-      return (
-        <Label htmlFor={`select-${name}`} className="flex flex-col gap-2">
-          {label && label}
-          <select
-            id={`select-${name}`}
-            className="w-full rounded-2xl border-[1px] bg-transparent p-3"
-            {...register(name)}
-            onFocus={onFocus}
-          >
-            {options?.length &&
-              options.map((option) => (
+    case 'select': {
+      if (!control) {
+        return (
+          <Label htmlFor={`select-${name}`} className="flex flex-col gap-2">
+            {label && label}
+            <select
+              id={`select-${name}`}
+              className="w-full rounded-2xl border-[1px] bg-transparent p-3"
+              {...register(name)}
+              onFocus={onFocus}
+            >
+              {options.map((option) => (
                 <option
                   value={option.value}
                   key={option.id}
                   className="dark:bg-muted"
+                  disabled={option.disabled}
                 >
                   {option.label}
                 </option>
               ))}
-          </select>
+            </select>
+            <ErrorMessageComponent />
+          </Label>
+        );
+      }
+
+      return (
+        <Label htmlFor={`select-${name}`} className="flex flex-col gap-2">
+          {label && label}
+          <Controller
+            name={name}
+            control={control}
+            render={({ field }) => (
+              <select
+                id={`select-${name}`}
+                className="w-full rounded-2xl border-[1px] bg-transparent p-3"
+                {...field}
+                onFocus={onFocus}
+              >
+                {options.map((option) => (
+                  <option
+                    value={option.value}
+                    key={option.id}
+                    className="dark:bg-muted"
+                    disabled={option.disabled}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          />
           <ErrorMessageComponent />
         </Label>
       );
+    }
     case 'textarea':
       return (
         <Label className="flex flex-col gap-2" htmlFor={`textarea-${name}`}>
@@ -108,6 +152,29 @@ export const FormGenerator = ({
           <ErrorMessageComponent />
         </Label>
       );
+    case 'rich-text': {
+      if (!control) {
+        throw new Error('Control is required for rich-text input type');
+      }
+
+      return (
+        <div className="flex flex-col gap-2">
+          {label && <Label htmlFor={`rich-text-${name}`}>{label}</Label>}
+          <Controller
+            name={name}
+            control={control}
+            render={({ field }) => (
+              <RichTextEditor
+                id={`rich-text-${name}`}
+                value={field.value || ''}
+                onChange={field.onChange}
+                error={errors[name]?.message as string}
+              />
+            )}
+          />
+        </div>
+      );
+    }
     default:
       return <></>;
   }
