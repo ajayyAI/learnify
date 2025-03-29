@@ -17,7 +17,6 @@ import {
   CourseInfo,
   CourseInstructors,
   CourseMedia,
-  CoursePreview,
 } from './_components';
 import type {
   CourseContentValues,
@@ -88,13 +87,12 @@ const EditCourse = () => {
           onValueChange={setActiveTab}
           value={activeTab}
         >
-          <TabsList className="mb-6 grid w-full grid-cols-6">
+          <TabsList className="mb-6 grid w-full grid-cols-5">
             <TabsTrigger value="info">Course Info</TabsTrigger>
             <TabsTrigger value="content">Intended Learners</TabsTrigger>
             <TabsTrigger value="curriculum">Curriculum</TabsTrigger>
             <TabsTrigger value="media">Media</TabsTrigger>
             <TabsTrigger value="instructors">Instructors</TabsTrigger>
-            <TabsTrigger value="preview">Preview</TabsTrigger>
           </TabsList>
 
           <TabsContent className="rounded-md border p-4" value="info">
@@ -126,10 +124,6 @@ const EditCourse = () => {
 
           <TabsContent className="rounded-md border p-4" value="instructors">
             <CourseInstructors />
-          </TabsContent>
-
-          <TabsContent className="rounded-md border p-4" value="preview">
-            <CoursePreview />
           </TabsContent>
         </Tabs>
       )}

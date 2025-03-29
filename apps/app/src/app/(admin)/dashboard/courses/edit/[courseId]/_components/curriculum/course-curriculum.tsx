@@ -18,9 +18,6 @@ const CourseCurriculum = () => {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="text-muted-foreground">
-          Chapter management features will be implemented here.
-        </p>
       </CardContent>
     </Card>
   );
