@@ -1,5 +1,5 @@
-export { default as CourseInfoTab } from './course-info-tab';
-export { default as CourseMediaTab } from './course-media-tab';
-export { default as CourseChaptersTab } from './course-chapters-tab';
-export { default as CoursePreviewTab } from './course-preview-tab';
-export { default as CourseContentTab } from './course-content-tab';
+export { default as CourseInfoTab } from './course-info';
+export { default as CourseMediaTab } from './course-media';
+export { default as CoursePreviewTab } from './course-preview';
+export { default as CourseContentTab } from './course-content';
+export { default as CourseChaptersTab } from './chapters/course-chapters';
