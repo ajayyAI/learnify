@@ -6,8 +6,7 @@ export interface CourseChapter {
   title: string;
   description?: string;
   displayOrder: number;
-  createdAt: string;
-  updatedAt: string;
+  lessons?: CourseLesson[];
 }
 
 export enum ContentType {
@@ -27,8 +26,6 @@ export interface CourseLesson {
   displayOrder: number;
   durationSeconds?: number;
   isFreePreview: boolean;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface DocumentContent {

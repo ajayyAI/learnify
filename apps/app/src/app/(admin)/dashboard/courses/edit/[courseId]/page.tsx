@@ -13,10 +13,10 @@ import { useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import {
   CourseContent,
-  CourseCurriculum,
   CourseInfo,
   CourseInstructors,
   CourseMedia,
+  CurriculumBuilder,
 } from './_components';
 import type {
   CourseContentValues,
@@ -119,7 +119,7 @@ const EditCourse = () => {
           </TabsContent>
 
           <TabsContent className="rounded-md border p-4" value="curriculum">
-            <CourseCurriculum />
+            <CurriculumBuilder />
           </TabsContent>
 
           <TabsContent className="rounded-md border p-4" value="instructors">

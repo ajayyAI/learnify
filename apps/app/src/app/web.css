@@ -71,3 +71,7 @@
 .content-width-slide {
   width: fit-content !important;
 }
+
+.is-dragging [data-hover-button-type] {
+  display: none;
+}
