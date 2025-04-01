@@ -431,31 +431,10 @@ export function CurriculumBuilder() {
           });
         }
       } else {
-        const lesson = sourceChapter.lessons.find((l) => l.id === activeId);
-        if (!lesson) return;
-        const insertIndex =
-          targetChapter.lessons.find((l) => l.id === overId)?.displayOrder ||
-          targetChapter.lessons.length;
-        deleteLessonMutation.mutate(
-          { chapterId: sourceChapter.id, lessonId: lesson.id },
-          {
-            onSuccess: () => {
-              createLessonMutation.mutate({
-                chapterId: targetChapter.id,
-                title: lesson.title,
-                contentType: lesson.contentType,
-                displayOrder: insertIndex,
-                description: lesson.description,
-                content: lesson.content,
-                durationSeconds: lesson.durationSeconds,
-                isFreePreview: lesson.isFreePreview,
-              });
-            },
-          }
-        );
+        toast.info('Lessons cannot be moved between chapters.');
       }
     },
-    [reorderLessonMutation, deleteLessonMutation, createLessonMutation]
+    [reorderLessonMutation]
   );
 
   const handleDragEnd = useCallback(

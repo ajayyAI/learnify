@@ -37,11 +37,11 @@ export const useCreateChapter = ({
 }) => {
   const queryClient = useQueryClient();
 
-  const { mutate, isPending } = useMutation({
+  return useMutation({
     mutationFn: async (data: {
       title: string;
       description?: string;
-      displayOrder?: number;
+      displayOrder: number;
     }) => {
       const response = await createCourseChapter(courseId, data);
       if (!response.success || !response.data) {
@@ -49,15 +49,73 @@ export const useCreateChapter = ({
       }
       return response.data;
     },
-    onSuccess: (data) => {
-      // Update the cache with the new chapter
+    onMutate: async (newChapterData) => {
+      // Cancel any outgoing queries to prevent overwriting our optimistic update
+      await queryClient.cancelQueries({
+        queryKey: ['course', courseId, 'chapters'],
+      });
+
+      // Snapshot the previous chapters
+      const previousChapters =
+        queryClient.getQueryData<BaseCourseChapter[]>([
+          'course',
+          courseId,
+          'chapters',
+        ]) || [];
+
+      // Create the new chapter with a temporary ID
+      const tempId = `temp-chapter-${Date.now()}`;
+      const newChapter: BaseCourseChapter = {
+        id: tempId,
+        courseId,
+        title: newChapterData.title,
+        description: newChapterData.description || '',
+        displayOrder: newChapterData.displayOrder,
+        lessons: [],
+      };
+
+      // Insert the new chapter and shift subsequent chapters
+      const updatedChapters = [...previousChapters]
+        .sort((a, b) => a.displayOrder - b.displayOrder)
+        .reduce((acc: BaseCourseChapter[], chapter) => {
+          if (chapter.displayOrder < newChapterData.displayOrder) {
+            acc.push(chapter);
+          } else {
+            acc.push({ ...chapter, displayOrder: chapter.displayOrder + 1 });
+          }
+          return acc;
+        }, []);
+      updatedChapters.splice(newChapterData.displayOrder, 0, newChapter);
+
+      // Renormalize display orders to ensure consecutive integers
+      const finalChapters = updatedChapters.map((chapter, index) => ({
+        ...chapter,
+        displayOrder: index,
+      }));
+
+      // Update the cache optimistically
+      queryClient.setQueryData(['course', courseId, 'chapters'], finalChapters);
+
+      // Return context for rollback
+      return { previousChapters, tempId };
+    },
+    onSuccess: (data, _variables, context) => {
+      // Replace the temporary chapter with the server response
       queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
-        (old) => [...(old || []), data]
+        (old) =>
+          old?.map((chapter) =>
+            chapter.id === context.tempId ? data : chapter
+          )
       );
       onSuccess?.(data);
     },
-    onError: (error) => {
+    onError: (error, _variables, context) => {
+      // Rollback to previous state on error
+      queryClient.setQueryData(
+        ['course', courseId, 'chapters'],
+        context?.previousChapters
+      );
       const errorMessage =
         error instanceof Error ? error.message : 'Failed to create chapter';
       toast.error(errorMessage);
@@ -70,8 +128,6 @@ export const useCreateChapter = ({
       });
     },
   });
-
-  return { mutate, isPending };
 };
 
 export const useReorderChapter = ({ courseId }: { courseId: string }) => {

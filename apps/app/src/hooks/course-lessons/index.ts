@@ -34,7 +34,7 @@ export const useCreateLesson = (courseId: string) => {
       description?: string;
       content?: Record<string, unknown>;
       durationSeconds?: number;
-      displayOrder?: number;
+      displayOrder: number;
       isFreePreview?: boolean;
     }) => {
       const { chapterId, ...lessonData } = data;
@@ -44,22 +44,96 @@ export const useCreateLesson = (courseId: string) => {
       }
       return response.data;
     },
-    onSuccess: (data) => {
-      // Update the cache by adding the new lesson to its chapter
+    onMutate: async (newLessonData) => {
+      // Cancel any outgoing queries
+      await queryClient.cancelQueries({
+        queryKey: ['course', courseId, 'chapters'],
+      });
+
+      // Snapshot the previous chapters
+      const previousChapters =
+        queryClient.getQueryData<BaseCourseChapter[]>([
+          'course',
+          courseId,
+          'chapters',
+        ]) || [];
+
+      // Create the new lesson with a temporary ID
+      const tempId = `temp-lesson-${Date.now()}`;
+      const newLesson: BaseCourseLesson = {
+        id: tempId,
+        chapterId: newLessonData.chapterId,
+        title: newLessonData.title,
+        contentType: newLessonData.contentType,
+        description: newLessonData.description || '',
+        content: newLessonData.content || {},
+        durationSeconds: newLessonData.durationSeconds || 0,
+        displayOrder: newLessonData.displayOrder,
+        isFreePreview: newLessonData.isFreePreview || false,
+      };
+
+      // Update the target chapter with the new lesson and shift subsequent lessons
+      const updatedChapters = previousChapters.map((chapter) => {
+        if (chapter.id === newLessonData.chapterId) {
+          const sortedLessons = [...(chapter.lessons || [])].sort(
+            (a, b) => a.displayOrder - b.displayOrder
+          );
+          const updatedLessons = sortedLessons.reduce(
+            (acc: BaseCourseLesson[], lesson) => {
+              if (lesson.displayOrder < newLessonData.displayOrder) {
+                acc.push(lesson);
+              } else {
+                acc.push({ ...lesson, displayOrder: lesson.displayOrder + 1 });
+              }
+              return acc;
+            },
+            []
+          );
+          updatedLessons.splice(newLessonData.displayOrder, 0, newLesson);
+
+          // Renormalize lesson display orders
+          const finalLessons = updatedLessons.map((lesson, index) => ({
+            ...lesson,
+            displayOrder: index,
+          }));
+
+          return { ...chapter, lessons: finalLessons };
+        }
+        return chapter;
+      });
+
+      // Update the cache optimistically
+      queryClient.setQueryData(
+        ['course', courseId, 'chapters'],
+        updatedChapters
+      );
+
+      // Return context for rollback
+      return { previousChapters, tempId, chapterId: newLessonData.chapterId };
+    },
+    onSuccess: (data, _variables, context) => {
+      // Replace the temporary lesson with the server response
       queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) =>
           old?.map((chapter) =>
-            chapter.id === data.chapterId
+            chapter.id === context.chapterId
               ? {
                   ...chapter,
-                  lessons: [...(chapter.lessons || []), data],
+                  lessons: chapter.lessons?.map((lesson) =>
+                    lesson.id === context.tempId ? data : lesson
+                  ),
                 }
               : chapter
           )
       );
     },
-    onError: () => {
+    onError: (_error, _variables, context) => {
+      // Rollback to previous state on error
+      queryClient.setQueryData(
+        ['course', courseId, 'chapters'],
+        context?.previousChapters
+      );
       toast.error('Failed to create lesson');
     },
     onSettled: () => {

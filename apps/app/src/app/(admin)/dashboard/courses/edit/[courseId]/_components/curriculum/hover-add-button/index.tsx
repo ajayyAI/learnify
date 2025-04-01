@@ -2,6 +2,7 @@
 
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Plus } from 'lucide-react';
+import { memo } from 'react';
 
 interface HoverAddButtonProps {
   onClick: () => void;
@@ -9,7 +10,7 @@ interface HoverAddButtonProps {
   className?: string;
 }
 
-export function HoverAddButton({
+export const HoverAddButton = memo(function HoverAddButton({
   onClick,
   type,
   className = '',
@@ -33,4 +34,4 @@ export function HoverAddButton({
       </div>
     </div>
   );
-}
+});

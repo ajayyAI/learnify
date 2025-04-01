@@ -8,6 +8,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
+import { memo } from 'react';
 import type { Chapter } from '../types';
 
 interface ChapterViewProps {
@@ -19,7 +20,7 @@ interface ChapterViewProps {
   onToggleExpand: () => void;
 }
 
-export function ChapterView({
+export const ChapterView = memo(function ChapterView({
   chapter,
   chapterIndex,
   onEdit,
@@ -80,4 +81,4 @@ export function ChapterView({
       </div>
     </div>
   );
-}
+});
