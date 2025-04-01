@@ -113,7 +113,10 @@ export class ChapterRepository extends BaseRepository {
       where,
       skip,
       take,
-      orderBy: { [orderByField]: orderByDirection },
+      orderBy: {
+        [orderByField]: orderByDirection,
+        displayOrder: orderByDirection,
+      },
     };
 
     if (includeLessons) {
@@ -127,6 +130,7 @@ export class ChapterRepository extends BaseRepository {
             displayOrder: true,
             status: true,
           },
+          orderBy: { displayOrder: orderByDirection },
         },
       };
     }

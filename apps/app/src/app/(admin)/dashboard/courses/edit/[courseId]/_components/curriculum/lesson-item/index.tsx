@@ -1,6 +1,7 @@
 'use client';
 
 import { DeleteConfirmationDialog } from '@/components/global/delete-dialog';
+import { ContentType } from '@/types';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Input } from '@learnify/design-system/components/ui/input';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
@@ -22,9 +23,9 @@ import {
 import type React from 'react';
 import { memo, useState } from 'react';
 import { z } from 'zod';
-import { ResourceEditor } from './resource-editor';
-import { SortableItem } from './sortable-item';
-import { type Chapter, ContentType, type Lesson } from './types';
+import { ResourceEditor } from '../resource-editor';
+import { SortableItem } from '../sortable-item';
+import type { Chapter, Lesson } from '../types';
 
 const LessonSchema = z.object({
   title: z
@@ -51,7 +52,7 @@ interface LessonItemProps {
   onSelectContent: (
     chapterId: string,
     lessonId: string,
-    contentType?: string
+    contentType?: ContentType
   ) => void;
   onLessonDescription: (chapterId: string, lessonId: string) => void;
   onLessonResources: (chapterId: string, lessonId: string) => void;
@@ -245,6 +246,7 @@ const LessonEdit = memo(function LessonEdit({
                 aria-labelledby={`lesson-label-${lesson.id}`}
                 value={title}
                 onChange={handleTitleChange}
+                onKeyDown={(e) => e.stopPropagation()}
                 className="h-8 text-sm"
                 autoFocus
                 maxLength={100}
@@ -252,6 +254,7 @@ const LessonEdit = memo(function LessonEdit({
                 aria-describedby={
                   titleError ? `title-error-${lesson.id}` : undefined
                 }
+                placeholder="Enter lesson title"
               />
               {titleError && (
                 <p
@@ -433,6 +436,7 @@ const LessonDescription = memo(function LessonDescription({
           <Textarea
             value={description}
             onChange={handleDescriptionChange}
+            onKeyDown={(e) => e.stopPropagation()}
             placeholder="Add a description. Include what students will be able to do after completing the lesson."
             className="min-h-[100px]"
             maxLength={500}

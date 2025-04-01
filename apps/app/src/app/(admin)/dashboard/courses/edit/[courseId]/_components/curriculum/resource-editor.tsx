@@ -137,6 +137,7 @@ export function ResourceEditor({
               value={newResourceName}
               onChange={(e) => setNewResourceName(e.target.value)}
               placeholder="Enter resource name"
+              onKeyDown={(e) => e.stopPropagation()}
             />
           </div>
 
@@ -147,6 +148,7 @@ export function ResourceEditor({
               value={newResourceUrl}
               onChange={(e) => setNewResourceUrl(e.target.value)}
               placeholder="https://example.com/resource"
+              onKeyDown={(e) => e.stopPropagation()}
             />
           </div>
         </TabsContent>

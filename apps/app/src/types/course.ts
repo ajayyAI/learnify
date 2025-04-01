@@ -12,8 +12,6 @@ export interface CourseChapter {
 export enum ContentType {
   DOCUMENT = 'DOCUMENT',
   VIDEO = 'VIDEO',
-  QUIZ = 'QUIZ',
-  ASSIGNMENT = 'ASSIGNMENT',
 }
 
 export interface CourseLesson {

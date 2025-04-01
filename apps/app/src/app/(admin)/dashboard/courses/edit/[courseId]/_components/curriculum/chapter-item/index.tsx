@@ -1,6 +1,7 @@
 'use client';
 
 import { DeleteConfirmationDialog } from '@/components/global/delete-dialog';
+import type { ContentType } from '@/types';
 import {
   SortableContext,
   verticalListSortingStrategy,
@@ -22,10 +23,10 @@ import {
 import type React from 'react';
 import { memo, useState } from 'react';
 import { z } from 'zod';
-import { HoverAddButton } from './hover-add-button';
-import { LessonItem } from './lesson-item';
-import { SortableItem } from './sortable-item';
-import type { Chapter, Lesson } from './types';
+import { HoverAddButton } from '../hover-add-button';
+import { LessonItem } from '../lesson-item';
+import { SortableItem } from '../sortable-item';
+import type { Chapter, Lesson } from '../types';
 
 const ChapterSchema = z.object({
   title: z
@@ -54,7 +55,7 @@ interface ChapterItemProps {
   onSelectContent: (
     chapterId: string,
     lessonId: string,
-    contentType?: string
+    contentType?: ContentType
   ) => void;
   onLessonDescription: (chapterId: string, lessonId: string) => void;
   onLessonResources: (chapterId: string, lessonId: string) => void;
@@ -69,11 +70,9 @@ interface ChapterItemProps {
     resources: Lesson['resources']
   ) => void;
   onToggleLessonExpand: (chapterId: string, lessonId: string) => void;
+  onCancel: (id: string) => void;
 }
 
-/**
- * A sortable chapter component that contains lessons, with editing and validation capabilities.
- */
 export const ChapterItem = memo(function ChapterItem({
   chapter,
   chapterIndex,
@@ -89,6 +88,7 @@ export const ChapterItem = memo(function ChapterItem({
   onLessonDescriptionSave,
   onLessonResourcesSave,
   onToggleLessonExpand,
+  onCancel,
 }: ChapterItemProps) {
   const [title, setTitle] = useState(chapter.title);
   const [description, setDescription] = useState(chapter.description);
@@ -96,7 +96,6 @@ export const ChapterItem = memo(function ChapterItem({
   const [descriptionError, setDescriptionError] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState(true);
 
-  // Handle input changes
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setTitle(value);
@@ -111,7 +110,6 @@ export const ChapterItem = memo(function ChapterItem({
     setDescriptionError(result.success ? null : result.error.errors[0].message);
   };
 
-  // Save changes with validation
   const handleSave = () => {
     const result = ChapterSchema.safeParse({ title, description });
     if (!result.success) {
@@ -122,18 +120,14 @@ export const ChapterItem = memo(function ChapterItem({
       return;
     }
     onUpdate(chapter.id, { title, description, isEditing: false });
-    setTitleError(null);
-    setDescriptionError(null);
   };
 
-  const toggleEdit = () => {
+  const handleCancel = () => {
     if (chapter.isEditing) {
-      setTitle(chapter.title);
-      setDescription(chapter.description);
-      setTitleError(null);
-      setDescriptionError(null);
+      onCancel(chapter.id);
+    } else {
+      onUpdate(chapter.id, { isEditing: true });
     }
-    onUpdate(chapter.id, { isEditing: !chapter.isEditing });
   };
 
   const toggleExpand = () => setIsExpanded(!isExpanded);
@@ -164,9 +158,11 @@ export const ChapterItem = memo(function ChapterItem({
                     autoFocus
                     maxLength={100}
                     aria-invalid={!!titleError}
+                    onKeyDown={(e) => e.stopPropagation()}
                     aria-describedby={
                       titleError ? `title-error-${chapter.id}` : undefined
                     }
+                    placeholder="Enter chapter title"
                   />
                   {titleError && (
                     <p
@@ -182,7 +178,7 @@ export const ChapterItem = memo(function ChapterItem({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={toggleEdit}
+                  onClick={handleCancel}
                   className="border border-white/10"
                 >
                   <X size={16} className="mr-1" />
@@ -218,6 +214,8 @@ export const ChapterItem = memo(function ChapterItem({
                     ? `description-error-${chapter.id}`
                     : undefined
                 }
+                onKeyDown={(e) => e.stopPropagation()}
+                placeholder="Enter chapter description"
               />
               {descriptionError && (
                 <p
@@ -244,7 +242,7 @@ export const ChapterItem = memo(function ChapterItem({
                 variant="ghost"
                 size="icon"
                 className="h-7 w-7"
-                onClick={toggleEdit}
+                onClick={() => onUpdate(chapter.id, { isEditing: true })}
               >
                 <Pencil className="h-3 w-3 text-muted-foreground" />
                 <span className="sr-only">Edit chapter</span>

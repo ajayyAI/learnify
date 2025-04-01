@@ -1,22 +1,22 @@
 import {
-  createChapterLesson,
   createCourseChapter,
   deleteCourseChapter,
-  deleteLesson,
-  getChapterLessons,
   getCourseChapters,
+  reorderCourseChapter,
   updateCourseChapter,
-  updateLesson,
 } from '@/services';
-import type { ContentType, CourseChapter, CourseLesson } from '@/types/course';
+import type { CourseChapter } from '@/types/course';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export const useCourseChapters = (courseId: string) => {
+export const useChapters = ({
+  courseId,
+  includeLessons = false,
+}: { courseId: string; includeLessons?: boolean }) => {
   return useQuery({
     queryKey: ['course', courseId, 'chapters'],
     queryFn: async () => {
-      const response = await getCourseChapters(courseId);
+      const response = await getCourseChapters(courseId, { includeLessons });
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to fetch course chapters');
       }
@@ -26,7 +26,7 @@ export const useCourseChapters = (courseId: string) => {
   });
 };
 
-export const useCreateCourseChapter = ({
+export const useCreateChapter = ({
   courseId,
   onSuccess,
   onError,
@@ -103,34 +103,106 @@ export const useCreateCourseChapter = ({
   return { mutate, isPending };
 };
 
-export const useUpdateCourseChapter = ({
-  chapterId,
-  courseId,
-  onSuccess,
-  onError,
-}: {
-  chapterId: string;
-  courseId: string;
-  onSuccess?: (chapter: CourseChapter) => void;
-  onError?: (error: string) => void;
-}) => {
+export const useReorderChapter = ({ courseId }: { courseId: string }) => {
   const queryClient = useQueryClient();
 
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (
-      data: Partial<{
+  return useMutation({
+    mutationFn: async ({
+      chapterId,
+      newDisplayOrder,
+    }: { chapterId: string; newDisplayOrder: number }) => {
+      const response = await reorderCourseChapter(
+        chapterId,
+        courseId,
+        newDisplayOrder
+      );
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to reorder chapter');
+      }
+      return response.data;
+    },
+    onMutate: async ({ chapterId, newDisplayOrder }) => {
+      // Cancel any outgoing queries to prevent overwriting our optimistic update
+      await queryClient.cancelQueries({
+        queryKey: ['course', courseId, 'chapters'],
+      });
+
+      // Snapshot the previous state
+      const previousChapters =
+        queryClient.getQueryData<CourseChapter[]>([
+          'course',
+          courseId,
+          'chapters',
+        ]) || [];
+
+      // Optimistically reorder the chapters
+      if (previousChapters.length > 0) {
+        const currentIndex = previousChapters.findIndex(
+          (c) => c.id === chapterId
+        );
+        if (currentIndex === -1) return { previousChapters };
+
+        const newChapters = [...previousChapters];
+        const [movedChapter] = newChapters.splice(currentIndex, 1);
+        newChapters.splice(newDisplayOrder, 0, movedChapter);
+
+        // Update displayOrder for all chapters to reflect their new positions
+        const updatedChapters = newChapters.map((chapter, index) => ({
+          ...chapter,
+          displayOrder: index,
+        }));
+
+        queryClient.setQueryData(
+          ['course', courseId, 'chapters'],
+          updatedChapters
+        );
+      }
+
+      return { previousChapters };
+    },
+    onError: (_error, _variables, context) => {
+      // Rollback to the previous state on error
+      if (context?.previousChapters) {
+        queryClient.setQueryData(
+          ['course', courseId, 'chapters'],
+          context.previousChapters
+        );
+      }
+      toast.error('Failed to reorder chapter');
+    },
+    onSettled: () => {
+      // Invalidate the query to refetch the latest data from the server
+      queryClient.invalidateQueries({
+        queryKey: ['course', courseId, 'chapters'],
+      });
+    },
+    onSuccess: () => {
+      toast.success('Chapter reordered successfully');
+    },
+  });
+};
+
+export const useUpdateChapter = ({ courseId }: { courseId: string }) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: {
+      chapterId: string;
+      updates: Partial<{
         title: string;
         description: string;
         displayOrder: number;
-      }>
-    ) => {
-      const response = await updateCourseChapter(chapterId, data);
+      }>;
+    }) => {
+      const { chapterId, updates } = data;
+      const response = await updateCourseChapter(chapterId, updates);
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to update chapter');
       }
       return response.data;
     },
-    onMutate: async (updates) => {
+    onMutate: async (newData) => {
+      const { chapterId, updates } = newData;
       await queryClient.cancelQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
@@ -154,18 +226,19 @@ export const useUpdateCourseChapter = ({
         (old) =>
           old?.map((chapter) => (chapter.id === data.id ? data : chapter))
       );
+      queryClient.invalidateQueries({
+        queryKey: ['course', courseId, 'chapters'],
+      });
       toast.success('Chapter updated successfully');
-      onSuccess?.(data);
     },
-    onError: (error, _updates, context) => {
+    onError: (error, _newData, context) => {
       queryClient.setQueryData(
         ['course', courseId, 'chapters'],
         context?.previousChapters
       );
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to update chapter';
-      toast.error(errorMessage);
-      onError?.(errorMessage);
+      toast.error(
+        error instanceof Error ? error.message : 'Failed to update chapter'
+      );
     },
     onSettled: () => {
       queryClient.invalidateQueries({
@@ -173,11 +246,9 @@ export const useUpdateCourseChapter = ({
       });
     },
   });
-
-  return { mutate, isPending };
 };
 
-export const useDeleteCourseChapter = ({
+export const useDeleteChapter = ({
   courseId,
   onSuccess,
   onError,
@@ -228,239 +299,6 @@ export const useDeleteCourseChapter = ({
     onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: ['course', courseId, 'chapters'],
-      });
-    },
-  });
-
-  return { mutate, isPending };
-};
-
-export const useChapterLessons = (chapterId: string) => {
-  return useQuery({
-    queryKey: ['chapter', chapterId, 'lessons'],
-    queryFn: async () => {
-      const response = await getChapterLessons(chapterId);
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to fetch chapter lessons');
-      }
-      return response.data.items;
-    },
-    enabled: !!chapterId,
-  });
-};
-
-export const useCreateChapterLesson = ({
-  chapterId,
-  onSuccess,
-  onError,
-}: {
-  chapterId: string;
-  onSuccess?: (lesson: CourseLesson) => void;
-  onError?: (error: string) => void;
-}) => {
-  const queryClient = useQueryClient();
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (data: {
-      title: string;
-      contentType: ContentType;
-      description?: string;
-      content?: Record<string, unknown>;
-      durationSeconds?: number;
-      displayOrder?: number;
-      isFreePreview?: boolean;
-    }) => {
-      const response = await createChapterLesson(chapterId, data);
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to create lesson');
-      }
-      return response.data;
-    },
-    onMutate: async (newData) => {
-      await queryClient.cancelQueries({
-        queryKey: ['chapter', chapterId, 'lessons'],
-      });
-      const previousLessons = queryClient.getQueryData<CourseLesson[]>([
-        'chapter',
-        chapterId,
-        'lessons',
-      ]);
-      const optimisticLesson: CourseLesson = {
-        id: `temp-${Date.now()}`,
-        title: newData.title,
-        contentType: newData.contentType,
-        description: newData.description || '',
-        content: newData.content || {},
-        durationSeconds: newData.durationSeconds || 0,
-        displayOrder: newData.displayOrder || 0,
-        isFreePreview: newData.isFreePreview || false,
-        chapterId: chapterId,
-      };
-      queryClient.setQueryData<CourseLesson[]>(
-        ['chapter', chapterId, 'lessons'],
-        (old) => [...(old || []), optimisticLesson]
-      );
-      return { previousLessons };
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData<CourseLesson[]>(
-        ['chapter', chapterId, 'lessons'],
-        (old) =>
-          old?.map((lesson) =>
-            lesson.id === `temp-${Date.now()}` ? data : lesson
-          )
-      );
-      toast.success('Lesson created successfully');
-      onSuccess?.(data);
-    },
-    onError: (error, _newData, context) => {
-      queryClient.setQueryData(
-        ['chapter', chapterId, 'lessons'],
-        context?.previousLessons
-      );
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to create lesson';
-      toast.error(errorMessage);
-      onError?.(errorMessage);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['chapter', chapterId, 'lessons'],
-      });
-    },
-  });
-
-  return { mutate, isPending };
-};
-
-export const useUpdateLesson = ({
-  lessonId,
-  chapterId,
-  onSuccess,
-  onError,
-}: {
-  lessonId: string;
-  chapterId: string;
-  onSuccess?: (lesson: CourseLesson) => void;
-  onError?: (error: string) => void;
-}) => {
-  const queryClient = useQueryClient();
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (
-      data: Partial<{
-        title: string;
-        contentType: ContentType;
-        description: string;
-        content: Record<string, unknown>;
-        durationSeconds: number;
-        displayOrder: number;
-        isFreePreview: boolean;
-      }>
-    ) => {
-      const response = await updateLesson(lessonId, data);
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to update lesson');
-      }
-      return response.data;
-    },
-    onMutate: async (updates) => {
-      await queryClient.cancelQueries({
-        queryKey: ['chapter', chapterId, 'lessons'],
-      });
-      const previousLessons = queryClient.getQueryData<CourseLesson[]>([
-        'chapter',
-        chapterId,
-        'lessons',
-      ]);
-      queryClient.setQueryData<CourseLesson[]>(
-        ['chapter', chapterId, 'lessons'],
-        (old) =>
-          old?.map((lesson) =>
-            lesson.id === lessonId ? { ...lesson, ...updates } : lesson
-          )
-      );
-      return { previousLessons };
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData<CourseLesson[]>(
-        ['chapter', chapterId, 'lessons'],
-        (old) => old?.map((lesson) => (lesson.id === data.id ? data : lesson))
-      );
-      toast.success('Lesson updated successfully');
-      onSuccess?.(data);
-    },
-    onError: (error, _updates, context) => {
-      queryClient.setQueryData(
-        ['chapter', chapterId, 'lessons'],
-        context?.previousLessons
-      );
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to update lesson';
-      toast.error(errorMessage);
-      onError?.(errorMessage);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['chapter', chapterId, 'lessons'],
-      });
-    },
-  });
-
-  return { mutate, isPending };
-};
-
-export const useDeleteLesson = ({
-  chapterId,
-  onSuccess,
-  onError,
-}: {
-  chapterId: string;
-  onSuccess?: () => void;
-  onError?: (error: string) => void;
-}) => {
-  const queryClient = useQueryClient();
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (lessonId: string) => {
-      const response = await deleteLesson(lessonId);
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to delete lesson');
-      }
-      return lessonId;
-    },
-    onMutate: async (lessonId) => {
-      await queryClient.cancelQueries({
-        queryKey: ['chapter', chapterId, 'lessons'],
-      });
-      const previousLessons = queryClient.getQueryData<CourseLesson[]>([
-        'chapter',
-        chapterId,
-        'lessons',
-      ]);
-      queryClient.setQueryData<CourseLesson[]>(
-        ['chapter', chapterId, 'lessons'],
-        (old) => old?.filter((lesson) => lesson.id !== lessonId)
-      );
-      return { previousLessons };
-    },
-    onSuccess: () => {
-      toast.success('Lesson deleted successfully');
-      onSuccess?.();
-    },
-    onError: (error, _lessonId, context) => {
-      queryClient.setQueryData(
-        ['chapter', chapterId, 'lessons'],
-        context?.previousLessons
-      );
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to delete lesson';
-      toast.error(errorMessage);
-      onError?.(errorMessage);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['chapter', chapterId, 'lessons'],
       });
     },
   });

@@ -1,7 +1,4 @@
-export enum ContentType {
-  VIDEO = 'VIDEO',
-  DOCUMENT = 'DOCUMENT',
-}
+import type { ContentType } from '@/types';
 
 export type LessonState =
   | 'view'
@@ -9,6 +6,7 @@ export type LessonState =
   | 'content-select'
   | 'description'
   | 'resources';
+
 export type ResourceType = 'url' | 'file';
 
 export interface Resource {

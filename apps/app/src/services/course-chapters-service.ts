@@ -6,7 +6,6 @@ import type {
 } from '@/lib/api/types';
 import type { CourseChapter, CourseLesson } from '@/types/course';
 
-const COURSE_BASE_PATH = '/api/v1/courses';
 const CHAPTERS_BASE_PATH = '/api/v1/chapters';
 const LESSONS_BASE_PATH = '/api/v1/lessons';
 
@@ -22,7 +21,7 @@ type ReadonlyCourseLesson = Readonly<CourseLesson>;
  */
 export const getCourseChapters = async (
   courseId: string,
-  params?: PaginationParams
+  params?: { includeLessons?: boolean } & PaginationParams
 ): Promise<
   ApiClientResponse<TransformedPaginatedResponse<ReadonlyCourseChapter>>
 > => {
@@ -32,7 +31,13 @@ export const getCourseChapters = async (
       meta: {
         pagination: TransformedPaginatedResponse<ReadonlyCourseChapter>['pagination'];
       };
-    }>(`${COURSE_BASE_PATH}/${courseId}/chapters`, { params });
+    }>(`${CHAPTERS_BASE_PATH}`, {
+      params: {
+        courseId,
+        ...params,
+        includeLessons: params?.includeLessons ?? false,
+      },
+    });
 
     if (response.data) {
       return {
