@@ -1,20 +1,20 @@
 import type { Course, PublishStatus } from '@learnify/types';
 
-export interface CourseChapter {
-  id: string;
-  courseId: string;
-  title: string;
-  description?: string;
-  displayOrder: number;
-  lessons?: CourseLesson[];
-}
-
 export enum ContentType {
   DOCUMENT = 'DOCUMENT',
   VIDEO = 'VIDEO',
 }
 
-export interface CourseLesson {
+export interface BaseCourseChapter {
+  id: string;
+  courseId: string;
+  title: string;
+  description?: string;
+  displayOrder: number;
+  lessons?: BaseCourseLesson[];
+}
+
+export interface BaseCourseLesson {
   id: string;
   chapterId: string;
   title: string;
@@ -24,24 +24,6 @@ export interface CourseLesson {
   displayOrder: number;
   durationSeconds?: number;
   isFreePreview: boolean;
-}
-
-export interface DocumentContent {
-  contentType: ContentType.DOCUMENT;
-  data: {
-    format: 'markdown' | 'html' | 'richtext';
-    body: string;
-    readingTimeMinutes?: number;
-    author?: string;
-    lastUpdated?: string;
-    resources?: Array<{
-      type: 'link' | 'attachment';
-      title: string;
-      url?: string;
-      assetId?: string;
-    }>;
-    showTableOfContents?: boolean;
-  };
 }
 
 export interface CourseChapterFormValues {

@@ -1,5 +1,10 @@
-import type { ContentType } from '@/types';
+import type {
+  BaseCourseChapter,
+  BaseCourseLesson,
+  ContentType,
+} from '@/types/course';
 
+// Define UI state types
 export type LessonState =
   | 'view'
   | 'edit'
@@ -18,27 +23,38 @@ export interface Resource {
   fileName?: string;
 }
 
-export interface Lesson {
-  id: string;
-  title: string;
-  description: string;
-  contentType: ContentType;
-  displayOrder: number;
-  isFreePreview?: boolean;
-  durationSeconds?: number;
-  content?: Record<string, unknown>;
-  // UI state properties
+export interface LessonUIState {
   state: LessonState;
   isExpanded: boolean;
   resources: Resource[];
 }
 
-export interface Chapter {
-  id: string;
-  title: string;
-  description: string;
-  displayOrder: number;
-  lessons: Lesson[];
-  // UI state properties
+export interface ChapterUIState {
   isEditing: boolean;
+}
+
+// Extended types
+export type Lesson = BaseCourseLesson & LessonUIState;
+
+export type Chapter = Omit<BaseCourseChapter, 'lessons'> & {
+  lessons: Lesson[];
+  isEditing: boolean;
+};
+
+export interface DocumentContent {
+  contentType: ContentType.DOCUMENT;
+  data: {
+    format: 'markdown' | 'html' | 'richtext';
+    body: string;
+    readingTimeMinutes?: number;
+    author?: string;
+    lastUpdated?: string;
+    resources?: Array<{
+      type: 'link' | 'attachment';
+      title: string;
+      url?: string;
+      assetId?: string;
+    }>;
+    showTableOfContents?: boolean;
+  };
 }

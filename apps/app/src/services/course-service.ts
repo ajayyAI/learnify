@@ -6,8 +6,7 @@ import type {
 } from '@/lib/api/types';
 import type { CourseQueryParams } from '@/types';
 import type { Course } from '@learnify/types';
-
-const COURSE_BASE_PATH = '/api/v1/courses';
+import { COURSE_BASE_PATH } from './constants';
 
 // Type aliases for immutability, consistent with the category service
 type ReadonlyCourse = Readonly<Course>;

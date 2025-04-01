@@ -401,7 +401,7 @@ const LessonDescription = memo(function LessonDescription({
       setDescriptionError(result.error.errors[0].message);
       return;
     }
-    onLessonDescriptionSave(chapter.id, lesson.id, description);
+    onLessonDescriptionSave(chapter.id, lesson.id, description || '');
   };
 
   return (
@@ -454,7 +454,7 @@ const LessonDescription = memo(function LessonDescription({
             </p>
           )}
           <div className="mt-1 text-right text-muted-foreground text-sm">
-            {description.length}/500
+            {description?.length || 0}/500
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button

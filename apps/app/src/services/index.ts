@@ -1,4 +1,5 @@
 export * from './category-service';
 export * from './course-service';
-export * from './course-chapters-service';
+export * from './course-chapter-service';
 export * from './profile-service';
+export * from './course-lesson-service';

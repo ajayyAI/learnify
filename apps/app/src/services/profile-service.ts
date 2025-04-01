@@ -1,7 +1,6 @@
 import { type ApiClientResponse, apiClient } from '@/lib/api';
 import type { User } from '@learnify/types';
-
-const PROFILE_BASE_PATH = '/api/v1/profile';
+import { PROFILE_BASE_PATH } from './constants';
 
 export const getProfile = async (): Promise<{
   success: boolean;

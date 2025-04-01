@@ -5,7 +5,7 @@ import {
   reorderCourseChapter,
   updateCourseChapter,
 } from '@/services';
-import type { CourseChapter } from '@/types/course';
+import type { BaseCourseChapter } from '@/types';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -32,7 +32,7 @@ export const useCreateChapter = ({
   onError,
 }: {
   courseId: string;
-  onSuccess?: (chapter: CourseChapter) => void;
+  onSuccess?: (chapter: BaseCourseChapter) => void;
   onError?: (error: string) => void;
 }) => {
   const queryClient = useQueryClient();
@@ -53,12 +53,12 @@ export const useCreateChapter = ({
       await queryClient.cancelQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
-      const previousChapters = queryClient.getQueryData<CourseChapter[]>([
+      const previousChapters = queryClient.getQueryData<BaseCourseChapter[]>([
         'course',
         courseId,
         'chapters',
       ]);
-      const optimisticChapter: CourseChapter = {
+      const optimisticChapter: BaseCourseChapter = {
         id: `temp-${Date.now()}`,
         courseId,
         title: newData.title,
@@ -66,14 +66,14 @@ export const useCreateChapter = ({
         displayOrder: newData.displayOrder || 0,
         lessons: [],
       };
-      queryClient.setQueryData<CourseChapter[]>(
+      queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) => [...(old || []), optimisticChapter]
       );
       return { previousChapters };
     },
     onSuccess: (data) => {
-      queryClient.setQueryData<CourseChapter[]>(
+      queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) =>
           old?.map((chapter) =>
@@ -129,7 +129,7 @@ export const useReorderChapter = ({ courseId }: { courseId: string }) => {
 
       // Snapshot the previous state
       const previousChapters =
-        queryClient.getQueryData<CourseChapter[]>([
+        queryClient.getQueryData<BaseCourseChapter[]>([
           'course',
           courseId,
           'chapters',
@@ -206,12 +206,12 @@ export const useUpdateChapter = ({ courseId }: { courseId: string }) => {
       await queryClient.cancelQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
-      const previousChapters = queryClient.getQueryData<CourseChapter[]>([
+      const previousChapters = queryClient.getQueryData<BaseCourseChapter[]>([
         'course',
         courseId,
         'chapters',
       ]);
-      queryClient.setQueryData<CourseChapter[]>(
+      queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) =>
           old?.map((chapter) =>
@@ -221,7 +221,7 @@ export const useUpdateChapter = ({ courseId }: { courseId: string }) => {
       return { previousChapters };
     },
     onSuccess: (data) => {
-      queryClient.setQueryData<CourseChapter[]>(
+      queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) =>
           old?.map((chapter) => (chapter.id === data.id ? data : chapter))
@@ -271,12 +271,12 @@ export const useDeleteChapter = ({
       await queryClient.cancelQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
-      const previousChapters = queryClient.getQueryData<CourseChapter[]>([
+      const previousChapters = queryClient.getQueryData<BaseCourseChapter[]>([
         'course',
         courseId,
         'chapters',
       ]);
-      queryClient.setQueryData<CourseChapter[]>(
+      queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) => old?.filter((chapter) => chapter.id !== chapterId)
       );

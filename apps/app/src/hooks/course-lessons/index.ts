@@ -5,7 +5,7 @@ import {
   reorderLesson,
   updateLesson,
 } from '@/services';
-import type { ContentType, CourseChapter, CourseLesson } from '@/types';
+import type { BaseCourseChapter, BaseCourseLesson, ContentType } from '@/types';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -47,7 +47,7 @@ export const useCreateLesson = (courseId: string) => {
       await queryClient.cancelQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
-      const previousChapters = queryClient.getQueryData<CourseChapter[]>([
+      const previousChapters = queryClient.getQueryData<BaseCourseChapter[]>([
         'course',
         courseId,
         'chapters',
@@ -56,7 +56,7 @@ export const useCreateLesson = (courseId: string) => {
       if (previousChapters) {
         const updatedChapters = previousChapters.map((chapter) => {
           if (chapter.id === newData.chapterId) {
-            const newLesson: CourseLesson = {
+            const newLesson: BaseCourseLesson = {
               id: tempId,
               title: newData.title,
               contentType: newData.contentType,
@@ -75,7 +75,7 @@ export const useCreateLesson = (courseId: string) => {
           }
           return chapter;
         });
-        queryClient.setQueryData<CourseChapter[]>(
+        queryClient.setQueryData<BaseCourseChapter[]>(
           ['course', courseId, 'chapters'],
           updatedChapters
         );
@@ -83,7 +83,7 @@ export const useCreateLesson = (courseId: string) => {
       return { previousChapters, tempId, chapterId: newData.chapterId };
     },
     onSuccess: (data, _variables, context) => {
-      queryClient.setQueryData<CourseChapter[]>(
+      queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) =>
           old?.map((chapter) =>
@@ -144,7 +144,7 @@ export const useReorderLesson = ({ courseId }: { courseId: string }) => {
 
       // Snapshot the previous state
       const previousChapters =
-        queryClient.getQueryData<CourseChapter[]>([
+        queryClient.getQueryData<BaseCourseChapter[]>([
           'course',
           courseId,
           'chapters',
@@ -213,7 +213,7 @@ export const useUpdateLesson = (courseId: string) => {
     mutationFn: async (data: {
       chapterId: string;
       lessonId: string;
-      updates: Partial<CourseLesson>;
+      updates: Partial<BaseCourseLesson>;
     }) => {
       const { lessonId, updates } = data;
       const response = await updateLesson(lessonId, updates);
@@ -229,7 +229,7 @@ export const useUpdateLesson = (courseId: string) => {
       });
 
       // Snapshot the previous chapters data
-      const previousChapters = queryClient.getQueryData<CourseChapter[]>([
+      const previousChapters = queryClient.getQueryData<BaseCourseChapter[]>([
         'course',
         courseId,
         'chapters',
@@ -248,7 +248,7 @@ export const useUpdateLesson = (courseId: string) => {
           }
           return chapter;
         });
-        queryClient.setQueryData<CourseChapter[]>(
+        queryClient.setQueryData<BaseCourseChapter[]>(
           ['course', courseId, 'chapters'],
           updatedChapters
         );
@@ -263,7 +263,7 @@ export const useUpdateLesson = (courseId: string) => {
     },
     onSuccess: (data, _variables, context) => {
       // Replace the optimistically updated lesson with the actual server data
-      queryClient.setQueryData<CourseChapter[]>(
+      queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) =>
           old?.map((chapter) =>
@@ -319,7 +319,7 @@ export const useDeleteLesson = (courseId: string) => {
       });
 
       // Snapshot the previous chapters data
-      const previousChapters = queryClient.getQueryData<CourseChapter[]>([
+      const previousChapters = queryClient.getQueryData<BaseCourseChapter[]>([
         'course',
         courseId,
         'chapters',
@@ -336,7 +336,7 @@ export const useDeleteLesson = (courseId: string) => {
           }
           return chapter;
         });
-        queryClient.setQueryData<CourseChapter[]>(
+        queryClient.setQueryData<BaseCourseChapter[]>(
           ['course', courseId, 'chapters'],
           updatedChapters
         );

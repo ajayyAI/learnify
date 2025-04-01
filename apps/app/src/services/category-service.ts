@@ -6,8 +6,7 @@ import type {
 } from '@/lib/api/types';
 import type { Category } from '@learnify/types';
 import { apiClient } from '../lib/api/api-client';
-
-const CATEGORY_BASE_PATH = '/api/v1/categories';
+import { CATEGORY_BASE_PATH } from './constants';
 
 type ReadonlyCategory = Readonly<Category>;
 type ReadonlyCategoryFormValues = Readonly<CategoryFormValues>;
