@@ -58,3 +58,40 @@ export interface DocumentContent {
     showTableOfContents?: boolean;
   };
 }
+
+export interface LessonItemProps {
+  chapter: Chapter;
+  lesson: Lesson;
+  lessonIndex: number;
+  onToggle: (chapterId: string, lessonId: string) => void;
+  onUpdate: (
+    chapterId: string,
+    lessonId: string,
+    updates: Partial<Lesson>
+  ) => void;
+  onDelete: (chapterId: string, lessonId: string) => void;
+  onSelectContent: (
+    chapterId: string,
+    lessonId: string,
+    contentType?: ContentType
+  ) => void;
+  onLessonDescription: (chapterId: string, lessonId: string) => void;
+  onLessonResources: (chapterId: string, lessonId: string) => void;
+  onLessonDescriptionSave: (
+    chapterId: string,
+    lessonId: string,
+    description: string
+  ) => void;
+  onLessonResourcesSave: (
+    chapterId: string,
+    lessonId: string,
+    resources: Lesson['resources']
+  ) => void;
+  onToggleExpand: (chapterId: string, lessonId: string) => void;
+}
+
+export interface ResourceEditorProps {
+  resources: Resource[];
+  onSave: (resources: Resource[]) => void;
+  onCancel: () => void;
+}

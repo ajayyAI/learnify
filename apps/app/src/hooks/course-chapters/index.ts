@@ -80,7 +80,6 @@ export const useCreateChapter = ({
             chapter.id === `temp-${Date.now()}` ? data : chapter
           )
       );
-      toast.success('Chapter created successfully');
       onSuccess?.(data);
     },
     onError: (error, _newData, context) => {
@@ -176,9 +175,6 @@ export const useReorderChapter = ({ courseId }: { courseId: string }) => {
         queryKey: ['course', courseId, 'chapters'],
       });
     },
-    onSuccess: () => {
-      toast.success('Chapter reordered successfully');
-    },
   });
 };
 
@@ -229,7 +225,6 @@ export const useUpdateChapter = ({ courseId }: { courseId: string }) => {
       queryClient.invalidateQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
-      toast.success('Chapter updated successfully');
     },
     onError: (error, _newData, context) => {
       queryClient.setQueryData(

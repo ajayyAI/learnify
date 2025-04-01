@@ -1,32 +1,15 @@
 'use client';
 
-import { DeleteConfirmationDialog } from '@/components/global/delete-dialog';
 import type { ContentType } from '@/types';
-import {
-  SortableContext,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { Button } from '@learnify/design-system/components/ui/button';
 import { Card } from '@learnify/design-system/components/ui/card';
-import { Input } from '@learnify/design-system/components/ui/input';
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  GripVertical,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
-import type React from 'react';
 import { memo, useState } from 'react';
+import type * as React from 'react';
 import { z } from 'zod';
-import { HoverAddButton } from '../hover-add-button';
-import { LessonItem } from '../lesson-item';
 import { SortableItem } from '../sortable-item';
 import type { Chapter, Lesson } from '../types';
+import { ChapterEditForm } from './chapter-edit-form';
+import { ChapterView } from './chapter-view';
+import { LessonList } from './lesson-list';
 
 const ChapterSchema = z.object({
   title: z
@@ -133,199 +116,45 @@ export const ChapterItem = memo(function ChapterItem({
   const toggleExpand = () => setIsExpanded(!isExpanded);
 
   return (
-    <SortableItem id={`chapter-${chapter.id}`} type="chapter">
+    <SortableItem id={`chapter-${chapter.id}`}>
       <Card className="mb-2 overflow-visible rounded-md border bg-background">
         {chapter.isEditing ? (
-          <div className="border-b bg-muted p-4">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex cursor-move items-center">
-                  <GripVertical size={16} className="text-muted-foreground" />
-                </div>
-                <FileText size={16} className="text-muted-foreground" />
-                <span
-                  id={`chapter-label-${chapter.id}`}
-                  className="font-medium text-sm"
-                >
-                  {`Chapter ${chapterIndex + 1}: `}
-                </span>
-                <div className="flex flex-grow flex-col">
-                  <Input
-                    aria-labelledby={`chapter-label-${chapter.id}`}
-                    value={title}
-                    onChange={handleTitleChange}
-                    className="h-8 border border-white/10 text-sm"
-                    autoFocus
-                    maxLength={100}
-                    aria-invalid={!!titleError}
-                    onKeyDown={(e) => e.stopPropagation()}
-                    aria-describedby={
-                      titleError ? `title-error-${chapter.id}` : undefined
-                    }
-                    placeholder="Enter chapter title"
-                  />
-                  {titleError && (
-                    <p
-                      id={`title-error-${chapter.id}`}
-                      className="mt-1 text-red-500 text-xs"
-                    >
-                      {titleError}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleCancel}
-                  className="border border-white/10"
-                >
-                  <X size={16} className="mr-1" />
-                  Cancel
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={handleSave}
-                  disabled={!!titleError || !!descriptionError}
-                >
-                  <Check size={16} className="mr-1" />
-                  Save
-                </Button>
-              </div>
-            </div>
-            <div className="flex flex-col">
-              <label
-                htmlFor={`chapter-description-${chapter.id}`}
-                className="mb-1 font-medium text-sm"
-              >
-                What will students be able to do at the end of this chapter?
-              </label>
-              <Input
-                id={`chapter-description-${chapter.id}`}
-                value={description}
-                onChange={handleDescriptionChange}
-                className="w-full border border-white/10"
-                maxLength={250}
-                aria-invalid={!!descriptionError}
-                aria-describedby={
-                  descriptionError
-                    ? `description-error-${chapter.id}`
-                    : undefined
-                }
-                onKeyDown={(e) => e.stopPropagation()}
-                placeholder="Enter chapter description"
-              />
-              {descriptionError && (
-                <p
-                  id={`description-error-${chapter.id}`}
-                  className="mt-1 text-red-500 text-xs"
-                >
-                  {descriptionError}
-                </p>
-              )}
-            </div>
-          </div>
+          <ChapterEditForm
+            title={title}
+            description={description || ''}
+            titleError={titleError}
+            descriptionError={descriptionError}
+            onTitleChange={handleTitleChange}
+            onDescriptionChange={handleDescriptionChange}
+            onSave={handleSave}
+            onCancel={handleCancel}
+            chapterId={chapter.id}
+            chapterIndex={chapterIndex}
+          />
         ) : (
-          <div className="relative flex items-center justify-between border-b bg-muted p-4">
-            <div className="flex items-center gap-2">
-              <div className="flex cursor-move items-center">
-                <GripVertical size={16} className="text-muted-foreground" />
-              </div>
-              <FileText size={16} className="text-muted-foreground" />
-              <span className="font-medium text-sm">{`Chapter ${chapterIndex + 1}: `}</span>
-              <span className="text-sm">{chapter.title}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => onUpdate(chapter.id, { isEditing: true })}
-              >
-                <Pencil className="h-3 w-3 text-muted-foreground" />
-                <span className="sr-only">Edit chapter</span>
-              </Button>
-              <DeleteConfirmationDialog
-                title="Delete Chapter"
-                description="Are you sure you want to delete this chapter? This action cannot be undone and will remove all lessons within this chapter."
-                onConfirm={() => onDelete(chapter.id)}
-                trigger={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    <span className="sr-only">Delete chapter</span>
-                  </Button>
-                }
-              />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={toggleExpand}
-              >
-                {isExpanded ? (
-                  <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                )}
-                <span className="sr-only">
-                  {isExpanded ? 'Collapse chapter' : 'Expand chapter'}
-                </span>
-              </Button>
-            </div>
-          </div>
+          <ChapterView
+            chapter={chapter}
+            chapterIndex={chapterIndex}
+            onEdit={() => onUpdate(chapter.id, { isEditing: true })}
+            onDelete={() => onDelete(chapter.id)}
+            isExpanded={isExpanded}
+            onToggleExpand={toggleExpand}
+          />
         )}
         {isExpanded && (
-          <div className="p-2">
-            <SortableContext
-              items={chapter.lessons.map((lesson) => `lesson-${lesson.id}`)}
-              strategy={verticalListSortingStrategy}
-            >
-              {chapter.lessons.map((lesson, lessonIndex) => (
-                <div key={lesson.id} className="relative px-4">
-                  <LessonItem
-                    chapter={chapter}
-                    lesson={lesson}
-                    lessonIndex={lessonIndex}
-                    onToggle={onToggleLesson}
-                    onUpdate={onUpdateLesson}
-                    onDelete={onDeleteLesson}
-                    onSelectContent={onSelectContent}
-                    onLessonDescription={onLessonDescription}
-                    onLessonResources={onLessonResources}
-                    onLessonDescriptionSave={onLessonDescriptionSave}
-                    onLessonResourcesSave={onLessonResourcesSave}
-                    onToggleExpand={onToggleLessonExpand}
-                  />
-                  {lessonIndex < chapter.lessons.length - 1 && (
-                    <HoverAddButton
-                      onClick={() => onAddLesson(chapter.id, lesson.id)}
-                      type="lesson"
-                    />
-                  )}
-                </div>
-              ))}
-            </SortableContext>
-            {chapter.lessons.length === 0 && (
-              <div className="flex justify-center py-4 text-muted-foreground text-sm">
-                No lessons yet. Add your first lesson below.
-              </div>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="my-2 ml-4"
-              onClick={() => onAddLesson(chapter.id)}
-            >
-              <Plus size={16} className="mr-1" />
-              Add Lesson
-            </Button>
-          </div>
+          <LessonList
+            chapter={chapter}
+            onAddLesson={onAddLesson}
+            onUpdateLesson={onUpdateLesson}
+            onDeleteLesson={onDeleteLesson}
+            onToggleLesson={onToggleLesson}
+            onSelectContent={onSelectContent}
+            onLessonDescription={onLessonDescription}
+            onLessonResources={onLessonResources}
+            onLessonDescriptionSave={onLessonDescriptionSave}
+            onLessonResourcesSave={onLessonResourcesSave}
+            onToggleLessonExpand={onToggleLessonExpand}
+          />
         )}
       </Card>
     </SortableItem>

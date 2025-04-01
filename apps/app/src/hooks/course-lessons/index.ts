@@ -100,7 +100,6 @@ export const useCreateLesson = (courseId: string) => {
       queryClient.invalidateQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
-      toast.success('Lesson created successfully');
     },
     onError: (_error, _newData, context) => {
       queryClient.setQueryData(
@@ -200,9 +199,6 @@ export const useReorderLesson = ({ courseId }: { courseId: string }) => {
         queryKey: ['course', courseId, 'chapters'],
       });
     },
-    onSuccess: () => {
-      toast.success('Lesson reordered successfully');
-    },
   });
 };
 
@@ -281,7 +277,6 @@ export const useUpdateLesson = (courseId: string) => {
       queryClient.invalidateQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
-      toast.success('Lesson updated successfully');
     },
     onError: (_error, _newData, context) => {
       // Revert to the previous chapters data on error
@@ -350,7 +345,6 @@ export const useDeleteLesson = (courseId: string) => {
       queryClient.invalidateQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
-      toast.success('Lesson deleted successfully');
     },
     onError: (_error, _data, context) => {
       // Revert to the previous chapters data on error

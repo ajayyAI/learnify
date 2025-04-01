@@ -1,5 +1,6 @@
 'use client';
 
+import { Loader } from '@/components/global/loader';
 import {
   useChapters,
   useCreateChapter,
@@ -31,37 +32,28 @@ import {
 } from '@dnd-kit/sortable';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useCallback, useState } from 'react';
-import { ChapterItem } from './chapter-item';
-import { HoverAddButton } from './hover-add-button';
-import type { Chapter, Lesson, LessonState } from './types';
-
-type UIState = {
-  editingChapterId: string | null;
-  lessonStates: Record<string, LessonState>;
-  expandedLessonIds: Set<string>;
-};
+import { useCallback, useMemo, useState } from 'react';
+import { ChapterList } from './chapter-item/chapter-list';
+import { useCurriculumUIState } from './hooks/use-curriculum-state';
+import type { Chapter, Lesson } from './types';
 
 export function CurriculumBuilder() {
   const { courseId } = useParams<{ courseId: string }>();
-  const queryClient = useQueryClient();
-
   const {
     data: courseChapters,
     isLoading,
     error,
-  } = useChapters({
-    courseId,
-    includeLessons: true,
-  });
-  const [uiState, setUIState] = useState<UIState>({
-    editingChapterId: null,
-    lessonStates: {},
-    expandedLessonIds: new Set(),
-  });
+  } = useChapters({ courseId, includeLessons: true });
+  const {
+    editingChapterId,
+    setEditingChapterId,
+    lessonStates,
+    setLessonState,
+    expandedLessonIds,
+    toggleLessonExpand,
+  } = useCurriculumUIState();
   const [pendingChapters, setPendingChapters] = useState<Chapter[]>([]);
   const [pendingLessons, setPendingLessons] = useState<
     Record<string, Lesson[]>
@@ -82,35 +74,40 @@ export function CurriculumBuilder() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const allChapters: Chapter[] = [
-    ...(courseChapters || []).map((courseChapter: BaseCourseChapter) => {
-      const fetchedLessons: Lesson[] = (courseChapter.lessons || []).map(
-        (courseLesson: BaseCourseLesson) => {
-          const state: LessonState =
-            uiState.lessonStates[courseLesson.id] || 'view';
-          return {
+  const allChapters = useMemo(() => {
+    const fetchedChapters = (courseChapters || []).map(
+      (courseChapter: BaseCourseChapter) => {
+        const fetchedLessons: Lesson[] = (courseChapter.lessons || []).map(
+          (courseLesson: BaseCourseLesson) => ({
             ...courseLesson,
-            state,
-            isExpanded: uiState.expandedLessonIds.has(courseLesson.id),
+            state: lessonStates[courseLesson.id] || 'view',
+            isExpanded: expandedLessonIds.has(courseLesson.id),
             resources: [],
-          };
-        }
-      );
-      const tempLessons = pendingLessons[courseChapter.id] || [];
-      return {
-        ...courseChapter,
-        lessons: [...fetchedLessons, ...tempLessons].sort(
-          (a, b) => a.displayOrder - b.displayOrder
-        ),
-        isEditing: uiState.editingChapterId === courseChapter.id,
-      };
-    }),
-    ...pendingChapters.map((pendingChapter: Chapter) => ({
-      ...pendingChapter,
-      lessons: pendingLessons[pendingChapter.id] || [],
-    })),
-  ].sort((a, b) => a.displayOrder - b.displayOrder);
+          })
+        );
+        const tempLessons = pendingLessons[courseChapter.id] || [];
+        return {
+          ...courseChapter,
+          lessons: [...fetchedLessons, ...tempLessons].sort(
+            (a, b) => a.displayOrder - b.displayOrder
+          ),
+          isEditing: editingChapterId === courseChapter.id,
+        };
+      }
+    );
+    return [...fetchedChapters, ...pendingChapters].sort(
+      (a, b) => a.displayOrder - b.displayOrder
+    );
+  }, [
+    courseChapters,
+    pendingChapters,
+    pendingLessons,
+    lessonStates,
+    expandedLessonIds,
+    editingChapterId,
+  ]);
 
+  // Chapter Handlers
   const handleAddChapter = useCallback(
     (afterChapterId?: string) => {
       const tempId = `new-chapter-${Date.now()}`;
@@ -128,12 +125,13 @@ export function CurriculumBuilder() {
         isEditing: true,
       };
       setPendingChapters((prev) => [...prev, newChapter]);
-      setUIState((prev) => ({ ...prev, editingChapterId: tempId }));
+      setEditingChapterId(tempId);
     },
-    [allChapters, courseId]
+    [allChapters, courseId, setEditingChapterId]
   );
 
   const handleUpdateChapter = useCallback(
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     (id: string, updates: Partial<Chapter>) => {
       if (id.startsWith('new-')) {
         const { title, description, displayOrder } = updates;
@@ -143,36 +141,37 @@ export function CurriculumBuilder() {
           {
             onSuccess: () => {
               setPendingChapters((prev) => prev.filter((c) => c.id !== id));
-              setUIState((prev) => ({ ...prev, editingChapterId: null }));
+              setEditingChapterId(null);
             },
-            onError: () => {
-              setPendingChapters((prev) => prev.filter((c) => c.id !== id));
-            },
+            onError: () =>
+              setPendingChapters((prev) => prev.filter((c) => c.id !== id)),
           }
         );
       } else {
         const { isEditing, ...dataUpdates } = updates;
-        if (isEditing !== undefined) {
-          setUIState((prev) => ({
-            ...prev,
-            editingChapterId: isEditing ? id : null,
-          }));
-        }
-        if (Object.keys(dataUpdates).length > 0) {
+        if (isEditing !== undefined) setEditingChapterId(isEditing ? id : null);
+        if (Object.keys(dataUpdates).length > 0)
           updateChapterMutation.mutate({ chapterId: id, updates: dataUpdates });
-        }
       }
     },
-    [createChapterMutation, updateChapterMutation]
+    [createChapterMutation, updateChapterMutation, setEditingChapterId]
   );
 
-  const handleCancelChapter = useCallback((id: string) => {
-    if (id.startsWith('new-')) {
-      setPendingChapters((prev) => prev.filter((c) => c.id !== id));
-    }
-    setUIState((prev) => ({ ...prev, editingChapterId: null }));
-  }, []);
+  const handleCancelChapter = useCallback(
+    (id: string) => {
+      if (id.startsWith('new-'))
+        setPendingChapters((prev) => prev.filter((c) => c.id !== id));
+      setEditingChapterId(null);
+    },
+    [setEditingChapterId]
+  );
 
+  const handleDeleteChapter = useCallback(
+    (id: string) => deleteChapterMutation.mutate(id),
+    [deleteChapterMutation]
+  );
+
+  // Lesson Handlers
   const handleAddLesson = useCallback(
     (chapterId: string, afterLessonId?: string) => {
       const tempId = `new-lesson-${Date.now()}`;
@@ -197,13 +196,13 @@ export function CurriculumBuilder() {
         ...prev,
         [chapterId]: [...(prev[chapterId] || []), newLesson],
       }));
-      setUIState((prev) => ({ ...prev, editingLessonId: tempId }));
+      setLessonState(tempId, 'edit');
     },
-    [allChapters]
+    [allChapters, setLessonState]
   );
 
   const handleUpdateLesson = useCallback(
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Existing complexity maintained
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     (chapterId: string, lessonId: string, updates: Partial<Lesson>) => {
       if (lessonId.startsWith('new-')) {
         const { title, displayOrder, isFreePreview } = updates;
@@ -213,13 +212,7 @@ export function CurriculumBuilder() {
           .find((l) => l.id === lessonId);
         const contentType = lesson?.contentType || ContentType.VIDEO;
         createLessonMutation.mutate(
-          {
-            chapterId,
-            title,
-            contentType,
-            displayOrder,
-            isFreePreview,
-          },
+          { chapterId, title, contentType, displayOrder, isFreePreview },
           {
             onSuccess: () => {
               setPendingLessons((prev) => ({
@@ -227,53 +220,41 @@ export function CurriculumBuilder() {
                 [chapterId]:
                   prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
               }));
-              setUIState((prev) => ({
-                ...prev,
-                lessonStates: {
-                  ...prev.lessonStates,
-                  [lessonId]: 'view',
-                },
-              }));
+              setLessonState(lessonId, 'view');
             },
-            onError: () => {
+            onError: () =>
               setPendingLessons((prev) => ({
                 ...prev,
                 [chapterId]:
                   prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
-              }));
-            },
+              })),
           }
         );
       } else {
         const { state, isExpanded, resources, ...dataUpdates } = updates;
-        if (state) {
-          setUIState((prev) => ({
-            ...prev,
-            lessonStates: {
-              ...prev.lessonStates,
-              [lessonId]: state,
-            },
-          }));
-        }
-        if (isExpanded !== undefined) {
-          setUIState((prev) => {
-            const newExpanded = new Set(prev.expandedLessonIds);
-            isExpanded
-              ? newExpanded.add(lessonId)
-              : newExpanded.delete(lessonId);
-            return { ...prev, expandedLessonIds: newExpanded };
-          });
-        }
-        if (Object.keys(dataUpdates).length > 0) {
+        if (state) setLessonState(lessonId, state);
+        if (isExpanded !== undefined) toggleLessonExpand(lessonId);
+        if (Object.keys(dataUpdates).length > 0)
           updateLessonMutation.mutate({
             chapterId,
             lessonId,
             updates: dataUpdates,
           });
-        }
       }
     },
-    [createLessonMutation, updateLessonMutation, pendingLessons]
+    [
+      createLessonMutation,
+      updateLessonMutation,
+      pendingLessons,
+      setLessonState,
+      toggleLessonExpand,
+    ]
+  );
+
+  const handleDeleteLesson = useCallback(
+    (chapterId: string, lessonId: string) =>
+      deleteLessonMutation.mutate({ chapterId, lessonId }),
+    [deleteLessonMutation]
   );
 
   const handleToggleLesson = useCallback(
@@ -283,13 +264,7 @@ export function CurriculumBuilder() {
           ...prev,
           [chapterId]: prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
         }));
-        setUIState((prev) => ({
-          ...prev,
-          lessonStates: {
-            ...prev.lessonStates,
-            [lessonId]: 'view',
-          },
-        }));
+        setLessonState(lessonId, 'view');
       } else {
         const lesson = allChapters
           .find((c) => c.id === chapterId)
@@ -299,12 +274,74 @@ export function CurriculumBuilder() {
         });
       }
     },
-    [allChapters, handleUpdateLesson]
+    [allChapters, handleUpdateLesson, setLessonState]
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Dependencies unchanged
+  // Drag-and-Drop Handlers
+  const handleChapterReorder = useCallback(
+    (activeId: string, overId: string) => {
+      const oldIndex = allChapters.findIndex((c) => c.id === activeId);
+      const newIndex = allChapters.findIndex((c) => c.id === overId);
+      if (oldIndex !== newIndex)
+        reorderChapterMutation.mutate({
+          chapterId: activeId,
+          newDisplayOrder: newIndex,
+        });
+    },
+    [allChapters, reorderChapterMutation]
+  );
+
+  const handleLessonReorder = useCallback(
+    (
+      activeId: string,
+      overId: string,
+      sourceChapter: Chapter,
+      targetChapter: Chapter
+    ) => {
+      if (sourceChapter.id === targetChapter.id) {
+        const newDisplayOrder = targetChapter.lessons.findIndex(
+          (l) => l.id === overId
+        );
+        if (
+          newDisplayOrder >= 0 &&
+          newDisplayOrder !==
+            sourceChapter.lessons.findIndex((l) => l.id === activeId)
+        ) {
+          reorderLessonMutation.mutate({
+            chapterId: sourceChapter.id,
+            lessonId: activeId,
+            newDisplayOrder,
+          });
+        }
+      } else {
+        const lesson = sourceChapter.lessons.find((l) => l.id === activeId);
+        if (!lesson) return;
+        const insertIndex =
+          targetChapter.lessons.find((l) => l.id === overId)?.displayOrder ||
+          targetChapter.lessons.length;
+        deleteLessonMutation.mutate(
+          { chapterId: sourceChapter.id, lessonId: lesson.id },
+          {
+            onSuccess: () => {
+              createLessonMutation.mutate({
+                chapterId: targetChapter.id,
+                title: lesson.title,
+                contentType: lesson.contentType,
+                displayOrder: insertIndex,
+                description: lesson.description,
+                content: lesson.content,
+                durationSeconds: lesson.durationSeconds,
+                isFreePreview: lesson.isFreePreview,
+              });
+            },
+          }
+        );
+      }
+    },
+    [reorderLessonMutation, deleteLessonMutation, createLessonMutation]
+  );
+
   const handleDragEnd = useCallback(
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Existing complexity maintained
     (event: DragEndEvent) => {
       setIsDragging(false);
       const { active, over } = event;
@@ -319,105 +356,37 @@ export function CurriculumBuilder() {
       }
 
       const [activeType, activeItemId] = activeId.split('-');
-      const [overType, overItemId] = overId.split('-');
+      const [_overType, overItemId] = overId.split('-');
 
       if (activeType === 'chapter') {
-        const oldIndex = allChapters.findIndex((c) => c.id === activeItemId);
-        const newIndex = allChapters.findIndex((c) => c.id === overItemId);
-        if (oldIndex !== newIndex) {
-          reorderChapterMutation.mutate({
-            chapterId: activeItemId,
-            newDisplayOrder: newIndex,
-          });
-        }
+        handleChapterReorder(activeItemId, overItemId);
       } else if (activeType === 'lesson') {
         const sourceChapter = allChapters.find((c) =>
-          c.lessons?.some((l) => l.id === activeItemId)
+          c.lessons.some((l) => l.id === activeItemId)
         );
         const targetChapter =
-          allChapters.find((c) =>
-            c.lessons?.some((l) => l.id === overItemId)
-          ) || allChapters.find((c) => c.id === overItemId);
-        if (!sourceChapter || !targetChapter) return;
-
-        if (sourceChapter.id === targetChapter.id) {
-          let newDisplayOrder: number | undefined;
-          if (overType === 'lesson') {
-            newDisplayOrder = sourceChapter.lessons?.findIndex(
-              (l) => l.id === overItemId
-            );
-          } else if (overType === 'chapter') {
-            newDisplayOrder = sourceChapter.lessons?.length; // Move to end
-          }
-          if (
-            newDisplayOrder !== undefined &&
-            newDisplayOrder >= 0 &&
-            newDisplayOrder !==
-              sourceChapter.lessons?.findIndex((l) => l.id === activeItemId)
-          ) {
-            reorderLessonMutation.mutate({
-              chapterId: sourceChapter.id,
-              lessonId: activeItemId,
-              newDisplayOrder,
-            });
-          }
-        } else {
-          const lesson = sourceChapter.lessons?.find(
-            (l) => l.id === activeItemId
+          allChapters.find((c) => c.lessons.some((l) => l.id === overItemId)) ||
+          allChapters.find((c) => c.id === overItemId);
+        if (sourceChapter && targetChapter)
+          handleLessonReorder(
+            activeItemId,
+            overItemId,
+            sourceChapter,
+            targetChapter
           );
-          if (!lesson) return;
-          const insertIndex =
-            overType === 'lesson'
-              ? (targetChapter.lessons?.find((l) => l.id === overItemId)
-                  ?.displayOrder || 0) + 1
-              : targetChapter.lessons?.length || 0;
-          deleteLessonMutation.mutate(
-            { chapterId: sourceChapter.id, lessonId: lesson.id },
-            {
-              onSuccess: () => {
-                createLessonMutation.mutate({
-                  chapterId: targetChapter.id,
-                  title: lesson.title,
-                  contentType: lesson.contentType,
-                  displayOrder: insertIndex,
-                  description: lesson.description,
-                  content: lesson.content,
-                  durationSeconds: lesson.durationSeconds,
-                  isFreePreview: lesson.isFreePreview,
-                });
-              },
-            }
-          );
-        }
       }
     },
-    [
-      allChapters,
-      courseId,
-      queryClient,
-      reorderChapterMutation,
-      reorderLessonMutation,
-      deleteLessonMutation,
-      createLessonMutation,
-    ]
+    [allChapters, handleChapterReorder, handleLessonReorder]
   );
 
-  const handleDeleteChapter = useCallback(
-    (id: string) => deleteChapterMutation.mutate(id),
-    [deleteChapterMutation]
-  );
+  const handleDragStart = useCallback(() => setIsDragging(true), []);
 
-  const handleDeleteLesson = useCallback(
-    (chapterId: string, lessonId: string) =>
-      deleteLessonMutation.mutate({ chapterId, lessonId }),
-    [deleteLessonMutation]
-  );
-
+  // Additional Lesson Handlers
   const handleToggleLessonExpand = useCallback(
     (chapterId: string, lessonId: string) => {
       const lesson = allChapters
         .find((c) => c.id === chapterId)
-        ?.lessons?.find((l) => l.id === lessonId);
+        ?.lessons.find((l) => l.id === lessonId);
       handleUpdateLesson(chapterId, lessonId, {
         isExpanded: !lesson?.isExpanded,
       });
@@ -466,81 +435,66 @@ export function CurriculumBuilder() {
     [handleUpdateLesson]
   );
 
-  const handleDragStart = useCallback(() => setIsDragging(true), []);
-
-  if (isLoading) return <div>Loading curriculum...</div>;
   if (error)
     return <div>Error loading curriculum: {(error as Error).message}</div>;
 
   return (
-    <div className={`mx-auto max-w-4xl ${isDragging ? 'is-dragging' : ''}`}>
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-      >
-        <SortableContext
-          items={allChapters.map((chapter) => `chapter-${chapter.id}`)}
-          strategy={verticalListSortingStrategy}
+    <Loader loading={isLoading}>
+      <div className={`mx-auto max-w-4xl ${isDragging ? 'is-dragging' : ''}`}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
         >
-          <div className="space-y-2">
-            {allChapters.map((chapter, index) => (
-              <div key={chapter.id} className="chapter-container">
-                <ChapterItem
-                  chapter={chapter}
-                  chapterIndex={index}
-                  onUpdate={handleUpdateChapter}
-                  onDelete={handleDeleteChapter}
-                  onAddLesson={handleAddLesson}
-                  onUpdateLesson={handleUpdateLesson}
-                  onDeleteLesson={handleDeleteLesson}
-                  onToggleLesson={handleToggleLesson}
-                  onSelectContent={handleSelectContent}
-                  onLessonDescription={handleLessonDescription}
-                  onLessonResources={handleLessonResources}
-                  onLessonDescriptionSave={handleLessonDescriptionSave}
-                  onLessonResourcesSave={handleLessonResourcesSave}
-                  onToggleLessonExpand={handleToggleLessonExpand}
-                  onCancel={handleCancelChapter}
-                />
-                {index < allChapters.length - 1 && (
-                  <HoverAddButton
-                    onClick={() => handleAddChapter(chapter.id)}
-                    type="chapter"
-                  />
-                )}
-              </div>
-            ))}
+          <SortableContext
+            items={allChapters.map((chapter) => `chapter-${chapter.id}`)}
+            strategy={verticalListSortingStrategy}
+          >
+            <ChapterList
+              chapters={allChapters}
+              onAddChapter={handleAddChapter}
+              onUpdateChapter={handleUpdateChapter}
+              onDeleteChapter={handleDeleteChapter}
+              onAddLesson={handleAddLesson}
+              onUpdateLesson={handleUpdateLesson}
+              onDeleteLesson={handleDeleteLesson}
+              onToggleLesson={handleToggleLesson}
+              onSelectContent={handleSelectContent}
+              onLessonDescription={handleLessonDescription}
+              onLessonResources={handleLessonResources}
+              onLessonDescriptionSave={handleLessonDescriptionSave}
+              onLessonResourcesSave={handleLessonResourcesSave}
+              onToggleLessonExpand={handleToggleLessonExpand}
+              onCancel={handleCancelChapter}
+            />
+          </SortableContext>
+        </DndContext>
+        {allChapters.length === 0 ? (
+          <div className="mt-8 flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
+            <h3 className="mb-2 font-medium text-lg">No Chapters Yet</h3>
+            <p className="mb-4 text-muted-foreground text-sm">
+              Start building your curriculum by adding your first chapter.
+            </p>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => handleAddChapter()}
+            >
+              <Plus size={16} className="mr-1" /> Add Chapter
+            </Button>
           </div>
-        </SortableContext>
-      </DndContext>
-      {allChapters.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
-          <h3 className="mb-2 font-medium text-lg">No Chapters Yet</h3>
-          <p className="mb-4 text-muted-foreground text-sm">
-            Start building your curriculum by adding your first chapter.
-          </p>
+        ) : (
           <Button
-            variant="default"
+            variant="outline"
             size="sm"
             onClick={() => handleAddChapter()}
+            className="mt-4 text-white"
           >
-            <Plus size={16} className="mr-1" />
-            Add Chapter
+            <Plus size={16} className="mr-1" /> Chapter
           </Button>
-        </div>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => handleAddChapter()}
-          className="mt-4 text-white"
-        >
-          <Plus size={16} className="mr-1" />
-          Chapter
-        </Button>
-      )}
-    </div>
+        )}
+      </div>
+    </Loader>
   );
 }
