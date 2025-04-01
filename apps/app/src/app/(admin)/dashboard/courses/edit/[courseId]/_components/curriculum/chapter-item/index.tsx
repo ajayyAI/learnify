@@ -54,6 +54,7 @@ interface ChapterItemProps {
   ) => void;
   onToggleLessonExpand: (chapterId: string, lessonId: string) => void;
   onCancel: (id: string) => void;
+  isDragging: boolean;
 }
 
 export const ChapterItem = memo(function ChapterItem({
@@ -72,6 +73,7 @@ export const ChapterItem = memo(function ChapterItem({
   onLessonResourcesSave,
   onToggleLessonExpand,
   onCancel,
+  isDragging,
 }: ChapterItemProps) {
   const [title, setTitle] = useState(chapter.title);
   const [description, setDescription] = useState(chapter.description);
@@ -154,6 +156,7 @@ export const ChapterItem = memo(function ChapterItem({
             onLessonDescriptionSave={onLessonDescriptionSave}
             onLessonResourcesSave={onLessonResourcesSave}
             onToggleLessonExpand={onToggleLessonExpand}
+            isDragging={isDragging}
           />
         )}
       </Card>

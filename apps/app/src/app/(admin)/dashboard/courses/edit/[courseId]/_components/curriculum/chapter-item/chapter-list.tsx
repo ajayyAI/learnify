@@ -35,6 +35,7 @@ interface ChapterListProps {
   ) => void;
   onToggleLessonExpand: (chapterId: string, lessonId: string) => void;
   onCancel: (id: string) => void;
+  isDragging: boolean;
 }
 
 export function ChapterList({
@@ -53,6 +54,7 @@ export function ChapterList({
   onLessonResourcesSave,
   onToggleLessonExpand,
   onCancel,
+  isDragging,
 }: ChapterListProps) {
   return (
     <div className="space-y-2">
@@ -74,12 +76,17 @@ export function ChapterList({
             onLessonResourcesSave={onLessonResourcesSave}
             onToggleLessonExpand={onToggleLessonExpand}
             onCancel={onCancel}
+            isDragging={isDragging}
           />
           {index < chapters.length - 1 && (
-            <HoverAddButton
-              onClick={() => onAddChapter(chapter.id)}
-              type="chapter"
-            />
+            <div className="relative z-10 my-2 h-6 overflow-visible">
+              {!isDragging && (
+                <HoverAddButton
+                  onClick={() => onAddChapter(chapter.id)}
+                  type="chapter"
+                />
+              )}
+            </div>
           )}
         </div>
       ))}

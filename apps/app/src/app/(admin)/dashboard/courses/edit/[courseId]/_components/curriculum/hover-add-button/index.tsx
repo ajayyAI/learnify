@@ -9,12 +9,6 @@ interface HoverAddButtonProps {
   className?: string;
 }
 
-/**
- * A button that appears on hover between items to add new content
- * @param onClick - Function to call when button is clicked
- * @param type - Type of content to add (chapter or lesson)
- * @param className - Additional CSS classes to apply
- */
 export function HoverAddButton({
   onClick,
   type,

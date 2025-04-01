@@ -25,6 +25,7 @@ export const useLessons = (chapterId: string) => {
 
 export const useCreateLesson = (courseId: string) => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (data: {
       chapterId: string;
@@ -43,72 +44,26 @@ export const useCreateLesson = (courseId: string) => {
       }
       return response.data;
     },
-    onMutate: async (newData) => {
-      await queryClient.cancelQueries({
-        queryKey: ['course', courseId, 'chapters'],
-      });
-      const previousChapters = queryClient.getQueryData<BaseCourseChapter[]>([
-        'course',
-        courseId,
-        'chapters',
-      ]);
-      const tempId = `temp-${Date.now()}`;
-      if (previousChapters) {
-        const updatedChapters = previousChapters.map((chapter) => {
-          if (chapter.id === newData.chapterId) {
-            const newLesson: BaseCourseLesson = {
-              id: tempId,
-              title: newData.title,
-              contentType: newData.contentType,
-              description: newData.description || '',
-              content: newData.content || {},
-              durationSeconds: newData.durationSeconds || 0,
-              displayOrder:
-                newData.displayOrder || chapter.lessons?.length || 0,
-              isFreePreview: newData.isFreePreview || false,
-              chapterId: newData.chapterId,
-            };
-            return {
-              ...chapter,
-              lessons: [...(chapter.lessons || []), newLesson],
-            };
-          }
-          return chapter;
-        });
-        queryClient.setQueryData<BaseCourseChapter[]>(
-          ['course', courseId, 'chapters'],
-          updatedChapters
-        );
-      }
-      return { previousChapters, tempId, chapterId: newData.chapterId };
-    },
-    onSuccess: (data, _variables, context) => {
+    onSuccess: (data) => {
+      // Update the cache by adding the new lesson to its chapter
       queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
         (old) =>
           old?.map((chapter) =>
-            chapter.id === context.chapterId
+            chapter.id === data.chapterId
               ? {
                   ...chapter,
-                  lessons: (chapter.lessons || []).map((lesson) =>
-                    lesson.id === context.tempId ? data : lesson
-                  ),
+                  lessons: [...(chapter.lessons || []), data],
                 }
               : chapter
           )
       );
-      queryClient.invalidateQueries({
-        queryKey: ['course', courseId, 'chapters'],
-      });
     },
-    onError: (_error, _newData, context) => {
-      queryClient.setQueryData(
-        ['course', courseId, 'chapters'],
-        context?.previousChapters
-      );
+    onError: () => {
       toast.error('Failed to create lesson');
     },
     onSettled: () => {
+      // Invalidate to sync with server
       queryClient.invalidateQueries({
         queryKey: ['course', courseId, 'chapters'],
       });

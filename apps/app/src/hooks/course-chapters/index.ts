@@ -49,50 +49,22 @@ export const useCreateChapter = ({
       }
       return response.data;
     },
-    onMutate: async (newData) => {
-      await queryClient.cancelQueries({
-        queryKey: ['course', courseId, 'chapters'],
-      });
-      const previousChapters = queryClient.getQueryData<BaseCourseChapter[]>([
-        'course',
-        courseId,
-        'chapters',
-      ]);
-      const optimisticChapter: BaseCourseChapter = {
-        id: `temp-${Date.now()}`,
-        courseId,
-        title: newData.title,
-        description: newData.description || '',
-        displayOrder: newData.displayOrder || 0,
-        lessons: [],
-      };
-      queryClient.setQueryData<BaseCourseChapter[]>(
-        ['course', courseId, 'chapters'],
-        (old) => [...(old || []), optimisticChapter]
-      );
-      return { previousChapters };
-    },
     onSuccess: (data) => {
+      // Update the cache with the new chapter
       queryClient.setQueryData<BaseCourseChapter[]>(
         ['course', courseId, 'chapters'],
-        (old) =>
-          old?.map((chapter) =>
-            chapter.id === `temp-${Date.now()}` ? data : chapter
-          )
+        (old) => [...(old || []), data]
       );
       onSuccess?.(data);
     },
-    onError: (error, _newData, context) => {
-      queryClient.setQueryData(
-        ['course', courseId, 'chapters'],
-        context?.previousChapters
-      );
+    onError: (error) => {
       const errorMessage =
         error instanceof Error ? error.message : 'Failed to create chapter';
       toast.error(errorMessage);
       onError?.(errorMessage);
     },
     onSettled: () => {
+      // Invalidate to sync with server
       queryClient.invalidateQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
@@ -278,7 +250,6 @@ export const useDeleteChapter = ({
       return { previousChapters };
     },
     onSuccess: () => {
-      toast.success('Chapter deleted successfully');
       onSuccess?.();
     },
     onError: (error, _chapterId, context) => {

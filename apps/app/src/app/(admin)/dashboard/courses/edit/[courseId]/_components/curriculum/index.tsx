@@ -111,10 +111,32 @@ export function CurriculumBuilder() {
   const handleAddChapter = useCallback(
     (afterChapterId?: string) => {
       const tempId = `new-chapter-${Date.now()}`;
-      const displayOrder = afterChapterId
-        ? (allChapters.find((c) => c.id === afterChapterId)?.displayOrder ||
-            0) + 1
-        : allChapters.length;
+      let displayOrder: number;
+      if (afterChapterId) {
+        const afterChapter = allChapters.find((c) => c.id === afterChapterId);
+        if (afterChapter) {
+          const sortedChapters = [...allChapters].sort(
+            (a, b) => a.displayOrder - b.displayOrder
+          );
+          const afterIndex = sortedChapters.findIndex(
+            (c) => c.id === afterChapterId
+          );
+          const nextChapter = sortedChapters[afterIndex + 1];
+          if (nextChapter) {
+            displayOrder =
+              (afterChapter.displayOrder + nextChapter.displayOrder) / 2;
+          } else {
+            displayOrder = afterChapter.displayOrder + 1;
+          }
+        } else {
+          displayOrder = 0;
+        }
+      } else {
+        const maxOrder = Math.max(
+          ...(allChapters.map((c) => c.displayOrder) || [0])
+        );
+        displayOrder = maxOrder + 1;
+      }
       const newChapter: Chapter = {
         id: tempId,
         courseId,
@@ -134,19 +156,46 @@ export function CurriculumBuilder() {
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     (id: string, updates: Partial<Chapter>) => {
       if (id.startsWith('new-')) {
-        const { title, description, displayOrder } = updates;
+        const { title, description } = updates;
         if (!title) return;
-        createChapterMutation.mutate(
-          { title, description, displayOrder },
-          {
-            onSuccess: () => {
-              setPendingChapters((prev) => prev.filter((c) => c.id !== id));
-              setEditingChapterId(null);
-            },
-            onError: () =>
-              setPendingChapters((prev) => prev.filter((c) => c.id !== id)),
+        const chapter = pendingChapters.find((c) => c.id === id);
+        if (chapter) {
+          const sortedChapters = [...allChapters].sort(
+            (a, b) => a.displayOrder - b.displayOrder
+          );
+          const newDisplayOrder = sortedChapters.findIndex((c) => c.id === id);
+          if (newDisplayOrder >= 0) {
+            const chaptersToUpdate = sortedChapters.map((c, index) => ({
+              id: c.id,
+              displayOrder: index,
+              isNew: c.id.startsWith('new-'),
+            }));
+            const existingChaptersToUpdate = chaptersToUpdate.filter(
+              (c) =>
+                !c.isNew &&
+                c.displayOrder !==
+                  allChapters.find((ch) => ch.id === c.id)?.displayOrder
+            );
+
+            createChapterMutation.mutate(
+              { title, description, displayOrder: newDisplayOrder },
+              {
+                onSuccess: () => {
+                  setPendingChapters((prev) => prev.filter((c) => c.id !== id));
+                  setEditingChapterId(null);
+                  existingChaptersToUpdate.forEach((c) => {
+                    updateChapterMutation.mutate({
+                      chapterId: c.id,
+                      updates: { displayOrder: c.displayOrder },
+                    });
+                  });
+                },
+                onError: () =>
+                  setPendingChapters((prev) => prev.filter((c) => c.id !== id)),
+              }
+            );
           }
-        );
+        }
       } else {
         const { isEditing, ...dataUpdates } = updates;
         if (isEditing !== undefined) setEditingChapterId(isEditing ? id : null);
@@ -154,7 +203,13 @@ export function CurriculumBuilder() {
           updateChapterMutation.mutate({ chapterId: id, updates: dataUpdates });
       }
     },
-    [createChapterMutation, updateChapterMutation, setEditingChapterId]
+    [
+      createChapterMutation,
+      updateChapterMutation,
+      setEditingChapterId,
+      pendingChapters,
+      allChapters,
+    ]
   );
 
   const handleCancelChapter = useCallback(
@@ -176,10 +231,34 @@ export function CurriculumBuilder() {
     (chapterId: string, afterLessonId?: string) => {
       const tempId = `new-lesson-${Date.now()}`;
       const chapter = allChapters.find((c) => c.id === chapterId);
-      const displayOrder = afterLessonId
-        ? (chapter?.lessons?.find((l) => l.id === afterLessonId)
-            ?.displayOrder || 0) + 1
-        : chapter?.lessons?.length || 0;
+      let displayOrder: number;
+      if (afterLessonId) {
+        const afterLesson = chapter?.lessons?.find(
+          (l) => l.id === afterLessonId
+        );
+        if (afterLesson) {
+          const sortedLessons = [...(chapter?.lessons || [])].sort(
+            (a, b) => a.displayOrder - b.displayOrder
+          );
+          const afterIndex = sortedLessons.findIndex(
+            (l) => l.id === afterLessonId
+          );
+          const nextLesson = sortedLessons[afterIndex + 1];
+          if (nextLesson) {
+            displayOrder =
+              (afterLesson.displayOrder + nextLesson.displayOrder) / 2;
+          } else {
+            displayOrder = afterLesson.displayOrder + 1;
+          }
+        } else {
+          displayOrder = 0;
+        }
+      } else {
+        const maxOrder = Math.max(
+          ...(chapter?.lessons.map((l) => l.displayOrder) || [0])
+        );
+        displayOrder = maxOrder + 1;
+      }
       const newLesson: Lesson = {
         id: tempId,
         chapterId,
@@ -205,31 +284,68 @@ export function CurriculumBuilder() {
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     (chapterId: string, lessonId: string, updates: Partial<Lesson>) => {
       if (lessonId.startsWith('new-')) {
-        const { title, displayOrder, isFreePreview } = updates;
+        const { title, isFreePreview } = updates;
         if (!title) return;
         const lesson = Object.values(pendingLessons)
           .flat()
           .find((l) => l.id === lessonId);
         const contentType = lesson?.contentType || ContentType.VIDEO;
-        createLessonMutation.mutate(
-          { chapterId, title, contentType, displayOrder, isFreePreview },
-          {
-            onSuccess: () => {
-              setPendingLessons((prev) => ({
-                ...prev,
-                [chapterId]:
-                  prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
-              }));
-              setLessonState(lessonId, 'view');
-            },
-            onError: () =>
-              setPendingLessons((prev) => ({
-                ...prev,
-                [chapterId]:
-                  prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
-              })),
+        const chapter = allChapters.find((c) => c.id === chapterId);
+        if (chapter) {
+          const sortedLessons = [...chapter.lessons].sort(
+            (a, b) => a.displayOrder - b.displayOrder
+          );
+          const newDisplayOrder = sortedLessons.findIndex(
+            (l) => l.id === lessonId
+          );
+          if (newDisplayOrder >= 0) {
+            const lessonsToUpdate = sortedLessons.map((l, index) => ({
+              id: l.id,
+              displayOrder: index,
+              isNew: l.id.startsWith('new-'),
+            }));
+            const existingLessonsToUpdate = lessonsToUpdate.filter(
+              (l) =>
+                !l.isNew &&
+                l.displayOrder !==
+                  chapter.lessons.find((lesson) => lesson.id === l.id)
+                    ?.displayOrder
+            );
+
+            createLessonMutation.mutate(
+              {
+                chapterId,
+                title,
+                contentType,
+                displayOrder: newDisplayOrder,
+                isFreePreview,
+              },
+              {
+                onSuccess: () => {
+                  setPendingLessons((prev) => ({
+                    ...prev,
+                    [chapterId]:
+                      prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
+                  }));
+                  setLessonState(lessonId, 'view');
+                  existingLessonsToUpdate.forEach((l) => {
+                    updateLessonMutation.mutate({
+                      chapterId,
+                      lessonId: l.id,
+                      updates: { displayOrder: l.displayOrder },
+                    });
+                  });
+                },
+                onError: () =>
+                  setPendingLessons((prev) => ({
+                    ...prev,
+                    [chapterId]:
+                      prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
+                  })),
+              }
+            );
           }
-        );
+        }
       } else {
         const { state, isExpanded, resources, ...dataUpdates } = updates;
         if (state) setLessonState(lessonId, state);
@@ -248,6 +364,7 @@ export function CurriculumBuilder() {
       pendingLessons,
       setLessonState,
       toggleLessonExpand,
+      allChapters,
     ]
   );
 
@@ -467,6 +584,7 @@ export function CurriculumBuilder() {
               onLessonResourcesSave={handleLessonResourcesSave}
               onToggleLessonExpand={handleToggleLessonExpand}
               onCancel={handleCancelChapter}
+              isDragging={isDragging}
             />
           </SortableContext>
         </DndContext>

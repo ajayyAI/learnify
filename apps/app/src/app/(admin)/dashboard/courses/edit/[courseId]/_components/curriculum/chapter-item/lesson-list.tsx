@@ -37,6 +37,7 @@ interface LessonListProps {
     resources: Lesson['resources']
   ) => void;
   onToggleLessonExpand: (chapterId: string, lessonId: string) => void;
+  isDragging: boolean;
 }
 
 export function LessonList({
@@ -51,6 +52,7 @@ export function LessonList({
   onLessonDescriptionSave,
   onLessonResourcesSave,
   onToggleLessonExpand,
+  isDragging,
 }: LessonListProps) {
   return (
     <div className="p-2">
@@ -75,10 +77,14 @@ export function LessonList({
               onToggleExpand={onToggleLessonExpand}
             />
             {lessonIndex < chapter.lessons.length - 1 && (
-              <HoverAddButton
-                onClick={() => onAddLesson(chapter.id, lesson.id)}
-                type="lesson"
-              />
+              <div className="relative z-10 my-2 h-6 overflow-visible">
+                {!isDragging && (
+                  <HoverAddButton
+                    onClick={() => onAddLesson(chapter.id, lesson.id)}
+                    type="lesson"
+                  />
+                )}
+              </div>
             )}
           </div>
         ))}
