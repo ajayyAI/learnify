@@ -4,7 +4,7 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { useState } from 'react';
 import type { Resource, ResourceEditorProps } from '../types';
 import { AddResourceForm } from './resource-form';
-import { ResourceList } from './resourse-list';
+import { ResourceList } from './resource-list';
 
 export function ResourceEditor({
   resources,

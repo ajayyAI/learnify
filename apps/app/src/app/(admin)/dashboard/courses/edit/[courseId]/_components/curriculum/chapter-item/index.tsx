@@ -7,7 +7,7 @@ import type * as React from 'react';
 import { z } from 'zod';
 import { SortableItem } from '../sortable-item';
 import type { Chapter, Lesson } from '../types';
-import { ChapterEditForm } from './chapter-edit-form';
+import { ChapterEditForm } from './chapter-edit';
 import { ChapterView } from './chapter-view';
 import { LessonList } from './lesson-list';
 

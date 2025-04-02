@@ -145,7 +145,7 @@ export const useCreateLesson = (courseId: string) => {
   });
 };
 
-export const useReorderLesson = ({ courseId }: { courseId: string }) => {
+export const useReorderLesson = (courseId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
