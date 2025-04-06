@@ -1,16 +1,8 @@
 'use client';
 
+import { RichTextEditor } from '@/components/global/rich-text-editor';
 import { Button } from '@learnify/design-system/components/ui/button';
-import { Textarea } from '@learnify/design-system/components/ui/textarea';
-import {
-  Bold,
-  Check,
-  CheckCircle2,
-  GripVertical,
-  ListIcon,
-  ListOrdered,
-  X,
-} from 'lucide-react';
+import { Check, CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo, useState } from 'react';
 import type * as React from 'react';
 import { z } from 'zod';
@@ -18,10 +10,7 @@ import { SortableItem } from '../sortable-item';
 import type { LessonItemProps } from '../types';
 
 const LessonSchema = z.object({
-  description: z
-    .string()
-    .max(500, 'Description must be 500 characters or less')
-    .optional(),
+  description: z.string().optional(),
 });
 
 export const LessonDescription = memo(function LessonDescription({
@@ -34,10 +23,7 @@ export const LessonDescription = memo(function LessonDescription({
   const [description, setDescription] = useState(lesson.description || '');
   const [descriptionError, setDescriptionError] = useState<string | null>(null);
 
-  const handleDescriptionChange = (
-    e: React.ChangeEvent<HTMLTextAreaElement>
-  ) => {
-    const value = e.target.value;
+  const handleDescriptionChange = (value: string) => {
     setDescription(value);
     const result = LessonSchema.shape.description.safeParse(value);
     setDescriptionError(result.success ? null : result.error.errors[0].message);
@@ -50,6 +36,10 @@ export const LessonDescription = memo(function LessonDescription({
       return;
     }
     onLessonDescriptionSave(chapter.id, lesson.id, description);
+  };
+
+  const stopPropagation = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation();
   };
 
   return (
@@ -69,40 +59,16 @@ export const LessonDescription = memo(function LessonDescription({
           </div>
         </div>
         <div className="border-t p-4">
-          <div className="mb-1 font-medium text-sm">Lesson Description</div>
-          <div className="mb-2 flex">
-            <Button variant="outline" size="sm" className="mr-1">
-              <Bold className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="sm" className="mr-1">
-              <ListOrdered className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="sm" className="mr-1">
-              <ListIcon className="h-4 w-4" />
-            </Button>
-          </div>
-          <Textarea
-            value={description}
-            onChange={handleDescriptionChange}
-            onKeyDown={(e) => e.stopPropagation()}
-            placeholder="Add a description. Include what students will be able to do after completing the lesson."
-            className="min-h-[100px]"
-            maxLength={500}
-            aria-invalid={!!descriptionError}
-            aria-describedby={
-              descriptionError ? `description-error-${lesson.id}` : undefined
-            }
-          />
-          {descriptionError && (
-            <p
-              id={`description-error-${lesson.id}`}
-              className="mt-1 text-red-500 text-xs"
-            >
-              {descriptionError}
-            </p>
-          )}
-          <div className="mt-1 text-right text-muted-foreground text-sm">
-            {description?.length || 0}/500
+          <div className="mb-2 font-medium text-xs">Lesson Description</div>
+          {/* biome-ignore lint/nursery/noStaticElementInteractions: <explanation> */}
+          <div onKeyDown={stopPropagation}>
+            <RichTextEditor
+              id={`lesson-description-editor-${lesson.id}`}
+              value={description}
+              onChange={handleDescriptionChange}
+              error={descriptionError || undefined}
+              placeholder="Enter lesson description..."
+            />
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button
