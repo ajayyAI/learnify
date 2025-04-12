@@ -195,6 +195,8 @@ export class AssetStatusService {
           await this.updateImageRelations(asset, metadata, client);
           break;
         case AssetType.DOCUMENT:
+          await this.updateResourceRelations(asset, metadata, client);
+          break;
         case AssetType.AUDIO:
         case AssetType.OTHER:
           await this.updateResourceRelations(asset, metadata, client);
@@ -405,15 +407,15 @@ export class AssetStatusService {
           );
         }
 
-        // ** Lesson Resource Type can be video 
-        // if (asset.type === AssetType.VIDEO) {
-        //   this.logger.warn(
-        //     `Manual confirmation called for VIDEO asset ${assetId}. This is typically handled by Mux webhooks. Current status: ${asset.status}. Check Mux status if issues persist.`,
-        //   );
-        //   throw new BadRequestException(
-        //     "Video asset confirmation should be handled automatically via Mux webhooks.",
-        //   );
-        // }
+        if (asset.bucketName === "mux") {
+          this.logger.warn(
+            `Manual confirmation attempted for Mux asset ${assetId}. This asset status is updated via Mux webhooks.`,
+          );
+          throw new BadRequestException(
+            `Manual confirmation is not applicable for asset ${assetId} as it is processed by Mux. Status updates occur via webhooks.`,
+          );
+        }
+
         this.logger.debug(
           `Verifying S3 upload for non-video asset ${assetId}...`,
         );

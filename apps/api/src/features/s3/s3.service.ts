@@ -12,7 +12,8 @@ import {
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { getSignedUrl as getS3SignedUrl } from "@aws-sdk/s3-request-presigner";
+import { getSignedUrl as getCloudFrontSignedUrl } from "@aws-sdk/cloudfront-signer";
 import {
   BadRequestException,
   Injectable,
@@ -32,6 +33,8 @@ import {
   S3MultipartUploadOptions,
   S3UploadUrlOptions,
   S3UploadUrlResult,
+  CloudFrontSignedUrlOptions,
+  CloudFrontSignedUrlResult,
 } from "./types/s3.types";
 
 /**
@@ -47,6 +50,10 @@ export class S3Service {
   private readonly MIN_PART_SIZE = 5 * 1024 * 1024;
   private readonly MAX_PARTS = 10000;
 
+  private readonly cloudFrontKeyPairId: string;
+  private readonly cloudFrontPrivateKey: string;
+  private readonly cloudFrontDomain: string;
+
   constructor(private readonly configService: AppConfigService) {
     this.s3Client = new S3Client({
       region: this.configService.get("AWS_REGION"),
@@ -59,6 +66,10 @@ export class S3Service {
         socketTimeout: 30000,
       },
     });
+
+    this.cloudFrontKeyPairId = this.configService.get("CLOUDFRONT_KEY_PAIR_ID");
+    this.cloudFrontPrivateKey = this.configService.get("CLOUDFRONT_PRIVATE_KEY");
+    this.cloudFrontDomain = this.configService.get("CLOUDFRONT_DISTRIBUTION_URL");
   }
 
   /**
@@ -88,7 +99,7 @@ export class S3Service {
 
       const command = new PutObjectCommand(putObjectParams);
 
-      const url: string = await getSignedUrl(this.s3Client, command, {
+      const url: string = await getS3SignedUrl(this.s3Client, command, {
         expiresIn: expirySeconds,
       });
 
@@ -200,7 +211,7 @@ export class S3Service {
             PartNumber: partNumber,
           });
 
-          const url = await getSignedUrl(this.s3Client, command, {
+          const url = await getS3SignedUrl(this.s3Client, command, {
             expiresIn: expirySeconds,
           });
 
@@ -333,7 +344,7 @@ export class S3Service {
 
       const command = new GetObjectCommand(getObjectParams);
 
-      const url: string = await getSignedUrl(this.s3Client, command, {
+      const url: string = await getS3SignedUrl(this.s3Client, command, {
         expiresIn: expirySeconds,
       });
 
@@ -357,6 +368,62 @@ export class S3Service {
       );
     }
   }
+
+    /**
+   * Generates a presigned URL for accessing an object via CloudFront.
+   * Requires CloudFront distribution to be configured with a Trusted Key Group.
+   *
+   * @param options Options including the CloudFront URL path and expiry.
+   * @returns Signed URL result with expiration time.
+   */
+  public async generateCloudFrontSignedUrl(
+    options: CloudFrontSignedUrlOptions,
+  ): Promise<CloudFrontSignedUrlResult> {
+    const {
+      objectKey,
+      expirySeconds = ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS,
+    } = options;
+
+    if (
+      !this.cloudFrontKeyPairId ||
+      !this.cloudFrontPrivateKey ||
+      !this.cloudFrontDomain
+    ) {
+      this.logger.error(
+        "Cannot generate CloudFront signed URL: Signing configuration is incomplete.",
+      );
+      throw new InternalServerErrorException(
+        "CloudFront signing is not configured.",
+      );
+    }
+
+    const cloudFrontUrl = `${this.cloudFrontDomain}/${objectKey}`;
+
+    try {
+      const expiresAt = new Date(Date.now() + expirySeconds * 1000);
+      const dateLessThan = expiresAt.toISOString();
+
+      const signedUrl = getCloudFrontSignedUrl({
+        url: cloudFrontUrl,
+        keyPairId: this.cloudFrontKeyPairId,
+        privateKey: this.cloudFrontPrivateKey,
+        dateLessThan: dateLessThan,
+      });
+
+      this.logger.debug(`Generated CloudFront signed URL for: ${cloudFrontUrl}`);
+
+      return { signedUrl, expiresAt };
+    } catch (error) {
+      this.logger.error(
+        `Failed to generate CloudFront signed URL for ${cloudFrontUrl}: ${error.message}`,
+        error.stack,
+      );
+      throw new InternalServerErrorException(
+        `Failed to generate secure download link for ${objectKey}.`,
+      );
+    }
+  }
+
 
   /**
    * Delete an object from S3 storage

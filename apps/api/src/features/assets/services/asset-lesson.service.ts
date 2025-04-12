@@ -310,7 +310,18 @@ export class AssetLessonService {
     const resource = await this.prisma.lessonResource.findUnique({
       where: { id: resourceId },
       include: {
-        asset: true,
+        asset: {
+          select: {
+            id: true,
+            objectKey: true, 
+            bucketName: true, 
+            status: true,
+            isDownloadable: true,
+            fileName: true, 
+            mimeType: true, 
+            fileSizeBytes: true,
+          },
+        },
         lesson: { select: { id: true } },
       },
     });
@@ -356,23 +367,22 @@ export class AssetLessonService {
       }
     }
     try {
-      const downloadResult = await this.s3Service.generateDownloadUrl({
-        objectKey: asset.objectKey,
-        bucketName: asset.bucketName,
-        fileName: asset.fileName,
-        expirySeconds: this.DOWNLOAD_EXPIRY_SECONDS,
-      });
+        const cloudFrontResult =
+        await this.s3Service.generateCloudFrontSignedUrl({
+          objectKey: asset.objectKey, 
+          expirySeconds: this.DOWNLOAD_EXPIRY_SECONDS,
+        });
 
       this.logger.debug(
-        `Download URL generated for resource ${resourceId} (Asset: ${asset.id})`,
+        `CloudFront signed download URL generated for resource ${resourceId} (Asset: ${asset.id})`,
       );
 
       return {
-        downloadUrl: downloadResult.url,
-        fileName: asset.fileName,
+        downloadUrl: cloudFrontResult.signedUrl, 
+        fileName: asset.fileName, 
         mimeType: asset.mimeType,
         fileSizeBytes: asset.fileSizeBytes,
-        expiresAt: downloadResult.expiresAt,
+        expiresAt: cloudFrontResult.expiresAt,
       };
     } catch (error) {
       this.logger.error(

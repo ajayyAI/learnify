@@ -192,25 +192,25 @@ export class AssetController {
   }
 
   /**
-   * Generate a download URL for a lesson asset.
+   * Generate a download URL for a lesson resource.
    *
-   * @param assetId - The asset ID.
+   * @param resourceId - The resource ID.
    * @param user - Current authenticated user.
    * @returns AssetDownloadResult.
    */
-  @Get("download/:assetId")
+  @Get("download/:resourceId")
   @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Generate download URL for lesson asset" })
-  @ApiParam({ name: "assetId", description: "Asset ID" })
+  @ApiOperation({ summary: "Generate download URL for lesson resource" })
+  @ApiParam({ name: "resourceId", description: "Resource ID" })
   @ApiResponse({ status: HttpStatus.OK, description: "Download URL generated" })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: "Asset not found" })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: "Resource not found" })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
   public async generateDownloadUrl(
-    @Param("assetId") assetId: string,
+    @Param("resourceId") resourceId: string,
     @CurrentUser() user: User,
   ) {
-    return await this.assetLessonService.generateDownloadUrl(assetId, user);
+    return await this.assetLessonService.generateDownloadUrl(resourceId, user);
   }
 
   /**

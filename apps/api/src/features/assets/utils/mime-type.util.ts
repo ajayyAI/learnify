@@ -10,7 +10,7 @@ export const MimeTypePatterns = {
   VIDEO: /^video\//,
   // Audio formats
   AUDIO: /^audio\//,
-  // Document formats 
+  // Document formats
   DOCUMENT: [
     // Standard document formats
     "application/pdf",
@@ -21,7 +21,7 @@ export const MimeTypePatterns = {
     "application/vnd.ms-powerpoint",
     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "text/plain",
-    "text/csv", 
+    "text/csv",
     // Additional document formats
     "application/vnd.oasis.opendocument.text",
     "application/vnd.oasis.opendocument.spreadsheet",
@@ -58,7 +58,7 @@ export const CommonMimeTypes = {
     "video/mpeg",
     "video/3gpp",
     "video/x-matroska",
-    "video/ogg", 
+    "video/ogg",
   ],
   AUDIO: [
     "audio/mpeg",
@@ -70,7 +70,7 @@ export const CommonMimeTypes = {
     "audio/x-m4a",
     "audio/mp4",
   ],
-  DOCUMENT: MimeTypePatterns.DOCUMENT, 
+  DOCUMENT: MimeTypePatterns.DOCUMENT,
   ARCHIVE: [
     "application/zip",
     "application/x-rar-compressed",
@@ -137,7 +137,7 @@ export const MimeTypeUtil = {
 
     const normalizedMimeType = mimeType.toLowerCase().trim();
 
-    // Check against common video types first for exact match 
+    // Check against common video types first for exact match
     if (CommonMimeTypes.VIDEO.includes(normalizedMimeType)) {
       return true;
     }
@@ -145,7 +145,7 @@ export const MimeTypeUtil = {
     // Fall back to pattern matching, but exclude audio/video combos that should be considered audio
     return (
       MimeTypePatterns.VIDEO.test(normalizedMimeType) &&
-      !normalizedMimeType.includes("audio") 
+      !normalizedMimeType.includes("audio")
     );
   },
 
@@ -193,7 +193,7 @@ export const MimeTypeUtil = {
       case AssetType.IMAGE:
         return CommonMimeTypes.IMAGE;
       case AssetType.VIDEO:
-        return CommonMimeTypes.VIDEO; 
+        return CommonMimeTypes.VIDEO;
       case AssetType.AUDIO:
         return CommonMimeTypes.AUDIO;
       case AssetType.DOCUMENT:
@@ -216,5 +216,5 @@ export const MimeTypeUtil = {
     if (!mimeType) return false;
     const normalizedMimeType = mimeType.toLowerCase().trim();
     return CommonMimeTypes.ARCHIVE.includes(normalizedMimeType);
-  }
+  },
 };

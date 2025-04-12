@@ -80,3 +80,14 @@ export interface S3MultipartCompletionPart {
   ETag: string;
   PartNumber: number;
 }
+
+export interface CloudFrontSignedUrlOptions {
+  readonly objectKey: string;
+  readonly expirySeconds?: number;
+}
+
+export interface CloudFrontSignedUrlResult {
+  readonly signedUrl: string;
+  readonly expiresAt: Date;
+}
+
