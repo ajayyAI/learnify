@@ -36,6 +36,7 @@ export const LessonResources = memo(function LessonResources({
               onLessonResourcesSave(chapter.id, lesson.id, resources)
             }
             onCancel={() => onToggle(chapter.id, lesson.id)}
+            lessonId={lesson.id}
           />
         </div>
       </div>

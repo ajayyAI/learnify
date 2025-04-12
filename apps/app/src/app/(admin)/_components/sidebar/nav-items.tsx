@@ -7,6 +7,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@learnify/design-system/components/ui/sidebar';
+import Link from 'next/link';
 
 export function NavItems() {
   return (
@@ -15,12 +16,12 @@ export function NavItems() {
         {LEARNIFY_CONSTANTS.adminMenu.map((item) => (
           <SidebarMenuItem key={item.label}>
             <SidebarMenuButton asChild>
-              <a href={item.path}>
+              <Link href={item.path}>
                 {item.icon}
                 <span className="group-data-[collapsible=icon]:hidden">
                   {item.label}
                 </span>
-              </a>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}

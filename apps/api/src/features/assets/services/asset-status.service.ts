@@ -2,43 +2,44 @@ import { S3Service } from "@/features/s3/s3.service";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { Asset, AssetStatus, AssetType, Prisma } from "@prisma/client";
 import {
-  ASSET_STATUS_DESCRIPTIONS,
+  Asset,
+  AssetStatus,
+  AssetType,
+  Prisma,
+  ResourceType,
+} from "@prisma/client";
+import {
   ASSET_STATUS_TRANSITIONS,
   ERROR_MESSAGES,
   LOG_MESSAGES,
 } from "../constants/asset.constants";
 
-/**
- * Type for asset metadata to avoid using 'any'
- */
 export interface AssetMetadata {
   lessonId?: string;
   courseId?: string;
   userId?: string;
   statusUpdatedAt?: string;
+  error?: string;
+  errorTimestamp?: string;
+  pathUUID?: string;
   [key: string]: unknown;
 }
 
-/**
- * Type for asset object used in relation updates
- */
-interface AssetForRelationUpdate {
-  id: string;
-  metadata: AssetMetadata | null;
-  objectKey: string;
+interface AssetForRelationUpdate
+  extends Pick<
+    Asset,
+    "id" | "status" | "type" | "objectKey" | "muxPlaybackId"
+  > {
+  metadata: Prisma.JsonValue;
 }
 
-const USER_AVATAR_PATH_REGEX = /users\/([^\/]+)\/avatar\//;
-
-/**
- * Service responsible for managing asset status transitions.
- */
 @Injectable()
 export class AssetStatusService {
   private readonly logger: Logger = new Logger(AssetStatusService.name);
@@ -48,29 +49,21 @@ export class AssetStatusService {
     private readonly s3Service: S3Service,
   ) {}
 
-  /**
-   * Updates the status of an asset.
-   *
-   * @param assetId - ID of the asset to update.
-   * @param newStatus - New status to set.
-   * @param extraMetadata - Optional additional metadata.
-   * @returns The result of the update operation.
-   * @throws NotFoundException if the asset is not found.
-   * @throws BadRequestException if the transition is invalid.
-   */
   public async updateStatus(
     assetId: string,
     newStatus: AssetStatus,
     extraMetadata?: Record<string, unknown>,
+    tx?: Prisma.TransactionClient,
   ): Promise<{
-    success: boolean;
-    message: string;
     assetId: string;
     status: AssetStatus;
     previousStatus: AssetStatus;
   }> {
-    const asset = await this.prisma.asset.findUnique({
+    const client = tx || this.prisma;
+
+    const asset = await client.asset.findUnique({
       where: { id: assetId },
+      select: { status: true, metadata: true },
     });
 
     if (!asset) {
@@ -84,80 +77,86 @@ export class AssetStatusService {
 
     const currentStatus = asset.status;
 
+    if (currentStatus === newStatus) {
+      this.logger.debug(
+        `Asset ${assetId} is already in status ${newStatus}. No update needed.`,
+      );
+      return {
+        assetId,
+        status: currentStatus,
+        previousStatus: currentStatus,
+      };
+    }
+
     if (!this.isValidTransition(currentStatus, newStatus)) {
-      const errorMessage = ERROR_MESSAGES.INVALID_ASSET_STATUS.replace(
-        "%s",
-        currentStatus,
-      ).replace("%s", newStatus);
+      const errorMessage = `Invalid status transition for asset ${assetId} from ${currentStatus} to ${newStatus}. Allowed: ${ASSET_STATUS_TRANSITIONS[currentStatus].join(", ")}`;
       this.logger.error(errorMessage);
       throw new BadRequestException(errorMessage);
     }
 
-    const existingMetadata: Record<string, unknown> =
-      asset.metadata &&
-      typeof asset.metadata === "object" &&
-      !Array.isArray(asset.metadata)
+    const existingMetadata =
+      asset.metadata && typeof asset.metadata === "object"
         ? (asset.metadata as Record<string, unknown>)
         : {};
 
-    const updatedMetadata = extraMetadata
-      ? {
-          ...existingMetadata,
-          ...extraMetadata,
-          statusUpdatedAt: new Date().toISOString(),
-        }
-      : { ...existingMetadata, statusUpdatedAt: new Date().toISOString() };
-
-    const updatedAsset = await this.prisma.asset.update({
-      where: { id: assetId },
-      data: {
-        status: newStatus,
-        metadata: updatedMetadata,
-      },
-    });
-
-    const logMessage = LOG_MESSAGES.ASSET_STATUS_UPDATED.replace("%s", assetId)
-      .replace("%s", currentStatus)
-      .replace("%s", newStatus);
-    this.logger.log(logMessage);
-
-    return {
-      success: true,
-      message: ASSET_STATUS_DESCRIPTIONS[newStatus],
-      assetId,
-      status: updatedAsset.status,
-      previousStatus: currentStatus,
+    const updatedMetadata = {
+      ...existingMetadata,
+      ...(extraMetadata || {}),
+      statusUpdatedAt: new Date().toISOString(),
     };
+
+    try {
+      const updatedAsset = await client.asset.update({
+        where: { id: assetId },
+        data: {
+          status: newStatus,
+          metadata: updatedMetadata as Prisma.JsonObject,
+        },
+        select: { status: true },
+      });
+
+      const logMessage = LOG_MESSAGES.ASSET_STATUS_UPDATED.replace(
+        "%s",
+        assetId,
+      )
+        .replace("%s", currentStatus)
+        .replace("%s", newStatus);
+      this.logger.log(logMessage);
+
+      return {
+        assetId,
+        status: updatedAsset.status,
+        previousStatus: currentStatus,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to update status for asset ${assetId} to ${newStatus}: ${error.message}`,
+        error.stack,
+      );
+      throw new InternalServerErrorException(
+        `Failed to update asset status: ${error.message}`,
+      );
+    }
   }
 
-  /**
-   * Checks whether a transition between statuses is allowed.
-   *
-   * @param currentStatus - Current asset status.
-   * @param newStatus - Target asset status.
-   * @returns True if the transition is allowed, false otherwise.
-   */
   public isValidTransition(
     currentStatus: AssetStatus,
     newStatus: AssetStatus,
   ): boolean {
-    if (currentStatus === newStatus) return true;
-    const allowedTransitions = ASSET_STATUS_TRANSITIONS[currentStatus];
+    const allowedTransitions = ASSET_STATUS_TRANSITIONS[currentStatus] || [];
     return allowedTransitions.includes(newStatus);
   }
 
-  /**
-   * Updates relations between assets and other entities when an asset becomes ready.
-   *
-   * @param assetId - ID of the asset to update relations for.
-   * @returns Promise that resolves when relations are updated.
-   */
   public async updateRelations(
     assetId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<void> {
+    const operationDescription = `Update relations for asset ${assetId}`;
+    this.logger.log(`Starting: ${operationDescription}`);
+
+    const client = tx || this.prisma;
+
     try {
-      const client = tx || this.prisma;
       const asset = await client.asset.findUnique({
         where: { id: assetId },
         select: {
@@ -166,262 +165,305 @@ export class AssetStatusService {
           type: true,
           metadata: true,
           objectKey: true,
+          muxPlaybackId: true,
         },
       });
 
       if (!asset) {
-        throw new NotFoundException(`Asset ${assetId} not found`);
+        throw new NotFoundException(
+          `Asset ${assetId} not found during relation update.`,
+        );
       }
 
       if (asset.status !== AssetStatus.READY) {
         this.logger.warn(
-          `Cannot update relations for asset ${assetId} as it is not in READY state`,
+          `Skipping relation update for asset ${assetId}: Status is ${asset.status}, not READY.`,
         );
         return;
       }
 
-      // Handle different asset types and their relations
+      const metadata =
+        asset.metadata && typeof asset.metadata === "object"
+          ? (asset.metadata as AssetMetadata)
+          : {};
+
       switch (asset.type) {
         case AssetType.VIDEO:
-          await this.updateVideoRelations(
-            {
-              id: asset.id,
-              metadata: asset.metadata as AssetMetadata | null,
-              objectKey: asset.objectKey,
-            },
-            tx,
-          );
+          await this.updateVideoRelations(asset, metadata, client);
           break;
         case AssetType.IMAGE:
-          await this.updateImageRelations(
-            {
-              id: asset.id,
-              metadata: asset.metadata as AssetMetadata | null,
-              objectKey: asset.objectKey,
-            },
-            tx,
-          );
+          await this.updateImageRelations(asset, metadata, client);
           break;
-        case AssetType.DOCUMENT: {
-          const lessonResource = await client.lessonResource.findFirst({
-            where: { assetId: asset.id },
-          });
-
-          if (lessonResource) {
-            this.logger.log(
-              `Internal lesson resource linked for asset ${asset.id}`,
-            );
-          } else {
-            this.logger.warn(
-              `No lesson resource found for document asset ${asset.id}`,
-            );
-          }
-          break;
-        }
+        case AssetType.DOCUMENT:
         case AssetType.AUDIO:
         case AssetType.OTHER:
-          // Resources are already connected during creation in the AssetLessonService
-          // No additional relation updates needed for these types
+          await this.updateResourceRelations(asset, metadata, client);
           break;
         default:
           this.logger.warn(
-            `No relation update logic for asset type ${asset.type}`,
+            `No specific relation update logic defined for asset type ${asset.type} (Asset ID: ${asset.id})`,
           );
       }
 
-      this.logger.log(`Relations updated for asset ${assetId}`);
+      this.logger.log(`Completed: ${operationDescription}`);
     } catch (error) {
       this.logger.error(
-        `Failed to update relations for asset ${assetId}: ${error.message}`,
+        `Failed: ${operationDescription}. Error: ${error.message}`,
         error.stack,
       );
-      throw error;
+      throw new InternalServerErrorException(
+        `Failed to update relations for asset ${assetId}: ${error.message}`,
+      );
     }
   }
 
-  /**
-   * Update relations for video assets (lesson videos, course promo videos)
-   */
   private async updateVideoRelations(
     asset: AssetForRelationUpdate,
-    tx?: Prisma.TransactionClient,
+    metadata: AssetMetadata,
+    client: Prisma.TransactionClient | PrismaService,
   ): Promise<void> {
-    const metadata = asset.metadata || {};
-    const client = tx || this.prisma;
-
-    // Update lesson media asset (video)
     if (metadata.lessonId) {
-      await client.lesson.update({
-        where: { id: metadata.lessonId },
-        data: { mediaAssetId: asset.id },
-      });
-      this.logger.log(
-        `Updated lesson ${metadata.lessonId} with mediaAssetId ${asset.id}`,
-      );
-    }
-
-    // Update course promo video
-    if (metadata.courseId) {
-      await client.course.update({
-        where: { id: metadata.courseId },
-        data: { promoVideoId: asset.id },
-      });
-      this.logger.log(
-        `Updated course ${metadata.courseId} with promoVideoId ${asset.id}`,
-      );
-    }
-  }
-
-  /**
-   * Update relations for image assets (user avatars, course thumbnails)
-   */
-  private async updateImageRelations(
-    asset: AssetForRelationUpdate,
-    tx?: Prisma.TransactionClient,
-  ): Promise<void> {
-    const metadata = asset.metadata || {};
-    const objectKey = asset.objectKey;
-
-    const client = tx || this.prisma;
-
-    // Update user avatar
-    if (objectKey.includes("/users/") && objectKey.includes("/avatar/")) {
-      // Extract userId from objectKey or metadata
-      const userId = metadata.userId || this.extractUserIdFromPath(objectKey);
-
-      if (userId) {
-        await client.user.update({
-          where: { id: userId },
-          data: { image: objectKey }, // Using the correct field based on schema
+      try {
+        await client.lesson.update({
+          where: { id: metadata.lessonId },
+          data: { mediaAssetId: asset.id },
         });
-        this.logger.log(`Updated user ${userId} with avatar ${asset.id}`);
+        this.logger.log(
+          `Linked video asset ${asset.id} as media content for lesson ${metadata.lessonId}`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Failed to link video asset ${asset.id} to lesson ${metadata.lessonId}: ${error.message}`,
+        );
       }
     }
 
-    // Update course thumbnail
-    if (metadata.courseId && objectKey.includes("/thumbnail/")) {
-      await client.course.update({
-        where: { id: metadata.courseId },
-        data: { thumbnailId: asset.id }, // Connect to asset ID using the correct field name
+    if (metadata.courseId) {
+      try {
+        await client.course.update({
+          where: { id: metadata.courseId },
+          data: { promoVideoId: asset.id },
+        });
+        this.logger.log(
+          `Linked video asset ${asset.id} as promo video for course ${metadata.courseId}`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Failed to link promo video asset ${asset.id} to course ${metadata.courseId}: ${error.message}`,
+        );
+      }
+    }
+  }
+
+  private async updateImageRelations(
+    asset: AssetForRelationUpdate,
+    metadata: AssetMetadata,
+    client: Prisma.TransactionClient | PrismaService,
+  ): Promise<void> {
+    if (metadata.userId) {
+      try {
+        await client.user.update({
+          where: { id: metadata.userId },
+          data: { image: asset.objectKey },
+        });
+        this.logger.log(
+          `Linked image asset ${asset.id} as avatar for user ${metadata.userId} using key ${asset.objectKey}`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Failed to link avatar asset ${asset.id} to user ${metadata.userId}: ${error.message}`,
+        );
+      }
+    }
+
+    if (metadata.courseId) {
+      try {
+        await client.course.update({
+          where: { id: metadata.courseId },
+          data: { thumbnailId: asset.id },
+        });
+        this.logger.log(
+          `Linked image asset ${asset.id} as thumbnail for course ${metadata.courseId}`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Failed to link thumbnail asset ${asset.id} to course ${metadata.courseId}: ${error.message}`,
+        );
+      }
+    }
+  }
+
+  private async updateResourceRelations(
+    asset: AssetForRelationUpdate,
+    metadata: AssetMetadata,
+    client: Prisma.TransactionClient | PrismaService,
+  ): Promise<void> {
+    try {
+      const resource = await client.lessonResource.findUnique({
+        where: { id: asset.id },
+        select: { id: true, lessonId: true, resourceType: true },
       });
-      this.logger.log(
-        `Updated course ${metadata.courseId} with thumbnail ${asset.id}`,
+
+      if (resource) {
+        if (resource.resourceType !== ResourceType.INTERNAL) {
+          this.logger.error(
+            `Asset ${asset.id} is linked to LessonResource ${resource.id}, but the resource type is ${resource.resourceType} (expected INTERNAL).`,
+          );
+        } else {
+          this.logger.log(
+            `Confirmed link between asset ${asset.id} and internal lesson resource ${resource.id} for lesson ${resource.lessonId}.`,
+          );
+        }
+      } else if (metadata.lessonId) {
+        this.logger.warn(
+          `Asset ${asset.id} (Type: ${asset.type}) is ready and has lessonId ${metadata.lessonId} in metadata, but no corresponding LessonResource found linked via assetId.`,
+        );
+      } else {
+        this.logger.debug(
+          `Asset ${asset.id} (Type: ${asset.type}) is ready but not linked to any LessonResource.`,
+        );
+      }
+    } catch (error) {
+      this.logger.error(
+        `Error checking/confirming relation for resource asset ${asset.id}: ${error.message}`,
       );
     }
   }
 
-  /**
-   * Extract user ID from object key path
-   * Expected format: users/{userId}/avatar/...
-   */
-  private extractUserIdFromPath(objectKey: string): string | null {
-    const matches = objectKey.match(USER_AVATAR_PATH_REGEX);
-    return matches ? matches[1] : null;
-  }
-
-  /**
-   * Confirms that an asset has been successfully uploaded and updates its status.
-   * For video assets, this also starts MUX processing.
-   * For document assets, this verifies the upload to S3.
-   *
-   * @param assetId - ID of the asset to confirm
-   * @param verifyOwnership - Optional function to verify the user has access to the asset
-   * @throws NotFoundException if the asset is not found
-   * @throws BadRequestException if the asset is not in a valid state for confirmation
-   * @throws ForbiddenException if the user does not have access to confirm the asset
-   */
   public async confirmAssetUpload(
     assetId: string,
     verifyOwnership?: (asset: Partial<Asset>) => Promise<void>,
   ): Promise<void> {
-    this.logger.debug(`Confirming upload for asset: ${assetId}`);
+    const operationDescription = `Confirm upload for asset ${assetId}`;
+    this.logger.log(`Starting: ${operationDescription}`);
 
-    // Get the asset with additional data needed for confirmation
-    const asset = await this.prisma.asset.findUnique({
-      where: { id: assetId },
-      select: {
-        id: true,
-        status: true,
-        type: true,
-        objectKey: true,
-        bucketName: true,
-        mimeType: true,
-        fileSizeBytes: true,
-        metadata: true,
-        visibility: true,
+    await this.prisma.$transaction(
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
+      async (tx) => {
+        const asset = await tx.asset.findUnique({
+          where: { id: assetId },
+          select: {
+            id: true,
+            status: true,
+            type: true,
+            objectKey: true,
+            bucketName: true,
+            mimeType: true,
+            fileSizeBytes: true,
+            metadata: true,
+            visibility: true,
+            muxAssetId: true,
+          },
+        });
+
+        if (!asset) {
+          throw new NotFoundException(
+            ERROR_MESSAGES.ASSET_NOT_FOUND.replace("%s", assetId),
+          );
+        }
+
+        if (asset.status !== AssetStatus.PENDING) {
+          if (asset.status === AssetStatus.READY) {
+            this.logger.warn(
+              `Attempted to confirm asset ${assetId} which is already READY.`,
+            );
+            throw new BadRequestException(
+              `Asset ${assetId} is already in READY status.`,
+            );
+          }
+          throw new BadRequestException(
+            ERROR_MESSAGES.INVALID_ASSET_STATUS.replace(
+              "%s",
+              asset.status,
+            ).replace("%s", AssetStatus.PENDING),
+          );
+        }
+
+        if (verifyOwnership) {
+          try {
+            await verifyOwnership(asset);
+            this.logger.debug(
+              `Ownership verified for asset ${assetId} confirmation.`,
+            );
+          } catch (error) {
+            this.logger.warn(
+              `Ownership verification failed for asset ${assetId}: ${error.message}`,
+            );
+            if (
+              error instanceof ForbiddenException ||
+              error instanceof NotFoundException
+            ) {
+              throw error;
+            }
+            throw new ForbiddenException(
+              `Permission denied to confirm asset ${assetId}.`,
+            );
+          }
+        } else {
+          this.logger.debug(
+            `No specific ownership verification provided for asset ${assetId}. Proceeding...`,
+          );
+        }
+
+        // ** Lesson Resource Type can be video 
+        // if (asset.type === AssetType.VIDEO) {
+        //   this.logger.warn(
+        //     `Manual confirmation called for VIDEO asset ${assetId}. This is typically handled by Mux webhooks. Current status: ${asset.status}. Check Mux status if issues persist.`,
+        //   );
+        //   throw new BadRequestException(
+        //     "Video asset confirmation should be handled automatically via Mux webhooks.",
+        //   );
+        // }
+        this.logger.debug(
+          `Verifying S3 upload for non-video asset ${assetId}...`,
+        );
+        await this.s3Service.verifyS3Upload({
+          id: asset.id,
+          objectKey: asset.objectKey,
+          bucketName: asset.bucketName,
+          fileSizeBytes: asset.fileSizeBytes,
+          mimeType: asset.mimeType ?? undefined,
+        });
+        this.logger.debug(`S3 upload verified for asset ${assetId}.`);
+
+        await this.updateStatus(assetId, AssetStatus.READY, {}, tx);
+
+        await this.updateRelations(assetId, tx);
+
+        this.logger.log(`Completed: ${operationDescription}`);
       },
-    });
+      {
+        maxWait: 10000,
+        timeout: 20000,
+      },
+    );
+  }
 
-    if (!asset) {
-      const errorMessage = ERROR_MESSAGES.ASSET_NOT_FOUND.replace(
-        "%s",
-        assetId,
-      );
-      this.logger.warn(errorMessage);
-      throw new NotFoundException(errorMessage);
-    }
+  public async handleAssetProcessingFailure(
+    assetId: string,
+    errorMessage: string,
+    errorDetails?: Record<string, unknown>,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    const operationDescription = `Handle processing failure for asset ${assetId}`;
+    this.logger.error(`${operationDescription}: ${errorMessage}`);
 
-    // Ensure asset is in the correct state for confirmation
-    if (asset.status !== AssetStatus.PENDING) {
-      const errorMessage = ERROR_MESSAGES.INVALID_ASSET_STATUS.replace(
-        "%s",
-        asset.status,
-      ).replace("%s", AssetStatus.PENDING);
-      this.logger.warn(errorMessage);
-      throw new BadRequestException(errorMessage);
-    }
+    const failureMetadata: Partial<AssetMetadata> = {
+      error: errorMessage.substring(0, 500),
+      errorTimestamp: new Date().toISOString(),
+      ...(errorDetails || {}),
+    };
 
     try {
-      // If there's a verification function, run it
-      if (verifyOwnership) {
-        await verifyOwnership(asset);
-      }
-
-      // Process based on asset type
-      if (asset.type === AssetType.VIDEO) {
-        this.logger.debug(
-          `Asset ${assetId} is a video, skipping S3 verification`,
-        );
-        return;
-      }
-
-      // For non-video assets, verify the S3 upload immediately
-      await this.s3Service.verifyS3Upload({
-        id: asset.id,
-        objectKey: asset.objectKey,
-        bucketName: asset.bucketName,
-        fileSizeBytes: asset.fileSizeBytes,
-        mimeType: asset.mimeType,
-      });
-
-      // Update asset status to READY
-      await this.updateStatus(assetId, AssetStatus.READY);
-
-      // Update asset relations now that it's ready
-      await this.updateRelations(assetId);
-
-      this.logger.debug(
-        `Asset ${assetId} verified and set to READY status with relations updated. Asset upload confirmation completed for ${assetId}`,
+      await this.updateStatus(assetId, AssetStatus.FAILED, failureMetadata, tx);
+      this.logger.log(
+        `Asset ${assetId} status updated to FAILED due to processing error.`,
       );
-    } catch (error) {
-      // Update asset status to FAILED if confirmation fails
-      const updatedMetadata = {
-        ...((asset.metadata as Record<string, unknown>) || {}),
-      };
-      updatedMetadata.error = error.message;
-      updatedMetadata.errorTimestamp = new Date().toISOString();
-
-      await this.updateStatus(
-        assetId,
-        AssetStatus.FAILED,
-        updatedMetadata as AssetMetadata,
-      );
-
+    } catch (updateError) {
       this.logger.error(
-        `Failed to confirm asset upload: ${error.message}`,
-        error.stack,
+        `CRITICAL: Failed to update asset ${assetId} status to FAILED after a processing error. Update Error: ${updateError.message}`,
+        updateError.stack,
       );
-      throw error;
     }
   }
 }

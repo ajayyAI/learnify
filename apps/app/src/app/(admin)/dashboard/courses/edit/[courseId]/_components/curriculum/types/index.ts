@@ -12,15 +12,27 @@ export type LessonState =
   | 'description'
   | 'resources';
 
-export type ResourceType = 'url' | 'file';
+export type ResourceType = 'INTERNAL' | 'EXTERNAL';
 
 export interface Resource {
   id: string;
-  name: string;
-  type: ResourceType;
-  url?: string;
-  fileUrl?: string;
+  lessonId: string;
+  resourceTitle: string;
+  resourceType: ResourceType;
+  // For EXTERNAL type
+  externalUrl?: string;
+  // For INTERNAL type
   fileName?: string;
+  mimeType?: string;
+  fileSizeBytes?: number;
+  altText?: string;
+  metadata?: Record<string, unknown>;
+  // Other properties that might come from the API
+  type?: string;
+  assetId?: string | null;
+  url?: string;
+  title?: string;
+  uploadUrl?: string;
 }
 
 export interface LessonUIState {
@@ -94,4 +106,5 @@ export interface ResourceEditorProps {
   resources: Resource[];
   onSave: (resources: Resource[]) => void;
   onCancel: () => void;
+  lessonId: string;
 }

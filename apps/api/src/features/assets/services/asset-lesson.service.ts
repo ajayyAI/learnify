@@ -7,6 +7,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
 } from "@nestjs/common";
@@ -20,17 +21,13 @@ import {
   User,
   UserRole,
 } from "@prisma/client";
-import { ASSET_CONFIG, ERROR_MESSAGES, LOG_MESSAGES } from "../constants";
-import { LessonDocumentDto, LessonVideoDto } from "../dto/lesson-content.dto";
-import { LessonResourceDto } from "../dto/lesson-resource.dto";
+import { ASSET_CONFIG } from "../constants";
+import { LessonResourceDto, LessonVideoDto } from "../dto";
 import { AssetDownloadResult, AssetUploadResult } from "../types/asset.types";
+import { MimeTypeUtil, generateObjectKey } from "../utils";
 import { AssetStatusService } from "./asset-status.service";
 import { AssetValidationService } from "./asset-validation.service";
 
-/**
- * Service responsible for lesson-related asset operations.
- * Note: The update of lesson relations (e.g. mediaAssetId) is deferred until the upload is confirmed.
- */
 @Injectable()
 export class AssetLessonService {
   private readonly logger = new Logger(AssetLessonService.name);
@@ -53,25 +50,13 @@ export class AssetLessonService {
     this.UPLOAD_EXPIRY_SECONDS = ASSET_CONFIG.UPLOAD_EXPIRY_SECONDS;
   }
 
-  /**
-   * Creates a lesson video asset and generates an upload URL.
-   * The lesson's mediaAssetId is not updated immediately; it must be updated after upload confirmation.
-   *
-   * @param dto - LessonVideoDto containing asset details.
-   * @returns AssetUploadResult with assetId, uploadUrl, and expiresAt.
-   * @throws BadRequestException if asset validation fails.
-   */
   public async createLessonVideo(
     dto: LessonVideoDto,
   ): Promise<AssetUploadResult> {
     this.logger.debug(
-      LOG_MESSAGES.CREATE_ASSET.replace(
-        "%s",
-        `lesson video for ${dto.lessonId}`,
-      ),
+      `Initiating creation of lesson video for ${dto.lessonId}`,
     );
 
-    // Validate asset options
     const validationResult = this.assetValidationService.validateAssetOptions({
       fileName: dto.fileName,
       mimeType: dto.mimeType,
@@ -80,43 +65,50 @@ export class AssetLessonService {
     });
 
     if (!validationResult.isValid) {
-      this.logger.warn(`Validation failed: ${validationResult.message}`);
+      this.logger.warn(
+        `Lesson video validation failed: ${validationResult.message}`,
+      );
       throw new BadRequestException(validationResult.message);
     }
 
-    const uniqueSuffix: string = Date.now().toString();
+    const objectKey = generateObjectKey({
+      assetType: AssetType.VIDEO,
+      entityType: "lesson",
+      purpose: "content",
+      entityId: dto.lessonId,
+      originalFileName: dto.fileName,
+    });
 
     try {
       return await this.prisma.$transaction(async (prisma) => {
-        // Create asset record without updating lesson relation immediately.
         const asset = await prisma.asset.create({
           data: {
             type: AssetType.VIDEO,
             status: AssetStatus.PENDING,
             visibility: AssetVisibility.PRIVATE,
-            bucketName: this.PRIVATE_BUCKET_NAME,
-            objectKey: `lessons/${dto.lessonId}/content/${uniqueSuffix}-${dto.fileName}`,
+            bucketName: "mux",
+            objectKey: objectKey,
             fileName: dto.fileName,
             mimeType: dto.mimeType,
             fileSizeBytes: dto.fileSizeBytes,
             altText: dto.altText,
+            isDownloadable: false,
             metadata: { ...dto.metadata, lessonId: dto.lessonId },
           },
         });
 
-        // Use Mux for direct upload with a private (signed) playback policy.
         const uploadResult = await this.muxService.createDirectUpload(
           {
             assetId: asset.id,
             fileName: asset.fileName,
-            corsOrigin: "*",
+            corsOrigin: "*", // TODO: Restrict in production
             playbackPolicy: "signed",
           },
           prisma,
         );
 
-        this.logger.debug(
-          LOG_MESSAGES.UPLOAD_URL_GENERATED.replace("%s", asset.id),
+        this.logger.log(
+          `Created lesson video asset ${asset.id} (Mux upload) with key ${asset.objectKey}`,
         );
 
         return {
@@ -127,119 +119,20 @@ export class AssetLessonService {
       });
     } catch (error) {
       this.logger.error(
-        LOG_MESSAGES.SERVICE_ERROR.replace("%s", "createLessonVideo").replace(
-          "%s",
-          error.message,
-        ),
+        `Failed to create lesson video asset for lesson ${dto.lessonId}: ${error.message}`,
         error.stack,
       );
       throw new BadRequestException(
-        `Failed to create lesson video: ${error.message}`,
+        `Failed to initiate lesson video upload: ${error.message}`,
       );
     }
   }
 
-  /**
-   * Creates a lesson document asset and generates an upload URL.
-   * The lesson's mediaAssetId is not updated immediately; it must be updated after upload confirmation.
-   *
-   * @param dto - LessonDocumentDto containing asset details.
-   * @returns AssetUploadResult with assetId, uploadUrl, and expiresAt.
-   * @throws BadRequestException if asset validation fails.
-   */
-  public async createLessonDocument(
-    dto: LessonDocumentDto,
-  ): Promise<AssetUploadResult> {
-    this.logger.debug(
-      LOG_MESSAGES.CREATE_ASSET.replace(
-        "%s",
-        `lesson document for ${dto.lessonId}`,
-      ),
-    );
-
-    // Validate asset options
-    const validationResult = this.assetValidationService.validateAssetOptions({
-      fileName: dto.fileName,
-      mimeType: dto.mimeType,
-      fileSizeBytes: dto.fileSizeBytes,
-      type: AssetType.DOCUMENT,
-    });
-
-    if (!validationResult.isValid) {
-      this.logger.warn(`Validation failed: ${validationResult.message}`);
-      throw new BadRequestException(validationResult.message);
-    }
-
-    const uniqueSuffix: string = Date.now().toString();
-
-    try {
-      return await this.prisma.$transaction(async (prisma) => {
-        // Create asset record without immediate lesson relation update.
-        const asset = await prisma.asset.create({
-          data: {
-            type: AssetType.DOCUMENT,
-            status: AssetStatus.PENDING,
-            visibility: AssetVisibility.PRIVATE,
-            bucketName: this.PRIVATE_BUCKET_NAME,
-            objectKey: `lessons/${dto.lessonId}/content/${uniqueSuffix}-${dto.fileName}`,
-            fileName: dto.fileName,
-            mimeType: dto.mimeType,
-            fileSizeBytes: dto.fileSizeBytes,
-            altText: dto.altText,
-            metadata: { ...dto.metadata, lessonId: dto.lessonId },
-          },
-        });
-
-        // Generate S3 upload URL.
-        const s3UploadResult = await this.s3Service.generateUploadUrl({
-          objectKey: asset.objectKey,
-          contentType: asset.mimeType,
-          bucketName: this.PRIVATE_BUCKET_NAME,
-          expirySeconds: this.UPLOAD_EXPIRY_SECONDS,
-          contentLength: asset.fileSizeBytes,
-        });
-
-        this.logger.debug(
-          LOG_MESSAGES.UPLOAD_URL_GENERATED.replace("%s", asset.id),
-        );
-
-        return {
-          assetId: asset.id,
-          uploadUrl: s3UploadResult.url,
-          expiresAt: s3UploadResult.expiresAt,
-        };
-      });
-    } catch (error) {
-      this.logger.error(
-        LOG_MESSAGES.SERVICE_ERROR.replace(
-          "%s",
-          "createLessonDocument",
-        ).replace("%s", error.message),
-        error.stack,
-      );
-      throw new BadRequestException(
-        `Failed to create lesson document: ${error.message}`,
-      );
-    }
-  }
-
-  /**
-   * Creates a lesson resource asset (supplementary material) and generates an upload URL.
-   * Resources can be either internal (file uploads) or external (URLs).
-   *
-   * @param dto - LessonResourceDto containing asset details.
-   * @returns AssetUploadResult with assetId, uploadUrl, and expiresAt for internal resources,
-   *          or just success info for external resources.
-   * @throws BadRequestException if asset validation fails.
-   */
   public async createLessonResource(
     dto: LessonResourceDto,
   ): Promise<AssetUploadResult> {
     this.logger.debug(
-      LOG_MESSAGES.CREATE_ASSET.replace(
-        "%s",
-        `lesson resource for ${dto.lessonId} (${dto.resourceType})`,
-      ),
+      `Creating lesson resource for ${dto.lessonId} (Type: ${dto.resourceType})`,
     );
 
     try {
@@ -249,10 +142,7 @@ export class AssetLessonService {
       return await this.createInternalLessonResource(dto);
     } catch (error) {
       this.logger.error(
-        LOG_MESSAGES.SERVICE_ERROR.replace(
-          "%s",
-          "createLessonResource",
-        ).replace("%s", error.message),
+        `Failed to create lesson resource for lesson ${dto.lessonId}: ${error.message}`,
         error.stack,
       );
       throw new BadRequestException(
@@ -261,15 +151,15 @@ export class AssetLessonService {
     }
   }
 
-  /**
-   * Creates an external lesson resource (URL-based)
-   *
-   * @param dto - LessonResourceDto containing resource details
-   * @returns AssetUploadResult with just success info (no upload needed)
-   */
   private async createExternalLessonResource(
     dto: LessonResourceDto,
   ): Promise<AssetUploadResult> {
+    if (!dto.externalUrl) {
+      throw new BadRequestException(
+        "External URL is required for external resources.",
+      );
+    }
+
     return await this.prisma.$transaction(async (prisma) => {
       const resource = await prisma.lessonResource.create({
         data: {
@@ -280,61 +170,70 @@ export class AssetLessonService {
         },
       });
 
-      this.logger.debug(
-        `External lesson resource created for lesson ${dto.lessonId} with ID ${resource.id}`,
+      this.logger.log(
+        `Created external lesson resource ${resource.id} for lesson ${dto.lessonId}`,
       );
 
       return {
         resourceId: resource.id,
         assetId: null,
-        uploadUrl: null,
+        uploadUrl: dto.externalUrl,
         expiresAt: null,
+        resourceType: ResourceType.EXTERNAL,
       };
     });
   }
 
-  /**
-   * Creates an internal lesson resource (file-based) and generates an upload URL
-   *
-   * @param dto - LessonResourceDto containing asset details
-   * @returns AssetUploadResult with assetId, uploadUrl, and expiresAt
-   */
   private async createInternalLessonResource(
     dto: LessonResourceDto,
   ): Promise<AssetUploadResult> {
-    // Validate asset options for internal resources
+    if (!(dto.fileName && dto.mimeType && dto.fileSizeBytes)) {
+      throw new BadRequestException(
+        "fileName, mimeType, and fileSizeBytes are required for internal resources.",
+      );
+    }
+
+    const assetType = MimeTypeUtil.getAssetTypeFromMimeType(dto.mimeType);
+
     const validationResult = this.assetValidationService.validateAssetOptions({
       fileName: dto.fileName,
       mimeType: dto.mimeType,
       fileSizeBytes: dto.fileSizeBytes,
-      type: AssetType.DOCUMENT,
+      type: assetType,
     });
 
     if (!validationResult.isValid) {
-      this.logger.warn(`Validation failed: ${validationResult.message}`);
+      this.logger.warn(
+        `Internal lesson resource validation failed: ${validationResult.message}`,
+      );
       throw new BadRequestException(validationResult.message);
     }
 
-    const uniqueSuffix: string = Date.now().toString();
+    const objectKey = generateObjectKey({
+      assetType: assetType,
+      entityType: "lesson_resource",
+      purpose: "attachment",
+      entityId: dto.lessonId,
+      originalFileName: dto.fileName,
+    });
 
     return await this.prisma.$transaction(async (prisma) => {
-      // Create asset record for the resource.
       const asset = await prisma.asset.create({
         data: {
-          type: AssetType.DOCUMENT,
+          type: assetType,
           status: AssetStatus.PENDING,
           visibility: AssetVisibility.PRIVATE,
           bucketName: this.PRIVATE_BUCKET_NAME,
-          objectKey: `lessons/${dto.lessonId}/resources/${uniqueSuffix}-${dto.fileName}`,
+          objectKey: objectKey,
           fileName: dto.fileName,
           mimeType: dto.mimeType,
           fileSizeBytes: dto.fileSizeBytes,
           altText: dto.altText,
+          isDownloadable: true,
           metadata: { ...dto.metadata, lessonId: dto.lessonId },
         },
       });
 
-      // Create a lesson resource record linking the lesson and the asset.
       const resource = await prisma.lessonResource.create({
         data: {
           lessonId: dto.lessonId,
@@ -344,7 +243,6 @@ export class AssetLessonService {
         },
       });
 
-      // Generate S3 upload URL for the resource.
       const s3UploadResult = await this.s3Service.generateUploadUrl({
         objectKey: asset.objectKey,
         contentType: asset.mimeType,
@@ -353,8 +251,8 @@ export class AssetLessonService {
         contentLength: asset.fileSizeBytes,
       });
 
-      this.logger.debug(
-        LOG_MESSAGES.UPLOAD_URL_GENERATED.replace("%s", asset.id),
+      this.logger.log(
+        `Created internal lesson resource ${resource.id} linked to asset ${asset.id} with key ${asset.objectKey}`,
       );
 
       return {
@@ -366,90 +264,108 @@ export class AssetLessonService {
     });
   }
 
-  /**
-   * Confirms that an asset has been successfully uploaded and updates its status.
-   * For video assets, this also starts MUX processing.
-   * For document assets, this verifies the upload to S3.
-   *
-   * @param assetId - ID of the asset to confirm
-   * @param user - The user confirming the upload, used for access control
-   * @throws NotFoundException if the asset is not found
-   * @throws BadRequestException if the asset is not in a valid state for confirmation
-   * @throws ForbiddenException if the user does not have access to confirm the asset
-   */
   public async confirmAssetUpload(
     assetId: string,
-    user: { id: string },
+    user: { id: string; role: UserRole },
   ): Promise<void> {
-    this.logger.debug(`Confirming upload for asset: ${assetId}`);
+    this.logger.debug(`Confirming lesson-related asset upload: ${assetId}`);
 
-    // Create ownership verification function to pass to status service
-    const verifyOwnership = async (asset: Asset): Promise<void> => {
-      // For lesson assets, verify that the user has instructor access to the lesson
+    const verifyOwnership = async (asset: Partial<Asset>): Promise<void> => {
+      if (user.role === UserRole.STUDENT) {
+        throw new ForbiddenException(
+          "Students cannot confirm lesson asset uploads.",
+        );
+      }
+
       const metadata = (asset.metadata as Record<string, unknown>) || {};
       const lessonId = metadata.lessonId as string;
 
       if (!lessonId) {
-        throw new BadRequestException("Missing lesson ID in asset metadata");
+        this.logger.error(`Asset ${assetId} is missing lessonId in metadata.`);
+        throw new BadRequestException(
+          "Cannot verify asset ownership: Missing lesson context.",
+        );
       }
 
-      // Verify the user has instructor access to the lesson
+      if (user.role === UserRole.ADMIN) {
+        return;
+      }
+
       await this.verifyInstructorLessonAccess(user.id, lessonId);
     };
 
-    // Use the centralized asset confirmation service
     await this.assetStatusService.confirmAssetUpload(assetId, verifyOwnership);
+
+    this.logger.log(`Lesson-related asset ${assetId} confirmed successfully.`);
   }
 
-  /**
-   * Generates a download URL for a lesson asset or resource.
-   *
-   * @param assetId - The asset ID.
-   * @returns AssetDownloadResult with downloadUrl, fileName, mimeType, fileSizeBytes, and expiresAt.
-   * @throws NotFoundException if the asset is not found.
-   * @throws ForbiddenException if the asset is not downloadable.
-   */
   public async generateDownloadUrl(
-    assetId: string,
+    resourceId: string,
     user: User,
   ): Promise<AssetDownloadResult> {
-    this.logger.debug(`Generating download URL for asset: ${assetId}`);
+    this.logger.debug(
+      `Generating download URL for lesson resource: ${resourceId}`,
+    );
 
-    if (user.role === UserRole.STUDENT) {
-      const hasAccess = await this.verifyStudentAssetAccess(user.id, assetId);
-      if (!hasAccess) {
-        throw new ForbiddenException("You do not have access to this resource");
-      }
-    }
-
-    const asset = await this.prisma.asset.findUnique({
-      where: { id: assetId },
+    const resource = await this.prisma.lessonResource.findUnique({
+      where: { id: resourceId },
+      include: {
+        asset: true,
+        lesson: { select: { id: true } },
+      },
     });
-
-    if (!asset) {
-      const errorMessage = ERROR_MESSAGES.ASSET_NOT_FOUND.replace(
-        "%s",
-        assetId,
-      );
+    if (
+      !resource ||
+      resource.resourceType !== ResourceType.INTERNAL ||
+      !resource.asset
+    ) {
+      const errorMessage = `Internal resource or associated asset not found for ID: ${resourceId}`;
       this.logger.warn(errorMessage);
       throw new NotFoundException(errorMessage);
     }
 
-    if (!asset.isDownloadable) {
-      const errorMessage = "Asset is not downloadable";
-      this.logger.warn(`${errorMessage} (assetId: ${assetId})`);
-      throw new ForbiddenException(errorMessage);
+    const asset = resource.asset;
+    const lessonId = resource.lesson.id;
+
+    if (asset.status !== AssetStatus.READY) {
+      const errorMessage = `Asset ${asset.id} for resource ${resourceId} is not ready for download (Status: ${asset.status})`;
+      this.logger.warn(errorMessage);
+      throw new BadRequestException("Resource file is not yet available.");
     }
 
+    if (!asset.isDownloadable) {
+      const errorMessage = `Asset ${asset.id} (Resource: ${resourceId}) is not configured for download.`;
+      this.logger.warn(errorMessage);
+      throw new ForbiddenException("This resource cannot be downloaded.");
+    }
+
+    if (user.role === UserRole.STUDENT) {
+      const hasAccess = await this.verifyStudentLessonAccess(user.id, lessonId);
+      if (!hasAccess) {
+        throw new ForbiddenException(
+          "You do not have access to download resources for this lesson.",
+        );
+      }
+    } else if (user.role !== UserRole.ADMIN) {
+      try {
+        await this.verifyInstructorLessonAccess(user.id, lessonId);
+      } catch (_error) {
+        throw new ForbiddenException(
+          "You do not have permission to download resources for this lesson.",
+        );
+      }
+    }
     try {
       const downloadResult = await this.s3Service.generateDownloadUrl({
         objectKey: asset.objectKey,
-        bucketName: this.PRIVATE_BUCKET_NAME,
+        bucketName: asset.bucketName,
         fileName: asset.fileName,
         expirySeconds: this.DOWNLOAD_EXPIRY_SECONDS,
       });
 
-      this.logger.debug(`Download URL generated for asset: ${assetId}`);
+      this.logger.debug(
+        `Download URL generated for resource ${resourceId} (Asset: ${asset.id})`,
+      );
 
       return {
         downloadUrl: downloadResult.url,
@@ -460,177 +376,227 @@ export class AssetLessonService {
       };
     } catch (error) {
       this.logger.error(
-        ERROR_MESSAGES.DOWNLOAD_URL_GENERATION_FAILED.replace("%s", assetId),
+        `Failed to generate download URL for resource ${resourceId} (Asset ${asset.id}): ${error.message}`,
         error.stack,
       );
-      throw new BadRequestException(
-        `Failed to generate download URL: ${error.message}`,
+      throw new InternalServerErrorException(
+        "Failed to generate download link.",
       );
     }
   }
 
-  /**
-   * Retrieves lesson resource assets.
-   *
-   * @param lessonId - The lesson ID.
-   * @returns An array of lesson resources with id, title, type, assetId.
-   */
   public async getLessonResources(lessonId: string): Promise<
     Array<{
       id: string;
       title: string;
-      type: AssetType;
-      assetId: string;
+      resourceType: ResourceType;
+      assetId: string | null;
+      assetType: AssetType | null;
+      externalUrl: string | null;
     }>
   > {
     const resources = await this.prisma.lessonResource.findMany({
-      where: { lessonId, asset: { deletedAt: null } },
-      include: { asset: true },
+      where: {
+        lessonId,
+        OR: [
+          { resourceType: ResourceType.EXTERNAL },
+          {
+            resourceType: ResourceType.INTERNAL,
+            asset: { status: AssetStatus.READY },
+          },
+        ],
+      },
+      include: {
+        asset: {
+          select: { id: true, type: true, status: true },
+        },
+      },
       orderBy: { createdAt: "asc" },
     });
+
     return resources.map((resource) => ({
       id: resource.id,
       title: resource.title,
-      type: resource.asset?.type || AssetType.DOCUMENT,
+      resourceType: resource.resourceType,
       assetId: resource.assetId,
+      assetType: resource.asset?.type || null,
+      externalUrl: resource.externalUrl,
     }));
   }
 
-  /**
-   * Retrieves lesson video streaming data.
-   *
-   * @param lessonId - The lesson ID.
-   * @returns An object with streamingUrl, thumbnailUrl, and playbackId.
-   */
   public async getLessonVideoData(
     lessonId: string,
   ): Promise<VideoPlaybackData | null> {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
-      include: { mediaAsset: true },
+      select: {
+        mediaAsset: {
+          select: {
+            id: true,
+            type: true,
+            status: true,
+            muxPlaybackId: true,
+          },
+        },
+      },
     });
-    if (!lesson?.mediaAsset || lesson.mediaAsset.type !== AssetType.VIDEO) {
+
+    const asset = lesson?.mediaAsset;
+
+    if (
+      !asset ||
+      asset.type !== AssetType.VIDEO ||
+      asset.status !== AssetStatus.READY ||
+      !asset.muxPlaybackId
+    ) {
+      this.logger.debug(
+        `Lesson video data not available or not ready for lesson ${lessonId}`,
+      );
       return null;
     }
-    const asset = lesson.mediaAsset;
-    if (asset.muxPlaybackId) {
+
+    try {
       return await this.muxService.getVideoPlaybackData(asset.muxPlaybackId, {
         private: true,
       });
+    } catch (error) {
+      this.logger.error(
+        `Failed to get Mux data for lesson ${lessonId} (Asset ${asset.id}): ${error.message}`,
+        error.stack,
+      );
+      return null;
     }
-    return null;
   }
 
-  /**
-   * Verifies that an instructor has access to a lesson.
-   *
-   * @param instructorId - The instructor's user ID.
-   * @param lessonId - The lesson ID.
-   * @throws ForbiddenException if access is not permitted.
-   */
   public async verifyInstructorLessonAccess(
     instructorId: string,
     lessonId: string,
   ): Promise<void> {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: { chapter: { select: { courseId: true } } },
+    });
+
+    if (!lesson?.chapter?.courseId) {
+      throw new NotFoundException(
+        `Lesson ${lessonId} or its course not found.`,
+      );
+    }
+
+    const courseId = lesson.chapter.courseId;
+
     const course = await this.prisma.course.findFirst({
       where: {
+        id: courseId,
         OR: [
           { creatorId: instructorId },
-          { instructors: { some: { instructorId } } },
+          { instructors: { some: { instructorId: instructorId } } },
         ],
-        chapters: {
-          some: {
-            lessons: {
-              some: { id: lessonId },
-            },
-          },
-        },
       },
+      select: { id: true },
     });
+
     if (!course) {
+      this.logger.warn(
+        `Instructor ${instructorId} access denied for lesson ${lessonId} (Course ${courseId})`,
+      );
       throw new ForbiddenException(
-        "You do not have instructor access to this lesson",
+        "You do not have instructor access to this lesson's course.",
       );
     }
   }
 
-  /**
-   * Verifies that a student has access to a lesson.
-   *
-   * @param studentId - The student's user ID.
-   * @param lessonId - The lesson ID.
-   * @returns True if the student is enrolled and has access, false otherwise.
-   */
   public async verifyStudentLessonAccess(
     studentId: string,
     lessonId: string,
   ): Promise<boolean> {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: { chapter: { select: { courseId: true } } },
+    });
+
+    if (!lesson?.chapter?.courseId) {
+      this.logger.warn(
+        `Could not find course context for lesson ${lessonId} during student access check.`,
+      );
+      return false;
+    }
+
+    const courseId = lesson.chapter.courseId;
+
     const enrollment = await this.prisma.enrollment.findFirst({
       where: {
         userId: studentId,
+        courseId: courseId,
         status: EnrollmentStatus.ACTIVE,
-        course: {
-          chapters: {
-            some: {
-              lessons: {
-                some: { id: lessonId },
-              },
-            },
-          },
-        },
       },
+      select: { id: true },
     });
+
     return !!enrollment;
   }
 
-  /**
-   * Verifies that a student has access to a specific asset.
-   *
-   * @param studentId - The student's user ID.
-   * @param assetId - The asset ID.
-   * @returns True if the student has access, false otherwise.
-   * @throws NotFoundException if the asset is not found.
-   */
-  public async verifyStudentAssetAccess(
-    studentId: string,
-    assetId: string,
-  ): Promise<boolean> {
-    const asset = await this.prisma.asset.findUnique({
-      where: { id: assetId },
-      include: {
-        lessonResources: {
-          include: {
-            lesson: {
-              include: {
-                chapter: {
-                  include: {
-                    course: {
-                      include: {
-                        enrollments: {
-                          where: {
-                            userId: studentId,
-                            status: EnrollmentStatus.ACTIVE,
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
+  public async deleteLessonResource(resourceId: string): Promise<void> {
+    this.logger.log(`Attempting to delete lesson resource: ${resourceId}`);
+
+    await this.prisma.$transaction(async (prisma) => {
+      const resource = await prisma.lessonResource.findUnique({
+        where: { id: resourceId },
+        select: { id: true, assetId: true, asset: true },
+      });
+
+      if (!resource) {
+        throw new NotFoundException(
+          `Resource with ID "${resourceId}" not found.`,
+        );
+      }
+
+      await prisma.lessonResource.delete({
+        where: { id: resourceId },
+      });
+      this.logger.log(`Deleted LessonResource record ${resourceId} from DB.`);
+
+      if (resource.assetId && resource.asset) {
+        const asset = resource.asset;
+        this.logger.log(
+          `Resource ${resourceId} is internal, proceeding to delete asset ${asset.id}.`,
+        );
+
+        if (asset.bucketName !== "mux") {
+          const deletedFromS3 = await this.s3Service.deleteObject(
+            asset.bucketName,
+            asset.objectKey,
+          );
+          if (deletedFromS3) {
+            this.logger.log(
+              `Deleted object ${asset.objectKey} from S3 bucket ${asset.bucketName}.`,
+            );
+          } else {
+            this.logger.warn(
+              `Failed to delete object ${asset.objectKey} from S3 bucket ${asset.bucketName}. Asset record will still be deleted.`,
+            );
+          }
+        } else {
+          // Handle Mux asset deletion if resources could ever be Mux videos
+          // await this.muxService.deleteAsset(asset.muxAssetId);
+          this.logger.log(
+            `Asset ${asset.id} is Mux-based, skipping S3 deletion. Mux deletion logic TBD if needed for resources.`,
+          );
+        }
+
+        await prisma.asset.delete({
+          where: { id: asset.id },
+        });
+        this.logger.log(`Deleted Asset record ${asset.id} from DB.`);
+      } else {
+        this.logger.log(
+          `Resource ${resourceId} is external or has no linked asset, no asset deletion needed.`,
+        );
+      }
     });
 
-    if (!asset) {
-      throw new NotFoundException(`Asset with ID ${assetId} not found`);
-    }
-
-    const hasAccess = asset.lessonResources.some(
-      (resource) => resource.lesson?.chapter?.course?.enrollments.length > 0,
+    this.logger.log(
+      `Successfully deleted lesson resource ${resourceId} and associated data.`,
     );
-
-    return hasAccess;
   }
 }

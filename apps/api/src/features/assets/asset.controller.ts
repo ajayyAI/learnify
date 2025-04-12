@@ -2,6 +2,7 @@ import { CurrentUser, Public, Roles } from "@/core/decorators";
 import {
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   HttpCode,
@@ -393,5 +394,34 @@ export class AssetController {
         assetId,
       },
     };
+  }
+
+  /**
+   * Delete a lesson resource.
+   *
+   * @param resourceId - The ID of the resource to delete.
+   * @returns No content on success.
+   */
+  @Delete("lesson/resource/:resourceId")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete a lesson resource" })
+  @ApiParam({ name: "resourceId", description: "ID of the resource to delete" })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: "Resource deleted successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Resource not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have permission",
+  })
+  public async deleteLessonResource(
+    @Param("resourceId") resourceId: string,
+  ): Promise<void> {
+    await this.assetLessonService.deleteLessonResource(resourceId);
   }
 }
