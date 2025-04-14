@@ -5,6 +5,7 @@ import { ContentType } from '@/types';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo, useCallback, useState } from 'react';
+import type * as React from 'react';
 import { SortableItem } from '../sortable-item';
 import type {
   DocumentContent,
@@ -12,15 +13,10 @@ import type {
   LessonItemProps,
 } from '../types';
 
-// Word count per minute for reading time calculation
 const WORDS_PER_MINUTE = 200;
 
-// Regular expression for splitting text into words
 const WORD_SPLIT_REGEX = /\s+/;
 
-/**
- * Component for editing document (article) content
- */
 export const DocumentContentEditor = memo(function DocumentContentEditor({
   chapter,
   lesson,
@@ -28,7 +24,6 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
   onToggle,
   onUpdate,
 }: LessonItemProps) {
-  // Initialize content state from existing lesson content or default values
   const [content, setContent] = useState<DocumentContentData>({
     format: 'richtext',
     body: (lesson.content as DocumentContent | undefined)?.data?.body || '',
@@ -48,19 +43,11 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
 
   const [error, setError] = useState<string>('');
 
-  /**
-   * Calculate reading time based on word count
-   * @param text Document content
-   * @returns Estimated reading time in minutes
-   */
   const calculateReadingTime = useCallback((text: string): number => {
     const wordCount = text.split(WORD_SPLIT_REGEX).length;
     return Math.max(1, Math.ceil(wordCount / WORDS_PER_MINUTE));
   }, []);
 
-  /**
-   * Handle save document content
-   */
   const handleSave = useCallback(() => {
     if (!content.body.trim()) {
       setError('Document content is required');
@@ -73,7 +60,6 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
         contentType: ContentType.DOCUMENT,
         data: {
           ...content,
-          // Calculate estimated reading time if not provided
           readingTimeMinutes:
             content.readingTimeMinutes || calculateReadingTime(content.body),
           lastUpdated: new Date().toISOString(),
@@ -85,9 +71,6 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
     onUpdate(chapter.id, lesson.id, documentContent);
   }, [chapter.id, content, lesson.id, onUpdate, calculateReadingTime]);
 
-  /**
-   * Handle content body changes
-   */
   const handleContentChange = useCallback(
     (body: string) => {
       setContent((prev) => ({ ...prev, body }));
@@ -95,6 +78,10 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
     },
     [error]
   );
+
+  const stopPropagation = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+  };
 
   return (
     <SortableItem id={`lesson-${lesson.id}`}>
@@ -127,14 +114,17 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
         </div>
         <div className="border-t p-3">
           <div className="mb-3">
-            <p className="mb-2 font-medium text-sm">Document Content</p>
-            <RichTextEditor
-              value={content.body}
-              onChange={handleContentChange}
-              error={error}
-              mode="full"
-              placeholder="Enter your article content here..."
-            />
+            <p className="mb-2 font-medium text-sm">Article Content</p>
+            {/* biome-ignore lint/nursery/noStaticElementInteractions: Prevents dnd-kit activation */}
+            <div onKeyDown={stopPropagation}>
+              <RichTextEditor
+                value={content.body}
+                onChange={handleContentChange}
+                error={error}
+                mode="full"
+                placeholder="Enter your article content here..."
+              />
+            </div>
           </div>
         </div>
       </div>

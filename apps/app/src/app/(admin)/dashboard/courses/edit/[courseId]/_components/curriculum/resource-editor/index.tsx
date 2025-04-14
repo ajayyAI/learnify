@@ -1,7 +1,6 @@
 'use client';
 
 import { useDeleteLessonResource, useLessonResources } from '@/hooks/resource';
-import { Button } from '@learnify/design-system/components/ui/button';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -12,12 +11,8 @@ import { ensureUniqueIds } from './utils';
 
 export function ResourceEditor({
   resources: initialResources,
-  onSave,
-  onCancel,
   lessonId,
 }: ResourceEditorProps) {
-  const [isLoading, setIsLoading] = useState(false);
-
   const { data: apiResources, isLoading: isLoadingResources } =
     useLessonResources(lessonId);
 
@@ -31,7 +26,6 @@ export function ResourceEditor({
         ...resource,
         lessonId,
       }));
-
       setCurrentResources(ensureUniqueIds(formattedResources));
     }
   }, [apiResources, lessonId]);
@@ -48,7 +42,6 @@ export function ResourceEditor({
     );
 
     if (!id.startsWith('temp-')) {
-      setIsLoading(true);
       deleteResource.mutate(id, {
         onError: () => {
           if (apiResources) {
@@ -61,15 +54,8 @@ export function ResourceEditor({
           }
           toast.error('Failed to remove resource');
         },
-        onSettled: () => {
-          setIsLoading(false);
-        },
       });
     }
-  };
-
-  const handleSave = () => {
-    onSave(currentResources);
   };
 
   return (
@@ -89,32 +75,6 @@ export function ResourceEditor({
           <AddResourceForm onAdd={handleAddResource} lessonId={lessonId} />
         </>
       )}
-      <div className="mt-4 flex justify-end gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onCancel}
-          disabled={isLoading}
-          className="text-white"
-        >
-          Cancel
-        </Button>
-        <Button
-          variant="default"
-          size="sm"
-          onClick={handleSave}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            'Save'
-          )}
-        </Button>
-      </div>
     </div>
   );
 }

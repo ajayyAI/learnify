@@ -28,11 +28,6 @@ interface ChapterListProps {
     lessonId: string,
     description: string
   ) => void;
-  onLessonResourcesSave: (
-    chapterId: string,
-    lessonId: string,
-    resources: Lesson['resources']
-  ) => void;
   onToggleLessonExpand: (chapterId: string, lessonId: string) => void;
   onCancel: (id: string) => void;
   isDragging: boolean;
@@ -51,7 +46,6 @@ export function ChapterList({
   onLessonDescription,
   onLessonResources,
   onLessonDescriptionSave,
-  onLessonResourcesSave,
   onToggleLessonExpand,
   onCancel,
   isDragging,
@@ -73,7 +67,6 @@ export function ChapterList({
             onLessonDescription={onLessonDescription}
             onLessonResources={onLessonResources}
             onLessonDescriptionSave={onLessonDescriptionSave}
-            onLessonResourcesSave={onLessonResourcesSave}
             onToggleLessonExpand={onToggleLessonExpand}
             onCancel={onCancel}
             isDragging={isDragging}

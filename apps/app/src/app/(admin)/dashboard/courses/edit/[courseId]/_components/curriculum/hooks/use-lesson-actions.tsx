@@ -314,16 +314,6 @@ export function useLessonActions({
     [handleUpdateLesson]
   );
 
-  const handleLessonResourcesSave = useCallback(
-    (chapterId: string, lessonId: string, resources: Lesson['resources']) => {
-      handleUpdateLesson(chapterId, lessonId, {
-        content: { resources },
-        state: 'view',
-      });
-    },
-    [handleUpdateLesson]
-  );
-
   return {
     handleAddLesson,
     handleUpdateLesson,
@@ -335,6 +325,5 @@ export function useLessonActions({
     handleLessonDescription,
     handleLessonResources,
     handleLessonDescriptionSave,
-    handleLessonResourcesSave,
   };
 }

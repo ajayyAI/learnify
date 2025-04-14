@@ -116,7 +116,6 @@ export function CurriculumBuilder() {
     handleLessonDescription,
     handleLessonResources,
     handleLessonDescriptionSave,
-    handleLessonResourcesSave,
   } = useLessonActions({
     courseId,
     allChapters,
@@ -161,7 +160,6 @@ export function CurriculumBuilder() {
               onLessonDescription={handleLessonDescription}
               onLessonResources={handleLessonResources}
               onLessonDescriptionSave={handleLessonDescriptionSave}
-              onLessonResourcesSave={handleLessonResourcesSave}
               onToggleLessonExpand={handleToggleLessonExpand}
               onCancel={handleCancelChapter}
               isDragging={isDragging}

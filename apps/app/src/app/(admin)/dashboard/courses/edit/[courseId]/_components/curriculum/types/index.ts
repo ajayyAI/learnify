@@ -108,17 +108,11 @@ export interface LessonItemProps {
     lessonId: string,
     description: string
   ) => void;
-  onLessonResourcesSave: (
-    chapterId: string,
-    lessonId: string,
-    resources: Lesson['resources']
-  ) => void;
   onToggleExpand: (chapterId: string, lessonId: string) => void;
 }
 
 export interface ResourceEditorProps {
   resources: Resource[];
-  onSave: (resources: Resource[]) => void;
   onCancel: () => void;
   lessonId: string;
 }

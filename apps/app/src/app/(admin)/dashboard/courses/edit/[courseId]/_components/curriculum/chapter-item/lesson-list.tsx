@@ -31,11 +31,6 @@ interface LessonListProps {
     lessonId: string,
     description: string
   ) => void;
-  onLessonResourcesSave: (
-    chapterId: string,
-    lessonId: string,
-    resources: Lesson['resources']
-  ) => void;
   onToggleLessonExpand: (chapterId: string, lessonId: string) => void;
   isDragging: boolean;
 }
@@ -50,7 +45,6 @@ export function LessonList({
   onLessonDescription,
   onLessonResources,
   onLessonDescriptionSave,
-  onLessonResourcesSave,
   onToggleLessonExpand,
   isDragging,
 }: LessonListProps) {
@@ -73,7 +67,6 @@ export function LessonList({
               onLessonDescription={onLessonDescription}
               onLessonResources={onLessonResources}
               onLessonDescriptionSave={onLessonDescriptionSave}
-              onLessonResourcesSave={onLessonResourcesSave}
               onToggleExpand={onToggleLessonExpand}
             />
             {lessonIndex < chapter.lessons.length - 1 && (

@@ -248,9 +248,8 @@ export function RichTextEditor({
   return (
     <div
       className={cn(
-        'relative rounded-md border bg-background focus-within:border-primary focus-within:ring-1 focus-within:ring-primary',
-        error &&
-          'border-destructive focus-within:border-destructive focus-within:ring-destructive'
+        'relative rounded-md border bg-background',
+        error && 'border-destructive'
       )}
     >
       <TooltipProvider delayDuration={100}>

@@ -57,20 +57,8 @@ export const LessonDescription = memo(function LessonDescription({
             <span className="font-medium text-sm">{`Lesson ${lessonIndex + 1}: `}</span>
             <span className="ml-1 text-sm">{lesson.title}</span>
           </div>
-        </div>
-        <div className="border-t p-4">
-          <div className="mb-2 font-medium text-xs">Lesson Description</div>
-          {/* biome-ignore lint/nursery/noStaticElementInteractions: <explanation> */}
-          <div onKeyDown={stopPropagation}>
-            <RichTextEditor
-              id={`lesson-description-editor-${lesson.id}`}
-              value={description}
-              onChange={handleDescriptionChange}
-              error={descriptionError || undefined}
-              placeholder="Enter lesson description..."
-            />
-          </div>
-          <div className="mt-4 flex justify-end gap-2">
+
+          <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="sm"
@@ -87,6 +75,20 @@ export const LessonDescription = memo(function LessonDescription({
             >
               <Check size={16} className="mr-1" /> Save
             </Button>
+          </div>
+        </div>
+
+        <div className="border-t p-4">
+          <div className="mb-2 font-medium">Lesson Description</div>
+          {/* biome-ignore lint/nursery/noStaticElementInteractions: <explanation> */}
+          <div onKeyDown={stopPropagation}>
+            <RichTextEditor
+              id={`lesson-description-editor-${lesson.id}`}
+              value={description}
+              onChange={handleDescriptionChange}
+              error={descriptionError || undefined}
+              placeholder="Enter lesson description..."
+            />
           </div>
         </div>
       </div>

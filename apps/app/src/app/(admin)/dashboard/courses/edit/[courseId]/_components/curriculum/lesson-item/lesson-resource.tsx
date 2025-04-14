@@ -1,6 +1,7 @@
 'use client';
 
-import { CheckCircle2, GripVertical } from 'lucide-react';
+import { Button } from '@learnify/design-system/components/ui/button';
+import { CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo } from 'react';
 import { ResourceEditor } from '../resource-editor';
 import { SortableItem } from '../sortable-item';
@@ -10,9 +11,12 @@ export const LessonResources = memo(function LessonResources({
   chapter,
   lesson,
   lessonIndex,
-  onLessonResourcesSave,
   onToggle,
 }: LessonItemProps) {
+  const handleCancelClick = () => {
+    onToggle(chapter.id, lesson.id);
+  };
+
   return (
     <SortableItem id={`lesson-${lesson.id}`}>
       <div className="my-2 overflow-hidden rounded-md border bg-background">
@@ -28,15 +32,23 @@ export const LessonResources = memo(function LessonResources({
             <span className="font-medium text-sm">{`Lesson ${lessonIndex + 1}: `}</span>
             <span className="ml-1 text-sm">{lesson.title}</span>
           </div>
+
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleCancelClick}
+              className="border border-white/10"
+            >
+              <X size={16} className="mr-1" /> Cancel
+            </Button>
+          </div>
         </div>
         <div className="border-t p-4">
           <ResourceEditor
-            resources={lesson.resources}
-            onSave={(resources) =>
-              onLessonResourcesSave(chapter.id, lesson.id, resources)
-            }
-            onCancel={() => onToggle(chapter.id, lesson.id)}
+            resources={lesson.resources || []}
             lessonId={lesson.id}
+            onCancel={handleCancelClick}
           />
         </div>
       </div>

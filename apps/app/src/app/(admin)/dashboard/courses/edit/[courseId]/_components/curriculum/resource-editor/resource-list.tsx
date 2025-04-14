@@ -204,7 +204,7 @@ function renderExternalLink(url: string) {
 function renderFileInfo(fileName: string, fileSizeBytes?: number) {
   return (
     <div className="flex items-center gap-1">
-      <span className='max-w-[220px] truncate text-muted-foreground text-sm'>
+      <span className="max-w-[220px] truncate text-muted-foreground text-sm">
         {fileName}
         {fileSizeBytes && (
           <span className="ml-1 text-xs ">
