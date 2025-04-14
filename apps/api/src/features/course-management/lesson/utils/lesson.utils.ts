@@ -25,11 +25,36 @@ export const DOCUMENT_VALIDATION = {
     "figcaption",
     "section",
     "article",
+    "div",
+    "span",
+    "p",
+    "br",
+    "strong",
+    "em",
+    "u",
+    "ol",
+    "ul",
+    "li",
+    "blockquote",
+    "pre",
+    "code",
+    "hr",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
   ],
   ALLOWED_HTML_ATTRIBUTES: {
     ...sanitizeHtml.defaults.allowedAttributes,
     img: ["src", "alt", "title", "width", "height"],
-    a: ["href", "target", "rel"],
+    a: ["href", "target", "rel", "class"],
+    // Allow TipTap's class and data attributes
+    "*": ["class", "style", "data-*", "align"],
+    div: ["class", "style", "data-*"],
+    p: ["class", "style", "data-*", "align"],
+    span: ["class", "style", "data-*"],
   },
   SANITIZATION_THRESHOLD: 0.8, // 80% of content should remain after sanitization
 };
@@ -126,23 +151,6 @@ function validateMarkdownLinks(body: string): void {
 }
 
 /**
- * Validates if a URL is valid for links
- * @param url - The URL to validate
- * @returns True if URL is valid
- */
-function isValidLinkUrl(url: string): boolean {
-  if (!url) {
-    return false;
-  }
-  return (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("/") ||
-    url.startsWith("#")
-  );
-}
-
-/**
  * Validates Markdown content for structure and correctness
  * @param body - The Markdown content to validate
  * @throws BadRequestException if Markdown validation fails
@@ -163,73 +171,40 @@ function validateMarkdownContent(body: string): void {
 }
 
 /**
- * Validates Rich Text content (JSON format)
+ * Validates Rich Text content (from TipTap editor)
  * @param body - The Rich Text content to validate
  * @throws BadRequestException if Rich Text validation fails
  */
 function validateRichTextContent(body: string): void {
   try {
-    const parsedContent = JSON.parse(body);
-    if (!(parsedContent.blocks && Array.isArray(parsedContent.blocks))) {
-      throw new BadRequestException(
-        "Rich text content must contain a 'blocks' array.",
-      );
-    }
-    if (parsedContent.blocks.length === 0) {
-      throw new BadRequestException(
-        "Rich text content must contain at least one content block.",
-      );
-    }
-    const serializedContent = JSON.stringify(parsedContent);
-    if (
-      serializedContent.includes("<script") ||
-      serializedContent.includes("javascript:")
-    ) {
-      throw new BadRequestException(
-        "Rich text content contains potentially harmful script tags or JavaScript URIs.",
-      );
-    }
+    // For richtext format from TipTap, we directly validate as HTML
+    // since TipTap outputs HTML, not JSON
+    validateHtmlContent(body);
   } catch (error) {
     if (error instanceof BadRequestException) {
       throw error;
     }
     throw new BadRequestException(
-      "Invalid rich text content format. Content must be valid JSON.",
+      "Invalid rich text content format.",
     );
   }
 }
 
 /**
- * Validates the document body content based on its format
- * @param body - The document body content
- * @param format - The format of the document
- * @param isDraft - Whether the document is a draft
- * @throws BadRequestException if validation fails
+ * Validates if a URL is valid for links
+ * @param url - The URL to validate
+ * @returns True if URL is valid
  */
-function validateDocumentBody(
-  body: string,
-  format: ContentFormat,
-  isDraft: boolean,
-): void {
-  const trimmedBody = body.trim();
-  if (isDraft) {
-    validateDraftBodyLength(trimmedBody);
-  } else {
-    validateBodyLength(trimmedBody);
+function isValidLinkUrl(url: string): boolean {
+  if (!url) {
+    return false;
   }
-  switch (format) {
-    case CONTENT_FORMATS.HTML:
-      validateHtmlContent(trimmedBody);
-      break;
-    case CONTENT_FORMATS.MARKDOWN:
-      validateMarkdownContent(trimmedBody);
-      break;
-    case CONTENT_FORMATS.RICHTEXT:
-      validateRichTextContent(trimmedBody);
-      break;
-    default:
-      throw new BadRequestException(`Unsupported document format: ${format}`);
-  }
+  return (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("/") ||
+    url.startsWith("#")
+  );
 }
 
 /**
@@ -352,6 +327,39 @@ function createDocumentContent(
         ? documentData.showTableOfContents
         : undefined,
   };
+}
+
+/**
+ * Validates the document body content based on its format
+ * @param body - The document body content
+ * @param format - The format of the document
+ * @param isDraft - Whether the document is a draft
+ * @throws BadRequestException if validation fails
+ */
+function validateDocumentBody(
+  body: string,
+  format: ContentFormat,
+  isDraft: boolean,
+): void {
+  const trimmedBody = body.trim();
+  if (isDraft) {
+    validateDraftBodyLength(trimmedBody);
+  } else {
+    validateBodyLength(trimmedBody);
+  }
+  switch (format) {
+    case CONTENT_FORMATS.HTML:
+      validateHtmlContent(trimmedBody);
+      break;
+    case CONTENT_FORMATS.MARKDOWN:
+      validateMarkdownContent(trimmedBody);
+      break;
+    case CONTENT_FORMATS.RICHTEXT:
+      validateRichTextContent(trimmedBody);
+      break;
+    default:
+      throw new BadRequestException(`Unsupported document format: ${format}`);
+  }
 }
 
 /**

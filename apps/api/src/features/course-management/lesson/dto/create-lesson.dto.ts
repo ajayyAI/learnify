@@ -3,63 +3,65 @@ import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
 /**
- * Schema for document-type lesson content
+ * Schema for document-type lesson content data
  */
-const DocumentContentSchema = z.object({
-  // Document format type
+const DocumentContentDataSchema = z.object({
   format: z
     .enum(["markdown", "html", "richtext"])
-    .describe("Format of the document content"),
+    .describe("Format of the document content ('richtext' implies HTML from editor)"),
 
-  // Main document content
   body: z
     .string()
-    .min(1, { message: "Document body is required" })
-    .describe("The main textual content of the document"),
+    .min(1, { message: "Document body cannot be empty" })
+    .describe("The main content (HTML for 'html'/'richtext', Markdown for 'markdown')"),
 
-  // Basic metadata
   readingTimeMinutes: z
     .number()
     .int()
     .min(1)
     .optional()
-    .describe("Estimated time to read the document in minutes"),
+    .describe("Estimated reading time in minutes (optional)"),
 
-  author: z.string().optional().describe("Author of the document content"),
+  author: z
+    .string()
+    .max(100)
+    .optional()
+    .describe("Author of the document content (optional)"),
 
   lastUpdated: z
     .string()
-    .datetime()
+    .datetime({ message: "Must be a valid ISO 8601 date string" })
     .optional()
-    .describe("ISO datetime when the document was last updated"),
+    .describe("ISO datetime when the document was last updated (optional, defaults to now on save)"),
 
-  // Simple resources list
   resources: z
     .array(
       z.object({
         type: z.enum(["link", "attachment"]),
-        title: z.string().min(1),
-        url: z.string().url().optional(),
-        assetId: z.string().optional(),
-      }),
+        title: z.string().min(1).max(100), 
+        url: z.string().url().optional(), 
+        assetId: z.string().min(1).optional(),
+      }).refine(data => { 
+        if (data.type === 'link') return !!data.url;
+        if (data.type === 'attachment') return !!data.assetId;
+        return false;
+      }, { message: "Link type requires url, Attachment type requires assetId" })
     )
+    .max(20, { message: "Cannot exceed 20 resources" }) 
     .optional()
-    .describe("Related resources for the document"),
+    .describe("Related resources (links or attachments, max 20)"),
 
-  // Basic display options
   showTableOfContents: z
     .boolean()
-    .default(false)
-    .describe("Whether to display a table of contents"),
+    .optional() 
+    .describe("Whether to display a table of contents (optional)"),
 });
 
-// Discriminated union for lesson content based on content type
 export const LessonContentSchema = z.discriminatedUnion("contentType", [
   z.object({
     contentType: z.literal(ContentType.DOCUMENT),
-    data: DocumentContentSchema,
+    data: DocumentContentDataSchema,
   }),
-  // Add other content types here as needed
 ]);
 
 export const baseCreateLessonSchema = z
@@ -67,15 +69,17 @@ export const baseCreateLessonSchema = z
     chapterId: z
       .string()
       .trim()
-      .min(1, { message: "Chapter ID is required" })
-      .describe("ID of the chapter this lesson belongs to"),
+      .min(1, { message: "Chapter ID is required" }),
     title: z
       .string()
       .trim()
       .min(1, { message: "Title is required" })
-      .max(100, { message: "Title cannot exceed 100 characters" })
-      .describe("Lesson title"),
-    description: z.string().trim().optional().describe("Lesson description"),
+      .max(100, { message: "Title cannot exceed 100 characters" }),
+    description: z
+      .string()
+      .trim()
+      .max(500, { message: "Description cannot exceed 500 characters" }) 
+      .optional(),
     contentType: z
       .nativeEnum(ContentType)
       .describe("Type of content (VIDEO, DOCUMENT, QUIZ, ASSIGNMENT)"),
@@ -84,23 +88,20 @@ export const baseCreateLessonSchema = z
       .int()
       .min(0, { message: "Display order must be a non-negative integer" })
       .optional()
-      .describe(
-        "Order of the lesson within the chapter (auto-assigned if not provided)",
-      ),
+      .describe("Order within the chapter (auto-assigned if not provided)"),
     isFreePreview: z
       .boolean()
-      .optional()
-      .default(false)
-      .describe("Whether this lesson is available as a free preview"),
+      .optional() 
+      .describe("Whether this lesson is a free preview"),
     content: LessonContentSchema.optional().describe(
-      "Type-specific content for the lesson",
+      "Type-specific content data for the lesson (required for DOCUMENT type on publish)",
     ),
     durationSeconds: z
       .number()
       .int()
       .min(0)
       .optional()
-      .describe("Duration of the lesson in seconds"),
+      .describe("Duration in seconds (e.g., for videos)"),
   })
   .strict();
 
@@ -112,11 +113,13 @@ export const CreateLessonSchema = baseCreateLessonSchema.refine(
     return true;
   },
   {
-    message: "Content type in content object must match lesson contentType",
+    message: "Content object's contentType must match the lesson's contentType",
     path: ["content", "contentType"],
   },
 );
 
 export type LessonContent = z.infer<typeof LessonContentSchema>;
+export type DocumentContentData = z.infer<typeof DocumentContentDataSchema>;
+
 
 export class CreateLessonDto extends createZodDto(CreateLessonSchema) {}
