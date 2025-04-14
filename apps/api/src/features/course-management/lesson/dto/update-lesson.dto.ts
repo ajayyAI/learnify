@@ -7,7 +7,6 @@ import { baseCreateLessonSchema } from "./create-lesson.dto";
 export const UpdateLessonSchema = baseCreateLessonSchema
   .omit({
     chapterId: true,
-    contentType: true,
   })
   .partial();
 

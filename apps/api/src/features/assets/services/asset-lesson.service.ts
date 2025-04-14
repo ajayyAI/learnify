@@ -21,10 +21,21 @@ import {
   User,
   UserRole,
 } from "@prisma/client";
+import { ResourceContentType } from "@learnify/types";
 import { ASSET_CONFIG } from "../constants";
-import { LessonResourceDto, LessonVideoDto } from "../dto";
+import {
+  ExternalResourceResponseDto,
+  InternalResourceResponseDto,
+  LessonResourceDto,
+  LessonVideoDto,
+  ResourceResponse,
+} from "../dto";
 import { AssetDownloadResult, AssetUploadResult } from "../types/asset.types";
-import { MimeTypeUtil, generateObjectKey } from "../utils";
+import {
+  MimeTypeUtil,
+  generateObjectKey,
+  mapAssetTypeToContentType,
+} from "../utils";
 import { AssetStatusService } from "./asset-status.service";
 import { AssetValidationService } from "./asset-validation.service";
 
@@ -313,12 +324,12 @@ export class AssetLessonService {
         asset: {
           select: {
             id: true,
-            objectKey: true, 
-            bucketName: true, 
+            objectKey: true,
+            bucketName: true,
             status: true,
             isDownloadable: true,
-            fileName: true, 
-            mimeType: true, 
+            fileName: true,
+            mimeType: true,
             fileSizeBytes: true,
           },
         },
@@ -367,19 +378,20 @@ export class AssetLessonService {
       }
     }
     try {
-        const cloudFrontResult =
-        await this.s3Service.generateCloudFrontSignedUrl({
-          objectKey: asset.objectKey, 
+      const cloudFrontResult = await this.s3Service.generateCloudFrontSignedUrl(
+        {
+          objectKey: asset.objectKey,
           expirySeconds: this.DOWNLOAD_EXPIRY_SECONDS,
-        });
+        },
+      );
 
       this.logger.debug(
         `CloudFront signed download URL generated for resource ${resourceId} (Asset: ${asset.id})`,
       );
 
       return {
-        downloadUrl: cloudFrontResult.signedUrl, 
-        fileName: asset.fileName, 
+        downloadUrl: cloudFrontResult.signedUrl,
+        fileName: asset.fileName,
         mimeType: asset.mimeType,
         fileSizeBytes: asset.fileSizeBytes,
         expiresAt: cloudFrontResult.expiresAt,
@@ -395,16 +407,9 @@ export class AssetLessonService {
     }
   }
 
-  public async getLessonResources(lessonId: string): Promise<
-    Array<{
-      id: string;
-      title: string;
-      resourceType: ResourceType;
-      assetId: string | null;
-      assetType: AssetType | null;
-      externalUrl: string | null;
-    }>
-  > {
+  public async getLessonResources(
+    lessonId: string,
+  ): Promise<ResourceResponse[]> {
     const resources = await this.prisma.lessonResource.findMany({
       where: {
         lessonId,
@@ -418,20 +423,55 @@ export class AssetLessonService {
       },
       include: {
         asset: {
-          select: { id: true, type: true, status: true },
+          select: {
+            id: true,
+            type: true,
+            status: true,
+            fileName: true,
+            mimeType: true,
+            fileSizeBytes: true,
+          },
         },
       },
       orderBy: { createdAt: "asc" },
     });
 
-    return resources.map((resource) => ({
-      id: resource.id,
-      title: resource.title,
-      resourceType: resource.resourceType,
-      assetId: resource.assetId,
-      assetType: resource.asset?.type || null,
-      externalUrl: resource.externalUrl,
-    }));
+    return resources.map((resource) => {
+      if (resource.resourceType === ResourceType.EXTERNAL) {
+        // External resource
+        const externalResourceData = {
+          id: resource.id,
+          title: resource.title,
+          resourceType: ResourceType.EXTERNAL,
+          externalUrl: resource.externalUrl,
+        };
+
+        // Create specific DTO instance
+        const externalResource = new ExternalResourceResponseDto();
+        Object.assign(externalResource, externalResourceData);
+        return externalResource as ResourceResponse;
+      }
+      // Internal resource
+      const contentType = resource.asset
+        ? mapAssetTypeToContentType(resource.asset.type)
+        : ResourceContentType.OTHER;
+
+      const internalResourceData = {
+        id: resource.id,
+        title: resource.title,
+        resourceType: ResourceType.INTERNAL,
+        assetId: resource.assetId,
+        contentType,
+        fileName: resource.asset?.fileName,
+        mimeType: resource.asset?.mimeType,
+        fileSizeBytes: resource.asset?.fileSizeBytes,
+      };
+
+      // Create specific DTO instance
+      const internalResource = new InternalResourceResponseDto();
+      Object.assign(internalResource, internalResourceData);
+      return internalResource as ResourceResponse;
+    });
   }
 
   public async getLessonVideoData(

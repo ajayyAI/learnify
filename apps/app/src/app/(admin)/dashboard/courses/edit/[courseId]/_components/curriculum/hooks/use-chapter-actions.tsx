@@ -79,55 +79,75 @@ export function useChapterActions({
   const handleUpdateChapter = useCallback(
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     (id: string, updates: Partial<Chapter>) => {
+      const chapter = id.startsWith('new-')
+        ? pendingChapters.find((c) => c.id === id)
+        : allChapters.find((c) => c.id === id);
+
+      if (!chapter) return;
+
       if (id.startsWith('new-')) {
         const { title, description } = updates;
-        if (!title) return;
-
-        const chapter = pendingChapters.find((c) => c.id === id);
-        if (chapter) {
-          const sortedChapters = [...allChapters].sort(
-            (a, b) => a.displayOrder - b.displayOrder
+        if (!title?.trim()) {
+          setPendingChapters((prev) =>
+            prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
           );
-          const newDisplayOrder = sortedChapters.findIndex((c) => c.id === id);
+          return;
+        }
 
-          if (newDisplayOrder >= 0) {
-            const chaptersToUpdate = sortedChapters.map((c, index) => ({
-              id: c.id,
-              displayOrder: index,
-              isNew: c.id.startsWith('new-'),
-            }));
+        const sortedChapters = [...allChapters].sort(
+          (a, b) => a.displayOrder - b.displayOrder
+        );
+        const newDisplayOrder = sortedChapters.findIndex((c) => c.id === id);
 
-            const existingChaptersToUpdate = chaptersToUpdate.filter(
-              (c) =>
-                !c.isNew &&
-                c.displayOrder !==
-                  allChapters.find((ch) => ch.id === c.id)?.displayOrder
-            );
+        if (newDisplayOrder >= 0) {
+          const chaptersToUpdate = sortedChapters.map((c, index) => ({
+            id: c.id,
+            displayOrder: index,
+            isNew: c.id.startsWith('new-'),
+          }));
 
-            createChapterMutation.mutate(
-              { title, description, displayOrder: newDisplayOrder },
-              {
-                onSuccess: () => {
-                  setPendingChapters((prev) => prev.filter((c) => c.id !== id));
-                  setEditingChapterId(null);
-                  existingChaptersToUpdate.forEach((c) => {
-                    updateChapterMutation.mutate({
-                      chapterId: c.id,
-                      updates: { displayOrder: c.displayOrder },
-                    });
-                  });
-                },
-                onError: () =>
-                  setPendingChapters((prev) => prev.filter((c) => c.id !== id)),
-              }
-            );
-          }
+          const existingChaptersToUpdate = chaptersToUpdate.filter(
+            (c) =>
+              !c.isNew &&
+              c.displayOrder !==
+                allChapters.find((ch) => ch.id === c.id)?.displayOrder
+          );
+
+          // First, update UI state optimistically
+          setPendingChapters((prev) => prev.filter((c) => c.id !== id));
+          setEditingChapterId(null);
+
+          // Then send the request to create the chapter
+          createChapterMutation.mutate({
+            title: title.trim(),
+            description,
+            displayOrder: newDisplayOrder,
+          });
+
+          // Immediately handle reordering if needed
+          existingChaptersToUpdate.forEach((c) => {
+            updateChapterMutation.mutate({
+              chapterId: c.id,
+              updates: { displayOrder: c.displayOrder },
+            });
+          });
         }
       } else {
+        // Handle existing chapter updates
         const { isEditing, ...dataUpdates } = updates;
-        if (isEditing !== undefined) setEditingChapterId(isEditing ? id : null);
-        if (Object.keys(dataUpdates).length > 0)
-          updateChapterMutation.mutate({ chapterId: id, updates: dataUpdates });
+
+        // Update editing state if provided
+        if (isEditing !== undefined) {
+          setEditingChapterId(isEditing ? id : null);
+        }
+
+        // Only make API call if there are actual data updates
+        if (Object.keys(dataUpdates).length > 0) {
+          updateChapterMutation.mutate({
+            chapterId: id,
+            updates: dataUpdates,
+          });
+        }
       }
     },
     [
@@ -142,27 +162,36 @@ export function useChapterActions({
 
   const handleCancelChapter = useCallback(
     (id: string) => {
-      if (id.startsWith('new-'))
+      if (id.startsWith('new-')) {
         setPendingChapters((prev) => prev.filter((c) => c.id !== id));
+      }
       setEditingChapterId(null);
     },
     [setEditingChapterId, setPendingChapters]
   );
 
   const handleDeleteChapter = useCallback(
-    (id: string) => deleteChapterMutation.mutate(id),
-    [deleteChapterMutation]
+    (id: string) => {
+      if (id.startsWith('new-')) {
+        setPendingChapters((prev) => prev.filter((c) => c.id !== id));
+      } else {
+        deleteChapterMutation.mutate(id);
+      }
+    },
+    [deleteChapterMutation, setPendingChapters]
   );
 
   const handleChapterReorder = useCallback(
     (activeId: string, overId: string) => {
       const oldIndex = allChapters.findIndex((c) => c.id === activeId);
       const newIndex = allChapters.findIndex((c) => c.id === overId);
-      if (oldIndex !== newIndex)
+
+      if (oldIndex !== newIndex) {
         reorderChapterMutation.mutate({
           chapterId: activeId,
           newDisplayOrder: newIndex,
         });
+      }
     },
     [allChapters, reorderChapterMutation]
   );

@@ -204,7 +204,10 @@ export class AssetController {
   @ApiOperation({ summary: "Generate download URL for lesson resource" })
   @ApiParam({ name: "resourceId", description: "Resource ID" })
   @ApiResponse({ status: HttpStatus.OK, description: "Download URL generated" })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: "Resource not found" })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Resource not found",
+  })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
   public async generateDownloadUrl(
     @Param("resourceId") resourceId: string,

@@ -93,83 +93,99 @@ export function useLessonActions({
   const handleUpdateLesson = useCallback(
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     (chapterId: string, lessonId: string, updates: Partial<Lesson>) => {
+      const lesson = lessonId.startsWith('new-')
+        ? pendingLessons[chapterId]?.find((l) => l.id === lessonId)
+        : allChapters
+            .find((c) => c.id === chapterId)
+            ?.lessons.find((l) => l.id === lessonId);
+
+      if (!lesson) return;
+
       if (lessonId.startsWith('new-')) {
-        const { title, isFreePreview } = updates;
-        if (!title) return;
+        const { title, contentType, content, state, isExpanded } = updates;
 
-        const lesson = Object.values(pendingLessons)
-          .flat()
-          .find((l) => l.id === lessonId);
-        const contentType = lesson?.contentType || ContentType.VIDEO;
-        const chapter = allChapters.find((c) => c.id === chapterId);
+        if (title?.trim()) {
+          const finalContentType = contentType || lesson.contentType;
 
-        if (chapter) {
-          const sortedLessons = [...chapter.lessons].sort(
-            (a, b) => a.displayOrder - b.displayOrder
-          );
-          const newDisplayOrder = sortedLessons.findIndex(
-            (l) => l.id === lessonId
-          );
-
-          if (newDisplayOrder >= 0) {
-            const lessonsToUpdate = sortedLessons.map((l, index) => ({
-              id: l.id,
-              displayOrder: index,
-              isNew: l.id.startsWith('new-'),
-            }));
-
-            const existingLessonsToUpdate = lessonsToUpdate.filter(
-              (l) =>
-                !l.isNew &&
-                l.displayOrder !==
-                  chapter.lessons.find((lesson) => lesson.id === l.id)
-                    ?.displayOrder
+          const chapter = allChapters.find((c) => c.id === chapterId);
+          if (chapter?.lessons) {
+            const sortedLessons = [...chapter.lessons].sort(
+              (a, b) => a.displayOrder - b.displayOrder
+            );
+            const newDisplayOrder = sortedLessons.findIndex(
+              (l) => l.id === lessonId
             );
 
-            createLessonMutation.mutate(
-              {
+            if (newDisplayOrder >= 0) {
+              const lessonsToUpdate = sortedLessons.map((l, index) => ({
+                id: l.id,
+                displayOrder: index,
+                isNew: l.id.startsWith('new-'),
+              }));
+
+              const existingLessonsToUpdate = lessonsToUpdate.filter(
+                (l) =>
+                  !l.isNew &&
+                  l.displayOrder !==
+                    chapter.lessons.find((lesson) => lesson.id === l.id)
+                      ?.displayOrder
+              );
+
+              createLessonMutation.mutate({
                 chapterId,
-                title,
-                contentType,
+                title: title.trim(),
+                contentType: finalContentType,
                 displayOrder: newDisplayOrder,
-                isFreePreview,
-              },
-              {
-                onSuccess: () => {
-                  setPendingLessons((prev) => ({
-                    ...prev,
-                    [chapterId]:
-                      prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
-                  }));
-                  setLessonState(lessonId, 'view');
-                  existingLessonsToUpdate.forEach((l) => {
-                    updateLessonMutation.mutate({
-                      chapterId,
-                      lessonId: l.id,
-                      updates: { displayOrder: l.displayOrder },
-                    });
+                content,
+              });
+
+              if (existingLessonsToUpdate.length > 0) {
+                existingLessonsToUpdate.forEach((lessonToUpdate) => {
+                  updateLessonMutation.mutate({
+                    chapterId,
+                    lessonId: lessonToUpdate.id,
+                    updates: { displayOrder: lessonToUpdate.displayOrder },
                   });
-                },
-                onError: () =>
-                  setPendingLessons((prev) => ({
-                    ...prev,
-                    [chapterId]:
-                      prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
-                  })),
+                });
               }
-            );
+            }
           }
+
+          setPendingLessons((prev) => ({
+            ...prev,
+            [chapterId]:
+              prev[chapterId]?.filter((l) => l.id !== lessonId) || [],
+          }));
+        } else {
+          setPendingLessons((prev) => {
+            const lessons = prev[chapterId] || [];
+            return {
+              ...prev,
+              [chapterId]: lessons.map((l) => {
+                if (l.id === lessonId) {
+                  return { ...l, ...updates };
+                }
+                return l;
+              }),
+            };
+          });
+
+          if (state) setLessonState(lessonId, state);
+          if (isExpanded !== undefined) toggleLessonExpand(lessonId);
         }
       } else {
-        const { state, isExpanded, resources, ...dataUpdates } = updates;
+        const { state, isExpanded, ...dataUpdates } = updates;
+
         if (state) setLessonState(lessonId, state);
         if (isExpanded !== undefined) toggleLessonExpand(lessonId);
-        if (Object.keys(dataUpdates).length > 0)
+
+        if (Object.keys(dataUpdates).length > 0) {
           updateLessonMutation.mutate({
             chapterId,
             lessonId,
             updates: dataUpdates,
           });
+        }
       }
     },
     [
@@ -250,12 +266,29 @@ export function useLessonActions({
     [allChapters, handleUpdateLesson]
   );
 
+  /**
+   * Handle content type selection or transition to content editing
+   * @param chapterId - Chapter ID
+   * @param lessonId - Lesson ID
+   * @param contentType - Optional content type to set
+   */
   const handleSelectContent = useCallback(
     (chapterId: string, lessonId: string, contentType?: ContentType) => {
-      handleUpdateLesson(chapterId, lessonId, {
-        state: contentType ? 'view' : 'content-select',
-        ...(contentType && { contentType }),
-      });
+      if (contentType) {
+        if (contentType === ContentType.DOCUMENT) {
+          handleUpdateLesson(chapterId, lessonId, {
+            contentType,
+            state: 'document-edit',
+          });
+        } else {
+          handleUpdateLesson(chapterId, lessonId, {
+            contentType,
+            state: 'view',
+          });
+        }
+      } else {
+        handleUpdateLesson(chapterId, lessonId, { state: 'content-select' });
+      }
     },
     [handleUpdateLesson]
   );

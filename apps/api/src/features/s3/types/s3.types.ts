@@ -90,4 +90,3 @@ export interface CloudFrontSignedUrlResult {
   readonly signedUrl: string;
   readonly expiresAt: Date;
 }
-

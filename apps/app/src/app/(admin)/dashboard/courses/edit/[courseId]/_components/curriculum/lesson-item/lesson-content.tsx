@@ -6,6 +6,7 @@ import { CheckCircle2, FileText, GripVertical, X } from 'lucide-react';
 import { memo } from 'react';
 import { SortableItem } from '../sortable-item';
 import type { LessonItemProps } from '../types';
+import { DocumentContentEditor } from './document-content-editor';
 
 export const LessonContentSelect = memo(function LessonContentSelect({
   chapter,
@@ -15,7 +16,11 @@ export const LessonContentSelect = memo(function LessonContentSelect({
   onUpdate,
 }: LessonItemProps) {
   const handleContentTypeSelect = (contentType: ContentType) => {
-    onUpdate(chapter.id, lesson.id, { contentType, state: 'view' });
+    if (contentType === ContentType.DOCUMENT) {
+      onUpdate(chapter.id, lesson.id, { contentType, state: 'document-edit' });
+    } else {
+      onUpdate(chapter.id, lesson.id, { contentType, state: 'view' });
+    }
   };
 
   const getContentTypeIcon = (contentType: ContentType) => {
@@ -71,7 +76,7 @@ export const LessonContentSelect = memo(function LessonContentSelect({
                 onClick={() => handleContentTypeSelect(contentType)}
                 aria-label={`Select ${contentType} content`}
               >
-                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-md bg-muted">
+                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-md border border-white/10 bg-muted">
                   {getContentTypeIcon(contentType)}
                 </div>
                 <span className="text-center text-sm">{contentType}</span>
@@ -82,4 +87,18 @@ export const LessonContentSelect = memo(function LessonContentSelect({
       </div>
     </SortableItem>
   );
+});
+
+export const LessonContent = memo(function LessonContent(
+  props: LessonItemProps
+) {
+  if (
+    props.lesson.state === 'document-edit' ||
+    (props.lesson.contentType === ContentType.DOCUMENT &&
+      props.lesson.state === 'content-edit')
+  ) {
+    return <DocumentContentEditor {...props} />;
+  }
+
+  return <LessonContentSelect {...props} />;
 });

@@ -12,8 +12,8 @@ import {
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
-import { getSignedUrl as getS3SignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getSignedUrl as getCloudFrontSignedUrl } from "@aws-sdk/cloudfront-signer";
+import { getSignedUrl as getS3SignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   BadRequestException,
   Injectable,
@@ -25,6 +25,8 @@ import {
   ERROR_MESSAGES,
 } from "../assets/constants/asset.constants";
 import {
+  CloudFrontSignedUrlOptions,
+  CloudFrontSignedUrlResult,
   S3DownloadUrlOptions,
   S3DownloadUrlResult,
   S3MultipartPartSigningOptions,
@@ -33,8 +35,6 @@ import {
   S3MultipartUploadOptions,
   S3UploadUrlOptions,
   S3UploadUrlResult,
-  CloudFrontSignedUrlOptions,
-  CloudFrontSignedUrlResult,
 } from "./types/s3.types";
 
 /**
@@ -68,8 +68,12 @@ export class S3Service {
     });
 
     this.cloudFrontKeyPairId = this.configService.get("CLOUDFRONT_KEY_PAIR_ID");
-    this.cloudFrontPrivateKey = this.configService.get("CLOUDFRONT_PRIVATE_KEY");
-    this.cloudFrontDomain = this.configService.get("CLOUDFRONT_DISTRIBUTION_URL");
+    this.cloudFrontPrivateKey = this.configService.get(
+      "CLOUDFRONT_PRIVATE_KEY",
+    );
+    this.cloudFrontDomain = this.configService.get(
+      "CLOUDFRONT_DISTRIBUTION_URL",
+    );
   }
 
   /**
@@ -369,25 +373,25 @@ export class S3Service {
     }
   }
 
-    /**
+  /**
    * Generates a presigned URL for accessing an object via CloudFront.
    * Requires CloudFront distribution to be configured with a Trusted Key Group.
    *
    * @param options Options including the CloudFront URL path and expiry.
    * @returns Signed URL result with expiration time.
    */
-  public async generateCloudFrontSignedUrl(
+  public generateCloudFrontSignedUrl(
     options: CloudFrontSignedUrlOptions,
-  ): Promise<CloudFrontSignedUrlResult> {
-    const {
-      objectKey,
-      expirySeconds = ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS,
-    } = options;
+  ): CloudFrontSignedUrlResult {
+    const { objectKey, expirySeconds = ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS } =
+      options;
 
     if (
-      !this.cloudFrontKeyPairId ||
-      !this.cloudFrontPrivateKey ||
-      !this.cloudFrontDomain
+      !(
+        this.cloudFrontKeyPairId &&
+        this.cloudFrontPrivateKey &&
+        this.cloudFrontDomain
+      )
     ) {
       this.logger.error(
         "Cannot generate CloudFront signed URL: Signing configuration is incomplete.",
@@ -410,7 +414,9 @@ export class S3Service {
         dateLessThan: dateLessThan,
       });
 
-      this.logger.debug(`Generated CloudFront signed URL for: ${cloudFrontUrl}`);
+      this.logger.debug(
+        `Generated CloudFront signed URL for: ${cloudFrontUrl}`,
+      );
 
       return { signedUrl, expiresAt };
     } catch (error) {
@@ -423,7 +429,6 @@ export class S3Service {
       );
     }
   }
-
 
   /**
    * Delete an object from S3 storage

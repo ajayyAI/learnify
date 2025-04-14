@@ -28,16 +28,8 @@ export function ResourceEditor({
   useEffect(() => {
     if (apiResources) {
       const formattedResources: Resource[] = apiResources.map((resource) => ({
-        id: resource.id,
+        ...resource,
         lessonId,
-        resourceTitle: resource.title,
-        resourceType: resource.resourceType as 'EXTERNAL' | 'INTERNAL',
-        externalUrl: resource.externalUrl,
-        fileName: resource.fileName,
-        mimeType: resource.mimeType,
-        fileSizeBytes: resource.fileSizeBytes,
-        type: 'DOCUMENT',
-        assetId: resource.assetId,
       }));
 
       setCurrentResources(ensureUniqueIds(formattedResources));
@@ -46,18 +38,33 @@ export function ResourceEditor({
 
   const deleteResource = useDeleteLessonResource(lessonId);
 
-  const handleAddResource = async (newResource: Resource) => {
+  const handleAddResource = (newResource: Resource) => {
     setCurrentResources((prev) => ensureUniqueIds([...prev, newResource]));
   };
 
-  const handleRemoveResource = async (id: string) => {
-    try {
+  const handleRemoveResource = (id: string) => {
+    setCurrentResources((prev) =>
+      prev.filter((resource) => resource.id !== id)
+    );
+
+    if (!id.startsWith('temp-')) {
       setIsLoading(true);
-      await deleteResource.mutateAsync(id);
-    } catch (_error) {
-      toast.error('Failed to remove resource');
-    } finally {
-      setIsLoading(false);
+      deleteResource.mutate(id, {
+        onError: () => {
+          if (apiResources) {
+            const resourceToRestore = apiResources.find((r) => r.id === id);
+            if (resourceToRestore) {
+              setCurrentResources((prev) =>
+                ensureUniqueIds([...prev, { ...resourceToRestore, lessonId }])
+              );
+            }
+          }
+          toast.error('Failed to remove resource');
+        },
+        onSettled: () => {
+          setIsLoading(false);
+        },
+      });
     }
   };
 

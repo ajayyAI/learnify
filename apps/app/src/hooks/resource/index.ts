@@ -1,6 +1,5 @@
 import { useS3Upload } from '@/hooks/upload';
 import {
-  type ResourceResponse,
   confirmAssetUpload,
   createExternalResource,
   createInternalResource,
@@ -8,6 +7,11 @@ import {
   getLessonResources,
 } from '@/services/lesson-resource-service';
 import { toast } from '@learnify/design-system/components/ui/sonner';
+import {
+  type Resource,
+  ResourceContentType,
+  ResourceType,
+} from '@learnify/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -59,24 +63,22 @@ export const useCreateExternalResource = (lessonId: string) => {
 
       // Snapshot the previous resources
       const previousResources =
-        queryClient.getQueryData<ResourceResponse[]>([
+        queryClient.getQueryData<Resource[]>([
           'lesson',
           lessonId,
           'resources',
         ]) || [];
 
       // Create a temporary resource
-      const tempResource: ResourceResponse = {
+      const tempResource: Resource = {
         id: `temp-resource-${Date.now()}`,
         title: newResourceData.resourceTitle,
-        type: 'DOCUMENT',
-        assetId: null,
-        resourceType: 'EXTERNAL',
+        resourceType: ResourceType.EXTERNAL,
         externalUrl: newResourceData.externalUrl,
       };
 
       // Update the cache optimistically
-      queryClient.setQueryData<ResourceResponse[]>(
+      queryClient.setQueryData<Resource[]>(
         ['lesson', lessonId, 'resources'],
         [...previousResources, tempResource]
       );
@@ -87,7 +89,7 @@ export const useCreateExternalResource = (lessonId: string) => {
     onSuccess: (data, _variables, context) => {
       // Get the current cached resources
       const currentResources =
-        queryClient.getQueryData<ResourceResponse[]>([
+        queryClient.getQueryData<Resource[]>([
           'lesson',
           lessonId,
           'resources',
@@ -99,7 +101,7 @@ export const useCreateExternalResource = (lessonId: string) => {
       );
 
       // Update the cache with the server data
-      queryClient.setQueryData<ResourceResponse[]>(
+      queryClient.setQueryData<Resource[]>(
         ['lesson', lessonId, 'resources'],
         updatedResources
       );
@@ -137,7 +139,6 @@ export const useCreateInternalResource = (lessonId: string) => {
     autoHandleErrors: true,
   });
 
-  // Memoize the resetUpload function to prevent it from changing on every render
   const resetUpload = useCallback(() => {
     resetS3Upload();
   }, [resetS3Upload]);
@@ -150,8 +151,8 @@ export const useCreateInternalResource = (lessonId: string) => {
       resourceTitle: string;
       file: File;
     }) => {
-      // Step 1: Create the resource and get the upload URL
-      const createResponse = await createInternalResource({
+      // Step 1: Create resource and get upload URL
+      const initialResponse = await createInternalResource({
         lessonId,
         resourceTitle,
         fileName: file.name,
@@ -159,39 +160,38 @@ export const useCreateInternalResource = (lessonId: string) => {
         fileSizeBytes: file.size,
       });
 
-      if (!createResponse.success || !createResponse.data) {
-        throw new Error(
-          createResponse.error || 'Failed to create internal resource'
-        );
+      if (!initialResponse.success || !initialResponse.data) {
+        throw new Error(initialResponse.error || 'Failed to create resource');
       }
 
-      const { assetId, resourceId, uploadUrl } = createResponse.data;
+      const { assetId, uploadUrl } = initialResponse.data;
 
-      // Step 2: Upload the file to the pre-signed URL using our S3 upload hook
+      // Step 2: Upload file to S3
       await uploadToSignedUrl(file, uploadUrl);
 
-      // Step 3: Confirm the upload with the backend
-      const confirmResponse = await confirmAssetUpload(assetId);
-      if (!confirmResponse.success) {
-        throw new Error('Failed to confirm upload');
+      await confirmAssetUpload(assetId);
+
+      // Get updated resources to return a fully formed resource
+      const updatedResourcesResponse = await getLessonResources(lessonId);
+      if (!updatedResourcesResponse.success || !updatedResourcesResponse.data) {
+        throw new Error('Failed to get updated resources');
       }
 
-      // Return complete resource data
-      return {
-        id: resourceId,
-        title: resourceTitle,
-        type: 'DOCUMENT',
-        assetId,
-        resourceType: 'INTERNAL',
-        fileName: file.name,
-        mimeType: file.type,
-        fileSizeBytes: file.size,
-      } as ResourceResponse;
+      // Find the newly created resource by asset ID
+      const createdResource = updatedResourcesResponse.data.find(
+        (resource) =>
+          resource.resourceType === ResourceType.INTERNAL &&
+          'assetId' in resource &&
+          resource.assetId === assetId
+      );
+
+      if (!createdResource) {
+        throw new Error('Failed to find newly created resource');
+      }
+
+      return createdResource;
     },
     onMutate: async ({ resourceTitle, file }) => {
-      // Reset upload state
-      resetUpload();
-
       // Cancel any outgoing queries
       await queryClient.cancelQueries({
         queryKey: ['lesson', lessonId, 'resources'],
@@ -199,19 +199,41 @@ export const useCreateInternalResource = (lessonId: string) => {
 
       // Snapshot the previous resources
       const previousResources =
-        queryClient.getQueryData<ResourceResponse[]>([
+        queryClient.getQueryData<Resource[]>([
           'lesson',
           lessonId,
           'resources',
         ]) || [];
 
+      // Determine the content type based on MIME type
+      let contentType = ResourceContentType.OTHER;
+      if (file.type.startsWith('image/')) {
+        contentType = ResourceContentType.IMAGE;
+      } else if (file.type.startsWith('video/')) {
+        contentType = ResourceContentType.VIDEO;
+      } else if (file.type.startsWith('audio/')) {
+        contentType = ResourceContentType.AUDIO;
+      } else if (
+        file.type === 'application/pdf' ||
+        file.type.includes('document') ||
+        file.type.includes('text/')
+      ) {
+        contentType = ResourceContentType.DOCUMENT;
+      } else if (
+        file.type.includes('zip') ||
+        file.type.includes('compressed') ||
+        file.type.includes('archive')
+      ) {
+        contentType = ResourceContentType.ARCHIVE;
+      }
+
       // Create a temporary resource with upload pending state
-      const tempResource: ResourceResponse & { uploadPending?: boolean } = {
+      const tempResource: Resource & { uploadPending?: boolean } = {
         id: `temp-resource-${Date.now()}`,
         title: resourceTitle,
-        type: 'DOCUMENT',
-        assetId: null,
-        resourceType: 'INTERNAL',
+        resourceType: ResourceType.INTERNAL,
+        assetId: 'temp-asset-id',
+        contentType,
         fileName: file.name,
         mimeType: file.type,
         fileSizeBytes: file.size,
@@ -219,7 +241,7 @@ export const useCreateInternalResource = (lessonId: string) => {
       };
 
       // Update the cache optimistically
-      queryClient.setQueryData<ResourceResponse[]>(
+      queryClient.setQueryData<Resource[]>(
         ['lesson', lessonId, 'resources'],
         [...previousResources, tempResource]
       );
@@ -230,7 +252,7 @@ export const useCreateInternalResource = (lessonId: string) => {
     onSuccess: (data, _variables, context) => {
       // Get the current cached resources
       const currentResources =
-        queryClient.getQueryData<ResourceResponse[]>([
+        queryClient.getQueryData<Resource[]>([
           'lesson',
           lessonId,
           'resources',
@@ -242,7 +264,7 @@ export const useCreateInternalResource = (lessonId: string) => {
       );
 
       // Update the cache with the server data
-      queryClient.setQueryData<ResourceResponse[]>(
+      queryClient.setQueryData<Resource[]>(
         ['lesson', lessonId, 'resources'],
         updatedResources
       );
@@ -297,7 +319,7 @@ export const useDeleteLessonResource = (lessonId: string) => {
 
       // Snapshot the previous resources
       const previousResources =
-        queryClient.getQueryData<ResourceResponse[]>([
+        queryClient.getQueryData<Resource[]>([
           'lesson',
           lessonId,
           'resources',
@@ -309,7 +331,7 @@ export const useDeleteLessonResource = (lessonId: string) => {
       );
 
       // Update the cache optimistically
-      queryClient.setQueryData<ResourceResponse[]>(
+      queryClient.setQueryData<Resource[]>(
         ['lesson', lessonId, 'resources'],
         updatedResources
       );

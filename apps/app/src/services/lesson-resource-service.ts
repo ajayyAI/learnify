@@ -1,30 +1,14 @@
 import { type ApiClientResponse, apiClient } from '@/lib/api';
+import {
+  type Resource,
+  ResourceType,
+  type UploadUrlResponse,
+} from '@learnify/types';
 
 // Base API paths
 const API_BASE_PATH = '/api/v1';
 const ASSETS_BASE_PATH = `${API_BASE_PATH}/assets`;
 const LESSON_RESOURCES_BASE_PATH = `${ASSETS_BASE_PATH}/lesson`;
-
-// Standardized response types
-export interface ResourceResponse {
-  id: string;
-  title: string;
-  type: string;
-  assetId: string | null;
-  resourceType: 'INTERNAL' | 'EXTERNAL';
-  externalUrl?: string;
-  fileName?: string;
-  mimeType?: string;
-  fileSizeBytes?: number;
-}
-
-export interface UploadUrlResponse {
-  assetId: string;
-  resourceId: string;
-  uploadUrl: string;
-  expiresAt: string;
-  resourceType: 'INTERNAL' | 'EXTERNAL';
-}
 
 /**
  * Retrieves all resources for a lesson
@@ -33,9 +17,9 @@ export interface UploadUrlResponse {
  */
 export const getLessonResources = async (
   lessonId: string
-): Promise<ApiClientResponse<ResourceResponse[]>> => {
+): Promise<ApiClientResponse<Resource[]>> => {
   try {
-    const response = await apiClient<ResourceResponse[]>(
+    const response = await apiClient<Resource[]>(
       `${LESSON_RESOURCES_BASE_PATH}/${lessonId}/resources`
     );
 
@@ -92,20 +76,28 @@ export const deleteLessonResource = async (
  * @param data - Resource data with URL
  * @returns Created resource with ID
  */
-export const createExternalResource = async (data: {
+export const createExternalResource = async ({
+  lessonId,
+  resourceTitle: title,
+  externalUrl,
+}: {
   lessonId: string;
   resourceTitle: string;
   externalUrl: string;
-}): Promise<ApiClientResponse<ResourceResponse>> => {
+}): Promise<ApiClientResponse<Resource>> => {
   try {
-    const response = await apiClient<ResourceResponse>(
+    const requestData = {
+      lessonId,
+      resourceTitle: title,
+      externalUrl,
+      resourceType: ResourceType.EXTERNAL,
+    };
+
+    const response = await apiClient<Resource>(
       `${LESSON_RESOURCES_BASE_PATH}/resource`,
       {
         method: 'POST',
-        body: {
-          ...data,
-          resourceType: 'EXTERNAL',
-        },
+        body: requestData,
       }
     );
 
@@ -130,7 +122,15 @@ export const createExternalResource = async (data: {
  * @param data - Resource data with file details
  * @returns Upload URL and resource details
  */
-export const createInternalResource = async (data: {
+export const createInternalResource = async ({
+  lessonId,
+  resourceTitle: title,
+  fileName,
+  mimeType,
+  fileSizeBytes,
+  altText,
+  metadata,
+}: {
   lessonId: string;
   resourceTitle: string;
   fileName: string;
@@ -140,14 +140,22 @@ export const createInternalResource = async (data: {
   metadata?: Record<string, unknown>;
 }): Promise<ApiClientResponse<UploadUrlResponse>> => {
   try {
+    const requestData = {
+      lessonId,
+      resourceTitle: title,
+      fileName,
+      mimeType,
+      fileSizeBytes,
+      altText,
+      metadata,
+      resourceType: ResourceType.INTERNAL,
+    };
+
     const response = await apiClient<UploadUrlResponse>(
       `${LESSON_RESOURCES_BASE_PATH}/resource`,
       {
         method: 'POST',
-        body: {
-          ...data,
-          resourceType: 'INTERNAL',
-        },
+        body: requestData,
       }
     );
 

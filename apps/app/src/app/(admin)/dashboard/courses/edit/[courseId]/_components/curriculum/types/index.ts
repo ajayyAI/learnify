@@ -3,37 +3,43 @@ import type {
   BaseCourseLesson,
   ContentType,
 } from '@/types/course';
+import type {
+  ExternalResource as SharedExternalResource,
+  InternalResource as SharedInternalResource,
+  Resource as SharedResource,
+} from '@learnify/types';
 
-// Define UI state types
 export type LessonState =
   | 'view'
   | 'edit'
   | 'content-select'
   | 'description'
-  | 'resources';
+  | 'resources'
+  | 'document-edit'
+  | 'content-edit';
 
-export type ResourceType = 'INTERNAL' | 'EXTERNAL';
+export type Resource = SharedResource & {
+  lessonId?: string;
+  resourceTitle?: string;
+};
 
-export interface Resource {
-  id: string;
-  lessonId: string;
-  resourceTitle: string;
-  resourceType: ResourceType;
-  // For EXTERNAL type
-  externalUrl?: string;
-  // For INTERNAL type
-  fileName?: string;
-  mimeType?: string;
-  fileSizeBytes?: number;
-  altText?: string;
-  metadata?: Record<string, unknown>;
-  // Other properties that might come from the API
-  type?: string;
-  assetId?: string | null;
-  url?: string;
-  title?: string;
-  uploadUrl?: string;
-}
+export const isExternalResource = (
+  resource: Resource
+): resource is SharedExternalResource & {
+  lessonId?: string;
+  resourceTitle?: string;
+} => {
+  return resource.resourceType === 'EXTERNAL';
+};
+
+export const isInternalResource = (
+  resource: Resource
+): resource is SharedInternalResource & {
+  lessonId?: string;
+  resourceTitle?: string;
+} => {
+  return resource.resourceType === 'INTERNAL';
+};
 
 export interface LessonUIState {
   state: LessonState;
@@ -53,22 +59,30 @@ export type Chapter = Omit<BaseCourseChapter, 'lessons'> & {
   isEditing: boolean;
 };
 
+export type DocumentResourceType = 'link' | 'attachment';
+
+export interface DocumentResource {
+  type: DocumentResourceType;
+  title: string;
+  url?: string;
+  assetId?: string;
+}
+
+export type ContentFormat = 'markdown' | 'html' | 'richtext';
+
+export interface DocumentContentData {
+  format: ContentFormat;
+  body: string;
+  readingTimeMinutes?: number;
+  author?: string;
+  lastUpdated?: string;
+  resources?: DocumentResource[];
+  showTableOfContents?: boolean;
+}
+
 export interface DocumentContent {
   contentType: ContentType.DOCUMENT;
-  data: {
-    format: 'markdown' | 'html' | 'richtext';
-    body: string;
-    readingTimeMinutes?: number;
-    author?: string;
-    lastUpdated?: string;
-    resources?: Array<{
-      type: 'link' | 'attachment';
-      title: string;
-      url?: string;
-      assetId?: string;
-    }>;
-    showTableOfContents?: boolean;
-  };
+  data: DocumentContentData;
 }
 
 export interface LessonItemProps {
