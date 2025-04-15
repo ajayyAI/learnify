@@ -84,6 +84,10 @@
 .sortable-item {
   transition: transform 250ms ease;
   will-change: transform;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: subpixel-antialiased;
 }
 
 /* Global styles for drag-and-drop enhancements */
@@ -98,6 +102,11 @@
   pointer-events: none;
   opacity: 1;
   transition: opacity 150ms ease;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: subpixel-antialiased;
 }
 
 /* Improved drop animation */
@@ -108,11 +117,24 @@
 .is-drop-animating .chapter-container,
 .is-drop-animating .lesson-container {
   transition: transform 250ms cubic-bezier(0.2, 1, 0.1, 1), opacity 200ms ease !important;
+  transform-style: preserve-3d;
 }
 
 .is-drop-animating .drag-overlay-item {
   opacity: 0;
   transition: opacity 100ms ease-out;
+}
+
+/* Prevent flickering by stabilizing elements during transitions */
+.is-dragging .chapter-container,
+.is-dragging .lesson-container,
+.is-drop-animating .chapter-container,
+.is-drop-animating .lesson-container {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  perspective: 1000px;
+  -webkit-perspective: 1000px;
 }
 
 /* Dragging state styles */

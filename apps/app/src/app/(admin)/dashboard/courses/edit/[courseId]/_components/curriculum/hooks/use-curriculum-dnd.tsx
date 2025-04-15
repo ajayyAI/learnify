@@ -4,7 +4,7 @@ import type {
   DragStartEvent,
 } from '@dnd-kit/core';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Chapter, Lesson } from '../types';
 
 interface UseCurriculumDragDropProps {
@@ -24,6 +24,12 @@ interface DraggedItem {
   content: Chapter | Lesson;
 }
 
+interface DragOperation {
+  activeId: string;
+  overId: string;
+  timestamp: number;
+}
+
 /**
  * Hook to manage drag and drop functionality for curriculum builder
  */
@@ -37,6 +43,8 @@ export function useCurriculumDragDrop({
   const [draggedItem, setDraggedItem] = useState<DraggedItem | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [isDropAnimating, setIsDropAnimating] = useState(false);
+
+  const lastDragOperationRef = useRef<DragOperation | null>(null);
 
   /**
    * Find a lesson by ID across all chapters
@@ -99,6 +107,108 @@ export function useCurriculumDragDrop({
     setOverId(over.id as string);
   }, []);
 
+  useEffect(() => {
+    const handleTransitionEnd = (e: TransitionEvent) => {
+      if (e.propertyName === 'transform' && isDropAnimating) {
+        setIsDropAnimating(false);
+      }
+    };
+
+    document.addEventListener('transitionend', handleTransitionEnd);
+    return () => {
+      document.removeEventListener('transitionend', handleTransitionEnd);
+    };
+  }, [isDropAnimating]);
+
+  /**
+   * Reset all drag states
+   */
+  const resetDragStates = useCallback((immediate = false) => {
+    if (immediate) {
+      setIsDragging(false);
+      setActiveId(null);
+      setDraggedItem(null);
+      setOverId(null);
+      setIsDropAnimating(false);
+    } else {
+      setTimeout(() => {
+        setIsDragging(false);
+        setActiveId(null);
+        setDraggedItem(null);
+        setOverId(null);
+      }, 250);
+    }
+  }, []);
+
+  /**
+   * Check if this is a duplicate or too rapid drag operation
+   */
+  const isDuplicateOperation = useCallback(
+    (activeId: string, overId: string): boolean => {
+      const now = Date.now();
+      if (
+        lastDragOperationRef.current &&
+        lastDragOperationRef.current.activeId === activeId &&
+        lastDragOperationRef.current.overId === overId &&
+        now - lastDragOperationRef.current.timestamp < 500
+      ) {
+        return true;
+      }
+
+      // Record this operation
+      lastDragOperationRef.current = {
+        activeId,
+        overId,
+        timestamp: now,
+      };
+
+      return false;
+    },
+    []
+  );
+
+  /**
+   * Process chapter or lesson reordering
+   */
+  const processReordering = useCallback(
+    (
+      activeId: string,
+      overId: string,
+      activeType: string,
+      overType: string
+    ) => {
+      const activeItemId = activeId.split('-')[1];
+      const overItemId = overId.split('-')[1];
+
+      if (activeType === 'chapter') {
+        handleChapterReorder(activeItemId, overItemId);
+      } else if (activeType === 'lesson') {
+        const sourceChapter = allChapters.find((c) =>
+          c.lessons.some((l) => l.id === activeItemId)
+        );
+
+        let targetChapter: Chapter | undefined;
+        if (overType === 'chapter') {
+          targetChapter = allChapters.find((c) => c.id === overItemId);
+        } else {
+          targetChapter = allChapters.find((c) =>
+            c.lessons.some((l) => l.id === overItemId)
+          );
+        }
+
+        if (sourceChapter && targetChapter) {
+          handleLessonReorder(
+            activeItemId,
+            overItemId,
+            sourceChapter,
+            targetChapter
+          );
+        }
+      }
+    },
+    [allChapters, handleChapterReorder, handleLessonReorder]
+  );
+
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       // Set drop animation state
@@ -112,61 +222,35 @@ export function useCurriculumDragDrop({
       const { active, over } = event;
       if (!over || active.id === over.id) {
         // If no valid drop target, reset states immediately
-        setIsDragging(false);
-        setActiveId(null);
-        setDraggedItem(null);
-        setOverId(null);
-        setIsDropAnimating(false);
+        resetDragStates(true);
         return;
       }
 
       const activeId = active.id as string;
       const overId = over.id as string;
 
-      if (activeId.startsWith('new-') || overId.startsWith('new-')) {
-        toast.error('Please save the new item before reordering');
-        setIsDragging(false);
-        setActiveId(null);
-        setDraggedItem(null);
-        setOverId(null);
-        setIsDropAnimating(false);
+      // Prevent duplicate operations or rapid successive operations
+      if (isDuplicateOperation(activeId, overId)) {
+        resetDragStates(true);
         return;
       }
 
-      const [activeType, activeItemId] = activeId.split('-');
-      const [, overItemId] = overId.split('-');
-
-      // Process the reordering logic
-      if (activeType === 'chapter') {
-        handleChapterReorder(activeItemId, overItemId);
-      } else if (activeType === 'lesson') {
-        const sourceChapter = allChapters.find((c) =>
-          c.lessons.some((l) => l.id === activeItemId)
-        );
-        const targetChapter =
-          allChapters.find((c) => c.lessons.some((l) => l.id === overItemId)) ||
-          allChapters.find((c) => c.id === overItemId);
-
-        if (sourceChapter && targetChapter) {
-          handleLessonReorder(
-            activeItemId,
-            overItemId,
-            sourceChapter,
-            targetChapter
-          );
-        }
+      if (activeId.startsWith('new-') || overId.startsWith('new-')) {
+        toast.error('Please save the new item before reordering');
+        resetDragStates(true);
+        return;
       }
 
-      // Delay resetting the drag state to allow for smooth transition
-      setTimeout(() => {
-        setIsDragging(false);
-        setActiveId(null);
-        setDraggedItem(null);
-        setOverId(null);
-        setIsDropAnimating(false);
-      }, 250); // Match this with CSS transition duration
+      const [activeType] = activeId.split('-');
+      const [overType] = overId.split('-');
+
+      // Process the reordering logic
+      processReordering(activeId, overId, activeType, overType);
+
+      // Delay resetting states for smooth animation
+      resetDragStates();
     },
-    [allChapters, handleChapterReorder, handleLessonReorder]
+    [resetDragStates, isDuplicateOperation, processReordering]
   );
 
   return {
