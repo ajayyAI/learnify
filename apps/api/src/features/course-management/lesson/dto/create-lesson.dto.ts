@@ -5,7 +5,7 @@ import { z } from "zod";
 /**
  * Schema for document-type lesson content data
  */
-const DocumentContentDataSchema = z.object({
+export const DocumentContentDataSchema = z.object({
   format: z
     .enum(["markdown", "html", "richtext"])
     .describe(
@@ -26,12 +26,6 @@ const DocumentContentDataSchema = z.object({
     .optional()
     .describe("Estimated reading time in minutes (optional)"),
 
-  author: z
-    .string()
-    .max(100)
-    .optional()
-    .describe("Author of the document content (optional)"),
-
   lastUpdated: z
     .string()
     .datetime({ message: "Must be a valid ISO 8601 date string" })
@@ -39,43 +33,34 @@ const DocumentContentDataSchema = z.object({
     .describe(
       "ISO datetime when the document was last updated (optional, defaults to now on save)",
     ),
-
-  resources: z
-    .array(
-      z
-        .object({
-          type: z.enum(["link", "attachment"]),
-          title: z.string().min(1).max(100),
-          url: z.string().url().optional(),
-          assetId: z.string().min(1).optional(),
-        })
-        .refine(
-          (data) => {
-            if (data.type === "link") return !!data.url;
-            if (data.type === "attachment") return !!data.assetId;
-            return false;
-          },
-          {
-            message: "Link type requires url, Attachment type requires assetId",
-          },
-        ),
-    )
-    .max(20, { message: "Cannot exceed 20 resources" })
-    .optional()
-    .describe("Related resources (links or attachments, max 20)"),
-
-  showTableOfContents: z
-    .boolean()
-    .optional()
-    .describe("Whether to display a table of contents (optional)"),
 });
 
-export const LessonContentSchema = z.discriminatedUnion("contentType", [
-  z.object({
-    contentType: z.literal(ContentType.DOCUMENT),
-    data: DocumentContentDataSchema,
-  }),
-]);
+export const LessonContentSchemas = {
+  [ContentType.DOCUMENT]: DocumentContentDataSchema,
+};
+
+/**
+ * Schema for content field that will be properly exposed in OpenAPI
+ */
+export const ContentSchema = z
+  .object({
+    format: z
+      .enum(["markdown", "html", "richtext"])
+      .optional()
+      .describe("Format of the document content"),
+    body: z.string().optional().describe("The main content text"),
+    readingTimeMinutes: z
+      .number()
+      .int()
+      .optional()
+      .describe("Estimated reading time in minutes"),
+    lastUpdated: z
+      .string()
+      .optional()
+      .transform((val) => (val === "" ? undefined : val))
+      .describe("ISO datetime when the document was last updated"),
+  })
+  .describe("Document content data");
 
 export const baseCreateLessonSchema = z
   .object({
@@ -103,8 +88,8 @@ export const baseCreateLessonSchema = z
       .boolean()
       .optional()
       .describe("Whether this lesson is a free preview"),
-    content: LessonContentSchema.optional().describe(
-      "Type-specific content data for the lesson (required for DOCUMENT type on publish)",
+    content: ContentSchema.optional().describe(
+      "Type-specific content data for the lesson",
     ),
     durationSeconds: z
       .number()
@@ -115,20 +100,46 @@ export const baseCreateLessonSchema = z
   })
   .strict();
 
-export const CreateLessonSchema = baseCreateLessonSchema.refine(
-  (data) => {
-    if (data.content) {
-      return data.content.contentType === data.contentType;
-    }
-    return true;
-  },
-  {
-    message: "Content object's contentType must match the lesson's contentType",
-    path: ["content", "contentType"],
-  },
-);
+type LessonData = z.infer<typeof baseCreateLessonSchema>;
 
-export type LessonContent = z.infer<typeof LessonContentSchema>;
+export const CreateLessonSchema = baseCreateLessonSchema
+  .refine(
+    (data): data is LessonData => {
+      if (data.contentType === ContentType.VIDEO && data.content) {
+        return false;
+      }
+
+      if (data.contentType === ContentType.DOCUMENT && data.content) {
+        try {
+          const contentToValidate = { ...data.content };
+          if (contentToValidate.lastUpdated === "") {
+            contentToValidate.lastUpdated = undefined;
+          }
+
+          DocumentContentDataSchema.parse(contentToValidate);
+          return true;
+        } catch (_error) {
+          return false;
+        }
+      }
+
+      return true;
+    },
+    {
+      message: "Content validation failed",
+      path: ["content"],
+    },
+  )
+  .superRefine((data, ctx) => {
+    if (data.contentType === ContentType.VIDEO && data.content) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Content should not be provided for VIDEO type lessons",
+        path: ["content"],
+      });
+    }
+  });
+
 export type DocumentContentData = z.infer<typeof DocumentContentDataSchema>;
 
 export class CreateLessonDto extends createZodDto(CreateLessonSchema) {}

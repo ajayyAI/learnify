@@ -1,7 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
-import { ContentType } from "@prisma/client";
 import sanitizeHtml from "sanitize-html";
-import { ContentFormat, DocumentContent, DocumentResource } from "../types";
+import { ContentFormat, DocumentContent } from "../types";
 
 /**
  * Constants for document content validation
@@ -234,55 +233,6 @@ function validateDocumentMetadata(content: DocumentContent): void {
 }
 
 /**
- * Validates a single document resource
- * @param resource - The resource to validate
- * @param index - Index of the resource in the array
- * @throws BadRequestException if resource is invalid
- */
-function validateDocumentResource(
-  resource: DocumentResource,
-  index: number,
-): void {
-  if (!resource.title || resource.title.trim().length === 0) {
-    throw new BadRequestException(
-      `Resource at index ${index} must have a non-empty title.`,
-    );
-  }
-  if (resource.type === "link") {
-    if (!(resource.url && isValidUrl(resource.url))) {
-      throw new BadRequestException(
-        `Resource "${resource.title}" must have a valid URL.`,
-      );
-    }
-  } else if (resource.type === "attachment") {
-    if (!resource.assetId || resource.assetId.trim().length === 0) {
-      throw new BadRequestException(
-        `Attachment resource "${resource.title}" must have a valid assetId.`,
-      );
-    }
-  }
-}
-
-/**
- * Validates document resources
- * @param resources - Array of resources to validate
- * @throws BadRequestException if resources are invalid
- */
-function validateDocumentResources(resources: DocumentResource[]): void {
-  if (!Array.isArray(resources)) {
-    return;
-  }
-  if (resources.length > DOCUMENT_VALIDATION.MAX_RESOURCES) {
-    throw new BadRequestException(
-      `Document cannot have more than ${DOCUMENT_VALIDATION.MAX_RESOURCES} resources.`,
-    );
-  }
-  resources.forEach((resource, index) =>
-    validateDocumentResource(resource, index),
-  );
-}
-
-/**
  * Validates if a string is a valid URL
  * @param url - The URL to validate
  * @returns True if URL is valid
@@ -294,37 +244,6 @@ export function isValidUrl(url: string): boolean {
   } catch {
     return false;
   }
-}
-
-/**
- * Creates a typed DocumentContent object from raw data
- * @param documentData - The raw document data
- * @returns A properly typed DocumentContent object
- */
-function createDocumentContent(
-  documentData: Record<string, unknown>,
-): DocumentContent {
-  return {
-    format: documentData.format as ContentFormat,
-    body: documentData.body as string,
-    readingTimeMinutes:
-      typeof documentData.readingTimeMinutes === "number"
-        ? documentData.readingTimeMinutes
-        : undefined,
-    author:
-      typeof documentData.author === "string" ? documentData.author : undefined,
-    lastUpdated:
-      typeof documentData.lastUpdated === "string"
-        ? documentData.lastUpdated
-        : undefined,
-    resources: Array.isArray(documentData.resources)
-      ? (documentData.resources as DocumentResource[])
-      : undefined,
-    showTableOfContents:
-      typeof documentData.showTableOfContents === "boolean"
-        ? documentData.showTableOfContents
-        : undefined,
-  };
 }
 
 /**
@@ -374,26 +293,7 @@ export function validateLessonDocumentContent(
   if (!content || typeof content !== "object" || Array.isArray(content)) {
     throw new BadRequestException("Document content must be an object");
   }
-  const contentObj = content as Record<string, unknown>;
-
-  // Validate the discriminated union structure
-  if (contentObj.contentType !== ContentType.DOCUMENT) {
-    throw new BadRequestException(
-      `Content type mismatch. Expected '${ContentType.DOCUMENT}' but got '${contentObj.contentType}'`,
-    );
-  }
-
-  // Validate data object exists
-  if (
-    !contentObj.data ||
-    typeof contentObj.data !== "object" ||
-    Array.isArray(contentObj.data)
-  ) {
-    throw new BadRequestException(
-      "Document content must have a valid 'data' object",
-    );
-  }
-  const documentData = contentObj.data as Record<string, unknown>;
+  const documentData = content as Record<string, unknown>;
 
   // Validate required fields
   if (
@@ -414,14 +314,16 @@ export function validateLessonDocumentContent(
   }
 
   // Create a properly typed DocumentContent object for further validation
-  const documentContent = createDocumentContent(documentData);
+  const documentContent: DocumentContent = {
+    format: documentData.format as ContentFormat,
+    body: documentData.body as string,
+    readingTimeMinutes: documentData.readingTimeMinutes as number | undefined,
+    lastUpdated: documentData.lastUpdated as string | undefined,
+  };
 
   // Validate document content based on format
   validateDocumentBody(documentContent.body, documentContent.format, isDraft);
 
-  // Validate metadata and resources
+  // Validate metadata
   validateDocumentMetadata(documentContent);
-  if (documentContent.resources) {
-    validateDocumentResources(documentContent.resources);
-  }
 }

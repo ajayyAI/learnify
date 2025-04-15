@@ -70,19 +70,11 @@ export interface DocumentResource {
 
 export type ContentFormat = 'markdown' | 'html' | 'richtext';
 
-export interface DocumentContentData {
+export interface DocumentContentData extends Record<string, unknown> {
   format: ContentFormat;
   body: string;
   readingTimeMinutes?: number;
-  author?: string;
   lastUpdated?: string;
-  resources?: DocumentResource[];
-  showTableOfContents?: boolean;
-}
-
-export interface DocumentContent {
-  contentType: ContentType.DOCUMENT;
-  data: DocumentContentData;
 }
 
 export interface LessonItemProps {

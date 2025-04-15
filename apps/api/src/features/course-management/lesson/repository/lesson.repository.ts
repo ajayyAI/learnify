@@ -293,7 +293,7 @@ export class LessonRepository extends BaseRepository {
 
       // Apply other updates if there are any
       if (Object.keys(data).some((key) => key !== "displayOrder")) {
-        const updateData = { ...data };
+        const updateData: Prisma.LessonUpdateInput = { ...data };
         updateData.displayOrder = undefined;
 
         return this.prisma.lesson.update({

@@ -7,11 +7,7 @@ import { CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo, useCallback, useState } from 'react';
 import type * as React from 'react';
 import { SortableItem } from '../sortable-item';
-import type {
-  DocumentContent,
-  DocumentContentData,
-  LessonItemProps,
-} from '../types';
+import type { DocumentContentData, LessonItemProps } from '../types';
 
 const WORDS_PER_MINUTE = 200;
 
@@ -24,23 +20,29 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
   onToggle,
   onUpdate,
 }: LessonItemProps) {
-  const [content, setContent] = useState<DocumentContentData>({
-    format: 'richtext',
-    body: (lesson.content as DocumentContent | undefined)?.data?.body || '',
-    readingTimeMinutes:
-      (lesson.content as DocumentContent | undefined)?.data
-        ?.readingTimeMinutes || 0,
-    author: (lesson.content as DocumentContent | undefined)?.data?.author || '',
-    lastUpdated:
-      (lesson.content as DocumentContent | undefined)?.data?.lastUpdated ||
-      new Date().toISOString(),
-    showTableOfContents:
-      (lesson.content as DocumentContent | undefined)?.data
-        ?.showTableOfContents || false,
-    resources:
-      (lesson.content as DocumentContent | undefined)?.data?.resources || [],
-  });
+  const getContentData = (): DocumentContentData => {
+    const content = lesson.content;
 
+    // Handle flattened format
+    if (
+      content &&
+      typeof content === 'object' &&
+      'format' in content &&
+      'body' in content
+    ) {
+      return content as DocumentContentData;
+    }
+
+    // Default empty content
+    return {
+      format: 'richtext',
+      body: '',
+      readingTimeMinutes: 0,
+      lastUpdated: new Date().toISOString(),
+    };
+  };
+
+  const [content, setContent] = useState<DocumentContentData>(getContentData());
   const [error, setError] = useState<string>('');
 
   const calculateReadingTime = useCallback((text: string): number => {
@@ -54,26 +56,25 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
       return;
     }
 
-    const documentContent = {
+    const updatedContent: DocumentContentData = {
+      ...content,
+      readingTimeMinutes:
+        content.readingTimeMinutes || calculateReadingTime(content.body),
+      lastUpdated: new Date().toISOString(),
+    };
+
+    const updatedLesson = {
       contentType: ContentType.DOCUMENT,
-      content: {
-        contentType: ContentType.DOCUMENT,
-        data: {
-          ...content,
-          readingTimeMinutes:
-            content.readingTimeMinutes || calculateReadingTime(content.body),
-          lastUpdated: new Date().toISOString(),
-        },
-      },
+      content: updatedContent,
       state: 'view' as const,
     };
 
-    onUpdate(chapter.id, lesson.id, documentContent);
+    onUpdate(chapter.id, lesson.id, updatedLesson);
   }, [chapter.id, content, lesson.id, onUpdate, calculateReadingTime]);
 
   const handleContentChange = useCallback(
     (body: string) => {
-      setContent((prev) => ({ ...prev, body }));
+      setContent((prev: DocumentContentData) => ({ ...prev, body }));
       if (error) setError('');
     },
     [error]
