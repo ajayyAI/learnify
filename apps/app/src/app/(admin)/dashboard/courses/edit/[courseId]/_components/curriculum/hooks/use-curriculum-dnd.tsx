@@ -131,12 +131,18 @@ export function useCurriculumDragDrop({
       setOverId(null);
       setIsDropAnimating(false);
     } else {
-      setTimeout(() => {
-        setIsDragging(false);
-        setActiveId(null);
-        setDraggedItem(null);
-        setOverId(null);
+      const timeoutId = setTimeout(() => {
+        requestAnimationFrame(() => {
+          setIsDragging(false);
+          requestAnimationFrame(() => {
+            setActiveId(null);
+            setDraggedItem(null);
+            setOverId(null);
+          });
+        });
       }, 250);
+
+      return () => clearTimeout(timeoutId);
     }
   }, []);
 
