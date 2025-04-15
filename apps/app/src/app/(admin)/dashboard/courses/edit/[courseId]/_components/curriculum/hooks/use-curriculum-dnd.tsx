@@ -1,7 +1,11 @@
-import type { DragEndEvent } from '@dnd-kit/core';
+import type {
+  DragEndEvent,
+  DragOverEvent,
+  DragStartEvent,
+} from '@dnd-kit/core';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useCallback, useState } from 'react';
-import type { Chapter } from '../types';
+import type { Chapter, Lesson } from '../types';
 
 interface UseCurriculumDragDropProps {
   allChapters: Chapter[];
@@ -14,18 +18,86 @@ interface UseCurriculumDragDropProps {
   ) => void;
 }
 
+interface DraggedItem {
+  id: string;
+  type: 'chapter' | 'lesson';
+  content: Chapter | Lesson;
+}
+
 export function useCurriculumDragDrop({
   allChapters,
   handleChapterReorder,
   handleLessonReorder,
 }: UseCurriculumDragDropProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [draggedItem, setDraggedItem] = useState<DraggedItem | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
 
-  const handleDragStart = useCallback(() => setIsDragging(true), []);
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
+  const handleDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const { active } = event;
+      const activeId = active.id as string;
+      setActiveId(activeId);
+      setIsDragging(true);
+
+      if (activeId.startsWith('chapter-')) {
+        const chapterId = activeId.split('-')[1];
+        const chapter = allChapters.find((c) => c.id === chapterId);
+        if (chapter) {
+          setDraggedItem({
+            id: chapterId,
+            type: 'chapter',
+            content: chapter,
+          });
+        }
+      } else if (activeId.startsWith('lesson-')) {
+        const lessonId = activeId.split('-')[1];
+        let foundLesson: Lesson | undefined;
+        let sourceChapter: Chapter | undefined;
+
+        for (const chapter of allChapters) {
+          const lesson = chapter.lessons.find((l) => l.id === lessonId);
+          if (lesson) {
+            foundLesson = lesson;
+            sourceChapter = chapter;
+            break;
+          }
+        }
+
+        if (foundLesson && sourceChapter) {
+          setDraggedItem({
+            id: lessonId,
+            type: 'lesson',
+            content: foundLesson,
+          });
+        }
+      }
+    },
+    [allChapters]
+  );
+
+  const handleDragOver = useCallback((event: DragOverEvent) => {
+    const { active, over } = event;
+
+    if (!over || active.id === over.id) return;
+
+    setOverId(over.id as string);
+  }, []);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       setIsDragging(false);
+      setActiveId(null);
+      setDraggedItem(null);
+      setOverId(null);
+
+      // Remove any drag-over classes
+      document.querySelectorAll('.drag-over').forEach((el) => {
+        el.classList.remove('drag-over');
+      });
+
       const { active, over } = event;
       if (!over || active.id === over.id) return;
 
@@ -38,7 +110,7 @@ export function useCurriculumDragDrop({
       }
 
       const [activeType, activeItemId] = activeId.split('-');
-      const [_overType, overItemId] = overId.split('-');
+      const [, overItemId] = overId.split('-');
 
       if (activeType === 'chapter') {
         handleChapterReorder(activeItemId, overItemId);
@@ -65,7 +137,11 @@ export function useCurriculumDragDrop({
 
   return {
     isDragging,
+    activeId,
+    draggedItem,
+    overId,
     handleDragStart,
+    handleDragOver,
     handleDragEnd,
   };
 }

@@ -2,9 +2,12 @@
 
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
+  type Modifier,
   PointerSensor,
   closestCenter,
+  defaultDropAnimationSideEffects,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -52,7 +55,9 @@ export function CurriculumBuilder() {
   >({});
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 8 },
+    }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
@@ -125,11 +130,25 @@ export function CurriculumBuilder() {
     toggleLessonExpand,
   });
 
-  const { isDragging, handleDragStart, handleDragEnd } = useCurriculumDragDrop({
+  const {
+    isDragging,
+    draggedItem,
+    handleDragStart,
+    handleDragEnd,
+    handleDragOver,
+  } = useCurriculumDragDrop({
     allChapters,
     handleChapterReorder,
     handleLessonReorder,
   });
+
+  const preventExpandCollapse: Modifier = ({ transform }) => {
+    return {
+      ...transform,
+      scaleX: 1,
+      scaleY: 1,
+    };
+  };
 
   if (error)
     return <div>Error loading curriculum: {(error as Error).message}</div>;
@@ -142,6 +161,8 @@ export function CurriculumBuilder() {
           collisionDetection={closestCenter}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
+          onDragOver={handleDragOver}
+          modifiers={[preventExpandCollapse]}
         >
           <SortableContext
             items={allChapters.map((chapter) => `chapter-${chapter.id}`)}
@@ -165,6 +186,49 @@ export function CurriculumBuilder() {
               isDragging={isDragging}
             />
           </SortableContext>
+          <DragOverlay
+            dropAnimation={{
+              duration: 300,
+              easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+              sideEffects: defaultDropAnimationSideEffects({
+                styles: {
+                  active: {
+                    opacity: '0.5',
+                  },
+                },
+              }),
+            }}
+          >
+            {draggedItem && (
+              <div className="drag-overlay-item">
+                {draggedItem.type === 'chapter' ? (
+                  <div className="rounded-md border bg-background p-3 shadow-md">
+                    <div className="flex items-center">
+                      <span className="mr-2 font-medium text-sm">
+                        Chapter{' '}
+                        {(draggedItem.content as Chapter).displayOrder + 1}:
+                      </span>
+                      <span className="text-sm">
+                        {(draggedItem.content as Chapter).title}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-md border bg-background p-3 shadow-md">
+                    <div className="flex items-center">
+                      <span className="mr-2 font-medium text-sm">
+                        Lesson{' '}
+                        {(draggedItem.content as Lesson).displayOrder + 1}:
+                      </span>
+                      <span className="text-sm">
+                        {(draggedItem.content as Lesson).title}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </DragOverlay>
         </DndContext>
         {allChapters.length === 0 ? (
           <div className="mt-8 flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
