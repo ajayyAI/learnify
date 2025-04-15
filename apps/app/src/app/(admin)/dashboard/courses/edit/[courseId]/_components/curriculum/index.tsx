@@ -133,6 +133,7 @@ export function CurriculumBuilder() {
   const {
     isDragging,
     draggedItem,
+    isDropAnimating,
     handleDragStart,
     handleDragEnd,
     handleDragOver,
@@ -155,7 +156,9 @@ export function CurriculumBuilder() {
 
   return (
     <Loader loading={isLoading}>
-      <div className={`mx-auto max-w-4xl ${isDragging ? 'is-dragging' : ''}`}>
+      <div
+        className={`mx-auto max-w-4xl ${isDragging ? 'is-dragging' : ''} ${isDropAnimating ? 'is-drop-animating' : ''}`}
+      >
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}

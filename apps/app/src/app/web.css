@@ -80,11 +80,42 @@
   height: 0;
 }
 
+/* Base styles for sortable items */
+.sortable-item {
+  transition: transform 250ms ease;
+  will-change: transform;
+}
+
 /* Global styles for drag-and-drop enhancements */
 .is-dragging .chapter-container:not([data-is-dragging]) {
   transition: transform 250ms ease;
 }
 
+/* Drag overlay item styling */
+.drag-overlay-item {
+  width: 100%;
+  max-width: 100%;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 150ms ease;
+}
+
+/* Improved drop animation */
+.is-drop-animating .sortable-item {
+  transition: transform 250ms cubic-bezier(0.2, 1, 0.1, 1) !important;
+}
+
+.is-drop-animating .chapter-container,
+.is-drop-animating .lesson-container {
+  transition: transform 250ms cubic-bezier(0.2, 1, 0.1, 1), opacity 200ms ease !important;
+}
+
+.is-drop-animating .drag-overlay-item {
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+
+/* Dragging state styles */
 [data-is-dragging="true"] {
   position: relative;
   z-index: 10;
@@ -109,15 +140,5 @@
 }
 
 .is-dragging .chapter-container [data-is-over] {
-  pointer-events: none;
-}
-
-.sortable-item {
-  transition: transform 250ms ease;
-}
-
-.drag-overlay-item {
-  width: 100%;
-  max-width: 100%;
   pointer-events: none;
 }
