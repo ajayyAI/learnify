@@ -206,7 +206,7 @@ export function useLessonActions({
   );
 
   const handleToggleLesson = useCallback(
-    (chapterId: string, lessonId: string) => {
+    (chapterId: string, lessonId: string, updates?: Partial<Lesson>) => {
       if (lessonId.startsWith('new-')) {
         setPendingLessons((prev) => ({
           ...prev,
@@ -214,6 +214,10 @@ export function useLessonActions({
         }));
         setLessonState(lessonId, 'view');
       } else {
+        if (updates) {
+          handleUpdateLesson(chapterId, lessonId, updates);
+          return;
+        }
         const lesson = allChapters
           .find((c) => c.id === chapterId)
           ?.lessons?.find((l) => l.id === lessonId);

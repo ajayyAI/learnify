@@ -184,9 +184,7 @@ function validateRichTextContent(body: string): void {
     if (error instanceof BadRequestException) {
       throw error;
     }
-    throw new BadRequestException(
-      "Invalid rich text content format.",
-    );
+    throw new BadRequestException("Invalid rich text content format.");
   }
 }
 

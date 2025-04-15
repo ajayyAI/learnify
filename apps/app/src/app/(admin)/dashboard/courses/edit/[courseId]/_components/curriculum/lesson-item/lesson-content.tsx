@@ -64,8 +64,7 @@ export const LessonContentSelect = memo(function LessonContentSelect({
         </div>
         <div className="border-t p-3">
           <p className="mb-4 text-muted-foreground text-sm">
-            Select the main type of content. Files and links can be added as
-            resources.
+            Select the main type of content.
           </p>
           <div className="grid grid-cols-2 gap-4">
             {Object.values(ContentType).map((contentType) => (

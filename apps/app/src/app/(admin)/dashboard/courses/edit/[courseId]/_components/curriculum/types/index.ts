@@ -89,7 +89,11 @@ export interface LessonItemProps {
   chapter: Chapter;
   lesson: Lesson;
   lessonIndex: number;
-  onToggle: (chapterId: string, lessonId: string) => void;
+  onToggle: (
+    chapterId: string,
+    lessonId: string,
+    updates?: Partial<Lesson>
+  ) => void;
   onUpdate: (
     chapterId: string,
     lessonId: string,

@@ -2,6 +2,7 @@
 
 import { DeleteConfirmationDialog } from '@/components/global/delete-dialog';
 import { Button } from '@learnify/design-system/components/ui/button';
+import { Switch } from '@learnify/design-system/components/ui/switch';
 import {
   CheckCircle2,
   ChevronDown,
@@ -95,26 +96,43 @@ export const LessonView = memo(function LessonView({
         </div>
         {lesson.isExpanded && (
           <div className="border-t p-3">
-            <div className="flex flex-col items-start gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-2 w-auto border border-white/10 px-2"
-                onClick={() => onLessonDescription(chapter.id, lesson.id)}
-              >
-                <Pencil size={14} className="mr-1" /> Edit Description
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-2 w-auto border border-white/10 px-2"
-                onClick={() => onLessonResources(chapter.id, lesson.id)}
-              >
-                <Plus size={14} className="mr-1" />{' '}
-                {lesson.resources.length > 0
-                  ? 'Edit Resources'
-                  : 'Add Resources'}
-              </Button>
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-col items-start gap-2 md:flex-row md:items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="border border-white/10 px-2"
+                  onClick={() => onLessonDescription(chapter.id, lesson.id)}
+                >
+                  <Pencil size={14} className="mr-1" /> Edit Description
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="border border-white/10 px-2"
+                  onClick={() => onLessonResources(chapter.id, lesson.id)}
+                >
+                  <Plus size={14} className="mr-1" />
+                  {lesson.resources.length > 0
+                    ? 'Edit Resources'
+                    : 'Add Resources'}
+                </Button>
+              </div>
+              <div className="mt-2 flex items-center gap-2 md:mt-0">
+                <Switch
+                  id={`preview-toggle-${lesson.id}`}
+                  checked={lesson.isFreePreview}
+                  onCheckedChange={(checked) =>
+                    onToggle(chapter.id, lesson.id, { isFreePreview: checked })
+                  }
+                />
+                <label
+                  htmlFor={`preview-toggle-${lesson.id}`}
+                  className="cursor-pointer font-medium text-sm"
+                >
+                  Free Preview
+                </label>
+              </div>
             </div>
           </div>
         )}

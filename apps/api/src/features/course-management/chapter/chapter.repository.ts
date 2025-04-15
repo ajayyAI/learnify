@@ -129,6 +129,7 @@ export class ChapterRepository extends BaseRepository {
             description: true,
             displayOrder: true,
             status: true,
+            isFreePreview: true,
           },
           orderBy: { displayOrder: orderByDirection },
         },

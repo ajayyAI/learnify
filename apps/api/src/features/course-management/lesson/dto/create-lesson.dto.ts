@@ -8,12 +8,16 @@ import { z } from "zod";
 const DocumentContentDataSchema = z.object({
   format: z
     .enum(["markdown", "html", "richtext"])
-    .describe("Format of the document content ('richtext' implies HTML from editor)"),
+    .describe(
+      "Format of the document content ('richtext' implies HTML from editor)",
+    ),
 
   body: z
     .string()
     .min(1, { message: "Document body cannot be empty" })
-    .describe("The main content (HTML for 'html'/'richtext', Markdown for 'markdown')"),
+    .describe(
+      "The main content (HTML for 'html'/'richtext', Markdown for 'markdown')",
+    ),
 
   readingTimeMinutes: z
     .number()
@@ -32,28 +36,37 @@ const DocumentContentDataSchema = z.object({
     .string()
     .datetime({ message: "Must be a valid ISO 8601 date string" })
     .optional()
-    .describe("ISO datetime when the document was last updated (optional, defaults to now on save)"),
+    .describe(
+      "ISO datetime when the document was last updated (optional, defaults to now on save)",
+    ),
 
   resources: z
     .array(
-      z.object({
-        type: z.enum(["link", "attachment"]),
-        title: z.string().min(1).max(100), 
-        url: z.string().url().optional(), 
-        assetId: z.string().min(1).optional(),
-      }).refine(data => { 
-        if (data.type === 'link') return !!data.url;
-        if (data.type === 'attachment') return !!data.assetId;
-        return false;
-      }, { message: "Link type requires url, Attachment type requires assetId" })
+      z
+        .object({
+          type: z.enum(["link", "attachment"]),
+          title: z.string().min(1).max(100),
+          url: z.string().url().optional(),
+          assetId: z.string().min(1).optional(),
+        })
+        .refine(
+          (data) => {
+            if (data.type === "link") return !!data.url;
+            if (data.type === "attachment") return !!data.assetId;
+            return false;
+          },
+          {
+            message: "Link type requires url, Attachment type requires assetId",
+          },
+        ),
     )
-    .max(20, { message: "Cannot exceed 20 resources" }) 
+    .max(20, { message: "Cannot exceed 20 resources" })
     .optional()
     .describe("Related resources (links or attachments, max 20)"),
 
   showTableOfContents: z
     .boolean()
-    .optional() 
+    .optional()
     .describe("Whether to display a table of contents (optional)"),
 });
 
@@ -66,10 +79,7 @@ export const LessonContentSchema = z.discriminatedUnion("contentType", [
 
 export const baseCreateLessonSchema = z
   .object({
-    chapterId: z
-      .string()
-      .trim()
-      .min(1, { message: "Chapter ID is required" }),
+    chapterId: z.string().trim().min(1, { message: "Chapter ID is required" }),
     title: z
       .string()
       .trim()
@@ -78,7 +88,7 @@ export const baseCreateLessonSchema = z
     description: z
       .string()
       .trim()
-      .max(500, { message: "Description cannot exceed 500 characters" }) 
+      .max(500, { message: "Description cannot exceed 500 characters" })
       .optional(),
     contentType: z
       .nativeEnum(ContentType)
@@ -91,7 +101,7 @@ export const baseCreateLessonSchema = z
       .describe("Order within the chapter (auto-assigned if not provided)"),
     isFreePreview: z
       .boolean()
-      .optional() 
+      .optional()
       .describe("Whether this lesson is a free preview"),
     content: LessonContentSchema.optional().describe(
       "Type-specific content data for the lesson (required for DOCUMENT type on publish)",
@@ -120,6 +130,5 @@ export const CreateLessonSchema = baseCreateLessonSchema.refine(
 
 export type LessonContent = z.infer<typeof LessonContentSchema>;
 export type DocumentContentData = z.infer<typeof DocumentContentDataSchema>;
-
 
 export class CreateLessonDto extends createZodDto(CreateLessonSchema) {}
