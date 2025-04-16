@@ -77,7 +77,7 @@ export const baseCreateLessonSchema = z
       .optional(),
     contentType: z
       .nativeEnum(ContentType)
-      .describe("Type of content (VIDEO, DOCUMENT, QUIZ, ASSIGNMENT)"),
+      .describe("Type of content (VIDEO, DOCUMENT)"),
     displayOrder: z
       .number()
       .int()

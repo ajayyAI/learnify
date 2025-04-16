@@ -16,8 +16,6 @@ const allowedOrderFields = [
   "isFreePreview",
   "durationSeconds",
   "mediaAssetId",
-  "quizId",
-  "assignmentId",
   "createdAt",
   "updatedAt",
   "publishedAt",

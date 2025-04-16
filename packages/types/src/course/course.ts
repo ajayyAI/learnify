@@ -14,8 +14,6 @@ export enum ContentState {
 export enum ContentType {
   VIDEO = 'VIDEO',
   DOCUMENT = 'DOCUMENT',
-  QUIZ = 'QUIZ',
-  ASSIGNMENT = 'ASSIGNMENT',
 }
 
 export enum AssetStatus {

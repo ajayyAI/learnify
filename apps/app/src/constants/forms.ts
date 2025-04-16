@@ -263,8 +263,6 @@ export const COURSE_LESSON_FORM: AuthFormProps[] = [
     options: [
       { id: '1', value: 'DOCUMENT', label: 'Text Document' },
       { id: '2', value: 'VIDEO', label: 'Video' },
-      { id: '3', value: 'QUIZ', label: 'Quiz' },
-      { id: '4', value: 'ASSIGNMENT', label: 'Assignment' },
     ],
   },
   {
