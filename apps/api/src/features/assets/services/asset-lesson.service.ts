@@ -12,7 +12,6 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import {
-  Asset,
   AssetStatus,
   AssetType,
   AssetVisibility,
@@ -273,41 +272,6 @@ export class AssetLessonService {
         expiresAt: s3UploadResult.expiresAt,
       };
     });
-  }
-
-  public async confirmAssetUpload(
-    assetId: string,
-    user: { id: string; role: UserRole },
-  ): Promise<void> {
-    this.logger.debug(`Confirming lesson-related asset upload: ${assetId}`);
-
-    const verifyOwnership = async (asset: Partial<Asset>): Promise<void> => {
-      if (user.role === UserRole.STUDENT) {
-        throw new ForbiddenException(
-          "Students cannot confirm lesson asset uploads.",
-        );
-      }
-
-      const metadata = (asset.metadata as Record<string, unknown>) || {};
-      const lessonId = metadata.lessonId as string;
-
-      if (!lessonId) {
-        this.logger.error(`Asset ${assetId} is missing lessonId in metadata.`);
-        throw new BadRequestException(
-          "Cannot verify asset ownership: Missing lesson context.",
-        );
-      }
-
-      if (user.role === UserRole.ADMIN) {
-        return;
-      }
-
-      await this.verifyInstructorLessonAccess(user.id, lessonId);
-    };
-
-    await this.assetStatusService.confirmAssetUpload(assetId, verifyOwnership);
-
-    this.logger.log(`Lesson-related asset ${assetId} confirmed successfully.`);
   }
 
   public async generateDownloadUrl(

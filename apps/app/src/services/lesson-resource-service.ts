@@ -174,35 +174,3 @@ export const createInternalResource = async ({
     };
   }
 };
-
-/**
- * Confirms that an asset has been successfully uploaded
- * @param assetId - Asset ID to confirm
- * @returns Success response
- */
-export const confirmAssetUpload = async (
-  assetId: string
-): Promise<ApiClientResponse<void>> => {
-  try {
-    const response = await apiClient<void>(
-      `${ASSETS_BASE_PATH}/${assetId}/confirm`,
-      {
-        method: 'POST',
-      }
-    );
-
-    return {
-      data: null,
-      error: response.error,
-      status: response.status,
-      success: response.success,
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : 'An error occurred',
-      status: 500,
-      success: false,
-    };
-  }
-};

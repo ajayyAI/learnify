@@ -1,10 +1,7 @@
 'use client';
 
 import { useVideoUploadProcess } from '@/hooks/video-upload';
-import type {
-  VideoUploadRequest,
-  VideoUploadResponse,
-} from '@/services/video-asset-service';
+import type { VideoUploadRequest, VideoUploadResponse } from '@/services';
 import { Play } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';

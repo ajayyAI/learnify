@@ -1,4 +1,4 @@
-import type { VideoPlaybackData } from '@/services/video-asset-service';
+import type { VideoPlaybackData } from '@/services';
 import type { AssetStatus, Course, PublishStatus } from '@learnify/types';
 
 export enum ContentType {

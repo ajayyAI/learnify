@@ -5,7 +5,7 @@ import {
   createInternalResource,
   deleteLessonResource,
   getLessonResources,
-} from '@/services/lesson-resource-service';
+} from '@/services';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import {
   type Resource,

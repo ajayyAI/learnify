@@ -1,12 +1,12 @@
 import {
   type VideoUploadRequest,
   type VideoUploadResponse,
-  confirmVideoAssetUpload,
+  confirmAssetUpload,
   createLessonVideoAsset,
   getLessonVideoData,
-} from '@/services/video-asset-service';
+} from '@/services';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 /**
  * Hook to fetch video data for a lesson
@@ -56,22 +56,15 @@ export const useCreateVideoAsset = () => {
 export const useConfirmVideoUpload = (options?: {
   onSuccess?: (data: { assetId: string }) => void;
 }) => {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async (assetId: string) => {
-      const response = await confirmVideoAssetUpload(assetId);
+      const response = await confirmAssetUpload(assetId);
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to confirm video upload');
       }
       return response.data;
     },
     onSuccess: (data) => {
-      // Invalidate relevant queries to refresh video data
-      queryClient.invalidateQueries({
-        queryKey: ['lesson', data.assetId, 'video'],
-      });
-
       // Call custom success handler if provided
       if (options?.onSuccess) {
         options.onSuccess(data);

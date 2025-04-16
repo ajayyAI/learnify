@@ -339,66 +339,6 @@ export class AssetController {
     };
   }
 
-  @Post("lesson/:assetId/confirm")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
-  @ApiOperation({
-    summary: "Confirm a lesson asset upload",
-    description:
-      "Confirms that a lesson asset has been uploaded and updates its status. For video assets, this also starts MUX processing.",
-  })
-  @ApiParam({
-    name: "assetId",
-    description: "ID of the asset to confirm",
-    example: "clq2wjxxx0000aabbccddeeff",
-  })
-  @ApiResponse({
-    status: 200,
-    schema: {
-      type: "object",
-      properties: {
-        message: {
-          type: "string",
-          example: "Asset confirmed and processed successfully",
-        },
-        data: {
-          type: "object",
-          properties: {
-            assetId: {
-              type: "string",
-              example: "clq2wjxxx0000aabbccddeeff",
-            },
-          },
-        },
-      },
-    },
-    description: "The asset was confirmed successfully",
-  })
-  @ApiResponse({ status: 404, description: "Asset not found" })
-  @ApiResponse({
-    status: 400,
-    description: "Asset is not in a valid state for confirmation",
-  })
-  @ApiResponse({
-    status: 403,
-    description: "User does not have permission to confirm this asset",
-  })
-  public async confirmLessonAssetUpload(
-    @Param("assetId") assetId: string,
-    @CurrentUser() user: User,
-  ): Promise<{
-    message: string;
-    data: { assetId: string };
-  }> {
-    await this.assetLessonService.confirmAssetUpload(assetId, user);
-
-    return {
-      message: "Asset confirmed and processed successfully",
-      data: {
-        assetId,
-      },
-    };
-  }
-
   /**
    * Delete a lesson resource.
    *
