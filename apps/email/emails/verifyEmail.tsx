@@ -1,9 +1,10 @@
-import { VerificationEmail } from "../../api/src/infrastructure/email/templates/verification"; 
+import { VerifyEmail } from "../../api/src/infrastructure/email/templates/verify-email";
+
 
 const EmapleVerificationEmail = () => (
-  <VerificationEmail
-    verificationUrl="https://example.com/verify"
-    userName="John Doe"
+  <VerifyEmail
+    url="https://example.com/verify"
+    name="John Doe"
   />
 );
 

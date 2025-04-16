@@ -1,11 +1,9 @@
-import { PasswordResetEmail } from "../../api/src/infrastructure/email/templates/password-reset"; 
+import { ResetPassword } from "../../api/src/infrastructure/email/templates/reset-password";
 
 const PasswordResetEmailSample = () => (
-  <PasswordResetEmail
-    resetUrl="https://learnify.com/reset-password/sample-token"
-    userName="John Doe"
-    expirationInMinutes={60}
-  />
+  <ResetPassword
+   url="https://learnify.com/reset-password/sample-token" name="Steve"
+  /> 
 );
 
 export default PasswordResetEmailSample;
