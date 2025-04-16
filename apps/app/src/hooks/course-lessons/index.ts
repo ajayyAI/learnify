@@ -2,12 +2,43 @@ import {
   createChapterLesson,
   deleteLesson,
   getChapterLessons,
+  getLesson,
   reorderLesson,
   updateLesson,
 } from '@/services';
 import type { BaseCourseChapter, BaseCourseLesson, ContentType } from '@/types';
 import { toast } from '@learnify/design-system/components/ui/sonner';
+import type { AssetSummary, Resource } from '@learnify/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+type DetailedLessonData = BaseCourseLesson & {
+  resources?: Readonly<Resource>[];
+  mediaAsset?: Readonly<AssetSummary>;
+};
+
+export const useLesson = (
+  lessonId: string | undefined,
+  options?: {
+    includeResources?: boolean;
+    includeMedia?: boolean;
+  },
+  queryOptions?: { enabled?: boolean }
+) => {
+  return useQuery({
+    queryKey: ['lesson', lessonId, options],
+    queryFn: async (): Promise<DetailedLessonData> => {
+      if (!lessonId) {
+        throw new Error('Lesson ID is required to fetch lesson details.');
+      }
+      const response = await getLesson(lessonId, options);
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to fetch lesson details');
+      }
+      return response.data as DetailedLessonData;
+    },
+    enabled: !!lessonId && (queryOptions?.enabled ?? true),
+  });
+};
 
 export const useLessons = (chapterId: string) => {
   return useQuery({

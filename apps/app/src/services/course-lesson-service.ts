@@ -5,8 +5,69 @@ import {
   apiClient,
 } from '@/lib/api';
 import type { BaseCourseLesson } from '@/types';
+import type { AssetSummary, Resource } from '@learnify/types';
 import { CHAPTERS_BASE_PATH, LESSONS_BASE_PATH } from './constants';
+
 type ReadonlyCourseLesson = Readonly<BaseCourseLesson>;
+
+type DetailedCourseLesson = ReadonlyCourseLesson & {
+  resources?: Readonly<Resource>[];
+  media?: Readonly<AssetSummary>[];
+};
+
+/**
+ * Retrieves details for a single lesson
+ * @param lessonId - Lesson ID
+ * @param params - Optional parameters to include related data
+ * @returns Lesson details
+ */
+export const getLesson = async (
+  lessonId: string,
+  params?: {
+    includeResources?: boolean;
+    includeMedia?: boolean;
+  }
+): Promise<ApiClientResponse<DetailedCourseLesson>> => {
+  if (!lessonId) {
+    return {
+      data: null,
+      error: 'Lesson ID is required',
+      status: 400,
+      success: false,
+    };
+  }
+  try {
+    const response = await apiClient<DetailedCourseLesson>(
+      `${LESSONS_BASE_PATH}/${lessonId}`,
+      {
+        params: params,
+      }
+    );
+
+    if (response.data) {
+      return {
+        data: response.data,
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
 
 /**
  * Retrieves all lessons for a chapter

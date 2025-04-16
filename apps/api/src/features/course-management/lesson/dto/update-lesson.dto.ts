@@ -17,9 +17,12 @@ type UpdateLessonData = z.infer<typeof baseUpdateLessonSchema>;
 export const UpdateLessonSchema = baseUpdateLessonSchema
   .refine(
     (data): data is UpdateLessonData => {
+      // If changing to VIDEO type, content should not be provided
       if (data.contentType === ContentType.VIDEO && data.content) {
         return false;
       }
+
+      // If changing to DOCUMENT type and content is provided, validate it
       if (data.contentType === ContentType.DOCUMENT && data.content) {
         try {
           const contentToValidate = { ...data.content };

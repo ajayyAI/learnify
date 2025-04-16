@@ -1,9 +1,28 @@
-import type { Course, PublishStatus } from '@learnify/types';
+import type { VideoPlaybackData } from '@/services/video-asset-service';
+import type { AssetStatus, Course, PublishStatus } from '@learnify/types';
 
 export enum ContentType {
   DOCUMENT = 'DOCUMENT',
   VIDEO = 'VIDEO',
 }
+
+export interface DocumentContent {
+  format?: string;
+  body?: string;
+  readingTimeMinutes?: number;
+  lastUpdated?: string;
+  [key: string]: unknown;
+}
+
+export type VideoContent = VideoPlaybackData & AssetContent;
+
+export type AssetContent = {
+  duration: number;
+  status: AssetStatus;
+  createdAt: string;
+  fileName: string;
+  [key: string]: unknown;
+};
 
 export interface BaseCourseChapter {
   id: string;
@@ -20,10 +39,11 @@ export interface BaseCourseLesson {
   title: string;
   description?: string;
   contentType: ContentType;
-  content?: Record<string, unknown>;
+  content?: DocumentContent;
   displayOrder: number;
   durationSeconds?: number;
   isFreePreview: boolean;
+  mediaAssetId?: string;
 }
 
 export interface CourseChapterFormValues {

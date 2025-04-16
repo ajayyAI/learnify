@@ -10,7 +10,6 @@ import { SortableItem } from '../sortable-item';
 import type { DocumentContentData, LessonItemProps } from '../types';
 
 const WORDS_PER_MINUTE = 200;
-
 const WORD_SPLIT_REGEX = /\s+/;
 
 export const DocumentContentEditor = memo(function DocumentContentEditor({
@@ -23,7 +22,6 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
   const getContentData = (): DocumentContentData => {
     const content = lesson.content;
 
-    // Handle flattened format
     if (
       content &&
       typeof content === 'object' &&
@@ -58,8 +56,7 @@ export const DocumentContentEditor = memo(function DocumentContentEditor({
 
     const updatedContent: DocumentContentData = {
       ...content,
-      readingTimeMinutes:
-        content.readingTimeMinutes || calculateReadingTime(content.body),
+      readingTimeMinutes: calculateReadingTime(content.body),
       lastUpdated: new Date().toISOString(),
     };
 

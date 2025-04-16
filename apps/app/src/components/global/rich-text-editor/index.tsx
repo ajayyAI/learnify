@@ -370,7 +370,10 @@ export function RichTextEditor({
         </div>
       </TooltipProvider>
 
-      <div className="rich-text-editor-content-wrapper">
+      <div
+        className="rich-text-editor-content-wrapper"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
         <EditorContent editor={editor} className="rich-text-editor-content" />
       </div>
 

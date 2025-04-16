@@ -18,6 +18,13 @@ export enum ContentType {
   ASSIGNMENT = 'ASSIGNMENT',
 }
 
+export enum AssetStatus {
+  PENDING = 'PENDING',
+  PROCESSING = 'PROCESSING',
+  READY = 'READY',
+  FAILED = 'FAILED',
+}
+
 // new types for course response
 export interface TInstructor {
   id: string;
@@ -180,3 +187,33 @@ export enum PublishStatus {
   PUBLISHED = 'PUBLISHED',
   ARCHIVED = 'ARCHIVED',
 }
+
+// =========================
+export type Asset = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  duration: number;
+  status: AssetStatus;
+  type: string;
+  createdAt: string;
+  objectKey: string;
+  fileSizeBytes: number;
+  muxAssetId: string | null;
+  muxPlaybackId: string | null;
+  isDownloadable: boolean;
+  altText: string | null;
+};
+
+export type AssetSummary = Pick<
+  Asset,
+  | 'id'
+  | 'fileName'
+  | 'mimeType'
+  | 'duration'
+  | 'status'
+  | 'type'
+  | 'createdAt'
+  | 'muxPlaybackId'
+  | 'muxAssetId'
+>;

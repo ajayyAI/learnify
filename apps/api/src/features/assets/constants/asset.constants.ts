@@ -9,8 +9,8 @@ export const ASSET_CONFIG = {
   MAX_FILE_SIZE_BYTES: 3 * 1024 * 1024 * 1024, // 3GB default
   // Type-specific file size limits
   MAX_FILE_SIZES: {
-    VIDEO: 2 * 1024 * 1024 * 1024, // 2GB for videos
-    IMAGE: 10 * 1024 * 1024, // 10MB for images
+    VIDEO: 3 * 1024 * 1024 * 1024, // 3GB for videos
+    IMAGE: 5 * 1024 * 1024, // 5MB for images
     DOCUMENT: 50 * 1024 * 1024, // 50MB for documents
     AUDIO: 100 * 1024 * 1024, // 100MB for audio
     OTHER: 100 * 1024 * 1024, // 100MB for other types

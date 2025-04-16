@@ -195,11 +195,29 @@ export const INCLUDE_OPTIONS = {
     },
     chapters: {
       orderBy: { displayOrder: "asc" },
-      include: {
+      select: {
+        id: true,
+        title: true,
+        displayOrder: true,
+        description: true,
         lessons: {
           orderBy: { displayOrder: "asc" },
-          include: {
-            mediaAsset: true,
+          select: {
+            id: true,
+            title: true,
+            displayOrder: true,
+            status: true,
+            description: true,
+            mediaAsset: {
+              select: {
+                id: true,
+                fileName: true,
+                type: true,
+                status: true,
+                muxAssetId: true,
+                muxPlaybackId: true,
+              },
+            },
           },
         },
       },
@@ -207,12 +225,30 @@ export const INCLUDE_OPTIONS = {
   },
   VALIDATION: {
     chapters: {
-      include: {
+      orderBy: { displayOrder: "asc" },
+      select: {
+        id: true,
+        title: true,
+        displayOrder: true,
+        description: true,
         lessons: {
-          include: {
-            mediaAsset: true,
-            quiz: true,
-            assignment: true,
+          orderBy: { displayOrder: "asc" },
+          select: {
+            id: true,
+            title: true,
+            displayOrder: true,
+            status: true,
+            description: true,
+            mediaAsset: {
+              select: {
+                id: true,
+                fileName: true,
+                type: true,
+                status: true,
+                muxAssetId: true,
+                muxPlaybackId: true,
+              },
+            },
           },
         },
       },
@@ -237,7 +273,12 @@ export const INCLUDE_OPTIONS = {
         duration: true,
       },
     },
-    category: true,
+    category: {
+      select: {
+        id: true,
+        name: true,
+      },
+    },
     instructors: {
       include: {
         instructor: true,
