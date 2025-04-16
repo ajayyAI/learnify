@@ -1,4 +1,4 @@
-import { DeleteConfirmationDialog } from '@/components/global/delete-dialog';
+import { DeleteConfirmationDialog } from '@/components/global/dialog';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   ChevronDown,

@@ -1,6 +1,6 @@
 'use client';
 
-import { DeleteConfirmationDialog } from '@/components/global/delete-dialog';
+import { DeleteConfirmationDialog } from '@/components/global/dialog';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Switch } from '@learnify/design-system/components/ui/switch';
 import {

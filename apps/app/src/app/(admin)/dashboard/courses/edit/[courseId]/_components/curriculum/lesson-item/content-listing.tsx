@@ -1,18 +1,11 @@
 'use client';
 
+import { ConfirmationDialog } from '@/components/global/dialog';
 import { VideoPlayer } from '@/components/global/video-player';
 import { useLessonVideoData } from '@/hooks/video-upload';
 import { ContentType, type DocumentContent, type VideoContent } from '@/types';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@learnify/design-system/components/ui/dialog';
 import { formatDistanceToNow } from 'date-fns';
 import {
   AlertTriangle,
@@ -23,7 +16,6 @@ import {
   Play,
   RefreshCw,
   Video,
-  X,
 } from 'lucide-react';
 import { memo, useState } from 'react';
 
@@ -71,8 +63,8 @@ export const ContentListing = memo(function ContentListing({
   showReplaceButton = true,
 }: ContentListingProps) {
   const [showPreview, setShowPreview] = useState(false);
-  const [showReplaceDialog, setShowReplaceDialog] = useState(false);
   const [videoLessonId, setVideoLessonId] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<null | 'replace' | 'edit'>(null);
 
   // Fetch video data only when play button is clicked
   const { data: fullVideoData, isLoading: isVideoDataLoading } =
@@ -94,7 +86,6 @@ export const ContentListing = memo(function ContentListing({
 
   // Handle replace button click
   const handleReplace = () => {
-    setShowReplaceDialog(false);
     onReplace?.();
   };
 
@@ -158,7 +149,7 @@ export const ContentListing = memo(function ContentListing({
             {showReplaceButton && (
               <Button
                 className="gap-1 border"
-                onClick={() => setShowReplaceDialog(true)}
+                onClick={() => setDialog('replace')}
                 size="sm"
                 variant="ghost"
               >
@@ -330,7 +321,7 @@ export const ContentListing = memo(function ContentListing({
             {showEditButton && (
               <Button
                 className="gap-1"
-                onClick={onEdit}
+                onClick={() => setDialog('edit')}
                 size="sm"
                 variant="outline"
               >
@@ -341,7 +332,7 @@ export const ContentListing = memo(function ContentListing({
             {showReplaceButton && (
               <Button
                 className="gap-1 border"
-                onClick={() => setShowReplaceDialog(true)}
+                onClick={() => setDialog('replace')}
                 size="sm"
                 variant="ghost"
               >
@@ -362,41 +353,38 @@ export const ContentListing = memo(function ContentListing({
         ? renderDocumentContent()
         : renderVideoContent()}
 
-      {/* Replace confirmation dialog */}
-      <Dialog open={showReplaceDialog} onOpenChange={setShowReplaceDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
-              Confirm Content Type Change
-            </DialogTitle>
-            <DialogDescription>
-              {contentType === ContentType.DOCUMENT
-                ? "You're about to change from Document to Video content. This will remove your current document content."
-                : "You're about to change from Video to Document content. This will remove your current video content."}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-4 flex gap-2 sm:justify-end">
-            <Button
-              variant="outline"
-              onClick={() => setShowReplaceDialog(false)}
-            >
-              <X className="mr-2 h-4 w-4" />
-              Cancel
-            </Button>
-            <Button variant="default" onClick={handleReplace}>
-              {contentType === ContentType.DOCUMENT ? (
-                <Video className="mr-2 h-4 w-4" />
-              ) : (
-                <FileText className="mr-2 h-4 w-4" />
-              )}
-              {contentType === ContentType.DOCUMENT
-                ? 'Change to Video'
-                : 'Change to Document'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Reusable confirmation dialogs */}
+      <ConfirmationDialog
+        open={dialog === 'replace'}
+        onOpenChange={(open) => setDialog(open ? 'replace' : null)}
+        title="Confirm Content Type Change"
+        description={
+          contentType === ContentType.DOCUMENT
+            ? "You're about to change from Document to Video content. This will remove your current document content."
+            : "You're about to change from Video to Document content. This will remove your current video content."
+        }
+        icon={
+          contentType === ContentType.DOCUMENT ? (
+            <Video className="h-5 w-5 text-primary" />
+          ) : (
+            <FileText className="h-5 w-5 text-primary" />
+          )
+        }
+        confirmLabel="Confirm"
+        confirmVariant="destructive"
+        onConfirm={handleReplace}
+      />
+      <ConfirmationDialog
+        open={dialog === 'edit'}
+        onOpenChange={(open) => setDialog(open ? 'edit' : null)}
+        title="Confirm Edit"
+        description="Editing this video lesson may overwrite existing video content. Continue?"
+        icon={<AlertTriangle className="h-5 w-5 text-amber-500" />}
+        confirmLabel="Edit"
+        confirmVariant="default"
+        // biome-ignore lint/suspicious/noEmptyBlockStatements: <explanation>
+        onConfirm={onEdit ?? (() => {})}
+      />
     </>
   );
 });
