@@ -403,7 +403,7 @@ export function FileUpload({
             variant="outline"
             disabled={disabled}
           >
-            Upload Another
+            Done
           </Button>
         </div>
       )}
