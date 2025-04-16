@@ -5,7 +5,7 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { Progress } from '@learnify/design-system/components/ui/progress';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { CheckCircle, File, Upload, X } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type * as React from 'react';
 
 export interface FileValidationOptions {
@@ -144,16 +144,51 @@ export function FileUpload({
   accept,
 }: FileUploadProps) {
   const [file, setFile] = useState<File | null>(null);
-  const [uploadData, setUploadData] = useState<UploadData | null>(null);
   const [error, setError] = useState<string>('');
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [isConfirming, setIsConfirming] = useState<boolean>(false);
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
+  const uploadDataRef = useRef<UploadData | null>(null);
+
+  const handleUploadSuccess = useCallback(async () => {
+    if (!uploadDataRef.current?.assetId) return;
+
+    if (onUploadSuccess) {
+      onUploadSuccess(uploadDataRef.current);
+    }
+
+    if (!confirmUpload) {
+      setIsCompleted(true);
+      return;
+    }
+
+    try {
+      setIsConfirming(true);
+
+      // Confirm the upload with the API
+      const result = await confirmUpload(uploadDataRef.current.assetId);
+
+      setIsConfirming(false);
+      setIsCompleted(true);
+
+      if (onConfirmSuccess) {
+        onConfirmSuccess(result);
+      }
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error occurred';
+      setError(`Failed to confirm upload: ${errorMessage}`);
+      setIsConfirming(false);
+      toast.error('Upload confirmation failed', {
+        description: errorMessage,
+      });
+    }
+  }, [confirmUpload, onUploadSuccess, onConfirmSuccess]);
 
   const { uploadState, uploadToSignedUrl, reset } = useS3Upload({
     headers: uploadHeaders,
     autoHandleErrors: false,
-    onSuccess: () => handleUploadSuccess(),
+    onSuccess: handleUploadSuccess,
     onError: (error) => {
       setError(`Upload failed: ${error.message}`);
       setIsUploading(false);
@@ -235,7 +270,8 @@ export function FileUpload({
 
         // Get upload URL and metadata
         const uploadDetails = await getUploadDetails(fileToUpload);
-        setUploadData(uploadDetails);
+
+        uploadDataRef.current = uploadDetails;
 
         // Upload the file to the signed URL
         await uploadToSignedUrl(fileToUpload, uploadDetails.uploadUrl);
@@ -256,44 +292,9 @@ export function FileUpload({
     [file, getUploadDetails, uploadToSignedUrl, onUploadError]
   );
 
-  const handleUploadSuccess = useCallback(async () => {
-    if (!uploadData?.assetId) return;
-
-    if (onUploadSuccess) {
-      onUploadSuccess(uploadData);
-    }
-
-    // If no confirmation is needed, we're done
-    if (!confirmUpload) {
-      setIsCompleted(true);
-      return;
-    }
-
-    try {
-      setIsConfirming(true);
-      // Confirm the upload with the API
-      const result = await confirmUpload(uploadData.assetId);
-      setIsConfirming(false);
-      setIsCompleted(true);
-
-      if (onConfirmSuccess) {
-        onConfirmSuccess(result);
-      }
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error occurred';
-      setError(`Failed to confirm upload: ${errorMessage}`);
-      setIsConfirming(false);
-      toast.error('Upload confirmation failed', {
-        description: errorMessage,
-      });
-    }
-  }, [uploadData, confirmUpload, onUploadSuccess, onConfirmSuccess]);
-
   const handleCancel = useCallback(() => {
     reset();
     setFile(null);
-    setUploadData(null);
     setIsUploading(false);
     setIsConfirming(false);
     setIsCompleted(false);

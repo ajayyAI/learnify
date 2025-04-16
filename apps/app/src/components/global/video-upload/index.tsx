@@ -56,6 +56,11 @@ export interface VideoUploadProps {
    * Whether to allow replacing existing video
    */
   allowReplace?: boolean;
+
+  /**
+   * Whether to confirm upload after completion
+   */
+  confirmAfterUpload?: boolean;
 }
 
 /**
@@ -72,6 +77,7 @@ export function VideoUpload({
   disabled = false,
   autoUpload = false,
   validationOptions,
+  confirmAfterUpload = false,
   existingVideoRenderer: _existingVideoRenderer,
 }: VideoUploadProps) {
   const [, setUploadData] = useState<{ assetId: string } | null>(null);
@@ -132,7 +138,7 @@ export function VideoUpload({
         description="MP4, WebM, QuickTime, AVI up to 3GB"
         validationOptions={defaultValidationOptions}
         getUploadDetails={getUploadDetails}
-        confirmUpload={handleConfirmUpload}
+        confirmUpload={confirmAfterUpload ? handleConfirmUpload : undefined}
         onCancel={onCancel}
         showPreview={showPreview}
         autoUpload={autoUpload}
