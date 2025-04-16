@@ -117,6 +117,11 @@ export class AssetLessonService {
           prisma,
         );
 
+        await prisma.lesson.update({
+          where: { id: dto.lessonId },
+          data: { mediaAssetId: asset.id },
+        });
+
         this.logger.log(
           `Created lesson video asset ${asset.id} (Mux upload) with key ${asset.objectKey}`,
         );
