@@ -26,7 +26,7 @@ export interface VideoUploadProps {
   /** Title used for alt text */
   lessonTitle?: string;
   /** Called after upload and confirm complete */
-  onComplete?: (data: { assetId: string; durationSeconds?: number }) => void;
+  onComplete?: (data: { assetId: string }) => void;
   /** Container CSS class */
   className?: string;
   /** Disable interaction */
@@ -48,6 +48,7 @@ export function VideoUpload({
   className = '',
   disabled = false,
   validationOptions = {},
+  onComplete,
 }: VideoUploadProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [assetId, setAssetId] = useState<string | null>(null);
@@ -120,6 +121,8 @@ export function VideoUpload({
             onSuccess: () => onSuccess(file),
           });
           reset();
+          // Notify parent that upload has completed
+          onComplete?.({ assetId: resp.assetId });
         } catch (err) {
           const error = err instanceof Error ? err : new Error('Upload error');
           onError(file, error);
@@ -127,7 +130,7 @@ export function VideoUpload({
         }
       }
     },
-    [lessonId, lessonTitle, uploadVideo, uploadToSignedUrl, reset]
+    [lessonId, lessonTitle, uploadVideo, uploadToSignedUrl, reset, onComplete]
   );
 
   const handleFileReject = useCallback((_file: File, message: string) => {

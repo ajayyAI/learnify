@@ -2,22 +2,20 @@
 
 import { Button } from '@learnify/design-system/components/ui/button';
 import { CheckCircle2, GripVertical, X } from 'lucide-react';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { SortableItem } from '../sortable-item';
 import type { LessonItemProps } from '../types';
 import { VideoUpload } from './video-upload';
 
-/**
- * VideoContentEditor component for editing video content of a lesson
- * Handles video uploads for lessons
- */
 export const VideoContentEditor = memo(function VideoContentEditor({
   chapter,
   lesson,
   lessonIndex,
   onToggle,
 }: LessonItemProps) {
+  const [isUploaded, setIsUploaded] = useState(false);
+
   const handleCancel = useCallback(() => {
     onToggle(chapter.id, lesson.id);
   }, [chapter.id, lesson.id, onToggle]);
@@ -50,14 +48,16 @@ export const VideoContentEditor = memo(function VideoContentEditor({
             >
               <X className="mr-1" size={16} /> Cancel
             </Button>
-            <Button
-              className="border border-white/10"
-              onClick={handleCancel}
-              size="sm"
-              variant="ghost"
-            >
-              Done
-            </Button>
+            {isUploaded && (
+              <Button
+                className="border border-white/10"
+                onClick={handleCancel}
+                size="sm"
+                variant="ghost"
+              >
+                Done
+              </Button>
+            )}
           </div>
         </div>
         <div className="border-t p-3">
@@ -66,7 +66,11 @@ export const VideoContentEditor = memo(function VideoContentEditor({
             {/* biome-ignore lint/nursery/noStaticElementInteractions: Prevents dnd-kit activation */}
             <div onKeyDown={stopPropagation}>
               <div className="flex flex-col gap-4">
-                <VideoUpload lessonId={lesson.id} lessonTitle={lesson.title} />
+                <VideoUpload
+                  lessonId={lesson.id}
+                  lessonTitle={lesson.title}
+                  onComplete={() => setIsUploaded(true)}
+                />
               </div>
             </div>
           </div>
