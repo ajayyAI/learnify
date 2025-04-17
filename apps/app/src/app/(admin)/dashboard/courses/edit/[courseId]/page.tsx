@@ -1,8 +1,8 @@
 'use client';
 
-import { Loader } from '@/components/global/loader';
 import { useCourseById, useUpdateCourse } from '@/hooks/course';
 import { Button } from '@learnify/design-system/components/ui/button';
+import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import {
   Tabs,
   TabsContent,
@@ -58,8 +58,27 @@ const EditCourse = () => {
 
   if (isLoading) {
     return (
-      <div className="flex h-[600px] items-center justify-center">
-        <Loader loading={true}>Loading course data...</Loader>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 flex items-center justify-between">
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-8 w-24" />
+        </div>
+        <div className="flex w-full flex-col lg:flex-row">
+          <div className="mb-6 w-full lg:mb-0 lg:w-48 lg:shrink-0">
+            <div className="grid h-fit w-full grid-cols-5 gap-2 border bg-transparent lg:grid-cols-1 lg:space-y-2">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-8 w-full" />
+              ))}
+            </div>
+          </div>
+          <div className="w-full space-y-6 lg:pl-6">
+            <div className="space-y-4 rounded-md border p-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-6 w-full" />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -89,7 +108,7 @@ const EditCourse = () => {
           onValueChange={setActiveTab}
           value={activeTab}
         >
-          <div className="mb-6 w-full lg:mb-0 lg:w-48 lg:shrink-0">
+          <div className="mt-2 mb-6 w-full lg:mb-0 lg:w-48 lg:shrink-0">
             <TabsList className="grid h-fit w-full grid-cols-5 border bg-transparent lg:grid-cols-1 lg:space-y-2">
               <TabsTrigger
                 className="flex items-center justify-center data-[state=active]:bg-brand/10 data-[state=active]:text-brand lg:justify-start"
