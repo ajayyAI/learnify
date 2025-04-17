@@ -45,7 +45,6 @@ export interface VideoUploadProps {
 export function VideoUpload({
   lessonId,
   lessonTitle = '',
-  onComplete,
   className = '',
   disabled = false,
   validationOptions = {},
@@ -120,8 +119,6 @@ export function VideoUpload({
             onError: (err) => onError(file, err),
             onSuccess: () => onSuccess(file),
           });
-          // trigger completion so parent shows video view
-          onComplete?.({ assetId: resp.assetId });
           reset();
         } catch (err) {
           const error = err instanceof Error ? err : new Error('Upload error');
@@ -130,7 +127,7 @@ export function VideoUpload({
         }
       }
     },
-    [lessonId, lessonTitle, uploadVideo, uploadToSignedUrl, reset, onComplete]
+    [lessonId, lessonTitle, uploadVideo, uploadToSignedUrl, reset]
   );
 
   const handleFileReject = useCallback((_file: File, message: string) => {

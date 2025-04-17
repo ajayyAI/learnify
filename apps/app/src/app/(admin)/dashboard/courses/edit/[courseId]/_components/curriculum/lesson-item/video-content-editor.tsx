@@ -1,7 +1,6 @@
 'use client';
 
 import { VideoUpload } from '@/components/global/video-upload';
-// ContentType not needed here
 import { Button } from '@learnify/design-system/components/ui/button';
 import { CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo, useCallback } from 'react';
@@ -18,16 +17,15 @@ export const VideoContentEditor = memo(function VideoContentEditor({
   lesson,
   lessonIndex,
   onToggle,
+  onUpdate,
 }: LessonItemProps) {
-  // Exit edit mode to show the uploaded video
-  const handleUploadComplete = useCallback(
-    () => onToggle(chapter.id, lesson.id),
-    [chapter.id, lesson.id, onToggle]
-  );
-
   const handleCancel = useCallback(() => {
     onToggle(chapter.id, lesson.id);
   }, [chapter.id, lesson.id, onToggle]);
+
+  const handleDone = useCallback(() => {
+    onUpdate(chapter.id, lesson.id, { state: 'content-select' });
+  }, [chapter.id, lesson.id, onUpdate]);
 
   const stopPropagation = (e: KeyboardEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -57,6 +55,14 @@ export const VideoContentEditor = memo(function VideoContentEditor({
             >
               <X className="mr-1" size={16} /> Cancel
             </Button>
+            <Button
+              className="border border-white/10"
+              onClick={handleDone}
+              size="sm"
+              variant="ghost"
+            >
+              Done
+            </Button>
           </div>
         </div>
         <div className="border-t p-3">
@@ -65,11 +71,7 @@ export const VideoContentEditor = memo(function VideoContentEditor({
             {/* biome-ignore lint/nursery/noStaticElementInteractions: Prevents dnd-kit activation */}
             <div onKeyDown={stopPropagation}>
               <div className="flex flex-col gap-4">
-                <VideoUpload
-                  lessonId={lesson.id}
-                  lessonTitle={lesson.title}
-                  onComplete={handleUploadComplete}
-                />
+                <VideoUpload lessonId={lesson.id} lessonTitle={lesson.title} />
               </div>
             </div>
           </div>
