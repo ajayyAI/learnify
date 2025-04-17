@@ -9,6 +9,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@learnify/design-system/components/ui/tabs';
+import { BookOpen, Layers, Play, User, Users } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import {
@@ -66,8 +67,8 @@ const EditCourse = () => {
   const showUpdateButton = activeTab === 'info' || activeTab === 'content';
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="mb-6 flex items-center justify-between">
         <h1 className="font-medium text-3xl">Edit Course</h1>
         {showUpdateButton && (
           <Button
@@ -82,49 +83,83 @@ const EditCourse = () => {
 
       {course && (
         <Tabs
-          className="w-full"
+          orientation="vertical"
+          className="flex w-full flex-col lg:flex-row"
           defaultValue="info"
           onValueChange={setActiveTab}
           value={activeTab}
         >
-          <TabsList className="mb-6 grid w-full max-w-3xl grid-cols-5">
-            <TabsTrigger value="info">Course Info</TabsTrigger>
-            <TabsTrigger value="content">Intended Learners</TabsTrigger>
-            <TabsTrigger value="curriculum">Curriculum</TabsTrigger>
-            <TabsTrigger value="media">Media</TabsTrigger>
-            <TabsTrigger value="instructors">Instructors</TabsTrigger>
-          </TabsList>
+          <div className="mb-6 w-full lg:mb-0 lg:w-48 lg:shrink-0">
+            <TabsList className="grid h-fit w-full grid-cols-5 border bg-transparent lg:grid-cols-1 lg:space-y-2">
+              <TabsTrigger
+                className="flex items-center justify-center data-[state=active]:bg-brand/10 data-[state=active]:text-brand lg:justify-start"
+                value="info"
+              >
+                <BookOpen className="h-4 w-4 lg:mr-2" />
+                <span className="hidden lg:inline">Course Info</span>
+              </TabsTrigger>
+              <TabsTrigger
+                className="flex items-center justify-center data-[state=active]:bg-brand/10 data-[state=active]:text-brand lg:justify-start"
+                value="content"
+              >
+                <Users className="h-4 w-4 lg:mr-2" />
+                <span className="hidden lg:inline">Intended Learners</span>
+              </TabsTrigger>
+              <TabsTrigger
+                className="flex items-center justify-center data-[state=active]:bg-brand/10 data-[state=active]:text-brand lg:justify-start"
+                value="curriculum"
+              >
+                <Layers className="h-4 w-4 lg:mr-2" />
+                <span className="hidden lg:inline">Curriculum</span>
+              </TabsTrigger>
+              <TabsTrigger
+                className="flex items-center justify-center data-[state=active]:bg-brand/10 data-[state=active]:text-brand lg:justify-start"
+                value="media"
+              >
+                <Play className="h-4 w-4 lg:mr-2" />
+                <span className="hidden lg:inline">Media</span>
+              </TabsTrigger>
+              <TabsTrigger
+                className="flex items-center justify-center data-[state=active]:bg-brand/10 data-[state=active]:text-brand lg:justify-start"
+                value="instructors"
+              >
+                <User className="h-4 w-4 lg:mr-2" />
+                <span className="hidden lg:inline">Instructors</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+          <div className="w-full space-y-6 lg:pl-6">
+            <TabsContent className="rounded-md border p-4" value="info">
+              <CourseInfo
+                course={course}
+                formRef={formRef}
+                isLoading={isLoading}
+                isPending={isPending}
+                onSubmit={onSubmit}
+              />
+            </TabsContent>
 
-          <TabsContent className="rounded-md border p-4" value="info">
-            <CourseInfo
-              course={course}
-              formRef={formRef}
-              isLoading={isLoading}
-              isPending={isPending}
-              onSubmit={onSubmit}
-            />
-          </TabsContent>
+            <TabsContent className="rounded-md border p-4" value="content">
+              <CourseContent
+                course={course}
+                formRef={contentFormRef}
+                isLoading={isLoading}
+                onSubmit={onSubmit}
+              />
+            </TabsContent>
 
-          <TabsContent className="rounded-md border p-4" value="content">
-            <CourseContent
-              course={course}
-              formRef={contentFormRef}
-              isLoading={isLoading}
-              onSubmit={onSubmit}
-            />
-          </TabsContent>
+            <TabsContent className="rounded-md border p-4" value="media">
+              <CourseMedia course={course} isLoading={isLoading} />
+            </TabsContent>
 
-          <TabsContent className="rounded-md border p-4" value="media">
-            <CourseMedia course={course} isLoading={isLoading} />
-          </TabsContent>
+            <TabsContent className="rounded-md border p-4" value="curriculum">
+              <CurriculumBuilder />
+            </TabsContent>
 
-          <TabsContent className="rounded-md border p-4" value="curriculum">
-            <CurriculumBuilder />
-          </TabsContent>
-
-          <TabsContent className="rounded-md border p-4" value="instructors">
-            <CourseInstructors />
-          </TabsContent>
+            <TabsContent className="rounded-md border p-4" value="instructors">
+              <CourseInstructors />
+            </TabsContent>
+          </div>
         </Tabs>
       )}
     </div>
