@@ -1,219 +1,202 @@
 'use client';
 
-import { useVideoUploadProcess } from '@/hooks/video-upload';
-import type { VideoUploadRequest, VideoUploadResponse } from '@/services';
-import { Play } from 'lucide-react';
-import { useCallback, useState } from 'react';
-import type { ReactNode } from 'react';
-import { FileUpload, type FileValidationOptions } from '../file-upload';
+import { useVideoUploadProcess } from '@/hooks/assets';
+import { useDeleteAsset } from '@/hooks/assets';
+import { useS3Upload } from '@/hooks/upload';
+import type { VideoUploadRequest } from '@/services';
+import { Button } from '@learnify/design-system/components/ui/button';
+import {
+  FileUpload,
+  FileUploadDropzone,
+  FileUploadItem,
+  FileUploadItemDelete,
+  FileUploadItemMetadata,
+  FileUploadItemPreview,
+  FileUploadItemProgress,
+  FileUploadList,
+  FileUploadTrigger,
+} from '@learnify/design-system/components/ui/file-upload';
+import { toast } from '@learnify/design-system/components/ui/sonner';
+import { Play, X } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 
 export interface VideoUploadProps {
-  /**
-   * ID of the lesson to upload video for
-   */
+  /** Lesson ID for video asset */
   lessonId: string;
-  /**
-   * Title of the lesson (used for alt text)
-   */
+  /** Title used for alt text */
   lessonTitle?: string;
-  /**
-   * Called when video upload is successful and confirmed
-   */
+  /** Called after upload and confirm complete */
   onComplete?: (data: { assetId: string; durationSeconds?: number }) => void;
-  /**
-   * Called when upload is canceled
-   */
-  onCancel?: () => void;
-  /**
-   * Whether to show the video preview after upload
-   */
-  showPreview?: boolean;
-  /**
-   * CSS class for the container
-   */
+  /** Container CSS class */
   className?: string;
-  /**
-   * Whether to disable the upload
-   */
+  /** Disable interaction */
   disabled?: boolean;
-  /**
-   * Whether to auto-upload on file select
-   */
-  autoUpload?: boolean;
-  /**
-   * Custom validation options
-   */
-  validationOptions?: FileValidationOptions;
-  /**
-   * Whether to show existing video data if available
-   */
-  showExistingVideo?: boolean;
-  /**
-   * Custom component to render existing video
-   */
-  existingVideoRenderer?: ReactNode;
-  /**
-   * Whether to allow replacing existing video
-   */
-  allowReplace?: boolean;
-
-  /**
-   * Whether to confirm upload after completion
-   */
-  confirmAfterUpload?: boolean;
+  /** Custom validation rules */
+  validationOptions?: {
+    maxSizeBytes?: number;
+    allowedTypes?: string[];
+    customValidator?: (file: File) => { valid: boolean; message?: string };
+  };
 }
 
 /**
- * Video upload component specialized for course lesson videos
- * Uses the reusable FileUpload component with video-specific configuration
+ * Production-ready video upload component using design-system FileUpload.
  */
 export function VideoUpload({
   lessonId,
   lessonTitle = '',
   onComplete,
-  onCancel,
-  showPreview = true,
   className = '',
   disabled = false,
-  autoUpload = false,
-  validationOptions,
-  confirmAfterUpload = false,
-  existingVideoRenderer: _existingVideoRenderer,
+  validationOptions = {},
 }: VideoUploadProps) {
-  const [, setUploadData] = useState<{ assetId: string } | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [assetId, setAssetId] = useState<string | null>(null);
+  const { uploadVideo, isUploading } = useVideoUploadProcess();
+  const { uploadToSignedUrl, reset, cancel, uploadState } = useS3Upload();
+  const deleteAssetMutation = useDeleteAsset();
 
-  // Initialize the video upload process hooks
-  const { uploadVideo, confirmUpload } = useVideoUploadProcess({
-    onConfirmSuccess: (data) => {
-      if (onComplete) {
-        onComplete(data);
-      }
-    },
-  });
-
-  // Default validation options for video files
-  const defaultValidationOptions: FileValidationOptions = {
-    maxSizeBytes: 3 * 1024 * 1024 * 1024, // 3GB
-    allowedTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'video/avi'],
-    ...validationOptions,
-  };
-
-  // Function to get upload URL and metadata
-  const getUploadDetails = useCallback(
-    async (file: File) => {
-      // Request upload URL using our hook
-      const uploadResult = await uploadVideo({
-        lessonId,
-        fileName: file.name,
-        mimeType: file.type,
-        fileSizeBytes: file.size,
-        altText: `Video for ${lessonTitle || 'lesson'}`,
-      } as VideoUploadRequest);
-
-      // Add index signature to make TypeScript happy
-      const result = {
-        ...uploadResult,
-        [Symbol.iterator]: undefined, // This will be removed by the spread operator
-      } as VideoUploadResponse & { [key: string]: unknown };
-
-      setUploadData(result);
-      return result;
-    },
-    [lessonId, lessonTitle, uploadVideo]
+  const defaultValidation = useMemo(
+    () => ({
+      maxSizeBytes: 3 * 1024 * 1024 * 1024,
+      allowedTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'video/avi'],
+      ...validationOptions,
+    }),
+    [validationOptions]
   );
 
-  // Function to confirm upload completion
-  const handleConfirmUpload = useCallback(
-    async (assetId: string) => {
-      return await confirmUpload(assetId);
+  const validateFile = useCallback(
+    (file: File): string | null => {
+      if (
+        defaultValidation.maxSizeBytes &&
+        file.size > defaultValidation.maxSizeBytes
+      ) {
+        return `File size exceeds ${(defaultValidation.maxSizeBytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+      if (
+        defaultValidation.allowedTypes &&
+        !defaultValidation.allowedTypes.includes(file.type)
+      ) {
+        return `File type ${file.type} is not allowed`;
+      }
+      if (defaultValidation.customValidator) {
+        const { valid, message } = defaultValidation.customValidator(file);
+        if (!valid) {
+          return message ?? 'Invalid file';
+        }
+      }
+      return null;
     },
-    [confirmUpload]
+    [defaultValidation]
+  );
+
+  const handleUpload = useCallback(
+    async (
+      uploadFiles: File[],
+      {
+        onProgress,
+        onSuccess,
+        onError,
+      }: {
+        onProgress: (file: File, progress: number) => void;
+        onSuccess: (file: File) => void;
+        onError: (file: File, error: Error) => void;
+      }
+    ) => {
+      for (const file of uploadFiles) {
+        try {
+          const resp = await uploadVideo({
+            lessonId,
+            fileName: file.name,
+            mimeType: file.type,
+            fileSizeBytes: file.size,
+            altText: `Video for ${lessonTitle}`,
+          } as VideoUploadRequest);
+          // store assetId for potential cancellation
+          setAssetId(resp.assetId);
+          // Upload file to S3 using signed URL with progress callbacks
+          await uploadToSignedUrl(file, resp.uploadUrl, {
+            onProgress: (pct) => onProgress(file, pct),
+            onError: (err) => onError(file, err),
+            onSuccess: () => onSuccess(file),
+          });
+          // trigger completion so parent shows video view
+          onComplete?.({ assetId: resp.assetId });
+          reset();
+        } catch (err) {
+          const error = err instanceof Error ? err : new Error('Upload error');
+          onError(file, error);
+          toast.error(error.message);
+        }
+      }
+    },
+    [lessonId, lessonTitle, uploadVideo, uploadToSignedUrl, reset, onComplete]
+  );
+
+  const handleFileReject = useCallback((_file: File, message: string) => {
+    toast.error(message);
+  }, []);
+
+  const handleFilesChange = useCallback(
+    (newFiles: File[]) => {
+      if (newFiles.length < files.length && assetId) {
+        // abort and reset upload
+        cancel();
+        reset();
+        // delete asset record
+        deleteAssetMutation.mutate(assetId);
+        setAssetId(null);
+      }
+      setFiles(newFiles);
+    },
+    [files.length, assetId, cancel, reset, deleteAssetMutation]
   );
 
   return (
     <div className={className}>
       <FileUpload
-        id={`video-upload-${lessonId}`}
-        label="Upload a video file"
-        description="MP4, WebM, QuickTime, AVI up to 3GB"
-        validationOptions={defaultValidationOptions}
-        getUploadDetails={getUploadDetails}
-        confirmUpload={confirmAfterUpload ? handleConfirmUpload : undefined}
-        onCancel={onCancel}
-        showPreview={showPreview}
-        autoUpload={autoUpload}
-        disabled={disabled}
-        icon={<Play className="h-6 w-6 text-muted-foreground" />}
+        value={files}
+        onValueChange={handleFilesChange}
+        onUpload={handleUpload}
+        onFileReject={handleFileReject}
+        onFileValidate={validateFile}
         accept="video/mp4,video/webm,video/quicktime,video/avi"
-      />
-    </div>
-  );
-}
-
-/**
- * Component to display existing video data with playback controls
- */
-export function ExistingVideoPreview({
-  videoData,
-  onReplace,
-  allowReplace = true,
-}: {
-  videoData: {
-    streamingUrl: string;
-    thumbnailUrl?: string;
-    playbackId?: string;
-    durationSeconds?: number;
-  };
-  onReplace?: () => void;
-  allowReplace?: boolean;
-}) {
-  if (!videoData) return null;
-
-  const formatDuration = (seconds?: number): string => {
-    if (!seconds) return '0:00';
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = Math.floor(seconds % 60);
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-  };
-
-  return (
-    <div className="rounded-md border p-4">
-      <div className="mb-4 flex items-center">
-        <div className="mr-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-          <Play className="h-5 w-5 text-primary" />
-        </div>
-        <div>
-          <h4 className="font-medium text-sm">Video Content</h4>
-          {videoData.durationSeconds && (
-            <p className="text-muted-foreground text-xs">
-              {formatDuration(videoData.durationSeconds)} minutes
-            </p>
-          )}
-        </div>
-      </div>
-
-      {videoData.thumbnailUrl && (
-        <div className="mb-4 aspect-video overflow-hidden rounded-md bg-muted">
-          <div
-            className="h-full w-full bg-center bg-cover"
-            style={{ backgroundImage: `url(${videoData.thumbnailUrl})` }}
-            role="img"
-            aria-label="Video thumbnail"
-          />
-        </div>
-      )}
-
-      <div className="flex justify-end">
-        {allowReplace && onReplace && (
-          <button
-            type="button"
-            className="text-primary text-sm hover:underline"
-            onClick={onReplace}
-          >
-            Replace Video
-          </button>
-        )}
-      </div>
+        maxFiles={1}
+        multiple={false}
+        disabled={disabled || isUploading || uploadState.isUploading}
+        className="w-full"
+      >
+        <FileUploadDropzone>
+          <div className="flex flex-col items-center gap-1">
+            <div className="flex items-center justify-center rounded-full border p-2.5">
+              <Play className="h-6 w-6 text-muted-foreground" />
+            </div>
+            <p className="font-medium text-sm">Drag & drop video here</p>
+            <p className="text-muted-foreground text-xs">Or click to browse</p>
+            <FileUploadTrigger asChild>
+              <Button variant="outline" size="sm" className="mt-2 w-fit">
+                Browse files
+              </Button>
+            </FileUploadTrigger>
+          </div>
+        </FileUploadDropzone>
+        <FileUploadList>
+          {files.map((file, idx) => (
+            <FileUploadItem key={idx} value={file}>
+              <div className="flex w-full items-center gap-2">
+                <FileUploadItemPreview />
+                <FileUploadItemMetadata />
+                <FileUploadItemDelete asChild>
+                  <Button variant="destructive" size="icon">
+                    <X />
+                  </Button>
+                </FileUploadItemDelete>
+              </div>
+              <FileUploadItemProgress />
+            </FileUploadItem>
+          ))}
+        </FileUploadList>
+      </FileUpload>
     </div>
   );
 }

@@ -265,3 +265,30 @@ export const confirmAssetUpload = async (
     };
   }
 };
+
+/**
+ * Deletes an asset by its ID.
+ * @param assetId - ID of the asset to delete
+ */
+export const deleteAsset = async (
+  assetId: string
+): Promise<ApiClientResponse<null>> => {
+  try {
+    const response = await apiClient<null>(`${ASSETS_BASE_PATH}/${assetId}`, {
+      method: 'DELETE',
+    });
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: response.success,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Failed to delete asset',
+      status: 500,
+      success: false,
+    };
+  }
+};

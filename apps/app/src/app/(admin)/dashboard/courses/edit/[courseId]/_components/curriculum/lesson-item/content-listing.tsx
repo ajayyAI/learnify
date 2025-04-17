@@ -2,7 +2,7 @@
 
 import { ConfirmationDialog } from '@/components/global/dialog';
 import { VideoPlayer } from '@/components/global/video-player';
-import { useLessonVideoData } from '@/hooks/video-upload';
+import { useLessonVideoData } from '@/hooks/assets';
 import { ContentType, type DocumentContent, type VideoContent } from '@/types';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';

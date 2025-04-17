@@ -367,4 +367,31 @@ export class AssetController {
   ): Promise<void> {
     await this.assetLessonService.deleteLessonResource(resourceId);
   }
+
+  /**
+   * Delete an asset.
+   *
+   * @param assetId - The ID of the asset to delete.
+   * @returns No content on success.
+   */
+  @Delete(":assetId")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete an asset" })
+  @ApiParam({ name: "assetId", description: "ID of the asset to delete" })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: "Asset deleted successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Asset not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have permission",
+  })
+  public async deleteAsset(@Param("assetId") assetId: string): Promise<void> {
+    await this.assetPublicService.deleteAsset(assetId);
+  }
 }

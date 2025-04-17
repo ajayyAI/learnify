@@ -1,5 +1,5 @@
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 export type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
@@ -17,13 +17,17 @@ interface UploadOptions {
    */
   autoHandleErrors?: boolean;
   /**
-   * Custom error handler
+   * Global success handler
+   */
+  onSuccess?: () => void;
+  /**
+   * Global error handler
    */
   onError?: (error: Error) => void;
   /**
-   * Custom success handler
+   * Global progress callback 0-100
    */
-  onSuccess?: () => void;
+  onProgress?: (percent: number) => void;
 }
 
 interface UploadState {
@@ -45,25 +49,27 @@ interface UploadState {
   isUploading: boolean;
 }
 
-interface UploadResult {
-  /**
-   * Current upload state
-   */
+interface UploadCallbacks {
+  onProgress?: (percent: number) => void;
+  onError?: (error: Error) => void;
+  onSuccess?: () => void;
+}
+
+interface UseS3UploadResult {
   uploadState: UploadState;
-  /**
-   * Upload a file to a pre-signed URL
-   */
-  uploadToSignedUrl: (file: File, uploadUrl: string) => Promise<void>;
-  /**
-   * Reset the upload state
-   */
+  uploadToSignedUrl: (
+    file: File,
+    uploadUrl: string,
+    callbacks?: UploadCallbacks
+  ) => Promise<void>;
   reset: () => void;
+  cancel: () => void;
 }
 
 /**
  * Hook for uploading files to pre-signed URLs with progress tracking
  */
-export function useS3Upload(options: UploadOptions = {}): UploadResult {
+export function useS3Upload(options: UploadOptions = {}): UseS3UploadResult {
   const [uploadState, setUploadState] = useState<UploadState>({
     status: 'idle',
     progress: 0,
@@ -77,7 +83,10 @@ export function useS3Upload(options: UploadOptions = {}): UploadResult {
     autoHandleErrors = true,
     onError,
     onSuccess,
+    onProgress,
   } = options;
+
+  const xhrRef = useRef<XMLHttpRequest | null>(null);
 
   const reset = useCallback(() => {
     setUploadState({
@@ -89,8 +98,18 @@ export function useS3Upload(options: UploadOptions = {}): UploadResult {
   }, []);
 
   const uploadToSignedUrl = useCallback(
-    async (file: File, uploadUrl: string): Promise<void> => {
+    async (
+      file: File,
+      uploadUrl: string,
+      callbacks: UploadCallbacks = {}
+    ): Promise<void> => {
       try {
+        const {
+          onProgress: cbProgress,
+          onError: cbError,
+          onSuccess: cbSuccess,
+        } = callbacks;
+
         // Reset state at the start of a new upload
         setUploadState({
           status: 'uploading',
@@ -101,10 +120,12 @@ export function useS3Upload(options: UploadOptions = {}): UploadResult {
 
         // Create XMLHttpRequest to track progress
         const xhr = new XMLHttpRequest();
+        xhrRef.current = xhr;
 
         // Set up a promise to handle the upload response
         const uploadPromise = new Promise<void>((resolve, reject) => {
           // Handle load completion
+          // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
           xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) {
               setUploadState((prev) => ({
@@ -114,10 +135,8 @@ export function useS3Upload(options: UploadOptions = {}): UploadResult {
                 isUploading: false,
               }));
 
-              if (onSuccess) {
-                onSuccess();
-              }
-
+              if (cbSuccess) cbSuccess();
+              else if (onSuccess) onSuccess();
               resolve();
             } else {
               const errorMsg = `Upload failed with status: ${xhr.status}`;
@@ -140,7 +159,25 @@ export function useS3Upload(options: UploadOptions = {}): UploadResult {
               error: errorMsg,
               isUploading: false,
             }));
-            reject(new Error(errorMsg));
+            const err = new Error(errorMsg);
+            if (cbError) cbError(err);
+            else if (onError) onError(err);
+            reject(err);
+          };
+
+          // Handle abort (e.g., via cancel())
+          xhr.onabort = () => {
+            const errorMsg = 'Upload canceled';
+            setUploadState((prev) => ({
+              ...prev,
+              status: 'idle',
+              error: errorMsg,
+              isUploading: false,
+            }));
+            const err = new Error(errorMsg);
+            if (cbError) cbError(err);
+            else if (onError) onError(err);
+            reject(err);
           };
 
           // Handle timeout
@@ -152,7 +189,10 @@ export function useS3Upload(options: UploadOptions = {}): UploadResult {
               error: errorMsg,
               isUploading: false,
             }));
-            reject(new Error(errorMsg));
+            const err = new Error(errorMsg);
+            if (cbError) cbError(err);
+            else if (onError) onError(err);
+            reject(err);
           };
 
           // Track upload progress
@@ -165,6 +205,8 @@ export function useS3Upload(options: UploadOptions = {}): UploadResult {
                 ...prev,
                 progress: percentComplete,
               }));
+              if (cbProgress) cbProgress(percentComplete);
+              else if (onProgress) onProgress(percentComplete);
             }
           };
         });
@@ -217,12 +259,25 @@ export function useS3Upload(options: UploadOptions = {}): UploadResult {
         throw error;
       }
     },
-    [autoHandleErrors, headers, onError, onSuccess, timeout]
+    [autoHandleErrors, headers, timeout, onProgress, onError, onSuccess]
   );
+
+  const cancel = useCallback(() => {
+    if (xhrRef.current) {
+      xhrRef.current.abort();
+      setUploadState((prev) => ({
+        ...prev,
+        status: 'idle',
+        isUploading: false,
+        error: 'Upload canceled',
+      }));
+    }
+  }, []);
 
   return {
     uploadState,
     uploadToSignedUrl,
     reset,
+    cancel,
   };
 }

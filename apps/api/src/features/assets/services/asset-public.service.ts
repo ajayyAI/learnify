@@ -290,6 +290,12 @@ export class AssetPublicService {
     this.logger.log(`Public asset ${assetId} confirmed successfully.`);
   }
 
+  public async deleteAsset(assetId: string): Promise<void> {
+    await this.prisma.asset.delete({
+      where: { id: assetId },
+    });
+  }
+
   private async verifyCourseEditPermission(
     userId: string,
     courseId: string,

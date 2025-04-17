@@ -1,7 +1,7 @@
 'use client';
 
 import { VideoUpload } from '@/components/global/video-upload';
-import { ContentType } from '@/types';
+// ContentType not needed here
 import { Button } from '@learnify/design-system/components/ui/button';
 import { CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo, useCallback } from 'react';
@@ -18,18 +18,11 @@ export const VideoContentEditor = memo(function VideoContentEditor({
   lesson,
   lessonIndex,
   onToggle,
-  onUpdate,
 }: LessonItemProps) {
+  // Exit edit mode to show the uploaded video
   const handleUploadComplete = useCallback(
-    (data: { assetId: string; durationSeconds?: number }) => {
-      onUpdate(chapter.id, lesson.id, {
-        contentType: ContentType.VIDEO,
-        mediaAssetId: data.assetId,
-        durationSeconds: data.durationSeconds || 0,
-        state: 'view' as const,
-      });
-    },
-    [chapter.id, lesson.id, onUpdate]
+    () => onToggle(chapter.id, lesson.id),
+    [chapter.id, lesson.id, onToggle]
   );
 
   const handleCancel = useCallback(() => {
@@ -76,7 +69,6 @@ export const VideoContentEditor = memo(function VideoContentEditor({
                   lessonId={lesson.id}
                   lessonTitle={lesson.title}
                   onComplete={handleUploadComplete}
-                  onCancel={handleCancel}
                 />
               </div>
             </div>
