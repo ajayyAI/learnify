@@ -151,15 +151,9 @@ export type Course = {
     instructor: TInstructor;
   }>;
   thumbnailId?: string | null;
-  thumbnail?: {
-    id: string;
-    url: string;
-  } | null;
-  previewVideoId?: string | null;
-  previewVideo?: {
-    id: string;
-    url: string;
-  } | null;
+  thumbnailUrl: string;
+  promoVideoId?: string | null;
+  promoVideoUrl?: string;
   createdAt: string;
   updatedAt: string;
   publishedAt?: string | null;

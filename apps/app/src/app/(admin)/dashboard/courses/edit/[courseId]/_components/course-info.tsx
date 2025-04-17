@@ -26,7 +26,7 @@ const CourseInfo = ({
   }
 
   return (
-    <div className="mx-auto max-w-6xl rounded-md p-4">
+    <div className="mx-auto max-w-6xl rounded-md border p-4">
       <CourseInfoForm
         formId="course-info-form"
         formRef={formRef}

@@ -35,7 +35,7 @@ export function generateAssetUrl(
   configService: AppConfigService,
   options: AssetUrlOptions = {},
 ): string {
-  const { secure = true, download = false } = options;
+  const { download = false } = options;
 
   // Get base URL from environment
   const cloudfrontUrl = configService.get("CLOUDFRONT_DISTRIBUTION_URL");
@@ -51,11 +51,9 @@ export function generateAssetUrl(
     return "";
   }
 
-  // Build the complete URL
-  const protocol = secure ? "https" : "http";
   const queryString = download ? "?download=true" : "";
 
-  return `${protocol}://${cloudfrontUrl}/${encodeURIComponent(objectKey)}${queryString}`;
+  return `${cloudfrontUrl}/${encodeURIComponent(objectKey)}${queryString}`;
 }
 
 /**

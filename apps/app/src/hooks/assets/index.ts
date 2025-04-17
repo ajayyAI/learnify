@@ -41,8 +41,6 @@ export const useCourseThumbnailUpload = (options?: {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      toast.success('Course thumbnail upload prepared successfully');
-
       // Invalidate course query to refresh data after upload
       if (variables.courseId) {
         queryClient.invalidateQueries({
@@ -81,8 +79,6 @@ export const useCoursePromoVideoUpload = (options?: {
       return response.data;
     },
     onSuccess: (data, variables) => {
-      toast.success('Course promo video upload prepared successfully');
-
       // Invalidate course query to refresh data after upload
       if (variables.courseId) {
         queryClient.invalidateQueries({
@@ -116,14 +112,13 @@ export const useConfirmCourseAssetUpload = (options?: {
   return useMutation({
     mutationFn: async (assetId: string) => {
       const response = await confirmAssetUpload(assetId);
-      if (!response.success || !response.data) {
+      if (!response.success) {
         throw new Error(response.error || 'Failed to confirm asset upload');
       }
-      return response.data;
+
+      return { assetId };
     },
     onSuccess: (data) => {
-      toast.success('Asset upload confirmed successfully');
-
       // Invalidate course query if courseId is provided
       if (options?.courseId) {
         queryClient.invalidateQueries({

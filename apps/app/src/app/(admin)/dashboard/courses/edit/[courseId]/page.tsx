@@ -115,7 +115,7 @@ const EditCourse = () => {
           </TabsContent>
 
           <TabsContent className="rounded-md border p-4" value="media">
-            <CourseMedia />
+            <CourseMedia course={course} isLoading={isLoading} />
           </TabsContent>
 
           <TabsContent className="rounded-md border p-4" value="curriculum">
