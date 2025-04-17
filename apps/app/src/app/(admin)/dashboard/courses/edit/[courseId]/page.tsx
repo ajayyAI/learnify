@@ -87,7 +87,7 @@ const EditCourse = () => {
           onValueChange={setActiveTab}
           value={activeTab}
         >
-          <TabsList className="mb-6 grid w-full grid-cols-5">
+          <TabsList className="mb-6 grid w-full max-w-3xl grid-cols-5">
             <TabsTrigger value="info">Course Info</TabsTrigger>
             <TabsTrigger value="content">Intended Learners</TabsTrigger>
             <TabsTrigger value="curriculum">Curriculum</TabsTrigger>

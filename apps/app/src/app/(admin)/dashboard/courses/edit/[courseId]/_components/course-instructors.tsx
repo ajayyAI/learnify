@@ -10,7 +10,7 @@ import {
 
 const CourseInstructors = () => {
   return (
-    <Card>
+    <Card className="mx-auto max-w-6xl">
       <CardHeader>
         <CardTitle>Course Instructors</CardTitle>
         <CardDescription>

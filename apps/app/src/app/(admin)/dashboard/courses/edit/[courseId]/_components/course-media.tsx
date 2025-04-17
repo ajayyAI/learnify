@@ -10,7 +10,7 @@ import {
 
 const CourseMedia = () => {
   return (
-    <Card>
+    <Card className="mx-auto max-w-6xl">
       <CardHeader>
         <CardTitle>Course Media</CardTitle>
         <CardDescription>

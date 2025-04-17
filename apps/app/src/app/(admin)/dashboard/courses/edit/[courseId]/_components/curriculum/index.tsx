@@ -151,7 +151,7 @@ export function CurriculumBuilder() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-4xl space-y-4">
+      <div className="mx-auto max-w-6xl space-y-4">
         {[...new Array(3)].map((_, idx) => (
           <div
             key={idx}
@@ -173,7 +173,7 @@ export function CurriculumBuilder() {
 
   return (
     <div
-      className={`mx-auto max-w-4xl ${isDragging ? 'is-dragging' : ''} ${isDropAnimating ? 'is-drop-animating' : ''}`}
+      className={`mx-auto max-w-6xl ${isDragging ? 'is-dragging' : ''} ${isDropAnimating ? 'is-drop-animating' : ''}`}
     >
       <DndContext
         sensors={sensors}
