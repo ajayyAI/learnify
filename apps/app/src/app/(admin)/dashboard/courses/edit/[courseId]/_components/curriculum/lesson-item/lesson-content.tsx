@@ -166,6 +166,31 @@ export const LessonContent = memo(function LessonContent(
 
   // If in content selection mode
   if (lesson.state === 'content-select') {
+    if (isLoading) {
+      return (
+        <SortableItem id={`lesson-${lesson.id}`}>
+          <div className="my-2 overflow-hidden rounded-md border bg-background">
+            <div className="flex items-center justify-between p-2">
+              <Skeleton className="h-4 w-1/4" />
+              <Skeleton className="h-4 w-8" />
+            </div>
+            <div className="border-t p-3">
+              <div className="space-y-2">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-32 w-full" />
+                <div className="flex justify-between">
+                  <Skeleton className="h-8 w-24" />
+                  <div className="flex gap-2">
+                    <Skeleton className="h-8 w-16" />
+                    <Skeleton className="h-8 w-24" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </SortableItem>
+      );
+    }
     // If content already exists, show content listing
     if (hasDocumentContent || hasVideoContent) {
       return (
@@ -233,6 +258,7 @@ export const LessonContent = memo(function LessonContent(
                   }
                   onEdit={handleEdit}
                   onReplace={handleReplace}
+                  isLoading={isLoading}
                 />
               )}
             </div>

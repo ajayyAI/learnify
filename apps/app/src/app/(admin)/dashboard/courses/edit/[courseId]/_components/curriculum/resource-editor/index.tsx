@@ -1,8 +1,8 @@
 'use client';
 
 import { useDeleteLessonResource, useLessonResources } from '@/hooks/resource';
+import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Resource, ResourceEditorProps } from '../types';
 import { AddResourceForm } from './resource-form';
@@ -62,9 +62,19 @@ export function ResourceEditor({
     <div className="space-y-4">
       <div className="font-medium">Resources</div>
       {isLoadingResources ? (
-        <div className="flex h-24 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <span className="ml-2">Loading resources...</span>
+        <div className="space-y-2">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="flex animate-pulse items-center justify-between p-2"
+            >
+              <Skeleton className="h-4 w-1/3 rounded-md" />
+              <div className="flex space-x-2">
+                <Skeleton className="h-6 w-6 rounded-full" />
+                <Skeleton className="h-6 w-6 rounded-full" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
         <>

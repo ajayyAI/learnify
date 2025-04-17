@@ -1,12 +1,12 @@
 'use client';
 
-import { VideoUpload } from '@/components/global/video-upload';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo, useCallback } from 'react';
 import type { KeyboardEvent } from 'react';
 import { SortableItem } from '../sortable-item';
 import type { LessonItemProps } from '../types';
+import { VideoUpload } from './video-upload';
 
 /**
  * VideoContentEditor component for editing video content of a lesson
@@ -17,15 +17,10 @@ export const VideoContentEditor = memo(function VideoContentEditor({
   lesson,
   lessonIndex,
   onToggle,
-  onUpdate,
 }: LessonItemProps) {
   const handleCancel = useCallback(() => {
     onToggle(chapter.id, lesson.id);
   }, [chapter.id, lesson.id, onToggle]);
-
-  const handleDone = useCallback(() => {
-    onUpdate(chapter.id, lesson.id, { state: 'content-select' });
-  }, [chapter.id, lesson.id, onUpdate]);
 
   const stopPropagation = (e: KeyboardEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -57,7 +52,7 @@ export const VideoContentEditor = memo(function VideoContentEditor({
             </Button>
             <Button
               className="border border-white/10"
-              onClick={handleDone}
+              onClick={handleCancel}
               size="sm"
               variant="ghost"
             >

@@ -6,6 +6,7 @@ import { useLessonVideoData } from '@/hooks/assets';
 import { ContentType, type DocumentContent, type VideoContent } from '@/types';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
+import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 import {
   AlertTriangle,
@@ -32,6 +33,10 @@ export interface ContentListingProps {
    * Video data if content type is video
    */
   videoData?: VideoContent | null;
+  /**
+   * Loading state to display skeletons
+   */
+  isLoading?: boolean;
   /**
    * Called when edit button is clicked
    */
@@ -61,6 +66,7 @@ export const ContentListing = memo(function ContentListing({
   onReplace,
   showEditButton = true,
   showReplaceButton = true,
+  isLoading = false,
 }: ContentListingProps) {
   const [showPreview, setShowPreview] = useState(false);
   const [videoLessonId, setVideoLessonId] = useState<string | null>(null);
@@ -108,7 +114,7 @@ export const ContentListing = memo(function ContentListing({
             <div>
               <h4 className="font-medium text-sm">Document Content</h4>
               <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                <Badge className="text-xs capitalize" variant="outline">
+                <Badge className="text-xs capitalize" variant="secondary">
                   {content.format || 'markdown'}
                 </Badge>
                 {readingTime > 0 && (
@@ -196,10 +202,14 @@ export const ContentListing = memo(function ContentListing({
               <h4 className="font-medium text-sm">Video Content</h4>
               <div className="flex items-center gap-2 text-muted-foreground text-xs">
                 <Badge
-                  variant={
-                    isReady ? 'default' : isFailed ? 'destructive' : 'outline'
-                  }
-                  className="text-xs capitalize"
+                  variant="outline"
+                  className={`text-xs capitalize ${
+                    isReady
+                      ? 'bg-green-100 text-green-800'
+                      : isFailed
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-yellow-100 text-yellow-800'
+                  }`}
                 >
                   {isReady ? 'Ready' : isFailed ? 'Failed' : 'Processing'}
                 </Badge>
@@ -290,10 +300,14 @@ export const ContentListing = memo(function ContentListing({
             <div className="flex items-center justify-between">
               <span className="font-medium text-sm">Status</span>
               <Badge
-                variant={
-                  isReady ? 'default' : isFailed ? 'destructive' : 'outline'
-                }
-                className="text-xs"
+                variant="outline"
+                className={`text-xs ${
+                  isReady
+                    ? 'bg-green-100 text-green-800'
+                    : isFailed
+                      ? 'bg-red-100 text-red-800'
+                      : 'bg-yellow-100 text-yellow-800'
+                }`}
               >
                 {isReady ? 'Ready' : isFailed ? 'Error' : 'Processing'}
               </Badge>
@@ -345,6 +359,64 @@ export const ContentListing = memo(function ContentListing({
       </div>
     );
   };
+
+  // show loading skeletons to avoid flash
+  if (isLoading) {
+    if (contentType === ContentType.DOCUMENT) {
+      return (
+        <div className="animate-pulse rounded-md border p-4">
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-3 w-16" />
+              </div>
+            </div>
+          </div>
+          <div className="mb-4 rounded-md border bg-muted p-3">
+            <Skeleton className="h-16 w-full" />
+          </div>
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-4 w-20" />
+            <div className="flex gap-2">
+              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-8 w-16" />
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="animate-pulse rounded-md border p-4">
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-10 w-10 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          </div>
+        </div>
+        <div className="mb-4 flex flex-col gap-4 md:flex-row">
+          <Skeleton className="aspect-video w-full max-w-[240px] rounded-lg" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-24" />
+          </div>
+        </div>
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-4 w-20" />
+          <div className="flex gap-2">
+            <Skeleton className="h-8 w-16" />
+            <Skeleton className="h-8 w-16" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Render based on content type
   return (
