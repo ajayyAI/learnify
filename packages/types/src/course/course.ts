@@ -153,7 +153,7 @@ export type Course = {
   thumbnailId?: string | null;
   thumbnailUrl: string;
   promoVideoId?: string | null;
-  promoVideoUrl?: string;
+  promoVideo?: AssetSummary;
   createdAt: string;
   updatedAt: string;
   publishedAt?: string | null;

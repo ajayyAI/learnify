@@ -149,6 +149,11 @@ export class AssetPublicService {
         prisma,
       );
 
+      await prisma.course.update({
+        where: { id: dto.courseId },
+        data: { promoVideoId: asset.id },
+      });
+
       this.logger.debug(
         `Created course promo video asset ${asset.id} with key ${asset.objectKey}`,
       );

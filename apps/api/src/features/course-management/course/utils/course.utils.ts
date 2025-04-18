@@ -189,10 +189,5 @@ export function formatCourseForPresentation<
       undefined;
   }
 
-  // Transform the promo video to URLs if present
-  if (formattedCourse.promoVideo) {
-    // TODO: Add promo video URL generation logic
-  }
-
   return formattedCourse as Omit<T, "_count">;
 }

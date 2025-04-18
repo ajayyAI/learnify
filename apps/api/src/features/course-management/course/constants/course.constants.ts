@@ -185,12 +185,14 @@ export const INCLUDE_OPTIONS = {
     promoVideo: {
       select: {
         id: true,
-        objectKey: true,
-        muxPlaybackId: true,
-        muxAssetId: true,
         fileName: true,
         mimeType: true,
         duration: true,
+        status: true,
+        type: true,
+        createdAt: true,
+        muxPlaybackId: true,
+        muxAssetId: true,
       },
     },
     chapters: {
