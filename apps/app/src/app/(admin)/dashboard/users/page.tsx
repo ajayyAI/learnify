@@ -12,7 +12,7 @@ const UsersPage = () => {
   const { data: users, isLoading } = useUsersTable();
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-[100rem] space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="font-bold text-3xl">Users</h1>
         <Button>

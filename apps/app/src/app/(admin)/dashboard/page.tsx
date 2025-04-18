@@ -23,7 +23,7 @@ const DashboardPage = () => {
   const trends = analyticsData?.trends;
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-[100rem] space-y-6">
       <h1 className="mb-6 font-bold text-3xl">Dashboard</h1>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">

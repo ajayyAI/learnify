@@ -21,7 +21,11 @@ const CategoryForm = ({
   isLoading,
   submitText = 'Save Changes',
 }: CategoryFormProps) => {
-  const { register, errors, handleSubmit } = useCategoryForm(initialData);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isDirty },
+  } = useCategoryForm(initialData);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-4">
@@ -34,7 +38,11 @@ const CategoryForm = ({
           lines={field.name === 'description' ? 3 : undefined}
         />
       ))}
-      <Button type="submit" className="w-full" disabled={isLoading}>
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={isLoading || (initialData ? !isDirty : false)}
+      >
         <Loader loading={isLoading}>{submitText}</Loader>
       </Button>
     </form>

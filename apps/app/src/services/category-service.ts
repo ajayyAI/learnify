@@ -59,40 +59,6 @@ export const getAllCategories = async (
 };
 
 /**
- * Gets a category by its ID
- * @param id - Category ID
- * @returns Category data
- */
-export const getCategoryById = async (
-  id: string
-): Promise<ApiClientResponse<ReadonlyCategory>> => {
-  const response = await apiClient<ReadonlyCategory>(
-    `${CATEGORY_BASE_PATH}/${id}`
-  );
-  return {
-    ...response,
-    success: response.data !== null,
-  };
-};
-
-/**
- * Gets a category by its slug
- * @param slug - Category slug
- * @returns Category data
- */
-export const getCategoryBySlug = async (
-  slug: string
-): Promise<ApiClientResponse<ReadonlyCategory>> => {
-  const response = await apiClient<ReadonlyCategory>(
-    `${CATEGORY_BASE_PATH}/slug/${slug}`
-  );
-  return {
-    ...response,
-    success: response.data !== null,
-  };
-};
-
-/**
  * Creates a new category
  * @param data - Category creation data
  * @returns Created category
@@ -100,11 +66,39 @@ export const getCategoryBySlug = async (
 export const createCategory = async (
   data: ReadonlyCategoryFormValues
 ): Promise<ApiClientResponse<ReadonlyCategory>> => {
-  const response = await apiClient<ReadonlyCategory>(CATEGORY_BASE_PATH, {
-    method: 'POST',
-    body: data,
-  });
-  return { ...response, success: response.data !== null };
+  try {
+    // Only send supported fields
+    const body: { name: string; description: string } = {
+      name: data.name,
+      description: data.description || '',
+    };
+    const response = await apiClient<ReadonlyCategory>(CATEGORY_BASE_PATH, {
+      method: 'POST',
+      body,
+    });
+    if (response.data) {
+      return {
+        data: response.data,
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error ? error.message : 'Failed to create category',
+      status: 500,
+      success: false,
+    };
+  }
 };
 
 /**
@@ -117,14 +111,41 @@ export const updateCategory = async (
   id: string,
   data: Partial<ReadonlyCategoryFormValues>
 ): Promise<ApiClientResponse<ReadonlyCategory>> => {
-  const response = await apiClient<ReadonlyCategory>(
-    `${CATEGORY_BASE_PATH}/${id}`,
-    {
-      method: 'PATCH',
-      body: data,
+  try {
+    // Only update supported fields
+    const body: { name?: string; description?: string } = {};
+    if (data.name !== undefined) body.name = data.name;
+    if (data.description !== undefined) body.description = data.description;
+    const response = await apiClient<ReadonlyCategory>(
+      `${CATEGORY_BASE_PATH}/${id}`,
+      {
+        method: 'PATCH',
+        body,
+      }
+    );
+    if (response.data) {
+      return {
+        data: response.data,
+        error: null,
+        status: response.status,
+        success: true,
+      };
     }
-  );
-  return { ...response, success: response.data !== null };
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error ? error.message : 'Failed to update category',
+      status: 500,
+      success: false,
+    };
+  }
 };
 
 /**
@@ -135,8 +156,13 @@ export const updateCategory = async (
 export const deleteCategory = async (
   id: string
 ): Promise<ApiClientResponse<void>> => {
-  const response = await apiClient<void>(`${CATEGORY_BASE_PATH}/${id}`, {
-    method: 'DELETE',
-  });
-  return { ...response, success: response.status === 200 };
+  try {
+    const response = await apiClient<void>(`${CATEGORY_BASE_PATH}/${id}`, {
+      method: 'DELETE',
+    });
+    return { ...response, success: response.status === 200 };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : JSON.stringify(err);
+    return { data: null, error: message, status: 500, success: false };
+  }
 };

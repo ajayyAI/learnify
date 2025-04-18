@@ -25,7 +25,7 @@ export class CategoryRepository extends BaseRepository {
   }
 
   async create(data: CreateCategoryDto): Promise<Category> {
-    const slug = data.slug || slugify(data.name, { lower: true, strict: true });
+    const slug = slugify(data.name, { lower: true, strict: true });
 
     const existingCategory = await this.prisma.category.findUnique({
       where: { slug },
@@ -37,24 +37,11 @@ export class CategoryRepository extends BaseRepository {
       );
     }
 
-    if (data.parentId) {
-      const parentExists = await this.prisma.category.findUnique({
-        where: { id: data.parentId },
-      });
-
-      if (!parentExists) {
-        throw new NotFoundException(
-          `Parent category with ID '${data.parentId}' not found`,
-        );
-      }
-    }
-
     return this.prisma.category.create({
       data: {
         name: data.name,
         slug,
         description: data.description,
-        parentId: data.parentId,
       },
     });
   }
@@ -161,41 +148,20 @@ export class CategoryRepository extends BaseRepository {
   async update(id: string, data: UpdateCategoryDto): Promise<Category> {
     await this.findOne(id);
 
-    if (data.slug) {
-      const existingCategory = await this.prisma.category.findUnique({
-        where: { slug: data.slug },
-      });
-
-      if (existingCategory && existingCategory.id !== id) {
-        throw new ConflictException(
-          `Category with slug '${data.slug}' already exists`,
-        );
-      }
-    }
-
-    if (data.name && !data.slug) {
-      data.slug = slugify(data.name, { lower: true, strict: true });
-
-      const existingCategory = await this.prisma.category.findUnique({
-        where: { slug: data.slug },
-      });
-
-      if (existingCategory && existingCategory.id !== id) {
-        data.slug = `${data.slug}-${Date.now()}`;
-      }
-    }
-
-    if (data.parentId) {
-      if (data.parentId === id) {
-        throw new BadRequestException("Category cannot be its own parent");
-      }
-
-      await this.ensureNoCircularReference(id, data.parentId);
-    }
+    // Generate slug from name and ensure uniqueness
+    const baseSlug = slugify(data.name, { lower: true, strict: true });
+    const conflicting = await this.prisma.category.findUnique({
+      where: { slug: baseSlug },
+    });
+    const finalSlug =
+      conflicting && conflicting.id !== id
+        ? `${baseSlug}-${Date.now()}`
+        : baseSlug;
+    const updateData = { ...data, slug: finalSlug };
 
     return this.prisma.category.update({
       where: { id },
-      data,
+      data: updateData,
     });
   }
 

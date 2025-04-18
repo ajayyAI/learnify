@@ -10,7 +10,7 @@ const CategoriesPage = () => {
   const { data: categories, isLoading } = useCategories();
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-[100rem] space-y-6 ">
       <div className="flex items-center justify-between">
         <h1 className="font-bold text-3xl">Categories</h1>
         <AddCategoryModal />

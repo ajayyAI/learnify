@@ -65,14 +65,6 @@ export const CATEGORY_FORM: AuthFormProps[] = [
     label: 'Name',
   },
   {
-    id: '2',
-    inputType: 'input',
-    placeholder: 'category-slug',
-    name: 'slug',
-    type: 'text',
-    label: 'Slug',
-  },
-  {
     id: '3',
     inputType: 'textarea',
     placeholder: 'A brief description of this category',
