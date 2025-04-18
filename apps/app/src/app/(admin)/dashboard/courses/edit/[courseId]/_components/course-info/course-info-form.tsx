@@ -9,14 +9,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@learnify/design-system/components/ui/button';
 import type { Course } from '@learnify/types';
 import { isEqual } from 'lodash';
-import { type RefObject, useCallback, useMemo } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import {
   CourseInfoSchema,
   type CourseInfoValues,
   CoursePricingBaseSchema,
   type CoursePricingValues,
-} from '../forms';
+} from '../schema';
 
 type Category = { id: string; name: string };
 
@@ -26,6 +26,7 @@ type CourseInfoFormProps = {
   isLoading: boolean;
   formId?: string;
   formRef?: RefObject<HTMLFormElement | null>;
+  onFormDirtyChange?: (isDirty: boolean) => void;
 };
 
 const CourseInfoForm = ({
@@ -34,6 +35,7 @@ const CourseInfoForm = ({
   isLoading,
   formId = 'course-info-form',
   formRef,
+  onFormDirtyChange,
 }: CourseInfoFormProps) => {
   const combinedSchema = CourseInfoSchema.merge(CoursePricingBaseSchema);
 
@@ -65,6 +67,10 @@ const CourseInfoForm = ({
     defaultValues,
     mode: 'onChange',
   });
+
+  useEffect(() => {
+    onFormDirtyChange?.(isDirty);
+  }, [isDirty, onFormDirtyChange]);
 
   const price = watch('price');
   const salePrice = watch('salePrice');
@@ -135,11 +141,12 @@ const CourseInfoForm = ({
   return (
     <form
       className="space-y-6"
+      data-dirty={isDirty ? 'true' : 'false'}
       id={formId}
       onSubmit={handleSubmit(handleFormSubmit)}
       ref={formRef}
     >
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6">
         <div className="space-y-4 md:col-span-1">
           <h3 className="mb-4 font-medium text-lg">Basic Information</h3>
           {basicInfoFields.map((field) => (

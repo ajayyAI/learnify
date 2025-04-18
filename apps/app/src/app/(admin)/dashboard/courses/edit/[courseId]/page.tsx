@@ -24,7 +24,7 @@ import type {
   CourseEditFormValues,
   CourseInfoValues,
   CoursePricingValues,
-} from './_components/forms';
+} from './_components/schema';
 
 const EditCourse = () => {
   const params = useParams();
@@ -32,6 +32,7 @@ const EditCourse = () => {
   const [activeTab, setActiveTab] = useState('info');
   const formRef = useRef<HTMLFormElement>(null);
   const contentFormRef = useRef<HTMLFormElement>(null);
+  const [formIsDirty, setFormIsDirty] = useState(false);
 
   const { data: course, isLoading } = useCourseById({
     courseId,
@@ -54,6 +55,11 @@ const EditCourse = () => {
     } else if (activeTab === 'content' && contentFormRef.current) {
       contentFormRef.current.requestSubmit();
     }
+  };
+
+  // Track form dirty state from child components
+  const handleFormDirtyChange = (isDirty: boolean) => {
+    setFormIsDirty(isDirty);
   };
 
   if (isLoading) {
@@ -84,6 +90,7 @@ const EditCourse = () => {
   }
 
   const showUpdateButton = activeTab === 'info' || activeTab === 'content';
+  const isButtonDisabled = isPending || isLoading || !formIsDirty;
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -91,8 +98,8 @@ const EditCourse = () => {
         <h1 className="font-medium text-3xl">Edit Course</h1>
         {showUpdateButton && (
           <Button
-            className="bg-brand hover:bg-brand/90"
-            disabled={isPending || isLoading}
+            className="bg-brand hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={isButtonDisabled}
             onClick={triggerFormSubmit}
           >
             {isPending ? 'Saving...' : 'Save Changes'}
@@ -102,10 +109,13 @@ const EditCourse = () => {
 
       {course && (
         <Tabs
-          orientation="vertical"
           className="flex w-full flex-col lg:flex-row"
           defaultValue="info"
-          onValueChange={setActiveTab}
+          onValueChange={(value) => {
+            setActiveTab(value);
+            setFormIsDirty(false); // Reset dirty state when changing tabs
+          }}
+          orientation="vertical"
           value={activeTab}
         >
           <div className="mt-2 mb-6 w-full lg:mb-0 lg:w-48 lg:shrink-0">
@@ -154,6 +164,7 @@ const EditCourse = () => {
                 formRef={formRef}
                 isLoading={isLoading}
                 isPending={isPending}
+                onFormDirtyChange={handleFormDirtyChange}
                 onSubmit={onSubmit}
               />
             </TabsContent>
@@ -163,6 +174,7 @@ const EditCourse = () => {
                 course={course}
                 formRef={contentFormRef}
                 isLoading={isLoading}
+                onFormDirtyChange={handleFormDirtyChange}
                 onSubmit={onSubmit}
               />
             </TabsContent>

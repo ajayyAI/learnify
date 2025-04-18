@@ -15,19 +15,20 @@ import type { Course } from '@learnify/types';
 import { isEqual } from 'lodash';
 import { Plus, Trash2 } from 'lucide-react';
 import type React from 'react';
-import { type RefObject, useCallback, useMemo, useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import {
   CourseContentSchema,
   type CourseContentValues,
   ItemValidation,
-} from '../forms';
+} from '../schema';
 
 type CourseContentFormProps = {
   initialData: Course;
   onSubmit: (data: Partial<CourseContentValues>) => void;
   isLoading: boolean;
   formRef?: RefObject<HTMLFormElement | null>;
+  onFormDirtyChange?: (isDirty: boolean) => void;
 };
 
 const CourseContentForm = ({
@@ -35,6 +36,7 @@ const CourseContentForm = ({
   onSubmit,
   isLoading,
   formRef,
+  onFormDirtyChange,
 }: CourseContentFormProps) => {
   const objectiveInputRef = useRef<HTMLInputElement | null>(null);
   const prerequisiteInputRef = useRef<HTMLInputElement | null>(null);
@@ -61,6 +63,11 @@ const CourseContentForm = ({
   });
 
   const formValues = useWatch({ control });
+
+  // Notify parent component about form dirty state changes
+  useEffect(() => {
+    onFormDirtyChange?.(isDirty);
+  }, [isDirty, onFormDirtyChange]);
 
   const addItem = useCallback(
     (

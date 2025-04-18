@@ -3,8 +3,8 @@
 import { Loader } from '@/components/global/loader';
 import type { Course } from '@learnify/types';
 import type { RefObject } from 'react';
-import type { CourseInfoValues, CoursePricingValues } from './forms';
-import CourseInfoForm from './forms/course-info-form';
+import type { CourseInfoValues, CoursePricingValues } from '../schema';
+import CourseInfoForm from './course-info-form';
 
 type CourseInfoProps = {
   course: Course;
@@ -12,6 +12,7 @@ type CourseInfoProps = {
   isLoading: boolean;
   isPending: boolean;
   formRef?: RefObject<HTMLFormElement | null>;
+  onFormDirtyChange?: (isDirty: boolean) => void;
 };
 
 const CourseInfo = ({
@@ -20,6 +21,7 @@ const CourseInfo = ({
   isLoading,
   isPending,
   formRef,
+  onFormDirtyChange,
 }: CourseInfoProps) => {
   if (isLoading) {
     return <Loader loading={true}>Loading course info...</Loader>;
@@ -33,6 +35,7 @@ const CourseInfo = ({
         initialData={course}
         isLoading={isPending}
         onSubmit={onSubmit}
+        onFormDirtyChange={onFormDirtyChange}
       />
     </div>
   );
