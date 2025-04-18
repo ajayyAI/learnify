@@ -20,15 +20,12 @@ import {
 } from '@/services';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import type { Course, PublishStatus } from '@learnify/types';
-import type { Instructor } from '@learnify/types';
 import {
   type QueryKey,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-
-type InstructorLike = string | Pick<Instructor, 'id'>;
 
 const courseListQueryKey: QueryKey = ['admin', 'courses'];
 const getCourseQueryKey = (id: string): QueryKey => ['admin', 'course', id];
@@ -589,11 +586,8 @@ export const useRemoveInstructorFromCourse = ({
       if (previousCourse) {
         queryClient.setQueryData<Course>(courseQueryKey, {
           ...previousCourse,
-          instructors: (previousCourse.instructors as InstructorLike[]).filter(
-            (inst) =>
-              typeof inst === 'string'
-                ? inst !== instructorId
-                : inst.id !== instructorId
+          instructors: previousCourse.instructors.filter(
+            (inst) => inst.instructorId !== instructorId
           ),
         });
       }

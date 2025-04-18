@@ -145,10 +145,11 @@ export type Course = {
   averageRating: number;
   reviewCount: number;
   creatorId: string;
+  creator: Creator;
   instructors: Array<{
     courseId: string;
     instructorId: string;
-    instructor: TInstructor;
+    instructor: Instructor;
   }>;
   thumbnailId?: string | null;
   thumbnailUrl: string;
@@ -218,4 +219,13 @@ export type Instructor = {
   headline?: string;
   socialLinks?: { [key: string]: string | undefined };
   website?: string;
+};
+
+export type Creator = {
+  id: string;
+  name: string;
+  email: string;
+  image?: string;
+  headline?: string;
+  bio?: string;
 };

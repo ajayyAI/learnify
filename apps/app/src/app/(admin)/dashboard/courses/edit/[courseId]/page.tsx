@@ -188,7 +188,7 @@ const EditCourse = () => {
             </TabsContent>
 
             <TabsContent className="rounded-md border p-4" value="instructors">
-              <CourseInstructors />
+              <CourseInstructors course={course} isLoading={isLoading} />
             </TabsContent>
           </div>
         </Tabs>

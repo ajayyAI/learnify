@@ -13,27 +13,13 @@ import type { Course } from '@learnify/types';
 import { PromoVideoUpload } from './promo-video-upload';
 import { ThumbnailUpload } from './thumbnail-upload';
 
-// Extend the Course type to include promoVideo property
-type ExtendedCourse = Course & {
-  promoVideo?: {
-    id: string;
-    fileName: string;
-    mimeType: string;
-    duration?: number;
-    status?: string;
-    type: string;
-    createdAt: string;
-    muxPlaybackId?: string;
-  };
-};
-
 /**
  * CourseMedia component for managing course thumbnail and promo video uploads
  */
 const CourseMedia = ({
   course,
   isLoading,
-}: { course: ExtendedCourse; isLoading: boolean }) => {
+}: { course: Course; isLoading: boolean }) => {
   const courseId = course.id;
 
   if (isLoading) {

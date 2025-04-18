@@ -19,6 +19,7 @@ import {
   FileUploadTrigger,
 } from '@learnify/design-system/components/ui/file-upload';
 import { toast } from '@learnify/design-system/components/ui/sonner';
+import type { AssetStatus } from '@learnify/types';
 import { formatDistanceToNow } from 'date-fns';
 import {
   AlertTriangle,
@@ -29,6 +30,17 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
+
+type PromoVideo = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  duration: number;
+  status: AssetStatus;
+  type: string;
+  createdAt: string;
+  muxPlaybackId: string | null;
+};
 
 export interface PromoVideoUploadProps {
   /** Course ID for promo video asset */
@@ -42,16 +54,7 @@ export interface PromoVideoUploadProps {
   /** Disable interaction */
   disabled?: boolean;
   /** Current promo video data if exists */
-  promoVideo?: {
-    id: string;
-    fileName: string;
-    mimeType: string;
-    duration?: number;
-    status?: string;
-    type: string;
-    createdAt: string;
-    muxPlaybackId?: string;
-  };
+  promoVideo?: PromoVideo;
   /** Custom validation rules */
   validationOptions?: {
     maxSizeBytes?: number;
