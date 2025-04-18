@@ -51,7 +51,6 @@ export interface PromoVideoUploadProps {
     type: string;
     createdAt: string;
     muxPlaybackId?: string;
-    muxAssetId?: string;
   };
   /** Custom validation rules */
   validationOptions?: {
@@ -77,7 +76,8 @@ type VideoAction =
   | { type: 'SET_UPLOAD_COMPLETE'; payload: boolean }
   | { type: 'SET_SHOW_PREVIEW'; payload: boolean }
   | { type: 'SET_PROCESSING'; payload: boolean }
-  | { type: 'PREPARE_REPLACE' };
+  | { type: 'PREPARE_REPLACE' }
+  | { type: 'RESET' };
 
 function videoReducer(state: VideoState, action: VideoAction): VideoState {
   switch (action.type) {
@@ -100,6 +100,16 @@ function videoReducer(state: VideoState, action: VideoAction): VideoState {
         files: [],
         uploadComplete: false,
         showPreview: false,
+        isProcessing: false,
+      };
+    case 'RESET':
+      return {
+        files: [],
+        assetId: null,
+        showUploader: true,
+        uploadComplete: false,
+        showPreview: false,
+        isProcessing: false,
       };
     default:
       return state;
@@ -131,14 +141,20 @@ export function PromoVideoUpload({
   onComplete,
   promoVideo,
 }: PromoVideoUploadProps) {
-  const initialState: VideoState = {
-    files: [],
-    assetId: null,
-    showUploader: !promoVideo?.muxPlaybackId,
-    uploadComplete: false,
-    showPreview: false,
-    isProcessing: false,
-  };
+  const initialState: VideoState = useMemo(() => {
+    const status = promoVideo?.status || '';
+    const isProcessing = status === 'PROCESSING' || status === 'PENDING';
+    const hasPlaybackId = !!promoVideo?.muxPlaybackId;
+
+    return {
+      files: [],
+      assetId: promoVideo?.id || null,
+      showUploader: !promoVideo || (!hasPlaybackId && !isProcessing),
+      uploadComplete: !!promoVideo,
+      showPreview: false,
+      isProcessing: isProcessing,
+    };
+  }, [promoVideo]);
 
   const [state, dispatch] = useReducer(videoReducer, initialState);
 
@@ -158,11 +174,26 @@ export function PromoVideoUpload({
 
   // Update state if promoVideo changes
   useEffect(() => {
-    const hasVideo = !!promoVideo?.muxPlaybackId;
-    if (hasVideo) {
+    if (!promoVideo) return;
+
+    // Skip updates if we're in replace mode
+    if (state.showUploader) return;
+
+    const status = promoVideo.status || '';
+    const isProcessing = status === 'PROCESSING' || status === 'PENDING';
+    const hasPlaybackId = !!promoVideo.muxPlaybackId;
+
+    // Update processing state based on video status
+    dispatch({ type: 'SET_PROCESSING', payload: isProcessing });
+
+    // Only hide uploader if we have a playback ID or video is processing
+    if (hasPlaybackId || isProcessing) {
       dispatch({ type: 'SET_SHOW_UPLOADER', payload: false });
     }
-  }, [promoVideo]);
+
+    // Set asset ID for potential operations
+    dispatch({ type: 'SET_ASSET_ID', payload: promoVideo.id });
+  }, [promoVideo, state.showUploader]);
 
   const defaultValidation = useMemo(
     () => ({
@@ -271,8 +302,15 @@ export function PromoVideoUpload({
   );
 
   const handleReplace = useCallback(() => {
+    // Force reset all state to show uploader
     dispatch({ type: 'PREPARE_REPLACE' });
-  }, []);
+
+    // Reset upload state
+    reset();
+
+    // Clear any previous file selections
+    dispatch({ type: 'SET_FILES', payload: [] });
+  }, [reset]);
 
   // Render video content when available
   const renderVideoContent = () => {
@@ -290,6 +328,7 @@ export function PromoVideoUpload({
     const status = promoVideo.status || 'PROCESSING';
     const isReady = status === 'READY';
     const isFailed = status === 'FAILED';
+    const isProcessing = status === 'PROCESSING' || status === 'PENDING';
 
     // Render video preview based on status
     if (isReady && promoVideo.muxPlaybackId) {
@@ -379,51 +418,8 @@ export function PromoVideoUpload({
     }
 
     // Processing state
-    return (
-      <div className="rounded-md border p-4">
-        <div className="mb-4">
-          <div className="flex aspect-video w-full items-center justify-center rounded-md border bg-muted">
-            <div className="text-center">
-              <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <p className="text-sm">Processing video...</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-muted-foreground text-xs">
-            <Badge
-              variant="outline"
-              className="bg-yellow-100 text-xs text-yellow-800"
-            >
-              Processing
-            </Badge>
-            <span>•</span>
-            <span>
-              Uploaded{' '}
-              {formatDistanceToNow(new Date(promoVideo.createdAt), {
-                addSuffix: true,
-              })}
-            </span>
-          </div>
-          <Button
-            className="gap-1"
-            onClick={handleReplace}
-            size="sm"
-            variant="outline"
-          >
-            <PenLine className="h-3 w-3" />
-            Replace
-          </Button>
-        </div>
-      </div>
-    );
-  };
-
-  // Show processing state after upload
-  if (state.uploadComplete || state.isProcessing) {
-    return (
-      <div className={className}>
+    if (isProcessing) {
+      return (
         <div className="rounded-md border p-4">
           <div className="mb-4">
             <div className="flex aspect-video w-full items-center justify-center rounded-md border bg-muted">
@@ -443,13 +439,12 @@ export function PromoVideoUpload({
                 Processing
               </Badge>
               <span>•</span>
-              <span>Uploaded just now</span>
-              {state.files[0]?.name && (
-                <>
-                  <span>•</span>
-                  <span>{state.files[0].name}</span>
-                </>
-              )}
+              <span>
+                Uploaded{' '}
+                {formatDistanceToNow(new Date(promoVideo.createdAt), {
+                  addSuffix: true,
+                })}
+              </span>
             </div>
             <Button
               className="gap-1"
@@ -462,12 +457,78 @@ export function PromoVideoUpload({
             </Button>
           </div>
         </div>
+      );
+    }
+
+    // Default fallback (should rarely happen)
+    return (
+      <div className="flex aspect-video items-center justify-center rounded-md border bg-muted p-4">
+        <p className="text-center text-muted-foreground text-sm">
+          Video status: {status}
+        </p>
       </div>
     );
+  };
+
+  // Show processing state after upload or if existing video is processing
+  if (
+    (state.uploadComplete || state.isProcessing) &&
+    !promoVideo?.muxPlaybackId
+  ) {
+    // For newly uploaded videos still processing
+    if (state.files.length > 0) {
+      return (
+        <div className={className}>
+          <div className="rounded-md border p-4">
+            <div className="mb-4">
+              <div className="flex aspect-video w-full items-center justify-center rounded-md border bg-muted">
+                <div className="text-center">
+                  <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                  <p className="text-sm">Processing video...</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-muted-foreground text-xs">
+                <Badge
+                  variant="outline"
+                  className="bg-yellow-100 text-xs text-yellow-800"
+                >
+                  Processing
+                </Badge>
+                <span>•</span>
+                <span>Uploaded just now</span>
+                {state.files[0]?.name && (
+                  <>
+                    <span>•</span>
+                    <span>{state.files[0].name}</span>
+                  </>
+                )}
+              </div>
+              <Button
+                className="gap-1"
+                onClick={handleReplace}
+                size="sm"
+                variant="outline"
+              >
+                <PenLine className="h-3 w-3" />
+                Replace
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // For existing videos that are still processing
+    if (promoVideo) {
+      return <div className={className}>{renderVideoContent()}</div>;
+    }
   }
 
   // Show existing video with replace option
-  if (!state.showUploader && promoVideo?.muxPlaybackId) {
+  if (!state.showUploader && promoVideo) {
     return <div className={className}>{renderVideoContent()}</div>;
   }
 

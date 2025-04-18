@@ -192,7 +192,6 @@ export const INCLUDE_OPTIONS = {
         type: true,
         createdAt: true,
         muxPlaybackId: true,
-        muxAssetId: true,
       },
     },
     chapters: {
@@ -216,7 +215,6 @@ export const INCLUDE_OPTIONS = {
                 fileName: true,
                 type: true,
                 status: true,
-                muxAssetId: true,
                 muxPlaybackId: true,
               },
             },
@@ -247,7 +245,6 @@ export const INCLUDE_OPTIONS = {
                 fileName: true,
                 type: true,
                 status: true,
-                muxAssetId: true,
                 muxPlaybackId: true,
               },
             },
@@ -267,9 +264,7 @@ export const INCLUDE_OPTIONS = {
     promoVideo: {
       select: {
         id: true,
-        objectKey: true,
         muxPlaybackId: true,
-        muxAssetId: true,
         fileName: true,
         mimeType: true,
         duration: true,

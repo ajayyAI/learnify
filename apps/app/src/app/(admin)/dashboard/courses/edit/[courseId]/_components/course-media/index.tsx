@@ -24,7 +24,6 @@ type ExtendedCourse = Course & {
     type: string;
     createdAt: string;
     muxPlaybackId?: string;
-    muxAssetId?: string;
   };
 };
 

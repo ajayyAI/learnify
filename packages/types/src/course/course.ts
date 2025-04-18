@@ -191,7 +191,6 @@ export type Asset = {
   createdAt: string;
   objectKey: string;
   fileSizeBytes: number;
-  muxAssetId: string | null;
   muxPlaybackId: string | null;
   isDownloadable: boolean;
   altText: string | null;
@@ -207,5 +206,4 @@ export type AssetSummary = Pick<
   | 'type'
   | 'createdAt'
   | 'muxPlaybackId'
-  | 'muxAssetId'
 >;

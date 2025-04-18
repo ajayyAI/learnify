@@ -354,7 +354,6 @@ export class AssetStatusService {
             fileSizeBytes: true,
             metadata: true,
             visibility: true,
-            muxAssetId: true,
           },
         });
 
