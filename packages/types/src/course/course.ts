@@ -207,3 +207,15 @@ export type AssetSummary = Pick<
   | 'createdAt'
   | 'muxPlaybackId'
 >;
+
+// =========================
+export type Instructor = {
+  id: string;
+  name: string;
+  email: string;
+  image?: string;
+  bio?: string;
+  headline?: string;
+  socialLinks?: { [key: string]: string | undefined };
+  website?: string;
+};
