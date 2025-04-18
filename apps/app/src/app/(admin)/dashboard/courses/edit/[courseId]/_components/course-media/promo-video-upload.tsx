@@ -1,9 +1,11 @@
 'use client';
 
+import { VideoPlayer } from '@/components/global/video-player';
 import { useCoursePromoVideoUpload } from '@/hooks/assets';
 import { useDeleteAsset } from '@/hooks/assets';
 import { useS3Upload } from '@/hooks/upload';
 import type { CourseAssetUploadRequest } from '@/services';
+import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   FileUpload,
@@ -17,9 +19,16 @@ import {
   FileUploadTrigger,
 } from '@learnify/design-system/components/ui/file-upload';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import { PenLine, Play, X } from 'lucide-react';
-import Image from 'next/image';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { formatDistanceToNow } from 'date-fns';
+import {
+  AlertTriangle,
+  Calendar,
+  PenLine,
+  Play,
+  RefreshCw,
+  X,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useReducer } from 'react';
 
 export interface PromoVideoUploadProps {
   /** Course ID for promo video asset */
@@ -28,14 +37,22 @@ export interface PromoVideoUploadProps {
   courseTitle?: string;
   /** Called after upload complete */
   onComplete?: (data: { assetId: string }) => void;
-  /** Current video URL if exists */
-  currentVideoUrl?: string;
-  /** Current video thumbnail URL if exists */
-  currentThumbnailUrl?: string;
   /** Container CSS class */
   className?: string;
   /** Disable interaction */
   disabled?: boolean;
+  /** Current promo video data if exists */
+  promoVideo?: {
+    id: string;
+    fileName: string;
+    mimeType: string;
+    duration?: number;
+    status?: string;
+    type: string;
+    createdAt: string;
+    muxPlaybackId?: string;
+    muxAssetId?: string;
+  };
   /** Custom validation rules */
   validationOptions?: {
     maxSizeBytes?: number;
@@ -43,6 +60,63 @@ export interface PromoVideoUploadProps {
     customValidator?: (file: File) => { valid: boolean; message?: string };
   };
 }
+
+type VideoState = {
+  files: File[];
+  assetId: string | null;
+  showUploader: boolean;
+  uploadComplete: boolean;
+  showPreview: boolean;
+  isProcessing: boolean;
+};
+
+type VideoAction =
+  | { type: 'SET_FILES'; payload: File[] }
+  | { type: 'SET_ASSET_ID'; payload: string | null }
+  | { type: 'SET_SHOW_UPLOADER'; payload: boolean }
+  | { type: 'SET_UPLOAD_COMPLETE'; payload: boolean }
+  | { type: 'SET_SHOW_PREVIEW'; payload: boolean }
+  | { type: 'SET_PROCESSING'; payload: boolean }
+  | { type: 'PREPARE_REPLACE' };
+
+function videoReducer(state: VideoState, action: VideoAction): VideoState {
+  switch (action.type) {
+    case 'SET_FILES':
+      return { ...state, files: action.payload };
+    case 'SET_ASSET_ID':
+      return { ...state, assetId: action.payload };
+    case 'SET_SHOW_UPLOADER':
+      return { ...state, showUploader: action.payload };
+    case 'SET_UPLOAD_COMPLETE':
+      return { ...state, uploadComplete: action.payload };
+    case 'SET_SHOW_PREVIEW':
+      return { ...state, showPreview: action.payload };
+    case 'SET_PROCESSING':
+      return { ...state, isProcessing: action.payload };
+    case 'PREPARE_REPLACE':
+      return {
+        ...state,
+        showUploader: true,
+        files: [],
+        uploadComplete: false,
+        showPreview: false,
+      };
+    default:
+      return state;
+  }
+}
+
+/**
+ * Formats video duration in seconds to a readable format
+ */
+const formatDuration = (seconds?: number): string => {
+  if (!seconds) return '0:00';
+
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60);
+
+  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+};
 
 /**
  * Production-ready promo video upload component using design-system FileUpload.
@@ -55,19 +129,24 @@ export function PromoVideoUpload({
   disabled = false,
   validationOptions = {},
   onComplete,
-  currentVideoUrl,
-  currentThumbnailUrl,
+  promoVideo,
 }: PromoVideoUploadProps) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [assetId, setAssetId] = useState<string | null>(null);
-  const [showUploader, setShowUploader] = useState<boolean>(!currentVideoUrl);
-  const [uploadComplete, setUploadComplete] = useState<boolean>(false);
+  const initialState: VideoState = {
+    files: [],
+    assetId: null,
+    showUploader: !promoVideo?.muxPlaybackId,
+    uploadComplete: false,
+    showPreview: false,
+    isProcessing: false,
+  };
+
+  const [state, dispatch] = useReducer(videoReducer, initialState);
 
   const { mutateAsync: uploadPromoVideo, isPending: isUploading } =
     useCoursePromoVideoUpload({
       onSuccess: (data) => {
         // Store the asset ID and notify parent component
-        setAssetId(data.assetId);
+        dispatch({ type: 'SET_ASSET_ID', payload: data.assetId });
         if (onComplete) {
           onComplete(data);
         }
@@ -77,12 +156,13 @@ export function PromoVideoUpload({
   const { uploadToSignedUrl, reset, cancel, uploadState } = useS3Upload();
   const deleteAssetMutation = useDeleteAsset();
 
-  // Update state if currentVideoUrl changes
+  // Update state if promoVideo changes
   useEffect(() => {
-    if (currentVideoUrl) {
-      setShowUploader(false);
+    const hasVideo = !!promoVideo?.muxPlaybackId;
+    if (hasVideo) {
+      dispatch({ type: 'SET_SHOW_UPLOADER', payload: false });
     }
-  }, [currentVideoUrl]);
+  }, [promoVideo]);
 
   const defaultValidation = useMemo(
     () => ({
@@ -142,7 +222,7 @@ export function PromoVideoUpload({
           } as CourseAssetUploadRequest);
 
           // store assetId for potential cancellation
-          setAssetId(resp.assetId);
+          dispatch({ type: 'SET_ASSET_ID', payload: resp.assetId });
 
           // Upload file to S3 using signed URL with progress callbacks
           await uploadToSignedUrl(file, resp.uploadUrl, {
@@ -153,8 +233,9 @@ export function PromoVideoUpload({
               toast.success(
                 'Video uploaded successfully. Processing will continue in the background.'
               );
-              setUploadComplete(true);
-              setShowUploader(false);
+              dispatch({ type: 'SET_UPLOAD_COMPLETE', payload: true });
+              dispatch({ type: 'SET_SHOW_UPLOADER', payload: false });
+              dispatch({ type: 'SET_PROCESSING', payload: true });
               onSuccess(file);
             },
           });
@@ -176,70 +257,207 @@ export function PromoVideoUpload({
 
   const handleFilesChange = useCallback(
     (newFiles: File[]) => {
-      if (newFiles.length < files.length && assetId) {
+      if (newFiles.length < state.files.length && state.assetId) {
         // abort and reset upload
         cancel();
         reset();
         // delete asset record
-        deleteAssetMutation.mutate(assetId);
-        setAssetId(null);
+        deleteAssetMutation.mutate(state.assetId);
+        dispatch({ type: 'SET_ASSET_ID', payload: null });
       }
-      setFiles(newFiles);
+      dispatch({ type: 'SET_FILES', payload: newFiles });
     },
-    [files.length, assetId, cancel, reset, deleteAssetMutation]
+    [state.files.length, state.assetId, cancel, reset, deleteAssetMutation]
   );
 
   const handleReplace = useCallback(() => {
-    setShowUploader(true);
-    setFiles([]);
-    setUploadComplete(false);
+    dispatch({ type: 'PREPARE_REPLACE' });
   }, []);
 
-  // Show existing video with replace option
-  if (!showUploader && (currentVideoUrl || uploadComplete)) {
-    return (
-      <div className={className}>
-        <div className="relative mb-4 overflow-hidden rounded-md border">
-          {currentVideoUrl ? (
-            <div className="aspect-video w-full">
-              <video
-                className="h-full w-full object-cover"
-                controls
-                poster={currentThumbnailUrl}
-                src={currentVideoUrl}
-              >
-                <track kind="captions" src="" label="English" />
-                Your browser does not support the video tag.
-              </video>
+  // Render video content when available
+  const renderVideoContent = () => {
+    if (!promoVideo) {
+      return (
+        <div className="flex aspect-video items-center justify-center rounded-md border bg-muted p-4">
+          <p className="text-center text-muted-foreground text-sm">
+            No video content available
+          </p>
+        </div>
+      );
+    }
+
+    // Extract video information
+    const status = promoVideo.status || 'PROCESSING';
+    const isReady = status === 'READY';
+    const isFailed = status === 'FAILED';
+
+    // Render video preview based on status
+    if (isReady && promoVideo.muxPlaybackId) {
+      return (
+        <div className="rounded-md border p-4">
+          <div className="mb-4">
+            <div className="aspect-video w-full overflow-hidden rounded-md">
+              <VideoPlayer
+                title={promoVideo.fileName || 'Promo Video'}
+                autoPlay={false}
+                playbackId={promoVideo.muxPlaybackId}
+                style={{ width: '100%', height: '100%' }}
+              />
             </div>
-          ) : (
-            <div className="flex aspect-video w-full items-center justify-center bg-muted">
-              {currentThumbnailUrl ? (
-                <Image
-                  alt="Video thumbnail"
-                  className="h-full w-full object-cover"
-                  height={360}
-                  src={currentThumbnailUrl}
-                  width={640}
-                />
-              ) : (
-                <div className="flex flex-col items-center gap-2 p-4 text-center">
-                  <Play className="h-10 w-10 text-muted-foreground" />
-                  <p className="text-muted-foreground text-sm">
-                    Video is being processed
-                  </p>
-                </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1 text-muted-foreground text-xs">
+              <Calendar className="h-3 w-3" />
+              <span>
+                Uploaded{' '}
+                {formatDistanceToNow(new Date(promoVideo.createdAt), {
+                  addSuffix: true,
+                })}
+              </span>
+              {promoVideo.duration && (
+                <>
+                  <span>•</span>
+                  <span>{formatDuration(promoVideo.duration)}</span>
+                </>
               )}
             </div>
-          )}
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity hover:bg-black/50 hover:opacity-100">
             <Button
-              className="flex items-center gap-2"
+              className="gap-1"
               onClick={handleReplace}
               size="sm"
-              variant="secondary"
+              variant="outline"
             >
-              <PenLine className="h-4 w-4" />
+              <PenLine className="h-3 w-3" />
+              Replace
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
+    if (isFailed) {
+      return (
+        <div className="rounded-md border p-4">
+          <div className="mb-4">
+            <div className="flex aspect-video w-full items-center justify-center rounded-md border bg-muted p-4 text-center">
+              <div>
+                <AlertTriangle
+                  size={24}
+                  className="mx-auto mb-2 text-destructive"
+                />
+                <p className="font-medium text-sm">Video processing failed</p>
+                <p className="mt-1 text-muted-foreground text-xs">
+                  The video could not be processed.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1 text-muted-foreground text-xs">
+              <Calendar className="h-3 w-3" />
+              <span>
+                Uploaded{' '}
+                {formatDistanceToNow(new Date(promoVideo.createdAt), {
+                  addSuffix: true,
+                })}
+              </span>
+            </div>
+            <Button
+              className="gap-1 border-red-200 text-red-500 hover:bg-red-50"
+              onClick={handleReplace}
+              size="sm"
+              variant="outline"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Retry Upload
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
+    // Processing state
+    return (
+      <div className="rounded-md border p-4">
+        <div className="mb-4">
+          <div className="flex aspect-video w-full items-center justify-center rounded-md border bg-muted">
+            <div className="text-center">
+              <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <p className="text-sm">Processing video...</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs">
+            <Badge
+              variant="outline"
+              className="bg-yellow-100 text-xs text-yellow-800"
+            >
+              Processing
+            </Badge>
+            <span>•</span>
+            <span>
+              Uploaded{' '}
+              {formatDistanceToNow(new Date(promoVideo.createdAt), {
+                addSuffix: true,
+              })}
+            </span>
+          </div>
+          <Button
+            className="gap-1"
+            onClick={handleReplace}
+            size="sm"
+            variant="outline"
+          >
+            <PenLine className="h-3 w-3" />
+            Replace
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  // Show processing state after upload
+  if (state.uploadComplete || state.isProcessing) {
+    return (
+      <div className={className}>
+        <div className="rounded-md border p-4">
+          <div className="mb-4">
+            <div className="flex aspect-video w-full items-center justify-center rounded-md border bg-muted">
+              <div className="text-center">
+                <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                <p className="text-sm">Processing video...</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-muted-foreground text-xs">
+              <Badge
+                variant="outline"
+                className="bg-yellow-100 text-xs text-yellow-800"
+              >
+                Processing
+              </Badge>
+              <span>•</span>
+              <span>Uploaded just now</span>
+              {state.files[0]?.name && (
+                <>
+                  <span>•</span>
+                  <span>{state.files[0].name}</span>
+                </>
+              )}
+            </div>
+            <Button
+              className="gap-1"
+              onClick={handleReplace}
+              size="sm"
+              variant="outline"
+            >
+              <PenLine className="h-3 w-3" />
               Replace
             </Button>
           </div>
@@ -248,6 +466,12 @@ export function PromoVideoUpload({
     );
   }
 
+  // Show existing video with replace option
+  if (!state.showUploader && promoVideo?.muxPlaybackId) {
+    return <div className={className}>{renderVideoContent()}</div>;
+  }
+
+  // Show uploader
   return (
     <div className={className}>
       <FileUpload
@@ -260,7 +484,7 @@ export function PromoVideoUpload({
         onFileValidate={validateFile}
         onUpload={handleUpload}
         onValueChange={handleFilesChange}
-        value={files}
+        value={state.files}
       >
         <FileUploadDropzone>
           <div className="flex flex-col items-center gap-1">
@@ -279,7 +503,7 @@ export function PromoVideoUpload({
           </div>
         </FileUploadDropzone>
         <FileUploadList>
-          {files.map((file, idx) => (
+          {state.files.map((file, idx) => (
             <FileUploadItem key={idx} value={file}>
               <div className="flex w-full items-center gap-2">
                 <FileUploadItemPreview />

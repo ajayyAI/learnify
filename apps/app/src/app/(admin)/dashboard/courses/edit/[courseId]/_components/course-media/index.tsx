@@ -13,13 +13,28 @@ import type { Course } from '@learnify/types';
 import { PromoVideoUpload } from './promo-video-upload';
 import { ThumbnailUpload } from './thumbnail-upload';
 
+// Extend the Course type to include promoVideo property
+type ExtendedCourse = Course & {
+  promoVideo?: {
+    id: string;
+    fileName: string;
+    mimeType: string;
+    duration?: number;
+    status?: string;
+    type: string;
+    createdAt: string;
+    muxPlaybackId?: string;
+    muxAssetId?: string;
+  };
+};
+
 /**
  * CourseMedia component for managing course thumbnail and promo video uploads
  */
 const CourseMedia = ({
   course,
   isLoading,
-}: { course: Course; isLoading: boolean }) => {
+}: { course: ExtendedCourse; isLoading: boolean }) => {
   const courseId = course.id;
 
   if (isLoading) {
@@ -67,8 +82,7 @@ const CourseMedia = ({
             className="max-w-md"
             courseId={courseId}
             courseTitle={course?.title}
-            currentThumbnailUrl={course?.thumbnailUrl || undefined}
-            currentVideoUrl={course?.promoVideoUrl || undefined}
+            promoVideo={course?.promoVideo}
           />
         </div>
       </CardContent>
