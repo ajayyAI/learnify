@@ -299,6 +299,7 @@ export default function CourseInstructors({
     return !headline || !bio || !image;
   });
   const allValid = invalidList.length === 0;
+  const noInstructors = instructorList.length === 0;
 
   /* ---------------------------- render ------------------------------- */
   if (isLoading) {
@@ -327,16 +328,20 @@ export default function CourseInstructors({
         <Card className="border bg-muted p-1">
           <div className="flex items-center gap-2 p-2 text-xs">
             <div className="flex h-5 w-5 items-center justify-center">
-              {allValid ? (
+              {noInstructors ? (
+                <AlertTriangle className="h-4 w-4 text-amber-500" />
+              ) : allValid ? (
                 <CheckCircle className="h-4 w-4 text-green-500" />
               ) : (
                 <AlertTriangle className="h-4 w-4 text-amber-500" />
               )}
             </div>
             <span className="font-medium text-muted-foreground">
-              {allValid
-                ? 'Validation Passed: All instructors have complete profiles.'
-                : `Validation Issues: ${invalidList.length} instructor${invalidList.length > 1 ? 's' : ''} missing profile fields.`}
+              {noInstructors
+                ? 'Validation Issues: You need at least one instructor.'
+                : allValid
+                  ? 'Validation Passed: All instructors have complete profiles.'
+                  : `Validation Issues: ${invalidList.length} instructor${invalidList.length > 1 ? 's' : ''} missing profile fields.`}
             </span>
           </div>
         </Card>
