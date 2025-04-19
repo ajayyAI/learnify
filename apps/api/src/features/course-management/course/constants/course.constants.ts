@@ -1,8 +1,4 @@
 /**
- * Constants related to course management
- */
-
-/**
  * Default pagination values
  */
 export const PAGINATION = {
@@ -115,7 +111,13 @@ export const INCLUDE_OPTIONS = {
       },
     },
     instructors: {
-      include: {
+      select: {
+        courseId: true,
+        instructorId: true,
+        status: true,
+        acceptedAt: true,
+        isFeatured: true,
+        displayOrder: true,
         instructor: {
           select: {
             id: true,
@@ -147,18 +149,14 @@ export const INCLUDE_OPTIONS = {
         name: true,
       },
     },
-    creator: {
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        image: true,
-        headline: true,
-        bio: true,
-      },
-    },
     instructors: {
-      include: {
+      select: {
+        courseId: true,
+        instructorId: true,
+        status: true,
+        acceptedAt: true,
+        isFeatured: true,
+        displayOrder: true,
         instructor: {
           select: {
             id: true,
@@ -277,7 +275,11 @@ export const INCLUDE_OPTIONS = {
       },
     },
     instructors: {
-      include: {
+      select: {
+        courseId: true,
+        instructorId: true,
+        isFeatured: true,
+        displayOrder: true,
         instructor: true,
       },
     },
@@ -319,8 +321,6 @@ export const ERROR_MESSAGES = {
   COURSE_NOT_FOUND: "Course with ID '%s' not found",
   COURSE_SLUG_NOT_FOUND: "Course with slug '%s' not found",
   USER_NOT_FOUND: "User with ID '%s' not found",
-  INSTRUCTOR_NOT_ASSIGNED:
-    "Instructor with ID '%s' is not assigned to course with ID '%s'",
   ALREADY_PUBLISHED: "Course is already published",
   ALREADY_DRAFT: "Course is already in DRAFT status",
   ALREADY_ARCHIVED: "Course is already archived",
@@ -337,6 +337,4 @@ export const ERROR_MESSAGES = {
   FAILED_PUBLISH: "Failed to publish course: %s",
   MISSING_REQUIREMENTS:
     "Course cannot be published due to missing or invalid requirements",
-  INSTRUCTOR_ALREADY_ASSIGNED:
-    "Instructor with ID '%s' is already assigned to course with ID '%s'",
 } as const;

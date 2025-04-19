@@ -23,6 +23,13 @@ export enum AssetStatus {
   FAILED = 'FAILED',
 }
 
+export enum InstructorStatus {
+  INVITED = 'INVITED',
+  ACCEPTED = 'ACCEPTED',
+  DECLINED = 'DECLINED',
+  REMOVED = 'REMOVED',
+}
+
 // new types for course response
 export interface TInstructor {
   id: string;
@@ -135,7 +142,7 @@ export type Course = {
   level: CourseLevel;
   language: string;
   price: number;
-  salePrice?: number | null;
+  salePrice?: string | null;
   salePriceEndDate?: string | null;
   learningObjectives?: string[];
   prerequisites?: string[];
@@ -144,11 +151,13 @@ export type Course = {
   enrollmentCount: number;
   averageRating: number;
   reviewCount: number;
-  creatorId: string;
-  creator: Creator;
   instructors: Array<{
     courseId: string;
     instructorId: string;
+    status: InstructorStatus;
+    acceptedAt?: string | null;
+    isFeatured: boolean;
+    displayOrder: number;
     instructor: Instructor;
   }>;
   thumbnailId?: string | null;

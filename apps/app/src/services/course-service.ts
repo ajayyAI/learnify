@@ -158,39 +158,3 @@ export const updateCourseStatus = async (
     body: { status },
   });
 };
-
-/**
- * Adds an instructor to a course
- * @param courseId - Course ID
- * @param instructorId - Instructor ID
- * @returns Success response
- */
-export const addInstructorToCourse = async (
-  courseId: string,
-  instructorId: string
-): Promise<ApiClientResponse<void>> => {
-  return await apiClient<void>(
-    `${COURSE_BASE_PATH}/${courseId}/instructors/${instructorId}`,
-    {
-      method: 'POST',
-    }
-  );
-};
-
-/**
- * Removes an instructor from a course
- * @param courseId - Course ID
- * @param instructorId - Instructor ID
- * @returns Success response
- */
-export const removeInstructorFromCourse = async (
-  courseId: string,
-  instructorId: string
-): Promise<ApiClientResponse<void>> => {
-  return await apiClient<void>(
-    `${COURSE_BASE_PATH}/${courseId}/instructors/${instructorId}`,
-    {
-      method: 'DELETE',
-    }
-  );
-};

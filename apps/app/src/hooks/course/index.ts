@@ -8,13 +8,11 @@ import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_co
 import type { CourseEditFormValues } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/schema';
 import type { ApiClientResponse } from '@/lib/api/types';
 import {
-  addInstructorToCourse,
   createCourse,
   deleteCourse,
   getCourseById,
   getCourseBySlug,
   hardDeleteCourse,
-  removeInstructorFromCourse,
   updateCourse,
   updateCourseStatus,
 } from '@/services';
@@ -188,7 +186,7 @@ export const useUpdateCourse = ({
         : previousCourse.price,
     salePrice:
       newData.salePrice !== undefined
-        ? Number(newData.salePrice)
+        ? newData.salePrice || null
         : previousCourse.salePrice,
     salePriceEndDate:
       newData.salePriceEndDate !== undefined
@@ -508,111 +506,6 @@ export const useUpdateCourseStatus = ({
   });
 
   return { updateStatus: mutate, isUpdating: isPending };
-};
-
-/**
- * Hook for adding an instructor to a course (optimistic UI)
- */
-export const useAddInstructorToCourse = ({
-  courseId,
-  onSuccess,
-}: {
-  courseId: string;
-  onSuccess?: () => void;
-}) => {
-  const queryClient = useQueryClient();
-  const courseQueryKey = getCourseQueryKey(courseId);
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (instructorId: string) =>
-      addInstructorToCourse(courseId, instructorId),
-    onMutate: async (instructorId) => {
-      await queryClient.cancelQueries({ queryKey: courseQueryKey });
-
-      // --- optimistic update ------------------------------------------------
-      const previousCourse = queryClient.getQueryData<Course>(courseQueryKey);
-
-      if (previousCourse) {
-        queryClient.setQueryData<Course>(courseQueryKey, {
-          ...previousCourse,
-          instructors: [...(previousCourse.instructors ?? []), instructorId],
-        } as Course);
-      }
-      return { previousCourse };
-    },
-    onSuccess: () => {
-      toast.success('Instructor added successfully');
-      onSuccess?.();
-    },
-    onError: (error, _instructorId, context) => {
-      if (context?.previousCourse) {
-        queryClient.setQueryData(courseQueryKey, context.previousCourse);
-      }
-      toast.error(
-        error instanceof Error ? error.message : 'Failed to add instructor'
-      );
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: courseQueryKey });
-      queryClient.invalidateQueries({ queryKey: courseListQueryKey });
-    },
-  });
-
-  return { addInstructor: mutate, isAdding: isPending };
-};
-
-/**
- * Hook for removing an instructor from a course (optimistic UI)
- */
-export const useRemoveInstructorFromCourse = ({
-  courseId,
-  onSuccess,
-}: {
-  courseId: string;
-  onSuccess?: () => void;
-}) => {
-  const queryClient = useQueryClient();
-  const courseQueryKey = getCourseQueryKey(courseId);
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (instructorId: string) =>
-      removeInstructorFromCourse(courseId, instructorId),
-    onMutate: async (instructorId) => {
-      await queryClient.cancelQueries({ queryKey: courseQueryKey });
-
-      // --- optimistic update ------------------------------------------------
-      const previousCourse = queryClient.getQueryData<Course>(courseQueryKey);
-
-      if (previousCourse) {
-        queryClient.setQueryData<Course>(courseQueryKey, {
-          ...previousCourse,
-          instructors: previousCourse.instructors.filter(
-            (inst) => inst.instructorId !== instructorId
-          ),
-        });
-      }
-
-      return { previousCourse };
-    },
-    onSuccess: () => {
-      toast.success('Instructor removed successfully');
-      onSuccess?.();
-    },
-    onError: (error, _instructorId, context) => {
-      if (context?.previousCourse) {
-        queryClient.setQueryData(courseQueryKey, context.previousCourse);
-      }
-      toast.error(
-        error instanceof Error ? error.message : 'Failed to remove instructor'
-      );
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: courseQueryKey });
-      queryClient.invalidateQueries({ queryKey: courseListQueryKey });
-    },
-  });
-
-  return { removeInstructor: mutate, isRemoving: isPending };
 };
 
 // TODO: used in the client side

@@ -107,6 +107,19 @@ enum ResourceType {
   EXTERNAL
 }
 
+enum InstructorStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+  REMOVED
+}
+
+enum InstructorRole {
+  LEAD
+  CO_INSTRUCTOR
+  TEACHING_ASSISTANT
+}
+
 model User {
   id                String             @id @default(cuid())
   name              String
@@ -122,7 +135,8 @@ model User {
   sessions          Session[]
   accounts          Account[]
   coursesCreated    Course[]           @relation("CourseCreator")
-  coursesTeaching   CourseInstructor[]
+  coursesTeaching   CourseInstructor[] @relation("InstructorCourses")
+  invitesSent       CourseInstructor[] @relation("InstructorInvitesSent")
   enrollments       Enrollment[]
   reviews           CourseReview[]
   completedLessons  LessonProgress[]
@@ -318,17 +332,24 @@ model Tag {
 model CourseInstructor {
   courseId     String
   instructorId String
-  isFeatured   Boolean  @default(false)
-  displayOrder Int      @default(0)
-  canEdit      Boolean  @default(false)
-  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  instructor   User     @relation(fields: [instructorId], references: [id], onDelete: Cascade)
-  assignedAt   DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  role         InstructorRole   @default(CO_INSTRUCTOR)
+  status       InstructorStatus @default(INVITED)
+  isFeatured   Boolean          @default(false)
+  canEdit      Boolean          @default(false)
+  canManageQA  Boolean          @default(false)
+  displayOrder Int              @default(0)
+  invitedById  String
+  invitedAt    DateTime         @default(now())
+  acceptedAt   DateTime?
+
+  course     Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instructor User   @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Cascade)
+  invitedBy  User   @relation("InstructorInvitesSent", fields: [invitedById], references: [id], onDelete: Cascade)
 
   @@id([courseId, instructorId])
   @@index([instructorId])
-  @@map("course_instructor")
+  @@index([status])
+  @@index([invitedById])
 }
 
 model CourseChapter {

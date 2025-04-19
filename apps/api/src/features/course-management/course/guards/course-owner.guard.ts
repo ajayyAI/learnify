@@ -6,7 +6,7 @@ import {
   Injectable,
   Logger,
 } from "@nestjs/common";
-import { UserRole } from "@prisma/client";
+import { InstructorStatus, UserRole } from "@prisma/client";
 
 /**
  * Guard that ensures a user can only access/modify courses they own or are an instructor for
@@ -61,20 +61,22 @@ export class CourseOwnerGuard implements CanActivate {
     if (!course) {
       return false;
     }
+    const acceptedRelation = course.instructors.find(
+      (rel) => rel.status === InstructorStatus.ACCEPTED,
+    );
+    const isAcceptedInstructor = Boolean(acceptedRelation);
 
     // Check if user is the creator of the course
     const isCreator = course.creatorId === user.id;
 
-    // Check if user is an instructor for the course
-    const isInstructor = course.instructors.length > 0;
-
-    // Check if instructor can edit (for routes that modify the course)
     const canEdit =
-      isInstructor &&
-      course.instructors[0].canEdit &&
+      acceptedRelation?.canEdit &&
       ["POST", "PATCH", "PUT", "DELETE"].includes(request.method);
 
-    if (isCreator || (isInstructor && (request.method === "GET" || canEdit))) {
+    if (
+      isCreator ||
+      (isAcceptedInstructor && (request.method === "GET" || canEdit))
+    ) {
       return true;
     }
 

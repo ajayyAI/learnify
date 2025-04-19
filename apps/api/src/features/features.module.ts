@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AssetModule } from "./assets/asset.module";
 import { AuthModule } from "./auth/auth.module";
 import { CourseManagementModule } from "./course-management/course-management.module";
+import { InstructorModule } from "./course-management/instructor/instructor.module";
 import { HealthModule } from "./health/health.module";
 import { MuxModule } from "./mux/mux.module";
 import { PaymentModule } from "./payment/payment.module";
@@ -17,6 +18,7 @@ const FEATURE_MODULES = [
   S3Module,
   MuxModule,
   PaymentModule,
+  InstructorModule,
 ];
 
 @Module({
