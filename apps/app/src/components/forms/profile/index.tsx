@@ -2,7 +2,6 @@
 
 import { FormGenerator } from '@/components/global/form-generator';
 import { GradientButton } from '@/components/global/gradient-button';
-import { ImageUpload } from '@/components/global/image-upload';
 import { Loader } from '@/components/global/loader';
 import { RichTextEditor } from '@/components/global/rich-text-editor';
 import { useProfile } from '@/hooks/student';
@@ -10,52 +9,28 @@ import type * as React from 'react';
 
 const ProfileEditForm: React.FC = () => {
   const {
-    profile,
     register,
     errors,
-    isFormModified,
-    hasValidationErrors,
+    isDirty,
     isPending,
     bioHTML,
     setBioHTML,
-    handleImageChange,
     onSubmit,
   } = useProfile();
 
-  const isSubmitDisabled = !isFormModified || hasValidationErrors || isPending;
+  const isSubmitDisabled = !isDirty || isPending;
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <ImageUpload
-          defaultImage={profile.image}
-          onChange={handleImageChange}
-          error={errors.image?.message as string}
-          size="lg"
-          label="Profile Picture"
-        />
-
-        <div className="flex flex-1 flex-col gap-4">
-          <FormGenerator
-            inputType="input"
-            type="text"
-            placeholder="First Name"
-            name="firstName"
-            register={register}
-            errors={errors}
-            label="First Name"
-          />
-          <FormGenerator
-            inputType="input"
-            type="text"
-            placeholder="Last Name"
-            name="lastName"
-            register={register}
-            errors={errors}
-            label="Last Name"
-          />
-        </div>
-      </div>
+      <FormGenerator
+        inputType="input"
+        type="text"
+        placeholder="Full Name"
+        name="name"
+        register={register}
+        errors={errors}
+        label="Name"
+      />
 
       <FormGenerator
         inputType="input"
@@ -76,7 +51,6 @@ const ProfileEditForm: React.FC = () => {
         </label>
         <RichTextEditor
           id="bio-editor"
-          variant="profile"
           value={bioHTML}
           onChange={setBioHTML}
           error={errors.bio?.message as string | undefined}

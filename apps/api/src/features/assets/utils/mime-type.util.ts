@@ -58,6 +58,7 @@ export const CommonMimeTypes = {
     "video/mpeg",
     "video/3gpp",
     "video/x-matroska",
+    "video/ogg",
   ],
   AUDIO: [
     "audio/mpeg",
@@ -70,6 +71,13 @@ export const CommonMimeTypes = {
     "audio/mp4",
   ],
   DOCUMENT: MimeTypePatterns.DOCUMENT,
+  ARCHIVE: [
+    "application/zip",
+    "application/x-rar-compressed",
+    "application/x-7z-compressed",
+    "application/gzip",
+    "application/x-tar",
+  ],
 };
 
 export const MimeTypeUtil = {
@@ -175,6 +183,8 @@ export const MimeTypeUtil = {
 
   /**
    * Gets allowed MIME types for a specific asset type
+   * Note: This is used for generating error messages, ensure it's comprehensive.
+   * For OTHER, we might return an empty array or a generic message.
    * @param assetType - The asset type
    * @returns Array of allowed MIME types
    */
@@ -188,8 +198,23 @@ export const MimeTypeUtil = {
         return CommonMimeTypes.AUDIO;
       case AssetType.DOCUMENT:
         return CommonMimeTypes.DOCUMENT;
+      case AssetType.OTHER:
+        return CommonMimeTypes.ARCHIVE;
       default:
         return [];
     }
+  },
+
+  /**
+   * Checks if a MIME type is an archive.
+   * Can be used if specific archive logic is needed later.
+   * Currently, archives fall under AssetType.OTHER.
+   * @param mimeType - The MIME type to check
+   * @returns Boolean indicating if the MIME type is an archive
+   */
+  isArchive(mimeType: string): boolean {
+    if (!mimeType) return false;
+    const normalizedMimeType = mimeType.toLowerCase().trim();
+    return CommonMimeTypes.ARCHIVE.includes(normalizedMimeType);
   },
 };

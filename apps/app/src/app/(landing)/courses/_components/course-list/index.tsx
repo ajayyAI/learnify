@@ -2,7 +2,7 @@
 
 import CourseCard from '@/components/global/course-card';
 import { Loader } from '@/components/global/loader';
-import { useCourses } from '@/hooks/courses';
+import { useCourses } from '@/hooks/course';
 
 const CourseList = () => {
   const { data, isLoading, error } = useCourses();

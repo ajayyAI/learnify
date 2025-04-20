@@ -1,6 +1,6 @@
 'use client';
 
-import { useCourse } from '@/hooks/courses';
+import { useCourse } from '@/hooks/course';
 import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
 import { useLectureStore } from '@/store/lecture';
 import {

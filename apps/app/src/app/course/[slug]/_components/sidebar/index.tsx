@@ -1,7 +1,7 @@
 'use client';
 
 import { GradientButton } from '@/components/global/gradient-button';
-import { useCourse } from '@/hooks/courses';
+import { useCourse } from '@/hooks/course';
 import { calculateDiscountPercentage } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';

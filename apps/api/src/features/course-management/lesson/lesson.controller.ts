@@ -173,6 +173,13 @@ export class LessonController {
     description: "Include lesson resources",
     example: false,
   })
+  @ApiQuery({
+    name: "includeMedia",
+    required: false,
+    type: Boolean,
+    description: "Include lesson media",
+    example: false,
+  })
   @ApiResponse({ status: HttpStatus.OK, description: "Lesson details" })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
@@ -182,6 +189,8 @@ export class LessonController {
     @Param("id") id: string,
     @Query("includeResources", new DefaultValuePipe(false), ParseBoolPipe)
     includeResources: boolean,
+    @Query("includeMedia", new DefaultValuePipe(false), ParseBoolPipe)
+    includeMedia: boolean,
     @CurrentUser() user: { role: UserRole },
   ): Promise<Lesson> {
     const onlyPublished = !user || user.role !== UserRole.ADMIN;
@@ -189,6 +198,7 @@ export class LessonController {
       id,
       onlyPublished,
       includeResources,
+      includeMedia,
     );
   }
 

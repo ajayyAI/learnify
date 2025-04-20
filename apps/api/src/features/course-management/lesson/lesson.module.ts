@@ -1,3 +1,4 @@
+import { MuxModule } from "@/features/mux/mux.module";
 import { PrismaModule } from "@/infrastructure/prisma/prisma.module";
 import { Module } from "@nestjs/common";
 import { LessonController } from "./lesson.controller";
@@ -12,7 +13,7 @@ import {
  * Module for managing course lessons
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, MuxModule],
   controllers: [LessonController],
   providers: [
     LessonService,

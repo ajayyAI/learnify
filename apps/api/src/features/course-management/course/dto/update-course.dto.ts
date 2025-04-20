@@ -2,6 +2,12 @@ import { CourseLevel } from "@prisma/client";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
+const learningItemSchema = z
+  .string()
+  .trim()
+  .min(5, { message: "Item must be at least 5 characters" })
+  .max(100, { message: "Item cannot exceed 100 characters" });
+
 export const UpdateCourseSchema = z
   .object({
     title: z
@@ -20,10 +26,15 @@ export const UpdateCourseSchema = z
     categoryId: z.string().optional().describe("Category ID"),
     level: z.nativeEnum(CourseLevel).optional().describe("Course level"),
     learningObjectives: z
-      .array(z.string())
+      .array(learningItemSchema)
+      .max(20, { message: "Maximum 20 learning objectives allowed" })
       .optional()
       .describe("Learning objectives"),
-    prerequisites: z.array(z.string()).optional().describe("Prerequisites"),
+    prerequisites: z
+      .array(learningItemSchema)
+      .max(20, { message: "Maximum 20 prerequisites allowed" })
+      .optional()
+      .describe("Prerequisites"),
     language: z.string().optional().describe("Course language"),
     price: z
       .string()
@@ -42,10 +53,37 @@ export const UpdateCourseSchema = z
     salePriceEndDate: z.coerce
       .date()
       .optional()
+      .nullable()
       .describe("Sale price end date"),
     thumbnailId: z.string().optional().describe("Thumbnail asset ID"),
     promoVideoId: z.string().optional().describe("Promo video asset ID"),
   })
-  .strict();
+  .strict()
+  .refine(
+    (data) => {
+      if (data.price && data.salePrice) {
+        return (
+          Number.parseFloat(data.salePrice) < Number.parseFloat(data.price)
+        );
+      }
+      return true;
+    },
+    {
+      message: "Sale price must be less than regular price",
+      path: ["salePrice"],
+    },
+  )
+  .refine(
+    (data) => {
+      if (data.salePrice && data.salePriceEndDate) {
+        return new Date(data.salePriceEndDate) > new Date();
+      }
+      return true;
+    },
+    {
+      message: "Sale end date must be in the future",
+      path: ["salePriceEndDate"],
+    },
+  );
 
 export class UpdateCourseDto extends createZodDto(UpdateCourseSchema) {}

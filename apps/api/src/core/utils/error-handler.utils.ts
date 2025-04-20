@@ -23,19 +23,23 @@ type HttpExceptionResponse =
   | string
   | {
       message: string | string[];
+      details?: string | string[];
       [key: string]: unknown;
     };
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 function handleHttpException(error: HttpException): {
   statusCode: number;
   errorCode: ErrorCode;
   message: string;
+  details?: string;
   validationErrors?: ValidationError[];
 } {
   const statusCode = error.getStatus();
   const errorResponse = error.getResponse() as HttpExceptionResponse;
   let message = "An unexpected error occurred";
   let validationErrors: ValidationError[] | undefined;
+  let details: string | undefined;
   let errorCode = mapHttpStatusToErrorCode(statusCode);
 
   if (typeof errorResponse === "string") {
@@ -43,6 +47,26 @@ function handleHttpException(error: HttpException): {
   } else if (typeof errorResponse === "object" && errorResponse !== null) {
     message = errorResponse.message ? String(errorResponse.message) : message;
 
+    if (errorResponse.details) {
+      if (typeof errorResponse.details === "string") {
+        details = errorResponse.details;
+      } else if (Array.isArray(errorResponse.details)) {
+        if (statusCode === HttpStatus.BAD_REQUEST) {
+          validationErrors = errorResponse.details.map((detail) => ({
+            field: "validation",
+            message:
+              typeof detail === "string" ? detail : JSON.stringify(detail),
+            code: "validation_error",
+          }));
+        } else {
+          details = Array.isArray(errorResponse.details)
+            ? errorResponse.details.join(", ")
+            : JSON.stringify(errorResponse.details);
+        }
+      }
+    }
+
+    // Handle validation errors from class-validator
     if (Array.isArray(errorResponse.message)) {
       errorCode = ErrorCode.VALIDATION_ERROR;
       message = "Validation failed";
@@ -57,7 +81,7 @@ function handleHttpException(error: HttpException): {
     }
   }
 
-  return { statusCode, errorCode, message, validationErrors };
+  return { statusCode, errorCode, message, details, validationErrors };
 }
 
 export function processError(
@@ -80,6 +104,7 @@ export function processError(
     errorCode = result.errorCode;
     message = result.message;
     validationErrors = result.validationErrors;
+    details = result.details;
   } else if (error instanceof Error) {
     message = error.message;
     stack = error.stack;

@@ -1,4 +1,4 @@
-import { onGetCourses } from '@/actions/course';
+import { onGetCourses1 } from '@/actions/course';
 import {
   HydrationBoundary,
   QueryClient,
@@ -11,7 +11,7 @@ const CoursesPage = async () => {
 
   await client.prefetchQuery({
     queryKey: ['courses'],
-    queryFn: onGetCourses,
+    queryFn: onGetCourses1,
   });
 
   return (

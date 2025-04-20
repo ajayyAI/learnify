@@ -155,25 +155,16 @@ export class CourseController {
     query: CourseQueryDto,
     @CurrentUser() user?: { id: string; role: UserRole },
   ) {
-    if (query.status && query.status !== PublishStatus.PUBLISHED) {
-      if (!user) {
-        throw new ForbiddenException(
-          "Authentication required to view non-published courses",
-        );
-      }
+    const isAdmin = user?.role === UserRole.ADMIN;
 
-      const isAdmin = user.role === UserRole.ADMIN;
-      const isInstructor = user.role === UserRole.INSTRUCTOR;
-
-      if (!(isAdmin || isInstructor)) {
+    if (query.status !== undefined) {
+      if (query.status !== PublishStatus.PUBLISHED && !isAdmin) {
         throw new ForbiddenException(
           "You don't have permission to view non-published courses",
         );
       }
-
-      if (isInstructor) {
-        query.creatorId = user.id;
-      }
+    } else if (!isAdmin) {
+      query.status = PublishStatus.PUBLISHED;
     }
 
     return await this.courseService.findAll(query);
@@ -387,82 +378,5 @@ export class CourseController {
   })
   async hardDelete(@Param("id") id: string) {
     return await this.courseService.hardDelete(id);
-  }
-
-  @Post(":id/instructors/:instructorId")
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Add instructor to course" })
-  @ApiParam({ name: "id", description: "Course ID" })
-  @ApiParam({ name: "instructorId", description: "Instructor user ID" })
-  @ApiQuery({
-    name: "isFeatured",
-    required: false,
-    type: Boolean,
-    description: "Whether the instructor is featured",
-  })
-  @ApiQuery({
-    name: "canEdit",
-    required: false,
-    type: Boolean,
-    description: "Whether the instructor can edit the course",
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Instructor added successfully",
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "Forbidden resource",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course or instructor not found",
-  })
-  async addInstructor(
-    @Param("id") id: string,
-    @Param("instructorId") instructorId: string,
-    @Query("isFeatured", new DefaultValuePipe(false), ParseBoolPipe)
-    isFeatured: boolean,
-    @Query("canEdit", new DefaultValuePipe(false), ParseBoolPipe)
-    canEdit: boolean,
-  ) {
-    await this.courseService.addInstructor(
-      id,
-      instructorId,
-      isFeatured,
-      canEdit,
-    );
-    return { message: "Instructor added successfully" };
-  }
-
-  @Delete(":id/instructors/:instructorId")
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Remove instructor from course" })
-  @ApiParam({ name: "id", description: "Course ID" })
-  @ApiParam({ name: "instructorId", description: "Instructor user ID" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Instructor removed successfully",
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "Forbidden resource",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course or instructor not found",
-  })
-  async removeInstructor(
-    @Param("id") id: string,
-    @Param("instructorId") instructorId: string,
-  ) {
-    await this.courseService.removeInstructor(id, instructorId);
-    return { message: "Instructor removed successfully" };
   }
 }

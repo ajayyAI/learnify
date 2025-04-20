@@ -2,6 +2,7 @@ import { CurrentUser, Public, Roles } from "@/core/decorators";
 import {
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   HttpCode,
@@ -191,25 +192,28 @@ export class AssetController {
   }
 
   /**
-   * Generate a download URL for a lesson asset.
+   * Generate a download URL for a lesson resource.
    *
-   * @param assetId - The asset ID.
+   * @param resourceId - The resource ID.
    * @param user - Current authenticated user.
    * @returns AssetDownloadResult.
    */
-  @Get("download/:assetId")
+  @Get("download/:resourceId")
   @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Generate download URL for lesson asset" })
-  @ApiParam({ name: "assetId", description: "Asset ID" })
+  @ApiOperation({ summary: "Generate download URL for lesson resource" })
+  @ApiParam({ name: "resourceId", description: "Resource ID" })
   @ApiResponse({ status: HttpStatus.OK, description: "Download URL generated" })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: "Asset not found" })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Resource not found",
+  })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: "Unauthorized" })
   public async generateDownloadUrl(
-    @Param("assetId") assetId: string,
+    @Param("resourceId") resourceId: string,
     @CurrentUser() user: User,
   ) {
-    return await this.assetLessonService.generateDownloadUrl(assetId, user);
+    return await this.assetLessonService.generateDownloadUrl(resourceId, user);
   }
 
   /**
@@ -335,63 +339,59 @@ export class AssetController {
     };
   }
 
-  @Post("lesson/:assetId/confirm")
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
-  @ApiOperation({
-    summary: "Confirm a lesson asset upload",
-    description:
-      "Confirms that a lesson asset has been uploaded and updates its status. For video assets, this also starts MUX processing.",
-  })
-  @ApiParam({
-    name: "assetId",
-    description: "ID of the asset to confirm",
-    example: "clq2wjxxx0000aabbccddeeff",
+  /**
+   * Delete a lesson resource.
+   *
+   * @param resourceId - The ID of the resource to delete.
+   * @returns No content on success.
+   */
+  @Delete("lesson/resource/:resourceId")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete a lesson resource" })
+  @ApiParam({ name: "resourceId", description: "ID of the resource to delete" })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: "Resource deleted successfully",
   })
   @ApiResponse({
-    status: 200,
-    schema: {
-      type: "object",
-      properties: {
-        message: {
-          type: "string",
-          example: "Asset confirmed and processed successfully",
-        },
-        data: {
-          type: "object",
-          properties: {
-            assetId: {
-              type: "string",
-              example: "clq2wjxxx0000aabbccddeeff",
-            },
-          },
-        },
-      },
-    },
-    description: "The asset was confirmed successfully",
-  })
-  @ApiResponse({ status: 404, description: "Asset not found" })
-  @ApiResponse({
-    status: 400,
-    description: "Asset is not in a valid state for confirmation",
+    status: HttpStatus.NOT_FOUND,
+    description: "Resource not found",
   })
   @ApiResponse({
-    status: 403,
-    description: "User does not have permission to confirm this asset",
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have permission",
   })
-  public async confirmLessonAssetUpload(
-    @Param("assetId") assetId: string,
-    @CurrentUser() user: User,
-  ): Promise<{
-    message: string;
-    data: { assetId: string };
-  }> {
-    await this.assetLessonService.confirmAssetUpload(assetId, user);
+  public async deleteLessonResource(
+    @Param("resourceId") resourceId: string,
+  ): Promise<void> {
+    await this.assetLessonService.deleteLessonResource(resourceId);
+  }
 
-    return {
-      message: "Asset confirmed and processed successfully",
-      data: {
-        assetId,
-      },
-    };
+  /**
+   * Delete an asset.
+   *
+   * @param assetId - The ID of the asset to delete.
+   * @returns No content on success.
+   */
+  @Delete(":assetId")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete an asset" })
+  @ApiParam({ name: "assetId", description: "ID of the asset to delete" })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: "Asset deleted successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Asset not found",
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: "User does not have permission",
+  })
+  public async deleteAsset(@Param("assetId") assetId: string): Promise<void> {
+    await this.assetPublicService.deleteAsset(assetId);
   }
 }

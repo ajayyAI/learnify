@@ -47,3 +47,46 @@ export interface ProcessingResult {
   assetId?: string;
   error?: Error;
 }
+
+export interface S3MultipartUploadOptions {
+  objectKey: string;
+  bucketName: string;
+  contentType?: string;
+  metadata?: Record<string, string>;
+}
+
+export interface S3MultipartUploadInitResult {
+  uploadId: string;
+  bucketName: string;
+  objectKey: string;
+  partSize: number;
+  maxParts: number;
+}
+
+export interface S3MultipartPartSigningOptions {
+  uploadId: string;
+  bucketName: string;
+  objectKey: string;
+  partNumbers: number[];
+  expirySeconds?: number;
+}
+
+export interface S3MultipartPartSigningResult {
+  signedUrls: { [partNumber: number]: string };
+  expiresAt: Date;
+}
+
+export interface S3MultipartCompletionPart {
+  ETag: string;
+  PartNumber: number;
+}
+
+export interface CloudFrontSignedUrlOptions {
+  readonly objectKey: string;
+  readonly expirySeconds?: number;
+}
+
+export interface CloudFrontSignedUrlResult {
+  readonly signedUrl: string;
+  readonly expiresAt: Date;
+}

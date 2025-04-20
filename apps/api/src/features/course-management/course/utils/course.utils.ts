@@ -1,7 +1,7 @@
 import { AppConfigService } from "@/core/config/config.service";
 import { getThumbnailUrl } from "@/infrastructure/assets/asset-url.utils";
 import { Logger } from "@nestjs/common";
-import { Asset, Course, Prisma, PublishStatus } from "@prisma/client";
+import { Asset, Course, Prisma } from "@prisma/client";
 import slugify from "slugify";
 import { LOG_MESSAGES } from "../constants/course.constants";
 import { UpdateCourseDto } from "../dto";
@@ -48,9 +48,6 @@ export function buildCourseWhereConditions(
 
   if (status) {
     where.status = status;
-  } else {
-    // Default to published courses unless explicitly specified
-    where.status = PublishStatus.PUBLISHED;
   }
 
   if (searchTerm) {
@@ -190,11 +187,6 @@ export function formatCourseForPresentation<
       thumbnailUrl;
     (formattedCourse as unknown as { thumbnail: Asset | null }).thumbnail =
       undefined;
-  }
-
-  // Transform the promo video to URLs if present
-  if (formattedCourse.promoVideo) {
-    // TODO: Add promo video URL generation logic
   }
 
   return formattedCourse as Omit<T, "_count">;

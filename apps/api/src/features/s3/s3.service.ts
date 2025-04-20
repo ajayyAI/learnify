@@ -1,6 +1,8 @@
 import { AppConfigService } from "@/core/config/config.service";
-import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   GetObjectCommandInput,
@@ -8,82 +10,74 @@ import {
   PutObjectCommand,
   PutObjectCommandInput,
   S3Client,
+  UploadPartCommand,
 } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { getSignedUrl as getCloudFrontSignedUrl } from "@aws-sdk/cloudfront-signer";
+import { getSignedUrl as getS3SignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
 } from "@nestjs/common";
-import { AssetStatus, AssetType } from "@prisma/client";
 import {
   ASSET_CONFIG,
   ERROR_MESSAGES,
 } from "../assets/constants/asset.constants";
 import {
+  CloudFrontSignedUrlOptions,
+  CloudFrontSignedUrlResult,
   S3DownloadUrlOptions,
   S3DownloadUrlResult,
+  S3MultipartPartSigningOptions,
+  S3MultipartPartSigningResult,
+  S3MultipartUploadInitResult,
+  S3MultipartUploadOptions,
   S3UploadUrlOptions,
   S3UploadUrlResult,
 } from "./types/s3.types";
 
 /**
- * Types of S3 buckets used for assets
- */
-export enum BucketType {
-  PUBLIC = "public",
-  PRIVATE = "private",
-}
-
-export interface S3CallbackResult {
-  assetId: string;
-  status: AssetStatus;
-}
-
-/**
  * S3 Service - Handles all AWS S3 operations for asset storage
- * Responsible for generating presigned URLs for uploads and downloads
+ * Responsible for generating presigned URLs for uploads and downloads,
+ * and handling multipart uploads for large files
  */
 @Injectable()
 export class S3Service {
   private readonly s3Client: S3Client;
-  private readonly publicBucket: string;
-  private readonly privateBucket: string;
   private readonly logger: Logger = new Logger(S3Service.name);
 
-  constructor(
-    private readonly configService: AppConfigService,
-    private readonly prisma: PrismaService,
-  ) {
+  private readonly MIN_PART_SIZE = 5 * 1024 * 1024;
+  private readonly MAX_PARTS = 10000;
+
+  private readonly cloudFrontKeyPairId: string;
+  private readonly cloudFrontPrivateKey: string;
+  private readonly cloudFrontDomain: string;
+
+  constructor(private readonly configService: AppConfigService) {
     this.s3Client = new S3Client({
       region: this.configService.get("AWS_REGION"),
       credentials: {
         accessKeyId: this.configService.get("AWS_ACCESS_KEY_ID"),
         secretAccessKey: this.configService.get("AWS_SECRET_ACCESS_KEY"),
       },
+      requestHandler: {
+        connectionTimeout: 5000,
+        socketTimeout: 30000,
+      },
     });
-    this.publicBucket = this.configService.get("AWS_PUBLIC_ASSET_BUCKET");
-    this.privateBucket = this.configService.get("AWS_PRIVATE_ASSET_BUCKET");
+
+    this.cloudFrontKeyPairId = this.configService.get("CLOUDFRONT_KEY_PAIR_ID");
+    this.cloudFrontPrivateKey = this.configService.get(
+      "CLOUDFRONT_PRIVATE_KEY",
+    );
+    this.cloudFrontDomain = this.configService.get(
+      "CLOUDFRONT_DISTRIBUTION_URL",
+    );
   }
 
   /**
-   * Returns bucket name based on asset type
-   *
-   * @param assetType - Type of asset to store
-   * @returns Appropriate bucket name for the asset type
-   */
-  public getBucketNameForAssetType(assetType: AssetType): string {
-    // Public assets: images and non-sensitive content
-    if (assetType === AssetType.IMAGE) {
-      return this.publicBucket;
-    }
-
-    // Private assets: videos, documents, and other file types
-    return this.privateBucket;
-  }
-
-  /**
-   * Generate a presigned URL for uploading assets to S3
+   * Generate a presigned URL for uploading assets to S3 (single-part upload)
    *
    * @param options - Upload URL generation options
    * @returns Upload URL result with expiration time
@@ -96,22 +90,20 @@ export class S3Service {
         objectKey,
         bucketName,
         contentType,
-        contentLength,
         expirySeconds = ASSET_CONFIG.UPLOAD_EXPIRY_SECONDS,
-        metadata,
+        metadata = {},
       } = options;
 
       const putObjectParams: PutObjectCommandInput = {
         Bucket: bucketName,
         Key: objectKey,
         ContentType: contentType,
-        ContentLength: contentLength,
-        Metadata: metadata || {},
+        Metadata: metadata,
       };
 
       const command = new PutObjectCommand(putObjectParams);
 
-      const url: string = await getSignedUrl(this.s3Client, command, {
+      const url: string = await getS3SignedUrl(this.s3Client, command, {
         expiresIn: expirySeconds,
       });
 
@@ -130,6 +122,199 @@ export class S3Service {
       throw new InternalServerErrorException(
         ERROR_MESSAGES.UPLOAD_URL_GENERATION_FAILED,
       );
+    }
+  }
+
+  /**
+   * Initialize a multipart upload for large files
+   *
+   * @param options - Multipart upload options
+   * @returns Multipart upload initialization result
+   */
+  public async initializeMultipartUpload(
+    options: S3MultipartUploadOptions,
+  ): Promise<S3MultipartUploadInitResult> {
+    try {
+      const { objectKey, bucketName, contentType, metadata = {} } = options;
+
+      const command = new CreateMultipartUploadCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+        ContentType: contentType,
+        Metadata: metadata,
+      });
+
+      const response = await this.s3Client.send(command);
+
+      if (!response.UploadId) {
+        throw new Error(
+          "Failed to initialize multipart upload - no upload ID returned",
+        );
+      }
+
+      this.logger.debug(
+        `Initialized multipart upload for ${objectKey} in bucket ${bucketName} with ID ${response.UploadId}`,
+      );
+
+      return {
+        uploadId: response.UploadId,
+        bucketName,
+        objectKey,
+        partSize: this.MIN_PART_SIZE,
+        maxParts: this.MAX_PARTS,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to initialize multipart upload: ${error.message}`,
+        error.stack,
+      );
+      throw new InternalServerErrorException(
+        "Failed to initialize multipart upload",
+      );
+    }
+  }
+
+  /**
+   * Generate presigned URLs for uploading parts in a multipart upload
+   *
+   * @param options - Part signing options
+   * @returns Array of signed URLs for part uploads
+   */
+  public async getSignedUrlsForParts(
+    options: S3MultipartPartSigningOptions,
+  ): Promise<S3MultipartPartSigningResult> {
+    try {
+      const {
+        uploadId,
+        bucketName,
+        objectKey,
+        partNumbers,
+        expirySeconds = ASSET_CONFIG.UPLOAD_EXPIRY_SECONDS,
+      } = options;
+
+      // Validate part numbers
+      if (!partNumbers || partNumbers.length === 0) {
+        throw new BadRequestException("No part numbers provided");
+      }
+
+      if (partNumbers.some((num) => num < 1 || num > this.MAX_PARTS)) {
+        throw new BadRequestException(
+          `Part numbers must be between 1 and ${this.MAX_PARTS}`,
+        );
+      }
+
+      const signedUrls: { [partNumber: number]: string } = {};
+      const expiresAt = new Date(Date.now() + expirySeconds * 1000);
+
+      await Promise.all(
+        partNumbers.map(async (partNumber) => {
+          const command = new UploadPartCommand({
+            Bucket: bucketName,
+            Key: objectKey,
+            UploadId: uploadId,
+            PartNumber: partNumber,
+          });
+
+          const url = await getS3SignedUrl(this.s3Client, command, {
+            expiresIn: expirySeconds,
+          });
+
+          signedUrls[partNumber] = url;
+        }),
+      );
+
+      this.logger.debug(
+        `Generated ${partNumbers.length} presigned URLs for multipart upload ${uploadId}`,
+      );
+
+      return { signedUrls, expiresAt };
+    } catch (error) {
+      this.logger.error(
+        `Failed to generate part upload URLs: ${error.message}`,
+        error.stack,
+      );
+      throw new InternalServerErrorException(
+        "Failed to generate part upload URLs",
+      );
+    }
+  }
+
+  /**
+   * Complete a multipart upload after all parts have been uploaded
+   *
+   * @param bucketName - S3 bucket name
+   * @param objectKey - Object key
+   * @param uploadId - Multipart upload ID
+   * @param parts - Array of {ETag, PartNumber} for uploaded parts
+   * @returns Success status
+   */
+  public async completeMultipartUpload(
+    bucketName: string,
+    objectKey: string,
+    uploadId: string,
+    parts: { ETag: string; PartNumber: number }[],
+  ): Promise<boolean> {
+    try {
+      const sortedParts = [...parts].sort(
+        (a, b) => a.PartNumber - b.PartNumber,
+      );
+
+      const command = new CompleteMultipartUploadCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+        UploadId: uploadId,
+        MultipartUpload: { Parts: sortedParts },
+      });
+
+      await this.s3Client.send(command);
+
+      this.logger.debug(
+        `Completed multipart upload for ${objectKey} in bucket ${bucketName} with ID ${uploadId}`,
+      );
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Failed to complete multipart upload: ${error.message}`,
+        error.stack,
+      );
+      throw new InternalServerErrorException(
+        "Failed to complete multipart upload",
+      );
+    }
+  }
+
+  /**
+   * Abort a multipart upload
+   *
+   * @param bucketName - S3 bucket name
+   * @param objectKey - Object key
+   * @param uploadId - Multipart upload ID
+   * @returns Success status
+   */
+  public async abortMultipartUpload(
+    bucketName: string,
+    objectKey: string,
+    uploadId: string,
+  ): Promise<boolean> {
+    try {
+      const command = new AbortMultipartUploadCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+        UploadId: uploadId,
+      });
+
+      await this.s3Client.send(command);
+
+      this.logger.debug(
+        `Aborted multipart upload for ${objectKey} in bucket ${bucketName} with ID ${uploadId}`,
+      );
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Failed to abort multipart upload: ${error.message}`,
+        error.stack,
+      );
+      return false;
     }
   }
 
@@ -163,7 +348,7 @@ export class S3Service {
 
       const command = new GetObjectCommand(getObjectParams);
 
-      const url: string = await getSignedUrl(this.s3Client, command, {
+      const url: string = await getS3SignedUrl(this.s3Client, command, {
         expiresIn: expirySeconds,
       });
 
@@ -184,6 +369,63 @@ export class S3Service {
           "%s",
           options.objectKey,
         ),
+      );
+    }
+  }
+
+  /**
+   * Generates a presigned URL for accessing an object via CloudFront.
+   * Requires CloudFront distribution to be configured with a Trusted Key Group.
+   *
+   * @param options Options including the CloudFront URL path and expiry.
+   * @returns Signed URL result with expiration time.
+   */
+  public generateCloudFrontSignedUrl(
+    options: CloudFrontSignedUrlOptions,
+  ): CloudFrontSignedUrlResult {
+    const { objectKey, expirySeconds = ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS } =
+      options;
+
+    if (
+      !(
+        this.cloudFrontKeyPairId &&
+        this.cloudFrontPrivateKey &&
+        this.cloudFrontDomain
+      )
+    ) {
+      this.logger.error(
+        "Cannot generate CloudFront signed URL: Signing configuration is incomplete.",
+      );
+      throw new InternalServerErrorException(
+        "CloudFront signing is not configured.",
+      );
+    }
+
+    const cloudFrontUrl = `${this.cloudFrontDomain}/${objectKey}`;
+
+    try {
+      const expiresAt = new Date(Date.now() + expirySeconds * 1000);
+      const dateLessThan = expiresAt.toISOString();
+
+      const signedUrl = getCloudFrontSignedUrl({
+        url: cloudFrontUrl,
+        keyPairId: this.cloudFrontKeyPairId,
+        privateKey: this.cloudFrontPrivateKey,
+        dateLessThan: dateLessThan,
+      });
+
+      this.logger.debug(
+        `Generated CloudFront signed URL for: ${cloudFrontUrl}`,
+      );
+
+      return { signedUrl, expiresAt };
+    } catch (error) {
+      this.logger.error(
+        `Failed to generate CloudFront signed URL for ${cloudFrontUrl}: ${error.message}`,
+        error.stack,
+      );
+      throw new InternalServerErrorException(
+        `Failed to generate secure download link for ${objectKey}.`,
       );
     }
   }
@@ -221,6 +463,13 @@ export class S3Service {
     }
   }
 
+  /**
+   * Get object metadata from S3
+   *
+   * @param objectKey - Object key
+   * @param bucketName - Bucket name
+   * @returns Object metadata
+   */
   public async getObjectMetadata(objectKey: string, bucketName: string) {
     try {
       const command = new HeadObjectCommand({
@@ -299,5 +548,26 @@ export class S3Service {
    */
   private isContentTypeCompatible(actual: string, expected: string): boolean {
     return actual.split(";")[0].toLowerCase() === expected.toLowerCase();
+  }
+
+  /**
+   * Calculate optimal part size for a multipart upload based on file size
+   *
+   * @param fileSizeBytes - Total file size in bytes
+   * @returns Recommended part size in bytes
+   */
+  public calculateOptimalPartSize(fileSizeBytes: number): number {
+    if (fileSizeBytes <= this.MIN_PART_SIZE) {
+      return fileSizeBytes;
+    }
+
+    const partsWithMinSize = Math.ceil(fileSizeBytes / this.MIN_PART_SIZE);
+
+    if (partsWithMinSize <= this.MAX_PARTS) {
+      return this.MIN_PART_SIZE;
+    }
+
+    const optimalPartSize = Math.ceil(fileSizeBytes / this.MAX_PARTS);
+    return Math.ceil(optimalPartSize / (1024 * 1024)) * 1024 * 1024;
   }
 }

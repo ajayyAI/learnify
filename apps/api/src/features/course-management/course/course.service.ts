@@ -8,7 +8,6 @@ import {
   UpdateCourseDto,
 } from "./dto";
 import { CourseStatusResponse } from "./interfaces";
-import { CourseInstructorService } from "./services/course-instructor.service";
 import { CourseMutationService } from "./services/course-mutation.service";
 import { CourseQueryService } from "./services/course-query.service";
 import { CourseStatusService } from "./services/course-status.service";
@@ -21,7 +20,6 @@ export class CourseService {
     private readonly courseQueryService: CourseQueryService,
     private readonly courseMutationService: CourseMutationService,
     private readonly courseStatusService: CourseStatusService,
-    private readonly courseInstructorService: CourseInstructorService,
   ) {}
 
   /**
@@ -156,62 +154,6 @@ export class CourseService {
     } catch (error) {
       this.logger.error(
         `Failed to hard delete course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Add an instructor to a course
-   * @param courseId - Course ID
-   * @param instructorId - Instructor user ID
-   * @param isFeatured - Whether instructor is featured
-   * @param canEdit - Whether instructor can edit course
-   */
-  async addInstructor(
-    courseId: string,
-    instructorId: string,
-    isFeatured = false,
-    canEdit = false,
-  ): Promise<void> {
-    this.logger.log(`Adding instructor ${instructorId} to course ${courseId}`);
-    try {
-      await this.courseInstructorService.addInstructor(
-        courseId,
-        instructorId,
-        isFeatured,
-        canEdit,
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to add instructor to course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Remove an instructor from a course
-   * @param courseId - Course ID
-   * @param instructorId - Instructor user ID
-   */
-  async removeInstructor(
-    courseId: string,
-    instructorId: string,
-  ): Promise<void> {
-    this.logger.log(
-      `Removing instructor ${instructorId} from course ${courseId}`,
-    );
-    try {
-      await this.courseInstructorService.removeInstructor(
-        courseId,
-        instructorId,
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to remove instructor from course: ${error.message}`,
         error.stack,
       );
       throw error;

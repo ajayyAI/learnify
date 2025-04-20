@@ -1,4 +1,5 @@
 import { BaseRepository } from "@/core/repositories/base.repository";
+import { MuxService } from "@/features/mux/services/mux.service";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
   BadRequestException,
@@ -22,7 +23,10 @@ import { validateLessonDocumentContent } from "../utils/lesson.utils";
  */
 @Injectable()
 export class LessonRepository extends BaseRepository {
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly muxService: MuxService,
+  ) {
     super("LessonRepository");
   }
 
@@ -156,8 +160,6 @@ export class LessonRepository extends BaseRepository {
       isFreePreview: true,
       durationSeconds: true,
       mediaAssetId: true,
-      quizId: true,
-      assignmentId: true,
       createdAt: true,
       updatedAt: true,
       publishedAt: true,
@@ -206,6 +208,7 @@ export class LessonRepository extends BaseRepository {
     id: string,
     onlyPublished: boolean,
     includeResources?: boolean,
+    includeMedia?: boolean,
   ): Promise<Lesson> {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id },
@@ -222,6 +225,20 @@ export class LessonRepository extends BaseRepository {
                 title: true,
                 resourceType: true,
                 externalUrl: true,
+              },
+            }
+          : undefined,
+        mediaAsset: includeMedia
+          ? {
+              select: {
+                id: true,
+                fileName: true,
+                mimeType: true,
+                duration: true,
+                status: true,
+                type: true,
+                createdAt: true,
+                muxPlaybackId: true,
               },
             }
           : undefined,
@@ -254,18 +271,82 @@ export class LessonRepository extends BaseRepository {
    * @returns The updated lesson
    * @throws NotFoundException if the lesson is not found
    */
+  // biome-ignore  lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async update(id: string, data: UpdateLessonDto): Promise<Lesson> {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id },
-      include: { chapter: true },
+      include: {
+        chapter: true,
+        mediaAsset: {
+          select: {
+            id: true,
+            muxAssetId: true,
+          },
+        },
+      },
     });
 
     if (!lesson) {
       throw new NotFoundException(`Lesson with ID '${id}' not found`);
     }
 
-    // Validate document content if it's being updated
-    if (data.content && lesson.contentType === ContentType.DOCUMENT) {
+    if (data.contentType && data.contentType !== lesson.contentType) {
+      if (
+        data.contentType === ContentType.VIDEO &&
+        lesson.contentType === ContentType.DOCUMENT
+      ) {
+        data.content = null;
+      }
+
+      if (
+        data.contentType === ContentType.DOCUMENT &&
+        lesson.contentType === ContentType.VIDEO
+      ) {
+        // If the lesson has a media asset, we need to delete it
+        if (lesson.mediaAsset) {
+          try {
+            // First, delete the Mux asset if it exists
+            if (lesson.mediaAsset.muxAssetId) {
+              await this.muxService.deleteAsset(lesson.mediaAsset.muxAssetId);
+              this.logger.debug(
+                `Deleted Mux asset ${lesson.mediaAsset.muxAssetId} for lesson ${id}`,
+              );
+            }
+
+            // Delete the media asset record
+            await this.prisma.asset.delete({
+              where: { id: lesson.mediaAsset.id },
+            });
+            this.logger.debug(
+              `Deleted media asset ${lesson.mediaAsset.id} for lesson ${id}`,
+            );
+          } catch (error) {
+            this.logger.error(
+              `Error deleting media asset for lesson ${id}: ${error.message}`,
+              error.stack,
+            );
+            // Continue with the update even if asset deletion fails
+          }
+        }
+
+        // Update the lesson with new content type and reset video-related fields
+        const updateData: Prisma.LessonUpdateInput = {
+          ...data,
+          durationSeconds: null,
+        };
+
+        return this.prisma.lesson.update({
+          where: { id },
+          data: updateData,
+        });
+      }
+    }
+
+    if (
+      data.content &&
+      (lesson.contentType === ContentType.DOCUMENT ||
+        data.contentType === ContentType.DOCUMENT)
+    ) {
       try {
         validateLessonDocumentContent(data.content, true);
       } catch (error) {
@@ -293,7 +374,7 @@ export class LessonRepository extends BaseRepository {
 
       // Apply other updates if there are any
       if (Object.keys(data).some((key) => key !== "displayOrder")) {
-        const updateData = { ...data };
+        const updateData: Prisma.LessonUpdateInput = { ...data };
         updateData.displayOrder = undefined;
 
         return this.prisma.lesson.update({

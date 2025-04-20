@@ -14,8 +14,20 @@ export enum ContentState {
 export enum ContentType {
   VIDEO = 'VIDEO',
   DOCUMENT = 'DOCUMENT',
-  QUIZ = 'QUIZ',
-  ASSIGNMENT = 'ASSIGNMENT',
+}
+
+export enum AssetStatus {
+  PENDING = 'PENDING',
+  PROCESSING = 'PROCESSING',
+  READY = 'READY',
+  FAILED = 'FAILED',
+}
+
+export enum InstructorStatus {
+  INVITED = 'INVITED',
+  ACCEPTED = 'ACCEPTED',
+  DECLINED = 'DECLINED',
+  REMOVED = 'REMOVED',
 }
 
 // new types for course response
@@ -111,3 +123,118 @@ export interface TCourse {
   publishedAt?: Date | null;
   deletedAt?: Date | null;
 }
+
+/**
+ * Course entity type definition based on Prisma schema
+ */
+export type Course = {
+  id: string;
+  title: string;
+  slug: string;
+  subtitle?: string | null;
+  description?: string | null;
+  status: PublishStatus;
+  categoryId: string;
+  category: {
+    id: string;
+    name: string;
+  };
+  level: CourseLevel;
+  language: string;
+  price: number;
+  salePrice?: string | null;
+  salePriceEndDate?: string | null;
+  learningObjectives?: string[];
+  prerequisites?: string[];
+  durationSeconds: number;
+  lessonCount: number;
+  enrollmentCount: number;
+  averageRating: number;
+  reviewCount: number;
+  instructors: Array<{
+    courseId: string;
+    instructorId: string;
+    status: InstructorStatus;
+    acceptedAt?: string | null;
+    isFeatured: boolean;
+    displayOrder: number;
+    instructor: Instructor;
+  }>;
+  thumbnailId?: string | null;
+  thumbnailUrl: string;
+  promoVideoId?: string | null;
+  promoVideo?: AssetSummary;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string | null;
+  lastContentUpdateAt?: string | null;
+};
+
+/**
+ * Category entity type definition based on Prisma schema
+ */
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  parentId?: string | null;
+  courseCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export enum PublishStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+  ARCHIVED = 'ARCHIVED',
+}
+
+// =========================
+export type Asset = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  duration: number;
+  status: AssetStatus;
+  type: string;
+  createdAt: string;
+  objectKey: string;
+  fileSizeBytes: number;
+  muxPlaybackId: string | null;
+  isDownloadable: boolean;
+  altText: string | null;
+};
+
+export type AssetSummary = Pick<
+  Asset,
+  | 'id'
+  | 'fileName'
+  | 'mimeType'
+  | 'duration'
+  | 'status'
+  | 'type'
+  | 'createdAt'
+  | 'muxPlaybackId'
+>;
+
+// =========================
+export type Instructor = {
+  id: string;
+  name: string;
+  email: string;
+  image?: string;
+  bio?: string;
+  headline?: string;
+  socialLinks?: { [key: string]: string | undefined };
+  website?: string;
+};
+
+export type Creator = {
+  id: string;
+  name: string;
+  email: string;
+  image?: string;
+  headline?: string;
+  bio?: string;
+};

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLecture } from '@/hooks/courses';
+import { useLecture } from '@/hooks/course';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { ContentType } from '@learnify/types/dist';
 import { AlertCircle, Loader2 } from 'lucide-react';

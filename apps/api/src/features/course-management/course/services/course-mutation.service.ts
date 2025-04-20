@@ -65,8 +65,6 @@ export class CourseMutationService extends BaseRepository {
         title: data.title,
         slug,
         subtitle: data.subtitle,
-        description: data.description,
-        status: "DRAFT",
         categoryId: data.categoryId,
         level: data.level,
         creatorId,
@@ -91,7 +89,7 @@ export class CourseMutationService extends BaseRepository {
 
     if (!validationResult.isValid) {
       throw new BadRequestException({
-        message: ERROR_MESSAGES.INVALID_UPDATE,
+        message: validationResult.errors[0] || ERROR_MESSAGES.INVALID_UPDATE,
         details: validationResult.errors,
       });
     }

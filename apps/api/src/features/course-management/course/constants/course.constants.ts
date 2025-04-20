@@ -1,22 +1,8 @@
 /**
- * Constants related to course management
- */
-
-/**
- * Default pagination values
- */
-export const PAGINATION = {
-  DEFAULT_SKIP: 0,
-  DEFAULT_TAKE: 10,
-  DEFAULT_ORDER_FIELD: "createdAt",
-  DEFAULT_ORDER_DIRECTION: "desc",
-} as const;
-
-/**
  * Validation threshold constants
  */
 export const VALIDATION_THRESHOLDS = {
-  MIN_TITLE_LENGTH: 5,
+  MIN_TITLE_LENGTH: 3,
   MAX_TITLE_LENGTH: 100,
   MIN_SUBTITLE_LENGTH: 10,
   MAX_SUBTITLE_LENGTH: 200,
@@ -26,6 +12,9 @@ export const VALIDATION_THRESHOLDS = {
   MIN_PRICE: 1,
   MIN_CHAPTERS: 2,
   MIN_LESSONS: 2,
+  MIN_INSTRUCTOR_HEADLINE_LENGTH: 10,
+  MIN_INSTRUCTOR_BIO_LENGTH: 50,
+  MIN_DOCUMENT_CONTENT_LENGTH: 20,
 } as const;
 
 /**
@@ -34,7 +23,7 @@ export const VALIDATION_THRESHOLDS = {
 export const VALIDATION_ERRORS = {
   COURSE_NOT_FOUND: "Course not found",
   TITLE_REQUIRED: "Course must have a title",
-  TITLE_TOO_SHORT: "Course title must be at least 5 characters long",
+  TITLE_TOO_SHORT: "Course title must be at least 3 characters long",
   TITLE_TOO_LONG: "Course title cannot exceed 100 characters",
   SUBTITLE_REQUIRED: "Course must have a subtitle",
   SUBTITLE_TOO_SHORT: "Course subtitle must be at least 10 characters long",
@@ -58,6 +47,7 @@ export const VALIDATION_ERRORS = {
   PROMO_VIDEO_NOT_READY:
     "Course promo video is not ready for use (still processing or failed)",
   LEVEL_REQUIRED: "Course must have a difficulty level specified",
+  INVALID_LEVEL: "Invalid course level specified",
   LANGUAGE_REQUIRED: "Course must have a language specified",
   LEARNING_OBJECTIVES_REQUIRED:
     "Course must have at least one learning objective",
@@ -91,16 +81,17 @@ export const VALIDATION_ERRORS = {
     "Course should have at least 5 lessons for a comprehensive learning experience",
   CANNOT_CHANGE_PRICE_WITH_ENROLLMENTS:
     "Cannot change course price while there are active enrollments",
-} as const;
-
-/**
- * Validation constants
- */
-export const VALIDATION = {
-  TITLE_MIN_LENGTH: 1,
-  TITLE_MAX_LENGTH: 100,
-  SUBTITLE_MAX_LENGTH: 200,
-  PRICE_REGEX: /^\d+(\.\d{1,2})?$/,
+  NO_INSTRUCTORS: "Course must have at least one instructor",
+  NO_LEAD_INSTRUCTOR: "Course must have a lead instructor",
+  INSTRUCTOR_MISSING_HEADLINE: "Instructor '%s' must have a headline",
+  INSTRUCTOR_HEADLINE_TOO_SHORT: "Instructor '%s' headline is too short",
+  INSTRUCTOR_MISSING_BIO: "Instructor '%s' must have a bio",
+  INSTRUCTOR_BIO_TOO_SHORT: "Instructor '%s' bio is too short",
+  DOCUMENT_CONTENT_EMPTY:
+    "Document content for lesson '%s' in Chapter '%s' cannot be empty",
+  DOCUMENT_CONTENT_TOO_SHORT:
+    "Document content for lesson '%s' in Chapter '%s' is too short",
+  INVALID_DOCUMENT_CONTENT: "Invalid document content for lesson '%s': %s",
 } as const;
 
 /**
@@ -115,7 +106,13 @@ export const INCLUDE_OPTIONS = {
       },
     },
     instructors: {
-      include: {
+      select: {
+        courseId: true,
+        instructorId: true,
+        status: true,
+        acceptedAt: true,
+        isFeatured: true,
+        displayOrder: true,
         instructor: {
           select: {
             id: true,
@@ -147,18 +144,14 @@ export const INCLUDE_OPTIONS = {
         name: true,
       },
     },
-    creator: {
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        image: true,
-        headline: true,
-        bio: true,
-      },
-    },
     instructors: {
-      include: {
+      select: {
+        courseId: true,
+        instructorId: true,
+        status: true,
+        acceptedAt: true,
+        isFeatured: true,
+        displayOrder: true,
         instructor: {
           select: {
             id: true,
@@ -185,21 +178,39 @@ export const INCLUDE_OPTIONS = {
     promoVideo: {
       select: {
         id: true,
-        objectKey: true,
-        muxPlaybackId: true,
-        muxAssetId: true,
         fileName: true,
         mimeType: true,
         duration: true,
+        status: true,
+        type: true,
+        createdAt: true,
+        muxPlaybackId: true,
       },
     },
     chapters: {
       orderBy: { displayOrder: "asc" },
-      include: {
+      select: {
+        id: true,
+        title: true,
+        displayOrder: true,
+        description: true,
         lessons: {
           orderBy: { displayOrder: "asc" },
-          include: {
-            mediaAsset: true,
+          select: {
+            id: true,
+            title: true,
+            displayOrder: true,
+            status: true,
+            description: true,
+            mediaAsset: {
+              select: {
+                id: true,
+                fileName: true,
+                type: true,
+                status: true,
+                muxPlaybackId: true,
+              },
+            },
           },
         },
       },
@@ -207,12 +218,29 @@ export const INCLUDE_OPTIONS = {
   },
   VALIDATION: {
     chapters: {
-      include: {
+      orderBy: { displayOrder: "asc" },
+      select: {
+        id: true,
+        title: true,
+        displayOrder: true,
+        description: true,
         lessons: {
-          include: {
-            mediaAsset: true,
-            quiz: true,
-            assignment: true,
+          orderBy: { displayOrder: "asc" },
+          select: {
+            id: true,
+            title: true,
+            displayOrder: true,
+            status: true,
+            description: true,
+            mediaAsset: {
+              select: {
+                id: true,
+                fileName: true,
+                type: true,
+                status: true,
+                muxPlaybackId: true,
+              },
+            },
           },
         },
       },
@@ -229,17 +257,24 @@ export const INCLUDE_OPTIONS = {
     promoVideo: {
       select: {
         id: true,
-        objectKey: true,
         muxPlaybackId: true,
-        muxAssetId: true,
         fileName: true,
         mimeType: true,
         duration: true,
       },
     },
-    category: true,
+    category: {
+      select: {
+        id: true,
+        name: true,
+      },
+    },
     instructors: {
-      include: {
+      select: {
+        courseId: true,
+        instructorId: true,
+        isFeatured: true,
+        displayOrder: true,
         instructor: true,
       },
     },
@@ -281,8 +316,6 @@ export const ERROR_MESSAGES = {
   COURSE_NOT_FOUND: "Course with ID '%s' not found",
   COURSE_SLUG_NOT_FOUND: "Course with slug '%s' not found",
   USER_NOT_FOUND: "User with ID '%s' not found",
-  INSTRUCTOR_NOT_ASSIGNED:
-    "Instructor with ID '%s' is not assigned to course with ID '%s'",
   ALREADY_PUBLISHED: "Course is already published",
   ALREADY_DRAFT: "Course is already in DRAFT status",
   ALREADY_ARCHIVED: "Course is already archived",
@@ -299,6 +332,4 @@ export const ERROR_MESSAGES = {
   FAILED_PUBLISH: "Failed to publish course: %s",
   MISSING_REQUIREMENTS:
     "Course cannot be published due to missing or invalid requirements",
-  INSTRUCTOR_ALREADY_ASSIGNED:
-    "Instructor with ID '%s' is already assigned to course with ID '%s'",
 } as const;

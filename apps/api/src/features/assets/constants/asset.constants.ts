@@ -4,13 +4,13 @@
 
 export const ASSET_CONFIG = {
   UPLOAD_EXPIRY_SECONDS: 3600,
-  DOWNLOAD_EXPIRY_SECONDS: 1800,
+  DOWNLOAD_EXPIRY_SECONDS: 28800, // 8 hours
   MAX_VIDEO_DURATION_SECONDS: 7200,
-  MAX_FILE_SIZE_BYTES: 100 * 1024 * 1024, // 100MB default
+  MAX_FILE_SIZE_BYTES: 3 * 1024 * 1024 * 1024, // 3GB default
   // Type-specific file size limits
   MAX_FILE_SIZES: {
-    VIDEO: 1024 * 1024 * 1024, // 1GB for videos
-    IMAGE: 10 * 1024 * 1024, // 10MB for images
+    VIDEO: 3 * 1024 * 1024 * 1024, // 3GB for videos
+    IMAGE: 5 * 1024 * 1024, // 5MB for images
     DOCUMENT: 50 * 1024 * 1024, // 50MB for documents
     AUDIO: 100 * 1024 * 1024, // 100MB for audio
     OTHER: 100 * 1024 * 1024, // 100MB for other types

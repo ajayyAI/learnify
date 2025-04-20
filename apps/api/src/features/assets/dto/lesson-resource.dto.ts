@@ -1,4 +1,5 @@
 import { AssetType, ResourceType } from "@prisma/client";
+import { ResourceContentType } from "@learnify/types";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 import { MimeTypeUtil } from "../utils/mime-type.util";
@@ -82,3 +83,70 @@ export class LessonResourceDto extends createZodDto(LessonResourceSchema) {
     return MimeTypeUtil.getAssetTypeFromMimeType(this.mimeType);
   }
 }
+
+// ====================================================================
+/**
+ * Schema for base resource response
+ */
+const BaseResourceResponseSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  resourceType: z.nativeEnum(ResourceType),
+});
+
+/**
+ * Schema for external resource response
+ */
+const ExternalResourceResponseSchema = BaseResourceResponseSchema.extend({
+  resourceType: z.literal(ResourceType.EXTERNAL),
+  externalUrl: z.string().url(),
+});
+
+/**
+ * Schema for internal resource response
+ */
+const InternalResourceResponseSchema = BaseResourceResponseSchema.extend({
+  resourceType: z.literal(ResourceType.INTERNAL),
+  assetId: z.string(),
+  contentType: z.nativeEnum(ResourceContentType),
+  fileName: z.string().optional(),
+  mimeType: z.string().optional(),
+  fileSizeBytes: z.number().int().positive().optional(),
+});
+
+/**
+ * Schema for unified resource response (union type)
+ * Note: This schema is for validation only and cannot be used with createZodDto
+ * because discriminated unions don't have statically known members
+ */
+const ResourceResponseSchema = z.discriminatedUnion("resourceType", [
+  ExternalResourceResponseSchema,
+  InternalResourceResponseSchema,
+]);
+
+/**
+ * Base resource response DTO
+ */
+export class BaseResourceResponseDto extends createZodDto(
+  BaseResourceResponseSchema,
+) {}
+
+/**
+ * External resource response DTO
+ */
+export class ExternalResourceResponseDto extends createZodDto(
+  ExternalResourceResponseSchema,
+) {}
+
+/**
+ * Internal resource response DTO
+ */
+export class InternalResourceResponseDto extends createZodDto(
+  InternalResourceResponseSchema,
+) {}
+
+/**
+ * Type representing the union of both resource types
+ * Use this type for function signatures instead of a class
+ */
+export type ResourceResponse = z.infer<typeof ResourceResponseSchema>;

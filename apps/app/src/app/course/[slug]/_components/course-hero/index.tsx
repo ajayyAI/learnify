@@ -1,6 +1,6 @@
 'use client';
 
-import { useCourse } from '@/hooks/courses';
+import { useCourse } from '@/hooks/course';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import { Clock, Globe, Subtitles } from 'lucide-react';
 import Link from 'next/link';

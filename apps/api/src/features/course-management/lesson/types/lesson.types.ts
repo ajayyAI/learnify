@@ -1,21 +1,47 @@
-import { Lesson } from "@prisma/client";
+import { ContentType, Lesson } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+
+// Use Prisma's JsonValue type for proper compatibility
+type JsonValue = Prisma.JsonValue;
 
 /**
- * Interface for the response when reordering lessons
+ * Result of a lesson reordering operation
  */
 export interface ReorderLessonsResult {
-  /** The updated lessons with their new display orders */
-  readonly updatedLessons: Lesson[];
-  /** The total number of affected lessons */
-  readonly count: number;
+  updatedLessons: Lesson[];
+  count: number;
 }
 
 /**
- * Interface for the display order bounds in a chapter
+ * Supported content formats for document-type lessons
  */
-export interface DisplayOrderBounds {
-  /** The minimum display order value */
-  readonly min: number;
-  /** The maximum display order value */
-  readonly max: number;
+export type ContentFormat = "markdown" | "html" | "richtext";
+
+/**
+ * Document content data structure
+ */
+export interface DocumentContent {
+  format: ContentFormat;
+  body: string;
+  readingTimeMinutes?: number;
+  lastUpdated?: string;
 }
+
+/**
+ * Type mapping for different content types
+ * Currently only supporting DOCUMENT type
+ */
+export type LessonContentTypeMap = {
+  [ContentType.DOCUMENT]: DocumentContent;
+};
+
+/**
+ * Generic lesson content type
+ * Currently focused on document content
+ */
+export type LessonContent = DocumentContent | Record<string, unknown>;
+/**
+ * Type for serialized lesson content (for database storage and API responses)
+ * This allows for JSON serialization/deserialization
+ */
+export type SerializedLessonContent = JsonValue;

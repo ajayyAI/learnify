@@ -2,6 +2,7 @@ import { AppConfigService } from "@/core/config/config.service";
 import { Injectable } from "@nestjs/common";
 import { Resend } from "resend";
 import {
+  renderInstructorInviteEmail,
   renderMagicLinkEmail,
   renderPasswordResetEmail,
   renderVerificationEmail,
@@ -89,6 +90,25 @@ export class EmailService {
     return this.sendEmail({
       to: options.to,
       subject: "Your sign-in link",
+      html,
+    });
+  }
+
+  async sendInstructorInviteEmail(options: {
+    to: string;
+    url: string;
+    name?: string;
+    courseTitle: string;
+  }) {
+    const html = await renderInstructorInviteEmail({
+      url: options.url,
+      name: options.name,
+      courseTitle: options.courseTitle,
+    });
+
+    return this.sendEmail({
+      to: options.to,
+      subject: `You’re invited to co-teach ${options.courseTitle}`,
       html,
     });
   }

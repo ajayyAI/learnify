@@ -67,17 +67,20 @@ export class LessonService {
    * @param id Lesson ID
    * @param onlyPublished Whether to only return published lessons
    * @param includeResources Whether to include lesson resources
+   * @param includeMedia Whether to include lesson media
    * @returns The lesson data
    */
   async findOne(
     id: string,
     onlyPublished: boolean,
     includeResources?: boolean,
+    includeMedia?: boolean,
   ): Promise<Lesson> {
     return await this.lessonRepository.findOne(
       id,
       onlyPublished,
       includeResources,
+      includeMedia,
     );
   }
 

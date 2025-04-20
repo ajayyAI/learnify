@@ -21,7 +21,6 @@ export const CreateCourseSchema = z
       .max(200, { message: "Subtitle cannot exceed 200 characters" })
       .optional()
       .describe("Course subtitle"),
-    description: z.string().optional().describe("Course description"),
     level: z.nativeEnum(CourseLevel).optional().describe("Course level"),
   })
   .strict();

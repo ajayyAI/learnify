@@ -3,7 +3,7 @@
 import { HtmlParser } from '@/components/global/html-parser';
 import { ReadMore } from '@/components/global/read-more';
 import { UserAvatar } from '@/components/global/user-widget/user';
-import { useCourse } from '@/hooks/courses';
+import { useCourse } from '@/hooks/course';
 import Link from 'next/link';
 import type { FC } from 'react';
 
