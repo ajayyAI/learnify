@@ -1,14 +1,4 @@
 /**
- * Default pagination values
- */
-export const PAGINATION = {
-  DEFAULT_SKIP: 0,
-  DEFAULT_TAKE: 10,
-  DEFAULT_ORDER_FIELD: "createdAt",
-  DEFAULT_ORDER_DIRECTION: "desc",
-} as const;
-
-/**
  * Validation threshold constants
  */
 export const VALIDATION_THRESHOLDS = {
@@ -22,6 +12,9 @@ export const VALIDATION_THRESHOLDS = {
   MIN_PRICE: 1,
   MIN_CHAPTERS: 2,
   MIN_LESSONS: 2,
+  MIN_INSTRUCTOR_HEADLINE_LENGTH: 10,
+  MIN_INSTRUCTOR_BIO_LENGTH: 50,
+  MIN_DOCUMENT_CONTENT_LENGTH: 20,
 } as const;
 
 /**
@@ -54,6 +47,7 @@ export const VALIDATION_ERRORS = {
   PROMO_VIDEO_NOT_READY:
     "Course promo video is not ready for use (still processing or failed)",
   LEVEL_REQUIRED: "Course must have a difficulty level specified",
+  INVALID_LEVEL: "Invalid course level specified",
   LANGUAGE_REQUIRED: "Course must have a language specified",
   LEARNING_OBJECTIVES_REQUIRED:
     "Course must have at least one learning objective",
@@ -87,16 +81,17 @@ export const VALIDATION_ERRORS = {
     "Course should have at least 5 lessons for a comprehensive learning experience",
   CANNOT_CHANGE_PRICE_WITH_ENROLLMENTS:
     "Cannot change course price while there are active enrollments",
-} as const;
-
-/**
- * Validation constants
- */
-export const VALIDATION = {
-  TITLE_MIN_LENGTH: 1,
-  TITLE_MAX_LENGTH: 100,
-  SUBTITLE_MAX_LENGTH: 200,
-  PRICE_REGEX: /^\d+(\.\d{1,2})?$/,
+  NO_INSTRUCTORS: "Course must have at least one instructor",
+  NO_LEAD_INSTRUCTOR: "Course must have a lead instructor",
+  INSTRUCTOR_MISSING_HEADLINE: "Instructor '%s' must have a headline",
+  INSTRUCTOR_HEADLINE_TOO_SHORT: "Instructor '%s' headline is too short",
+  INSTRUCTOR_MISSING_BIO: "Instructor '%s' must have a bio",
+  INSTRUCTOR_BIO_TOO_SHORT: "Instructor '%s' bio is too short",
+  DOCUMENT_CONTENT_EMPTY:
+    "Document content for lesson '%s' in Chapter '%s' cannot be empty",
+  DOCUMENT_CONTENT_TOO_SHORT:
+    "Document content for lesson '%s' in Chapter '%s' is too short",
+  INVALID_DOCUMENT_CONTENT: "Invalid document content for lesson '%s': %s",
 } as const;
 
 /**

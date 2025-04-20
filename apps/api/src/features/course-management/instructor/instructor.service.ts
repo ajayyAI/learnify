@@ -55,7 +55,7 @@ export class InstructorService extends BaseRepository {
         course: { connect: { id: courseId } },
         instructor: { connect: { id: instructorId } },
         invitedBy: { connect: { id: inviterId } },
-        role: InstructorRole.CO_INSTRUCTOR,
+        role: InstructorRole.LEAD, // set lead role for now // TODO: change this to CO_INSTRUCTOR and control in the UI for admin
         status: InstructorStatus.ACCEPTED,
         acceptedAt: new Date(),
         isFeatured,

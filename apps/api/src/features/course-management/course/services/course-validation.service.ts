@@ -4,9 +4,14 @@ import {
   AssetStatus,
   ContentType,
   Course,
+  CourseLevel,
+  InstructorRole,
+  InstructorStatus,
   PaymentStatus,
   PublishStatus,
+  User,
 } from "@prisma/client";
+import { validateLessonDocumentContent } from "../../lesson/utils/lesson.utils";
 import {
   LOG_MESSAGES,
   VALIDATION_ERRORS,
@@ -53,6 +58,9 @@ export class CourseValidationService {
 
     // === PRICING VALIDATION ===
     this.validatePricing(course, errors);
+
+    // === INSTRUCTOR VALIDATION ===
+    await this.validateInstructors(course.id, errors);
 
     // === COURSE CONTENT VALIDATION ===
     await this.validateCourseContent(course, errors);
@@ -290,6 +298,40 @@ export class CourseValidationService {
       }
     }
 
+    // Validate level if provided
+    if (updateData.level) {
+      if (!Object.values(CourseLevel).includes(updateData.level)) {
+        errors.push(VALIDATION_ERRORS.LEVEL_REQUIRED);
+      }
+    }
+
+    // Validate learning objectives if provided
+    if (updateData.learningObjectives) {
+      if (updateData.learningObjectives.length === 0) {
+        errors.push(VALIDATION_ERRORS.LEARNING_OBJECTIVES_REQUIRED);
+      } else if (
+        updateData.learningObjectives.length <
+        VALIDATION_THRESHOLDS.MIN_LEARNING_OBJECTIVES
+      ) {
+        errors.push(VALIDATION_ERRORS.NOT_ENOUGH_LEARNING_OBJECTIVES);
+      } else {
+        for (let i = 0; i < updateData.learningObjectives.length; i++) {
+          const objective = updateData.learningObjectives[i];
+          if (
+            !objective ||
+            objective.trim().length < VALIDATION_THRESHOLDS.MIN_OBJECTIVE_LENGTH
+          ) {
+            errors.push(
+              VALIDATION_ERRORS.LEARNING_OBJECTIVE_TOO_SHORT.replace(
+                "%s",
+                String(i + 1),
+              ),
+            );
+          }
+        }
+      }
+    }
+
     return {
       isValid: errors.length === 0,
       errors,
@@ -439,6 +481,76 @@ export class CourseValidationService {
   }
 
   /**
+   * Validates course instructors
+   * @param courseId - Course ID
+   * @param errors - Array to add errors to
+   * @private
+   */
+  private async validateInstructors(
+    courseId: string,
+    errors: string[],
+  ): Promise<void> {
+    // Get all instructors for the course
+    const instructors = await this.prisma.courseInstructor.findMany({
+      where: {
+        courseId,
+        status: InstructorStatus.ACCEPTED,
+      },
+      include: {
+        instructor: true,
+      },
+    });
+
+    // Check if there's at least one instructor
+    if (instructors.length === 0) {
+      errors.push("Course must have at least one instructor");
+      return;
+    }
+
+    // Check if there's a lead instructor
+    const hasLeadInstructor = instructors.some(
+      (instructor) => instructor.role === InstructorRole.LEAD,
+    );
+
+    if (!hasLeadInstructor) {
+      errors.push("Course must have a lead instructor");
+    }
+
+    // Validate each instructor's profile
+    for (const instructorRecord of instructors) {
+      const instructor = instructorRecord.instructor;
+      this.validateInstructorProfile(instructor, errors);
+    }
+  }
+
+  /**
+   * Validates an instructor's profile
+   * @param instructor - Instructor user
+   * @param errors - Array to add errors to
+   * @private
+   */
+  private validateInstructorProfile(instructor: User, errors: string[]): void {
+    // Check for headline
+    if (!instructor.headline || instructor.headline.trim().length === 0) {
+      errors.push(`Instructor '${instructor.name}' must have a headline`);
+    } else if (
+      instructor.headline.trim().length < VALIDATION_THRESHOLDS.MIN_TITLE_LENGTH
+    ) {
+      errors.push(`Instructor '${instructor.name}' headline is too short`);
+    }
+
+    // Check for bio
+    if (!instructor.bio || instructor.bio.trim().length === 0) {
+      errors.push(`Instructor '${instructor.name}' must have a bio`);
+    } else if (
+      instructor.bio.trim().length <
+      VALIDATION_THRESHOLDS.MIN_DESCRIPTION_LENGTH
+    ) {
+      errors.push(`Instructor '${instructor.name}' bio is too short`);
+    }
+  }
+
+  /**
    * Validates course pricing
    * @param course - Course to validate
    * @param errors - Array to add errors to
@@ -461,14 +573,11 @@ export class CourseValidationService {
           errors.push(VALIDATION_ERRORS.SALE_PRICE_MUST_BE_LESS_THAN_PRICE);
         }
 
-        // Validate sale end date if present
         if (course.salePriceEndDate) {
           const now = new Date();
           if (course.salePriceEndDate <= now) {
             errors.push(VALIDATION_ERRORS.SALE_END_DATE_MUST_BE_FUTURE);
           }
-        } else {
-          errors.push(VALIDATION_ERRORS.SALE_END_DATE_REQUIRED);
         }
       }
     }
@@ -492,6 +601,7 @@ export class CourseValidationService {
           include: {
             mediaAsset: true,
           },
+          orderBy: { displayOrder: "asc" },
         },
       },
       orderBy: { displayOrder: "asc" },
@@ -503,68 +613,62 @@ export class CourseValidationService {
       errors.push(VALIDATION_ERRORS.NOT_ENOUGH_CHAPTERS);
     }
 
-    // Validate chapter structure and ordering
-    let previousOrder = -1;
-    for (let i = 0; i < chapters.length; i++) {
-      const chapter = chapters[i];
+    // Validate chapters
+    errors.push(...this.validateDisplayOrder(chapters, "chapter"));
 
-      if (!chapter.title || chapter.title.trim().length === 0) {
-        errors.push(
-          VALIDATION_ERRORS.CHAPTER_TITLE_REQUIRED.replace("%s", String(i + 1)),
-        );
-      }
-
-      if (chapter.displayOrder <= previousOrder) {
-        errors.push(
-          VALIDATION_ERRORS.CHAPTER_DISPLAY_ORDER_ISSUE.replace(
-            "%s",
-            String(i + 1),
-          ),
-        );
-      }
-      previousOrder = chapter.displayOrder;
-
+    // Validate lessons in each chapter
+    for (const chapter of chapters) {
       // Check for lessons
       if (chapter.lessons.length === 0) {
         errors.push(
           VALIDATION_ERRORS.CHAPTER_MUST_HAVE_LESSONS.replace(
             "%s",
-            chapter.title,
+            chapter.title || "",
           ).replace("%s", chapter.id),
         );
+        continue;
       }
 
-      // Validate lessons within each chapter
-      let lessonPreviousOrder = -1;
-      for (let j = 0; j < chapter.lessons.length; j++) {
-        const lesson = chapter.lessons[j];
+      // Validate lesson display orders
+      errors.push(
+        ...this.validateDisplayOrder(chapter.lessons, "lesson", chapter.title),
+      );
 
-        if (!lesson.title || lesson.title.trim().length === 0) {
-          errors.push(
-            VALIDATION_ERRORS.LESSON_TITLE_REQUIRED.replace(
-              "%s",
-              String(j + 1),
-            ).replace("%s", chapter.title),
-          );
+      // Validate lesson content
+      for (const lesson of chapter.lessons) {
+        // Validate document content if applicable
+        if (lesson.contentType === ContentType.DOCUMENT && lesson.content) {
+          try {
+            // Use the existing utility function from lesson.utils
+            validateLessonDocumentContent(
+              lesson.content,
+              course.status === PublishStatus.DRAFT,
+            );
+
+            // Additional validation for content body if needed
+            const content = lesson.content as { body: string };
+            if (
+              content.body.trim().length <
+              VALIDATION_THRESHOLDS.MIN_DESCRIPTION_LENGTH
+            ) {
+              errors.push(
+                `Document content for lesson '${lesson.title || ""}' in Chapter '${chapter.title || ""}' is too short`,
+              );
+            }
+          } catch (error) {
+            errors.push(
+              `Invalid document content for lesson '${lesson.title || ""}': ${error instanceof Error ? error.message : "Unknown error"}`,
+            );
+          }
         }
 
-        if (lesson.displayOrder <= lessonPreviousOrder) {
-          errors.push(
-            VALIDATION_ERRORS.LESSON_DISPLAY_ORDER_ISSUE.replace(
-              "%s",
-              String(j + 1),
-            ).replace("%s", chapter.title),
-          );
-        }
-        lessonPreviousOrder = lesson.displayOrder;
-
-        // Validate lesson content
+        // Validate video content
         if (lesson.contentType === ContentType.VIDEO && !lesson.mediaAssetId) {
           errors.push(
             VALIDATION_ERRORS.VIDEO_LESSON_NEEDS_MEDIA.replace(
               "%s",
-              lesson.title,
-            ).replace("%s", chapter.title),
+              lesson.title || "",
+            ).replace("%s", chapter.title || ""),
           );
         } else if (
           lesson.contentType === ContentType.VIDEO &&
@@ -575,14 +679,27 @@ export class CourseValidationService {
               VALIDATION_ERRORS.MEDIA_ASSET_NOT_FOUND.replace(
                 "%s",
                 lesson.mediaAssetId,
-              ).replace("%s", lesson.title),
+              ).replace("%s", lesson.title || ""),
             );
           } else if (lesson.mediaAsset.status !== AssetStatus.READY) {
             errors.push(
               VALIDATION_ERRORS.MEDIA_ASSET_NOT_READY.replace(
                 "%s",
-                lesson.title,
+                lesson.title || "",
               ),
+            );
+          } else if (lesson.mediaAsset.type !== "VIDEO") {
+            errors.push(
+              `Lesson '${lesson.title || ""}' media must be a video file`,
+            );
+          } else if (!lesson.mediaAsset.muxPlaybackId) {
+            errors.push(
+              `Video for lesson '${lesson.title || ""}' is not properly processed`,
+            );
+          } else if (!lesson.durationSeconds && lesson.mediaAsset.duration) {
+            // If lesson doesn't have duration but the asset does, suggest updating it
+            this.logger.warn(
+              `Lesson '${lesson.title}' is missing duration but asset has duration of ${lesson.mediaAsset.duration} seconds`,
             );
           }
         }
@@ -598,5 +715,115 @@ export class CourseValidationService {
     if (totalLessons < VALIDATION_THRESHOLDS.MIN_LESSONS) {
       errors.push(VALIDATION_ERRORS.NOT_ENOUGH_LESSONS);
     }
+  }
+
+  /**
+   * Validates display order of chapters and lessons
+   * @param items - Array of items with displayOrder and title properties
+   * @param itemType - Type of item ("chapter" or "lesson")
+   * @param parentName - Name of parent resource
+   * @private
+   */
+  private validateDisplayOrder = <
+    T extends { displayOrder: number; title?: string },
+  >(
+    items: T[],
+    itemType: "chapter" | "lesson",
+    parentName?: string,
+  ): string[] => {
+    const validationErrors: string[] = [];
+    const orderMap = new Map<number, T>();
+
+    // Check for duplicate or invalid display orders
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+
+      // Check for empty title
+      if (!item.title || item.title.trim().length === 0) {
+        const errorKey =
+          itemType === "chapter"
+            ? VALIDATION_ERRORS.CHAPTER_TITLE_REQUIRED
+            : VALIDATION_ERRORS.LESSON_TITLE_REQUIRED;
+
+        validationErrors.push(
+          errorKey.replace("%s", String(i + 1)).replace("%s", parentName || ""),
+        );
+      }
+
+      // Check for duplicate display orders
+      if (orderMap.has(item.displayOrder)) {
+        const errorKey =
+          itemType === "chapter"
+            ? VALIDATION_ERRORS.CHAPTER_DISPLAY_ORDER_ISSUE
+            : VALIDATION_ERRORS.LESSON_DISPLAY_ORDER_ISSUE;
+
+        validationErrors.push(
+          errorKey.replace("%s", String(i + 1)).replace("%s", parentName || ""),
+        );
+      } else {
+        orderMap.set(item.displayOrder, item);
+      }
+    }
+
+    return validationErrors;
+  };
+
+  // TODO: USE THIS TO SYNCHRONIZE LESSON DURATIONS WITH MEDIA ASSETS
+  /**
+   * Synchronizes lesson durations with their media assets
+   * @param courseId - Course ID to synchronize
+   * @returns Number of lessons updated
+   */
+  async syncLessonDurations(courseId: string): Promise<number> {
+    this.logger.debug(`Synchronizing lesson durations for course ${courseId}`);
+
+    // Find all video lessons with media assets that have duration
+    const lessons = await this.prisma.lesson.findMany({
+      where: {
+        chapter: { courseId },
+        contentType: ContentType.VIDEO,
+        mediaAssetId: { not: null },
+      },
+      include: {
+        mediaAsset: true,
+      },
+    });
+
+    let updatedCount = 0;
+
+    // Update lessons where duration doesn't match media asset duration
+    for (const lesson of lessons) {
+      if (
+        lesson.mediaAsset?.duration &&
+        lesson.mediaAsset.status === AssetStatus.READY &&
+        lesson.durationSeconds !== lesson.mediaAsset.duration
+      ) {
+        await this.prisma.lesson.update({
+          where: { id: lesson.id },
+          data: { durationSeconds: lesson.mediaAsset.duration },
+        });
+        updatedCount++;
+        this.logger.debug(
+          `Updated lesson '${lesson.title}' duration from ${lesson.durationSeconds || 0} to ${lesson.mediaAsset.duration} seconds`,
+        );
+      }
+    }
+
+    // If any lessons were updated, recalculate course metrics
+    if (updatedCount > 0) {
+      const metrics = await this.calculateCourseMetrics(courseId);
+      await this.prisma.course.update({
+        where: { id: courseId },
+        data: {
+          durationSeconds: metrics.totalDurationSeconds,
+          lessonCount: metrics.totalLessonCount,
+        },
+      });
+      this.logger.debug(
+        `Updated course ${courseId} metrics: ${metrics.totalLessonCount} lessons, ${metrics.totalDurationSeconds} seconds total duration`,
+      );
+    }
+
+    return updatedCount;
   }
 }
