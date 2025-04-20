@@ -39,6 +39,7 @@ const buildUrl = (url: string, params?: ApiQueryParams): string => {
 export const apiClient = async <T>(
   path: string,
   options: ApiRequestOptions = {}
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 ): Promise<ApiClientResponse<T>> => {
   const {
     method = 'GET',
@@ -79,14 +80,52 @@ export const apiClient = async <T>(
         return {
           data: responseData.data,
           error: null,
+          errorDetails: null,
           status: response.status,
           success: true,
         };
       }
 
+      // Extract structured error information
+      let errorMessage = 'Unknown error occurred';
+      let errorDetails: {
+        message: string;
+        code: string;
+        details: string[];
+      } | null = null;
+
+      if (responseData.error) {
+        errorMessage = responseData.error.message || errorMessage;
+        const errorCode = responseData.error.code || 'ERROR';
+
+        if (responseData.error.details) {
+          const detailsArray = Array.isArray(responseData.error.details)
+            ? responseData.error.details
+            : [responseData.error.details];
+
+          errorDetails = {
+            message: errorMessage,
+            code: errorCode,
+            details: detailsArray,
+          };
+        } else if (
+          responseData.error.errors &&
+          Array.isArray(responseData.error.errors)
+        ) {
+          errorDetails = {
+            message: errorMessage,
+            code: errorCode,
+            details: responseData.error.errors.map((err) =>
+              typeof err === 'string' ? err : `${err.field}: ${err.message}`
+            ),
+          };
+        }
+      }
+
       return {
         data: null,
-        error: responseData.error?.message || 'Unknown error occurred',
+        error: errorMessage,
+        errorDetails,
         status: response.status,
         success: false,
       };
@@ -96,6 +135,7 @@ export const apiClient = async <T>(
       return {
         data: null,
         error: `HTTP error: ${response.status} ${response.statusText}`,
+        errorDetails: null,
         status: response.status,
         success: false,
       };
@@ -105,6 +145,7 @@ export const apiClient = async <T>(
     return {
       data: null,
       error: null,
+      errorDetails: null,
       status: response.status,
       success: true,
     };
@@ -112,6 +153,7 @@ export const apiClient = async <T>(
     return {
       data: null,
       error: error instanceof Error ? error.message : 'Network error occurred',
+      errorDetails: null,
       status: 500,
       success: false,
     };

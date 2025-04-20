@@ -377,134 +377,79 @@ export const useDeleteCourse = ({
 
 /**
  * Hook for updating a course's status with optimistic UI
- * @param options - Optional success callback
+ * @param options - Optional success callback and validation error handler
  * @returns Object with updateStatus function and isUpdating state
  */
 export const useUpdateCourseStatus = ({
   onSuccess,
+  onValidationError,
 }: {
   onSuccess?: (course: Course) => void;
+  onValidationError?: (errors: string[]) => void;
 } = {}) => {
   const queryClient = useQueryClient();
-
   const { mutate, isPending } = useMutation({
     mutationFn: async ({
       courseId,
       status,
-    }: { courseId: string; status: string }) => {
+    }: { courseId: string; status: PublishStatus }) => {
       const response: ApiClientResponse<Course> = await updateCourseStatus(
         courseId,
         status
       );
+
       if (!response.success || !response.data) {
+        // Extract validation errors from structured error details
+        if (response.errorDetails?.details) {
+          throw new Error(response.errorDetails.message, {
+            cause: { validationErrors: response.errorDetails.details },
+          });
+        }
+
+        // Handle string error response
         throw new Error(response.error || 'Failed to update course status');
       }
+
       return response.data;
-    },
-    onMutate: async ({ courseId, status }) => {
-      const courseQueryKey = getCourseQueryKey(courseId);
-
-      const cachedCourse = queryClient.getQueryData<Course>(courseQueryKey);
-      const cachedCourses =
-        queryClient.getQueryData<Course[]>(courseListQueryKey);
-
-      const courseSlugQueryKey = cachedCourse?.slug
-        ? getCourseBySlugQueryKey(cachedCourse.slug)
-        : null;
-
-      await queryClient.cancelQueries({ queryKey: courseQueryKey });
-      await queryClient.cancelQueries({ queryKey: courseListQueryKey });
-      if (courseSlugQueryKey) {
-        await queryClient.cancelQueries({ queryKey: courseSlugQueryKey });
-      }
-
-      const previousCourse = cachedCourse;
-      const previousCourses = cachedCourses;
-      const previousCourseBySlug = courseSlugQueryKey
-        ? queryClient.getQueryData<Course>(courseSlugQueryKey)
-        : null;
-
-      if (!cachedCourse) {
-        return {
-          previousCourse,
-          previousCourses,
-          previousCourseBySlug,
-          courseSlugQueryKey,
-        };
-      }
-
-      const optimisticCourse: Course = {
-        ...cachedCourse,
-        status: status as PublishStatus,
-        updatedAt: new Date().toISOString(),
-      };
-
-      queryClient.setQueryData(courseQueryKey, optimisticCourse);
-
-      if (previousCourses) {
-        queryClient.setQueryData<Course[]>(
-          courseListQueryKey,
-          previousCourses.map((c) => (c.id === courseId ? optimisticCourse : c))
-        );
-      }
-
-      if (courseSlugQueryKey) {
-        queryClient.setQueryData(courseSlugQueryKey, optimisticCourse);
-      }
-
-      return {
-        previousCourse,
-        previousCourses,
-        previousCourseBySlug,
-        courseSlugQueryKey,
-      };
     },
     onSuccess: (data) => {
       toast.success('Course status updated successfully');
       onSuccess?.(data);
     },
-    onError: (error, variables, context) => {
-      if (context?.previousCourse) {
-        queryClient.setQueryData(
-          getCourseQueryKey(variables.courseId),
-          context.previousCourse
-        );
+    onError: (error) => {
+      // Check if this is a validation error with details
+      if (
+        error instanceof Error &&
+        error.cause &&
+        typeof error.cause === 'object' &&
+        'validationErrors' in error.cause
+      ) {
+        const validationErrors = (error.cause as { validationErrors: string[] })
+          .validationErrors;
+        if (onValidationError && Array.isArray(validationErrors)) {
+          onValidationError(validationErrors);
+          return;
+        }
       }
 
-      if (context?.previousCourses) {
-        queryClient.setQueryData(courseListQueryKey, context.previousCourses);
-      }
-
-      if (context?.courseSlugQueryKey && context.previousCourseBySlug) {
-        queryClient.setQueryData(
-          context.courseSlugQueryKey,
-          context.previousCourseBySlug
-        );
-      }
-
-      const errorMessage =
+      const message =
         error instanceof Error
           ? error.message
           : 'Failed to update course status';
-      toast.error(errorMessage);
+      toast.error(message);
     },
-    onSettled: (_data, _error, variables) => {
+    onSettled: (data, _error, variables) => {
       queryClient.invalidateQueries({
         queryKey: getCourseQueryKey(variables.courseId),
       });
       queryClient.invalidateQueries({ queryKey: courseListQueryKey });
-
-      const currentCourse = queryClient.getQueryData<Course>(
-        getCourseQueryKey(variables.courseId)
-      );
-      if (currentCourse?.slug) {
+      if (data?.slug) {
         queryClient.invalidateQueries({
-          queryKey: getCourseBySlugQueryKey(currentCourse.slug),
+          queryKey: getCourseBySlugQueryKey(data.slug),
         });
       }
     },
   });
-
   return { updateStatus: mutate, isUpdating: isPending };
 };
 

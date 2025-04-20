@@ -1,6 +1,11 @@
 'use client';
 
-import { useCourseById, useUpdateCourse } from '@/hooks/course';
+import { GlassModal } from '@/components/global/glass-modal';
+import {
+  useCourseById,
+  useUpdateCourse,
+  useUpdateCourseStatus,
+} from '@/hooks/course';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import {
@@ -9,9 +14,19 @@ import {
   TabsList,
   TabsTrigger,
 } from '@learnify/design-system/components/ui/tabs';
-import { BookOpen, Layers, Play, User, Users } from 'lucide-react';
+import { PublishStatus } from '@learnify/types';
+import {
+  AlertCircle,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  Play,
+  User,
+  Users,
+} from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   CourseContent,
   CourseInfo,
@@ -33,6 +48,8 @@ const EditCourse = () => {
   const formRef = useRef<HTMLFormElement>(null);
   const contentFormRef = useRef<HTMLFormElement>(null);
   const [formIsDirty, setFormIsDirty] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [showValidationModal, setShowValidationModal] = useState(false);
 
   const { data: course, isLoading } = useCourseById({
     courseId,
@@ -42,6 +59,14 @@ const EditCourse = () => {
   const { handleSubmit: submitCourseUpdate, isPending } = useUpdateCourse({
     courseId,
   });
+
+  const { updateStatus: publishCourse, isUpdating: isPublishing } =
+    useUpdateCourseStatus({
+      onValidationError: (errors) => {
+        setValidationErrors(errors);
+        setShowValidationModal(true);
+      },
+    });
 
   const onSubmit = (
     data: Partial<CourseInfoValues & CoursePricingValues & CourseContentValues>
@@ -94,17 +119,59 @@ const EditCourse = () => {
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      {/* Validation Error Modal */}
+      <GlassModal
+        title="Course Validation Failed"
+        description="Please fix the following issues before publishing:"
+        trigger={<span />} // Empty trigger as we control open state programmatically
+        open={showValidationModal}
+        onOpenChange={setShowValidationModal}
+      >
+        <ValidationErrorList
+          errors={validationErrors}
+          onClose={() => setShowValidationModal(false)}
+        />
+      </GlassModal>
+
       <div className="mb-6 flex items-center justify-between">
         <h1 className="font-medium text-3xl">Edit Course</h1>
-        {showUpdateButton && (
+        <div className="flex space-x-2">
+          {showUpdateButton && (
+            <Button
+              variant="secondary"
+              className="disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={isButtonDisabled}
+              onClick={triggerFormSubmit}
+            >
+              {isPending ? 'Saving...' : 'Save'}
+            </Button>
+          )}
           <Button
-            className="bg-brand hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={isButtonDisabled}
-            onClick={triggerFormSubmit}
+            variant={
+              course?.status === PublishStatus.PUBLISHED
+                ? 'destructive'
+                : 'default'
+            }
+            disabled={isPublishing || isLoading}
+            onClick={() =>
+              publishCourse({
+                courseId,
+                status:
+                  course?.status === PublishStatus.PUBLISHED
+                    ? PublishStatus.DRAFT
+                    : PublishStatus.PUBLISHED,
+              })
+            }
           >
-            {isPending ? 'Saving...' : 'Save Changes'}
+            {isPublishing
+              ? course?.status === PublishStatus.PUBLISHED
+                ? 'Unpublishing...'
+                : 'Publishing...'
+              : course?.status === PublishStatus.PUBLISHED
+                ? 'Unpublish'
+                : 'Publish'}
           </Button>
-        )}
+        </div>
       </div>
 
       {course && (
@@ -198,3 +265,76 @@ const EditCourse = () => {
 };
 
 export default EditCourse;
+
+/**
+ * Component to display a list of validation errors
+ */
+export const ValidationErrorList = ({
+  errors,
+  onClose,
+  footer,
+}: {
+  errors: string[];
+  onClose?: () => void;
+  footer?: ReactNode;
+}) => {
+  const initialErrorLimit = 3;
+  const [showAllErrors, setShowAllErrors] = useState(
+    errors.length <= initialErrorLimit
+  );
+  if (!errors || errors.length === 0) return null;
+
+  const displayErrors = showAllErrors
+    ? errors
+    : errors.slice(0, initialErrorLimit);
+  const hasMoreErrors = errors.length > initialErrorLimit;
+
+  return (
+    <div className="space-y-6">
+      <div className="max-h-[60vh] overflow-y-auto py-4">
+        <ul className="space-y-4">
+          {displayErrors.map((error, index) => (
+            <li
+              key={index}
+              className="flex items-start gap-3 rounded-md bg-destructive/10 p-3"
+            >
+              <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-destructive" />
+              <span className="font-medium text-foreground text-sm">
+                {error}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        {hasMoreErrors && (
+          <div className="mt-4 flex justify-center">
+            <Button
+              variant="link"
+              onClick={() => setShowAllErrors(!showAllErrors)}
+              className="text-brand"
+            >
+              {showAllErrors ? (
+                <>
+                  Show less <ChevronUp className="ml-1 inline-block h-4 w-4" />
+                </>
+              ) : (
+                <>
+                  Show {errors.length - initialErrorLimit} more errors{' '}
+                  <ChevronDown className="ml-1 inline-block h-4 w-4" />
+                </>
+              )}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {footer || (
+        <div className="flex justify-end pt-2">
+          <Button onClick={onClose} variant="default" size="lg">
+            Got it
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};

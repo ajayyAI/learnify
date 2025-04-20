@@ -31,6 +31,11 @@ export interface ApiRequestOptions {
 export interface ApiClientResponse<T> {
   readonly data: T | null;
   readonly error: string | null;
+  readonly errorDetails?: {
+    readonly message: string;
+    readonly code: string;
+    readonly details?: string[];
+  } | null;
   readonly status: number;
   readonly success?: boolean;
 }
