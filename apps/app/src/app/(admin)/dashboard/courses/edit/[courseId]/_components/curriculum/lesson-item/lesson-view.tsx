@@ -1,18 +1,22 @@
 'use client';
 
-import { DeleteConfirmationDialog } from '@/components/global/dialog';
+import {
+  ConfirmationDialog,
+  DeleteConfirmationDialog,
+} from '@/components/global/dialog';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Switch } from '@learnify/design-system/components/ui/switch';
 import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  FileText,
   GripVertical,
   Pencil,
   Plus,
   Trash2,
 } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { SortableItem } from '../sortable-item';
 import type { LessonItemProps } from '../types';
 
@@ -26,7 +30,10 @@ export const LessonView = memo(function LessonView({
   onLessonDescription,
   onLessonResources,
   onToggleExpand,
+  onUpdateStatus,
 }: LessonItemProps) {
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
+
   const renderDropdownToggle = () => (
     <Button
       variant="ghost"
@@ -40,6 +47,12 @@ export const LessonView = memo(function LessonView({
       {lesson.isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
     </Button>
   );
+
+  const currentStatus = lesson.status || 'DRAFT';
+  const isPublished = currentStatus === 'PUBLISHED';
+  const newStatus = isPublished ? 'DRAFT' : 'PUBLISHED';
+  const statusText = isPublished ? 'Published' : 'Draft';
+  const actionText = isPublished ? 'unpublish' : 'publish';
 
   return (
     <SortableItem id={`lesson-${lesson.id}`}>
@@ -117,6 +130,42 @@ export const LessonView = memo(function LessonView({
                     ? 'Edit Resources'
                     : 'Add Resources'}
                 </Button>
+                {onUpdateStatus && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={`border px-2 ${
+                        isPublished ? 'text-green-700' : 'text-amber-700'
+                      }`}
+                      onClick={() => setStatusDialogOpen(true)}
+                    >
+                      <FileText size={14} className="mr-1" />
+                      {statusText}
+                    </Button>
+                    <ConfirmationDialog
+                      open={statusDialogOpen}
+                      onOpenChange={setStatusDialogOpen}
+                      title={`${isPublished ? 'Unpublish' : 'Publish'} Lesson`}
+                      description={`Are you sure you want to ${actionText} this lesson? ${
+                        isPublished
+                          ? 'This will make it unavailable to students.'
+                          : 'This will make it available to enrolled students.'
+                      }`}
+                      onConfirm={() =>
+                        onUpdateStatus(chapter.id, lesson.id, newStatus)
+                      }
+                      icon={
+                        <FileText
+                          className={
+                            isPublished ? 'text-green-700' : 'text-amber-700'
+                          }
+                        />
+                      }
+                      confirmLabel={isPublished ? 'Unpublish' : 'Publish'}
+                    />
+                  </>
+                )}
               </div>
               <div className="mt-2 flex items-center gap-2 md:mt-0">
                 <Switch

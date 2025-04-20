@@ -94,6 +94,27 @@ export function CurriculumBuilder() {
 
   // Use the hooks
   const {
+    handleAddLesson,
+    handleUpdateLesson,
+    handleDeleteLesson,
+    handleToggleLesson,
+    handleLessonReorder,
+    handleToggleLessonExpand,
+    handleSelectContent,
+    handleLessonDescription,
+    handleLessonResources,
+    handleLessonDescriptionSave,
+    handleUpdateStatus,
+  } = useLessonActions({
+    courseId,
+    allChapters,
+    pendingLessons,
+    setPendingLessons,
+    setLessonState,
+    toggleLessonExpand,
+  });
+
+  const {
     handleAddChapter,
     handleUpdateChapter,
     handleCancelChapter,
@@ -106,26 +127,6 @@ export function CurriculumBuilder() {
     setPendingChapters,
     editingChapterId,
     setEditingChapterId,
-  });
-
-  const {
-    handleAddLesson,
-    handleUpdateLesson,
-    handleDeleteLesson,
-    handleToggleLesson,
-    handleLessonReorder,
-    handleToggleLessonExpand,
-    handleSelectContent,
-    handleLessonDescription,
-    handleLessonResources,
-    handleLessonDescriptionSave,
-  } = useLessonActions({
-    courseId,
-    allChapters,
-    pendingLessons,
-    setPendingLessons,
-    setLessonState,
-    toggleLessonExpand,
   });
 
   const {
@@ -201,6 +202,7 @@ export function CurriculumBuilder() {
             onLessonResources={handleLessonResources}
             onLessonDescriptionSave={handleLessonDescriptionSave}
             onToggleLessonExpand={handleToggleLessonExpand}
+            onUpdateStatus={handleUpdateStatus}
             onCancel={handleCancelChapter}
             isDragging={isDragging}
           />

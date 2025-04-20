@@ -5,6 +5,7 @@ import {
   getLesson,
   reorderLesson,
   updateLesson,
+  updateLessonStatus,
 } from '@/services';
 import type { BaseCourseChapter, BaseCourseLesson, ContentType } from '@/types';
 import { toast } from '@learnify/design-system/components/ui/sonner';
@@ -159,13 +160,13 @@ export const useCreateLesson = (courseId: string) => {
           )
       );
     },
-    onError: (_error, _variables, context) => {
+    onError: (error, _variables, context) => {
       // Rollback to previous state on error
       queryClient.setQueryData(
         ['course', courseId, 'chapters'],
         context?.previousChapters
       );
-      toast.error('Failed to create lesson');
+      toast.error(error.message || 'Failed to create lesson');
     },
     onSettled: () => {
       // Invalidate to sync with server
@@ -243,7 +244,7 @@ export const useReorderLesson = (courseId: string) => {
 
       return { previousChapters };
     },
-    onError: (_error, _variables, context) => {
+    onError: (error, _variables, context) => {
       // Rollback on error
       if (context?.previousChapters) {
         queryClient.setQueryData(
@@ -251,7 +252,7 @@ export const useReorderLesson = (courseId: string) => {
           context.previousChapters
         );
       }
-      toast.error('Failed to reorder lesson');
+      toast.error(error.message || 'Failed to reorder lesson');
     },
     onSettled: () => {
       // Invalidate to sync with server
@@ -338,16 +339,111 @@ export const useUpdateLesson = (courseId: string) => {
         queryKey: ['course', courseId, 'chapters'],
       });
     },
-    onError: (_error, _newData, context) => {
+    onError: (error, _newData, context) => {
       // Revert to the previous chapters data on error
       queryClient.setQueryData(
         ['course', courseId, 'chapters'],
         context?.previousChapters
       );
-      toast.error('Failed to update lesson');
+      toast.error(error.message || 'Failed to update lesson');
     },
     onSettled: () => {
       // Ensure the query is invalidated after settling (success or error)
+      queryClient.invalidateQueries({
+        queryKey: ['course', courseId, 'chapters'],
+      });
+    },
+  });
+};
+
+export const useUpdateLessonStatus = (courseId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: {
+      chapterId: string;
+      lessonId: string;
+      status: string;
+    }) => {
+      const { lessonId, status } = data;
+      const response = await updateLessonStatus(lessonId, status);
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to update lesson status');
+      }
+      return response.data;
+    },
+    onMutate: async (data) => {
+      // Cancel any outgoing queries
+      await queryClient.cancelQueries({
+        queryKey: ['course', courseId, 'chapters'],
+      });
+
+      // Snapshot the previous chapters
+      const previousChapters =
+        queryClient.getQueryData<BaseCourseChapter[]>([
+          'course',
+          courseId,
+          'chapters',
+        ]) || [];
+
+      // Optimistically update the lesson status
+      const updatedChapters = previousChapters.map((chapter) => {
+        if (chapter.id === data.chapterId) {
+          const updatedLessons = chapter.lessons?.map((lesson) =>
+            lesson.id === data.lessonId
+              ? { ...lesson, status: data.status }
+              : lesson
+          );
+          return { ...chapter, lessons: updatedLessons };
+        }
+        return chapter;
+      });
+
+      // Update the cache optimistically
+      queryClient.setQueryData(
+        ['course', courseId, 'chapters'],
+        updatedChapters
+      );
+
+      // Return context for rollback
+      return {
+        previousChapters,
+        chapterId: data.chapterId,
+        lessonId: data.lessonId,
+      };
+    },
+    onSuccess: (data, _variables, context) => {
+      // Replace the optimistically updated lesson with the actual server data
+      queryClient.setQueryData<BaseCourseChapter[]>(
+        ['course', courseId, 'chapters'],
+        (old) =>
+          old?.map((chapter) =>
+            chapter.id === context.chapterId
+              ? {
+                  ...chapter,
+                  lessons: chapter.lessons?.map((lesson) =>
+                    lesson.id === context.lessonId ? data : lesson
+                  ),
+                }
+              : chapter
+          )
+      );
+
+      // Invalidate the query to fetch the latest data
+      queryClient.invalidateQueries({
+        queryKey: ['course', courseId, 'chapters'],
+      });
+    },
+    onError: (error, _variables, context) => {
+      // Rollback to previous state on error
+      queryClient.setQueryData(
+        ['course', courseId, 'chapters'],
+        context?.previousChapters
+      );
+      toast.error(error.message || 'Failed to update lesson status');
+    },
+    onSettled: () => {
+      // Invalidate to sync with server
       queryClient.invalidateQueries({
         queryKey: ['course', courseId, 'chapters'],
       });
@@ -406,13 +502,13 @@ export const useDeleteLesson = (courseId: string) => {
         queryKey: ['course', courseId, 'chapters'],
       });
     },
-    onError: (_error, _data, context) => {
+    onError: (error, _data, context) => {
       // Revert to the previous chapters data on error
       queryClient.setQueryData(
         ['course', courseId, 'chapters'],
         context?.previousChapters
       );
-      toast.error('Failed to delete lesson');
+      toast.error(error.message || 'Failed to delete lesson');
     },
     onSettled: () => {
       // Ensure the query is invalidated after settling (success or error)

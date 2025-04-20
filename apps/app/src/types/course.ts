@@ -43,23 +43,8 @@ export interface BaseCourseLesson {
   displayOrder: number;
   durationSeconds?: number;
   isFreePreview: boolean;
+  status?: PublishStatus;
   mediaAssetId?: string;
-}
-
-export interface CourseChapterFormValues {
-  title: string;
-  description?: string;
-  displayOrder?: number;
-}
-
-export interface CourseLessonFormValues {
-  title: string;
-  contentType: ContentType;
-  description?: string;
-  content?: Record<string, unknown>;
-  durationSeconds?: number;
-  displayOrder?: number;
-  isFreePreview: boolean;
 }
 
 export type CourseQueryParams = {

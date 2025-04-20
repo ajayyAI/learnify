@@ -105,6 +105,11 @@ export interface LessonItemProps {
     description: string
   ) => void;
   onToggleExpand: (chapterId: string, lessonId: string) => void;
+  onUpdateStatus?: (
+    chapterId: string,
+    lessonId: string,
+    status: string
+  ) => void;
 }
 
 export interface ResourceEditorProps {

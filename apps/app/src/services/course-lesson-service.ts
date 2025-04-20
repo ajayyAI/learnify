@@ -403,3 +403,47 @@ export const completeLessonProgress = async (
     };
   }
 };
+
+/**
+ * Updates the status of a lesson
+ * @param lessonId - Lesson ID
+ * @param status - New status (DRAFT, PUBLISHED, etc.)
+ * @returns Updated lesson
+ */
+export const updateLessonStatus = async (
+  lessonId: string,
+  status: string
+): Promise<ApiClientResponse<ReadonlyCourseLesson>> => {
+  try {
+    const response = await apiClient<ReadonlyCourseLesson>(
+      `${LESSONS_BASE_PATH}/${lessonId}/status`,
+      {
+        method: 'PATCH',
+        body: { status },
+      }
+    );
+
+    if (response.data) {
+      return {
+        data: response.data,
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};

@@ -3,6 +3,7 @@ import {
   useDeleteLesson,
   useReorderLesson,
   useUpdateLesson,
+  useUpdateLessonStatus,
 } from '@/hooks/course-lessons';
 import { ContentType } from '@/types';
 import { toast } from '@learnify/design-system/components/ui/sonner';
@@ -33,6 +34,7 @@ export function useLessonActions({
   const updateLessonMutation = useUpdateLesson(courseId);
   const deleteLessonMutation = useDeleteLesson(courseId);
   const reorderLessonMutation = useReorderLesson(courseId);
+  const updateLessonStatusMutation = useUpdateLessonStatus(courseId);
 
   const handleAddLesson = useCallback(
     (chapterId: string, afterLessonId?: string) => {
@@ -318,6 +320,22 @@ export function useLessonActions({
     [handleUpdateLesson]
   );
 
+  const handleUpdateStatus = useCallback(
+    (chapterId: string, lessonId: string, status: string) => {
+      if (lessonId.startsWith('new-')) {
+        toast.error('Cannot update status of unsaved lessons');
+        return;
+      }
+
+      updateLessonStatusMutation.mutate({
+        chapterId,
+        lessonId,
+        status,
+      });
+    },
+    [updateLessonStatusMutation]
+  );
+
   return {
     handleAddLesson,
     handleUpdateLesson,
@@ -329,5 +347,6 @@ export function useLessonActions({
     handleLessonDescription,
     handleLessonResources,
     handleLessonDescriptionSave,
+    handleUpdateStatus,
   };
 }

@@ -32,6 +32,11 @@ interface LessonListProps {
     description: string
   ) => void;
   onToggleLessonExpand: (chapterId: string, lessonId: string) => void;
+  onUpdateStatus?: (
+    chapterId: string,
+    lessonId: string,
+    status: string
+  ) => void;
   isDragging: boolean;
 }
 
@@ -46,6 +51,7 @@ export function LessonList({
   onLessonResources,
   onLessonDescriptionSave,
   onToggleLessonExpand,
+  onUpdateStatus,
   isDragging,
 }: LessonListProps) {
   return (
@@ -68,6 +74,7 @@ export function LessonList({
               onLessonResources={onLessonResources}
               onLessonDescriptionSave={onLessonDescriptionSave}
               onToggleExpand={onToggleLessonExpand}
+              onUpdateStatus={onUpdateStatus}
             />
             {lessonIndex < chapter.lessons.length - 1 && (
               <div className="relative z-10 my-2 h-6 overflow-visible">
