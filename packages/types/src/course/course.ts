@@ -30,98 +30,38 @@ export enum InstructorStatus {
   REMOVED = 'REMOVED',
 }
 
-// new types for course response
-export interface TInstructor {
-  id: string;
-  name: string;
-  email: string;
-  image?: string;
-  bio?: string;
-  headline?: string;
-  social?: { [key: string]: string | undefined };
-  website?: string;
+export enum PublishStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+  ARCHIVED = 'ARCHIVED',
 }
 
-export interface TCourse {
+/**
+ * Lesson within a course chapter
+ */
+export interface CourseLesson {
   id: string;
-  categoryId: number;
-  // Marking slug optional since it’s missing in the output
-  category: {
-    id: number;
-    name: string;
-    slug?: string;
-  };
-  slug: string;
+  chapterId: string;
   title: string;
-  subtitle: string;
-  description?: string;
-  status: ContentState;
-  price: number | string;
-  discountPrice?: number | string;
-  language: string;
-  level: CourseLevel;
-  learningGoals: string[];
-  requirements: string[];
+  description?: string | null;
+  contentType: ContentType;
+  displayOrder: number;
+  status: PublishStatus;
+  isFreePreview: boolean;
+  content?: unknown;
+  mediaAsset?: AssetSummary;
+  durationSeconds?: number;
+}
 
-  thumbnail?: {
-    id: string;
-    url: string;
-  };
-  previewVideo?: {
-    id: string;
-    url?: string;
-  };
-
-  enrollmentCount: number;
-  rating: number;
-  reviews?: number;
-
-  instructors: Array<{
-    courseId: string;
-    instructorId: string;
-    featured: boolean;
-    order: number;
-    instructor: TInstructor;
-  }>;
-
-  sections: Array<{
-    id: string;
-    courseId: string;
-    title: string;
-    description?: string;
-    position: string;
-    isPublished: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-    contents: Array<{
-      id: string;
-      title: string;
-      description?: string;
-      type: ContentType;
-      content?: { [key: string]: string | undefined };
-      createdAt: Date;
-      updatedAt: Date;
-      isPreview: boolean;
-      sectionId: string;
-      position: string;
-      isPublished: boolean;
-      isFree: boolean;
-      duration?: number | null;
-      videoId?: string | null;
-      isCompleted?: boolean;
-      resources?: Array<{ title: string; url: string }>;
-    }>;
-  }>;
-
-  totalLectures: number;
-  totalDuration: number;
-
-  progress?: number;
-
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt?: Date | null;
-  deletedAt?: Date | null;
+/**
+ * Chapter within a course
+ */
+export interface CourseChapter {
+  id: string;
+  title: string;
+  description?: string | null;
+  displayOrder: number;
+  lessons?: CourseLesson[];
 }
 
 /**
@@ -152,12 +92,11 @@ export type Course = {
   averageRating: number;
   reviewCount: number;
   instructors: Array<{
-    courseId: string;
     instructorId: string;
     status: InstructorStatus;
     acceptedAt?: string | null;
-    isFeatured: boolean;
-    displayOrder: number;
+    isFeatured?: boolean;
+    displayOrder?: number;
     instructor: Instructor;
   }>;
   thumbnailId?: string | null;
@@ -183,12 +122,6 @@ export type Category = {
   createdAt: string;
   updatedAt: string;
 };
-
-export enum PublishStatus {
-  DRAFT = 'DRAFT',
-  PUBLISHED = 'PUBLISHED',
-  ARCHIVED = 'ARCHIVED',
-}
 
 // =========================
 export type Asset = {
@@ -230,11 +163,85 @@ export type Instructor = {
   website?: string;
 };
 
-export type Creator = {
+/**
+ * Course chapter with lessons for API responses
+ */
+export interface CourseChapterWithLessons {
   id: string;
-  name: string;
-  email: string;
-  image?: string;
-  headline?: string;
-  bio?: string;
-};
+  title: string;
+  description: string | null;
+  displayOrder: number;
+  lessons: {
+    id: string;
+    title: string;
+    description: string | null;
+    displayOrder: number;
+    durationSeconds: number | null;
+    isFreePreview: boolean;
+    contentType: ContentType;
+  }[];
+}
+
+/**
+ * Course with relations for database queries
+ */
+export interface CourseWithRelations {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  slug: string;
+  status: PublishStatus;
+  price: number | string;
+  salePrice: number | string | null;
+  language: string;
+  level: CourseLevel;
+  durationSeconds: number;
+  averageRating: number;
+  reviewCount: number;
+  enrollmentCount: number;
+  lastContentUpdateAt: string | Date | null;
+  learningObjectives: string[] | null;
+  prerequisites: string[] | null;
+  lessonCount: number;
+  salePriceEndDate: string | Date | null;
+  category: {
+    id: string;
+    name: string;
+  };
+  instructors?: {
+    instructor: {
+      id: string;
+      name: string;
+      image: string | null;
+      headline: string | null;
+      bio: string | null;
+    };
+  }[];
+  thumbnail?: {
+    id: string;
+    objectKey: string;
+  } | null;
+  promoVideo?: {
+    id: string;
+    muxPlaybackId: string | null;
+  } | null;
+  chapters?: CourseChapterWithLessons[];
+}
+
+/**
+ * Transformed course with additional metadata for API responses
+ */
+export interface TransformedCourse
+  extends Omit<CourseWithRelations, 'thumbnail' | 'chapters'> {
+  thumbnailUrl?: string;
+  thumbnail?: {
+    id: string;
+    objectKey: string;
+  } | null;
+  chapterCount?: number;
+  videoLessonCount?: number;
+  documentLessonCount?: number;
+  totalVideoSeconds?: number;
+  chapters?: CourseChapterWithLessons[];
+}

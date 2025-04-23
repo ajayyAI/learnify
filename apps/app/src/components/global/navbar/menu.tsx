@@ -6,33 +6,29 @@ import { Card, CardContent } from '@learnify/design-system/components/ui/card';
 import { cn } from '@learnify/design-system/lib/utils';
 import Link from 'next/link';
 
-type MenuProps = {
-  orientation: 'mobile' | 'desktop';
-};
+type MenuProps = { orientation: 'mobile' | 'desktop' };
 
-const Menu = ({ orientation }: MenuProps) => {
-  const { section, onSetSection } = useNavigation();
+export default function Menu({ orientation }: MenuProps) {
+  const { section } = useNavigation();
+
   switch (orientation) {
     case 'desktop':
       return (
-        <Card className="backdrop--blur__safari hidden rounded-xl border-themeGray bg-themeGray bg-opacity-60 bg-clip-padding p-1 backdrop-blur-2xl backdrop-filter lg:flex">
-          <CardContent className="flex gap-2 p-0">
-            {LEARNIFY_CONSTANTS.landingPageMenu.map((menuItem, index) => (
+        <Card className="backdrop--blur__safari hidden items-center justify-center rounded-xl border-themeGray bg-themeGray bg-opacity-60 bg-clip-padding p-1 backdrop-blur-2xl backdrop-filter lg:flex">
+          <CardContent className="flex items-center justify-center gap-2 p-0">
+            {LEARNIFY_CONSTANTS.landingPageMenu.map((item, index) => (
               <Link
                 key={index}
-                href={menuItem.path}
-                {...(menuItem.section && {
-                  onClick: () => onSetSection(menuItem.path),
-                })}
+                href={item.path}
                 className={cn(
-                  'flex items-center gap-2 rounded-xl px-4 py-2',
-                  section === menuItem.path
-                    ? 'border-[#27272A] bg-[#09090B]'
-                    : ''
+                  'cursor-pointer rounded-lg px-4 py-2 transition-colors duration-200 ease-in-out',
+                  section === item.path
+                    ? 'bg-[#27272A] text-white'
+                    : 'text-white hover:bg-[#323235]'
                 )}
+                aria-current={section === item.path ? 'page' : undefined}
               >
-                {section === menuItem.path && menuItem.icon}
-                {menuItem.label}
+                {item.label}
               </Link>
             ))}
           </CardContent>
@@ -41,28 +37,26 @@ const Menu = ({ orientation }: MenuProps) => {
 
     case 'mobile':
       return (
-        <div className="mt-10 flex flex-col">
-          {LEARNIFY_CONSTANTS.landingPageMenu.map((menuItem, index) => (
+        <div className="mt-10 flex flex-col space-y-2">
+          {LEARNIFY_CONSTANTS.landingPageMenu.map((item, index) => (
             <Link
               key={index}
-              href={menuItem.path}
-              {...(menuItem.section && {
-                onClick: () => onSetSection(menuItem.path),
-              })}
+              href={item.path}
               className={cn(
-                'flex items-center gap-2 rounded-xl px-4 py-2',
-                section === menuItem.path ? 'border-[#27272A] bg-themeGray' : ''
+                'block cursor-pointer rounded-lg px-4 py-2 text-center transition-colors duration-200 ease-in-out',
+                section === item.path
+                  ? 'bg-[#27272A] text-white'
+                  : 'text-white hover:bg-[#323235]'
               )}
+              aria-current={section === item.path ? 'page' : undefined}
             >
-              {menuItem.icon}
-              {menuItem.label}
+              {item.label}
             </Link>
           ))}
         </div>
       );
-    default:
-      return <></>;
-  }
-};
 
-export default Menu;
+    default:
+      return null;
+  }
+}

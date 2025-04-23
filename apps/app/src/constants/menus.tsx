@@ -3,10 +3,16 @@ import {
   BriefCaseDuoToneBlack,
   Courses,
   Dashboard,
-  Home,
   Profile,
 } from '@/icons';
-import { BookOpen, CreditCard, Grid, HomeIcon, Users } from 'lucide-react';
+import {
+  BookOpen,
+  Contact,
+  CreditCard,
+  Grid,
+  HomeIcon,
+  Users,
+} from 'lucide-react';
 import type { JSX } from 'react';
 
 export type MenuProps = {
@@ -28,16 +34,15 @@ export type GroupMenuProps = {
 export const LANDING_PAGE_MENU: MenuProps[] = [
   {
     id: 0,
-    label: 'Home',
-    icon: <Home />,
-    path: '/',
-    section: true,
-  },
-  {
-    id: 1,
     label: 'Courses',
     icon: <Courses />,
     path: '/courses',
+  },
+  {
+    id: 1,
+    label: 'Contact',
+    icon: <Contact />,
+    path: '/contact',
   },
   {
     id: 2,

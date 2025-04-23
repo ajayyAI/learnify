@@ -1,14 +1,20 @@
 import { AppConfigService } from "@/core/config/config.service";
 import { BaseRepository } from "@/core/repositories/base.repository";
+import { getThumbnailUrl } from "@/infrastructure/assets/asset-url.utils";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { Course, Prisma } from "@prisma/client";
-import { PaginatedResponse } from "@learnify/types";
 import {
-  ERROR_MESSAGES,
-  INCLUDE_OPTIONS,
-  LOG_MESSAGES,
-} from "../constants/course.constants";
+  ContentType,
+  Prisma,
+  Course as PrismaCourse,
+  PublishStatus,
+} from "@prisma/client";
+import {
+  CourseWithRelations,
+  PaginatedResponse,
+  TransformedCourse,
+} from "@learnify/types";
+import { ERROR_MESSAGES, INCLUDE_OPTIONS } from "../constants/course.constants";
 import { CourseQueryDto } from "../dto";
 import {
   CourseFormatterOptions,
@@ -36,7 +42,9 @@ export class CourseQueryService extends BaseRepository {
    * @param params - Query parameters
    * @returns Paginated course response
    */
-  async findAll(params: CourseQueryDto): Promise<PaginatedResponse<Course>> {
+  async findAll(
+    params: CourseQueryDto,
+  ): Promise<PaginatedResponse<PrismaCourse>> {
     const {
       skip,
       take,
@@ -47,7 +55,6 @@ export class CourseQueryService extends BaseRepository {
       level,
       status,
       searchTerm,
-      includeRelations,
     } = params;
 
     const where = buildCourseWhereConditions({
@@ -67,14 +74,14 @@ export class CourseQueryService extends BaseRepository {
       orderBy: { [orderByField]: orderByDirection },
     };
 
-    if (includeRelations) {
-      query.include = INCLUDE_OPTIONS.BASIC;
-    }
+    query.select = INCLUDE_OPTIONS.BASIC_SELECT;
 
     const items = await this.prisma.course.findMany(query);
     const formattedItems = items.map((item) =>
       formatCourseForPresentation(item, this.formatterOptions),
     );
+
+    this.logger.debug(`Found ${total} courses matching query criteria`);
 
     return this.createPaginatedResult(formattedItems, total, { skip, take });
   }
@@ -86,14 +93,14 @@ export class CourseQueryService extends BaseRepository {
    * @returns Course object
    * @throws NotFoundException if course not found
    */
-  async findById(id: string, includeRelations = false): Promise<Course> {
+  async findById(id: string, includeRelations = false): Promise<PrismaCourse> {
     const course = await this.prisma.course.findUnique({
       where: { id, deletedAt: null },
       include: includeRelations ? INCLUDE_OPTIONS.DETAILED : undefined,
     });
 
     if (!course) {
-      this.logger.warn(LOG_MESSAGES.COURSE_NOT_FOUND, id);
+      this.logger.warn(ERROR_MESSAGES.COURSE_NOT_FOUND, id);
       throw new NotFoundException(
         ERROR_MESSAGES.COURSE_NOT_FOUND.replace("%s", id),
       );
@@ -103,17 +110,121 @@ export class CourseQueryService extends BaseRepository {
   }
 
   /**
-   * Find course by slug
+   * Find a course by its slug
    * @param slug - Course slug
-   * @param includeRelations - Whether to include related data
-   * @returns Course object
+   * @param includeRelations - Whether to include related data (chapters, lessons, etc.)
+   * @returns Course data with optional relations and metadata
    * @throws NotFoundException if course not found
    */
-  async findBySlug(slug: string, includeRelations = false): Promise<Course> {
-    const course = await this.prisma.course.findUnique({
+  async findBySlug(
+    slug: string,
+    includeRelations = false,
+  ): Promise<CourseWithRelations | TransformedCourse> {
+    const baseSelect: Prisma.CourseSelect = {
+      id: true,
+      title: true,
+      subtitle: true,
+      description: true,
+      slug: true,
+      status: true,
+      price: true,
+      salePrice: true,
+      language: true,
+      level: true,
+      durationSeconds: true,
+      averageRating: true,
+      reviewCount: true,
+      enrollmentCount: true,
+      lastContentUpdateAt: true,
+      learningObjectives: true,
+      prerequisites: true,
+      lessonCount: true,
+      salePriceEndDate: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    };
+
+    // Define the query
+    const query: Prisma.CourseFindUniqueArgs = {
       where: { slug, deletedAt: null },
-      include: includeRelations ? INCLUDE_OPTIONS.DETAILED : undefined,
-    });
+      select: baseSelect,
+    };
+
+    // Add relations if requested
+    if (includeRelations) {
+      query.select = {
+        ...baseSelect,
+        instructors: {
+          select: {
+            instructor: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                headline: true,
+                bio: true,
+              },
+            },
+          },
+        },
+        thumbnail: {
+          select: {
+            id: true,
+            objectKey: true,
+          },
+        },
+        promoVideo: {
+          select: {
+            id: true,
+            muxPlaybackId: true,
+          },
+        },
+        chapters: {
+          where: {
+            lessons: {
+              some: {
+                status: PublishStatus.PUBLISHED,
+              },
+            },
+          },
+          orderBy: {
+            displayOrder: "asc",
+          },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            displayOrder: true,
+            lessons: {
+              where: {
+                status: PublishStatus.PUBLISHED,
+              },
+              orderBy: {
+                displayOrder: "asc",
+              },
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                displayOrder: true,
+                durationSeconds: true,
+                isFreePreview: true,
+                contentType: true,
+              },
+            },
+          },
+        },
+      };
+    }
+
+    // Execute the query
+    const course = (await this.prisma.course.findUnique(
+      query,
+    )) as unknown as CourseWithRelations;
 
     if (!course) {
       this.logger.warn(ERROR_MESSAGES.COURSE_SLUG_NOT_FOUND, slug);
@@ -122,7 +233,63 @@ export class CourseQueryService extends BaseRepository {
       );
     }
 
-    return formatCourseForPresentation(course, this.formatterOptions);
+    // Return basic course data if relations are not requested
+    if (!includeRelations) {
+      return course;
+    }
+
+    // Process the course data with relations
+    const transformedCourse: TransformedCourse = {
+      ...course,
+      chapters: course.chapters || [],
+    };
+
+    // Process thumbnail URL
+    if (transformedCourse.thumbnail) {
+      transformedCourse.thumbnailUrl = getThumbnailUrl(
+        transformedCourse.thumbnail,
+        this.configService,
+      );
+      transformedCourse.thumbnail = undefined;
+    }
+
+    // Get counts directly from the database for better performance
+    const [chapterCount, videoLessonData, documentLessonCount] =
+      await Promise.all([
+        // Count chapters
+        this.prisma.courseChapter.count({
+          where: { courseId: course.id },
+        }),
+
+        // Get video lesson count and total duration in one query
+        this.prisma.lesson.aggregate({
+          where: {
+            chapter: { courseId: course.id },
+            contentType: ContentType.VIDEO,
+          },
+          _count: true,
+          _sum: {
+            durationSeconds: true,
+          },
+        }),
+
+        // Count document lessons
+        this.prisma.lesson.count({
+          where: {
+            chapter: { courseId: course.id },
+            contentType: ContentType.DOCUMENT,
+          },
+        }),
+      ]);
+
+    // Add calculated metadata from database queries
+    transformedCourse.chapterCount = chapterCount;
+    transformedCourse.videoLessonCount = videoLessonData._count || 0;
+    transformedCourse.documentLessonCount = documentLessonCount;
+    transformedCourse.totalVideoSeconds =
+      videoLessonData._sum?.durationSeconds || 0;
+
+    return transformedCourse;
   }
 
   /**

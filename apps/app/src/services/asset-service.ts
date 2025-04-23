@@ -143,6 +143,47 @@ export const getLessonVideoData = async (
 };
 
 /**
+ * Gets preview video playback data for a lesson
+ * @param lessonId - Lesson ID
+ * @returns Video playback data
+ */
+export const getLessonVideoPreviewData = async (
+  lessonId: string
+): Promise<ApiClientResponse<VideoPlaybackData>> => {
+  try {
+    const response = await apiClient<VideoPlaybackData>(
+      `${ASSETS_BASE_PATH}/lesson/${lessonId}/video/preview`,
+      {
+        method: 'GET',
+      }
+    );
+
+    if (response.data) {
+      return {
+        data: response.data,
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+/**
  * Uploads a course thumbnail asset
  * @param data - Thumbnail upload data
  * @returns Asset upload response with URL for direct upload

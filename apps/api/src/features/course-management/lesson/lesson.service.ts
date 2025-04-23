@@ -68,6 +68,8 @@ export class LessonService {
    * @param onlyPublished Whether to only return published lessons
    * @param includeResources Whether to include lesson resources
    * @param includeMedia Whether to include lesson media
+   * @param userId User ID for authorization
+   * @param userRole User role for authorization bypass (admins)
    * @returns The lesson data
    */
   async findOne(
@@ -75,12 +77,16 @@ export class LessonService {
     onlyPublished: boolean,
     includeResources?: boolean,
     includeMedia?: boolean,
+    userId?: string,
+    userRole?: UserRole,
   ): Promise<Lesson> {
     return await this.lessonRepository.findOne(
       id,
       onlyPublished,
       includeResources,
       includeMedia,
+      userId,
+      userRole,
     );
   }
 

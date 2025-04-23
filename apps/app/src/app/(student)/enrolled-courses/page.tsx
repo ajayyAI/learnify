@@ -1,4 +1,3 @@
-import { onGetEnrolledCourses } from '@/actions/course';
 import {
   HydrationBoundary,
   QueryClient,
@@ -11,7 +10,7 @@ const EnrolledCoursesPage = async () => {
 
   await queryClient.prefetchQuery({
     queryKey: ['enrolled-courses'],
-    queryFn: () => onGetEnrolledCourses(),
+    // queryFn: () => onGetEnrolledCourses(),
   });
 
   return (

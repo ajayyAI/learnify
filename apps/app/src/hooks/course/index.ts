@@ -1,23 +1,24 @@
-import {
-  onGetCourse,
-  onGetCourses1,
-  onGetEnrolledCourses,
-  onGetLectureDetails,
-} from '@/actions/course';
 import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
 import type { CourseEditFormValues } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/schema';
 import type { ApiClientResponse } from '@/lib/api/types';
+import type { PaginationMeta } from '@/lib/api/types';
 import {
   createCourse,
   deleteCourse,
+  getAllCourses,
   getCourseById,
   getCourseBySlug,
   hardDeleteCourse,
   updateCourse,
   updateCourseStatus,
 } from '@/services';
+import type { CourseQueryParams } from '@/types';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import type { Course, PublishStatus } from '@learnify/types';
+import type {
+  Course,
+  PublishStatus,
+  TransformedCourse,
+} from '@learnify/types';
 import {
   type QueryKey,
   useMutation,
@@ -33,6 +34,7 @@ const getCourseBySlugQueryKey = (slug: string): QueryKey => [
   'slug',
   slug,
 ];
+const coursesQueryKey: QueryKey = ['courses'];
 
 /**
  * Hook for fetching a course by ID
@@ -62,19 +64,49 @@ export const useCourseById = ({
 /**
  * Hook for fetching a course by slug
  * @param slug - Course slug
- * @returns Query result containing course data
+ * @param options - Additional options like includeRelations
+ * @returns Query result containing course data with optional relations and metadata
  */
-export const useCourseBySlug = (slug: string) => {
+export const useCourseBySlug = ({
+  slug,
+  options: { includeRelations = false },
+}: {
+  slug: string;
+  options: { includeRelations?: boolean };
+}) => {
   return useQuery({
     queryKey: getCourseBySlugQueryKey(slug),
     queryFn: async () => {
-      const response: ApiClientResponse<Course> = await getCourseBySlug(slug);
+      const response: ApiClientResponse<Course | TransformedCourse> =
+        await getCourseBySlug(slug, { includeRelations });
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to fetch course');
       }
       return response.data;
     },
     enabled: !!slug,
+  });
+};
+
+/**
+ * Hook for fetching a list of courses
+ * @param params - Optional query parameters
+ * @returns Query result containing courses data and pagination metadata
+ */
+export const useCourses = (params?: CourseQueryParams) => {
+  return useQuery<{ courses: Course[]; pagination: PaginationMeta }, Error>({
+    queryKey: params ? [...coursesQueryKey, params] : coursesQueryKey,
+    queryFn: async () => {
+      const response = await getAllCourses(params);
+      if (!response.success || !response.data) {
+        throw new Error(response.error ?? 'Failed to fetch courses');
+      }
+      return {
+        courses: response.data.items,
+        pagination: response.data.pagination,
+      };
+    },
+    staleTime: 5 * 60 * 1000,
   });
 };
 
@@ -451,33 +483,4 @@ export const useUpdateCourseStatus = ({
     },
   });
   return { updateStatus: mutate, isUpdating: isPending };
-};
-
-// TODO: used in the client side
-export const useCourses = () => {
-  return useQuery({
-    queryKey: courseListQueryKey,
-    queryFn: () => onGetCourses1(),
-  });
-};
-
-export const useCourse = (slug: string) => {
-  return useQuery({
-    queryKey: getCourseBySlugQueryKey(slug),
-    queryFn: () => onGetCourse(slug),
-  });
-};
-
-export const useLecture = (lectureId: string) => {
-  return useQuery({
-    queryKey: ['admin', 'lecture', lectureId],
-    queryFn: () => onGetLectureDetails(lectureId),
-  });
-};
-
-export const useEnrolledCourses = () => {
-  return useQuery({
-    queryKey: ['admin', 'enrolled-courses'],
-    queryFn: onGetEnrolledCourses,
-  });
 };

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCourse } from '@/hooks/course';
+import { useCourseBySlug } from '@/hooks/course';
 import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
 import { useLectureStore } from '@/store/lecture';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@learnify/design-system/components/ui/accordion';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
+import type { CourseWithRelations } from '@learnify/types';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { LectureItem } from './lecture-item';
@@ -28,20 +29,24 @@ export const LectureSidebar = ({
   onLectureChange,
   onClose,
 }: LectureSidebarProps) => {
-  const { data, isLoading, error } = useCourse(slug);
+  const {
+    data: course,
+    isLoading,
+    error,
+  } = useCourseBySlug({ slug, options: { includeRelations: true } });
   const { openSections, setOpenSections, setCourseSections } =
     useLectureStore();
 
   useEffect(() => {
-    if (data?.course?.sections) {
-      setCourseSections(data.course.sections);
-      const completed = data.course.sections
-        .flatMap((s) => s.contents)
-        .filter((c) => c.isCompleted)
-        .map((c) => c.id);
-      useLectureStore.setState({ completedLectures: completed });
-    }
-  }, [data, setCourseSections]);
+    const chapters = (course as CourseWithRelations)?.chapters ?? [];
+    setCourseSections(chapters);
+    const completedIds = chapters.flatMap((chap) =>
+      chap.lessons
+        .filter((lesson) => lesson.isFreePreview)
+        .map((lesson) => lesson.id)
+    );
+    useLectureStore.setState({ completedLectures: completedIds });
+  }, [course, setCourseSections]);
 
   const isLectureActive = useCallback(
     (lectureId: string) => lectureId === activeLectureId,
@@ -56,14 +61,16 @@ export const LectureSidebar = ({
   );
 
   const activeSectionId = useMemo(() => {
-    if (!data?.course) return '';
-    for (const section of data.course.sections) {
-      if (section.contents.some((content) => content.id === activeLectureId)) {
+    if (!course) return '';
+    const chapters = (course as CourseWithRelations).chapters ?? [];
+    if (!chapters.length) return '';
+    for (const section of chapters) {
+      if (section.lessons?.some((lesson) => lesson.id === activeLectureId)) {
         return section.id;
       }
     }
     return '';
-  }, [data, activeLectureId]);
+  }, [course, activeLectureId]);
 
   const prevActiveLectureId = useRef(activeLectureId);
 
@@ -95,13 +102,17 @@ export const LectureSidebar = ({
     );
   }
 
-  if (!data?.course) {
+  if (!course) {
     return (
       <div className="p-4 text-center">
         <p className="text-muted-foreground">Failed to load course content</p>
       </div>
     );
   }
+
+  // Ensure we have chapters when relations are included
+  const courseWithRelations = course as CourseWithRelations;
+  const chapters = courseWithRelations.chapters ?? [];
 
   return (
     <div className="flex h-full flex-col border">
@@ -126,24 +137,26 @@ export const LectureSidebar = ({
         onValueChange={(values) => setOpenSections(values)}
         className="flex-1 overflow-y-auto"
       >
-        {data.course.sections.map((section) => (
+        {chapters.map((section) => (
           <AccordionItem key={section.id} value={section.id}>
             <AccordionTrigger className="px-4 py-2 transition-colors duration-200 hover:no-underline">
               <div className="flex flex-col items-start">
                 <span className="font-semibold text-sm">{section.title}</span>
                 <span className="text-muted-foreground text-xs">
-                  {section.contents.length} lectures &middot;{' '}
-                  {formatDuration(getSectionTotalDuration(section.contents))}
+                  {section?.lessons?.length ?? 0} lectures ·{' '}
+                  {formatDuration(
+                    getSectionTotalDuration(section?.lessons ?? [])
+                  )}
                 </span>
               </div>
             </AccordionTrigger>
             <AccordionContent>
               <div className="space-y-1 p-2">
-                {section.contents.map((content) => (
+                {section?.lessons?.map((lesson) => (
                   <LectureItem
-                    key={content.id}
-                    content={content}
-                    active={isLectureActive(content.id)}
+                    key={lesson.id}
+                    lesson={lesson}
+                    active={isLectureActive(lesson.id)}
                     onLectureChange={handleLectureChange}
                   />
                 ))}

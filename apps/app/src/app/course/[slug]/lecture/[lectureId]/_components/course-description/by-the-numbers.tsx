@@ -1,15 +1,16 @@
 'use client';
 
 import { formatDuration, getCourseLevelLabel } from '@/lib/utils';
-import type { TCourse } from '@learnify/types';
+import type { TransformedCourse } from '@learnify/types';
 
 interface ByTheNumbersProps {
-  course: TCourse;
+  course: TransformedCourse;
 }
 
 export function ByTheNumbers({ course }: ByTheNumbersProps) {
-  const totalLectures = course.sections.reduce(
-    (acc, section) => acc + section.contents.length,
+  const chapters = course.chapters ?? [];
+  const totalLectures = chapters.reduce(
+    (acc, chapter) => acc + (chapter.lessons?.length || 0),
     0
   );
   return (
@@ -21,7 +22,7 @@ export function ByTheNumbers({ course }: ByTheNumbersProps) {
       </div>
       <div>Captions: Yes</div>
       <div>Lectures: {totalLectures}</div>
-      <div>Video: {formatDuration(course.totalDuration)}</div>
+      <div>Video: {formatDuration(course.durationSeconds)}</div>
     </div>
   );
 }

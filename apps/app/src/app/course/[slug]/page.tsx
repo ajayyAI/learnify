@@ -1,12 +1,12 @@
-import { onGetCourse } from '@/actions/course';
 import BackdropGradient from '@/components/global/backdrop-gradient';
 import Navbar from '@/components/global/navbar';
+import { getCourseBySlug } from '@/services/course-service';
 import {
   HydrationBoundary,
   QueryClient,
   dehydrate,
 } from '@tanstack/react-query';
-import { CourseContent } from './_components/course-contents';
+import { CourseContent } from './_components/course-chapters';
 import { CourseDescription } from './_components/course-description';
 import { CourseHero } from './_components/course-hero';
 import { CourseInstructors } from './_components/instructors';
@@ -26,35 +26,43 @@ const CoursePage = async ({ params }: CoursePageProps) => {
   const { slug } = await params;
 
   await client.prefetchQuery({
-    queryKey: ['course', slug],
-    queryFn: () => onGetCourse(slug),
+    queryKey: ['course', 'slug', slug],
+    queryFn: async () => {
+      const res = await getCourseBySlug(slug, { includeRelations: true });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || 'Failed to fetch course');
+      }
+      return res.data;
+    },
   });
 
   return (
     <HydrationBoundary state={dehydrate(client)}>
+      <BackdropGradient
+        container="-z-10 fixed inset-0 overflow-hidden pointer-events-none"
+        className="top-10 left-10 h-[420px] w-[420px] opacity-30"
+      />
       <Navbar showMenu={false} />
-      <BackdropGradient className="h-[420px] w-[420px] opacity-30">
-        <div className="relative min-h-[400px]">
-          <div className="container mx-auto px-4">
-            <div className="mx-auto flex max-w-[1200px] flex-col gap-8 py-12 lg:flex-row">
-              {/* Main Content Column */}
-              <div className="flex flex-1 flex-col gap-8">
-                <CourseHero slug={slug} />
-                <CourseStats slug={slug} />
-                <WhatYoullLearnCard slug={slug} />
-                <CourseContent slug={slug} />
-                <CourseRequirements slug={slug} />
-                <CourseDescription slug={slug} />
-                <CourseInstructors slug={slug} />
-              </div>
-              {/* Sidebar (visible on large screens) */}
-              <div className="hidden lg:block lg:w-[330px]">
-                <CourseSidebar slug={slug} />
-              </div>
+      <div className="relative min-h-[400px]">
+        <div className="container mx-auto px-4">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-8 py-12 lg:flex-row">
+            {/* Main Content Column */}
+            <div className="flex flex-1 flex-col gap-8">
+              <CourseHero slug={slug} />
+              <CourseStats slug={slug} />
+              <WhatYoullLearnCard slug={slug} />
+              <CourseContent slug={slug} />
+              <CourseRequirements slug={slug} />
+              <CourseDescription slug={slug} />
+              <CourseInstructors slug={slug} />
+            </div>
+            {/* Sidebar (visible on large screens) */}
+            <div className="hidden lg:block lg:w-[330px]">
+              <CourseSidebar slug={slug} />
             </div>
           </div>
         </div>
-      </BackdropGradient>
+      </div>
     </HydrationBoundary>
   );
 };

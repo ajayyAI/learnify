@@ -1,6 +1,6 @@
 'use client';
 
-import { useRecentUsers } from '@/hooks/dashboard';
+import { useUsersTable } from '@/hooks/dashboard';
 import {
   Avatar,
   AvatarFallback,
@@ -18,8 +18,8 @@ import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 
 export const RecentUsers = () => {
-  const { data, isLoading, error } = useRecentUsers();
-  const recentUsers = data?.data || [];
+  const { data: users, isLoading, error } = useUsersTable();
+  const recentUsers = users || [];
 
   if (error) {
     return (
@@ -62,7 +62,7 @@ export const RecentUsers = () => {
                   className="flex items-center gap-4 rounded-md border p-4"
                 >
                   <Avatar>
-                    <AvatarImage src={user.image} alt={user.name} />
+                    <AvatarImage src={user.image || ''} alt={user.name} />
                     <AvatarFallback>
                       {user.name.substring(0, 2).toUpperCase()}
                     </AvatarFallback>

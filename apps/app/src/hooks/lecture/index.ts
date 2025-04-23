@@ -1,4 +1,3 @@
-import { onGetLectureDetails } from '@/actions/course';
 import { useLectureStore } from '@/store/lecture';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -16,7 +15,7 @@ export const useLectureNavigation = (slug: string) => {
   } = useLectureStore();
 
   const flattenedLectures = useMemo(
-    () => courseSections.flatMap((section) => section.contents),
+    () => courseSections.flatMap((section) => section.lessons),
     [courseSections]
   );
 
@@ -43,7 +42,7 @@ export const useLectureNavigation = (slug: string) => {
 
         await queryClient.prefetchQuery({
           queryKey: ['lecture', newLectureId],
-          queryFn: () => onGetLectureDetails(newLectureId),
+          // queryFn: () => onGetLectureDetails(newLectureId),
         });
 
         router.push(`/course/${slug}/lecture/${newLectureId}`);

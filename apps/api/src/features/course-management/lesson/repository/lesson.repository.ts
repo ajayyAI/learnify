@@ -7,7 +7,13 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { ContentType, Lesson, Prisma, PublishStatus } from "@prisma/client";
+import {
+  ContentType,
+  Lesson,
+  Prisma,
+  PublishStatus,
+  UserRole,
+} from "@prisma/client";
 import { PaginatedResponse } from "@learnify/types";
 import {
   CreateLessonDto,
@@ -200,6 +206,8 @@ export class LessonRepository extends BaseRepository {
    * @param id Lesson ID
    * @param onlyPublished Whether to only allow access to published lessons
    * @param includeResources Whether to include lesson resources
+   * @param userId User ID
+   * @param userRole User role
    * @returns The lesson data
    * @throws NotFoundException if the lesson is not found
    * @throws ForbiddenException if access is denied due to publication status
@@ -209,13 +217,16 @@ export class LessonRepository extends BaseRepository {
     onlyPublished: boolean,
     includeResources?: boolean,
     includeMedia?: boolean,
+    userId?: string,
+    userRole?: UserRole,
   ): Promise<Lesson> {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id },
       include: {
         chapter: {
           select: {
-            course: { select: { status: true } },
+            course: { select: { status: true, id: true } },
+            courseId: true,
           },
         },
         resources: includeResources
@@ -257,6 +268,26 @@ export class LessonRepository extends BaseRepository {
       throw new ForbiddenException(
         "Access denied for unpublished lesson or course",
       );
+    }
+
+    if (userRole !== UserRole.ADMIN && !lesson.isFreePreview) {
+      // Must be logged in
+      if (!userId) {
+        throw new ForbiddenException(
+          "Access denied: please login to access this lesson",
+        );
+      }
+      // Ensure user enrollment exists
+      const enrollment = await this.prisma.enrollment.findUnique({
+        where: {
+          userId_courseId: { userId, courseId: lesson.chapter.courseId },
+        },
+      });
+      if (!enrollment) {
+        throw new ForbiddenException(
+          "Access denied: user must be enrolled to access this lesson",
+        );
+      }
     }
 
     // Remove nested chapter data before returning

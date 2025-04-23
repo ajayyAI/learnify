@@ -2,11 +2,11 @@
 
 import { RatingStars } from '@/components/global/rating-star';
 import { formatDuration } from '@/lib/utils';
-import type { TCourse } from '@learnify/types';
+import type { Course, TransformedCourse } from '@learnify/types';
 import { Clock, Globe, Subtitles } from 'lucide-react';
 
 interface CourseHeaderProps {
-  course: TCourse;
+  course: Course | TransformedCourse;
 }
 
 export function CourseHeader({ course }: CourseHeaderProps) {
@@ -28,11 +28,11 @@ export function CourseHeader({ course }: CourseHeaderProps) {
       <div className="flex flex-col gap-4 py-2 sm:flex-row lg:gap-16">
         <div className="space-y-1">
           <div className="flex items-center gap-2 font-bold text-foreground text-xl">
-            {course.rating?.toFixed(1) || '0.0'}
-            <RatingStars rating={course.rating} />
+            {course.averageRating?.toFixed(1) || '0.0'}
+            <RatingStars rating={course.averageRating} />
           </div>
           <div className="text-muted-foreground text-sm">
-            ({course.reviews?.toLocaleString()} reviews)
+            ({course.reviewCount?.toLocaleString()} reviews)
           </div>
         </div>
 
@@ -45,7 +45,7 @@ export function CourseHeader({ course }: CourseHeaderProps) {
 
         <div className="space-y-1">
           <div className="font-bold text-foreground text-xl">
-            {formatDuration(course.totalDuration)}
+            {formatDuration(course.durationSeconds)}
           </div>
           <div className="text-muted-foreground text-sm">Duration</div>
         </div>
@@ -56,10 +56,10 @@ export function CourseHeader({ course }: CourseHeaderProps) {
           <Clock className="h-4 w-4" />
           <span className="text-foreground text-sm">
             Last updated{' '}
-            {course.updatedAt?.toLocaleDateString('en-US', {
+            {course.lastContentUpdateAt?.toLocaleString('en-US', {
+              year: 'numeric',
               month: 'long',
               day: 'numeric',
-              year: 'numeric',
             })}
           </span>
         </div>

@@ -1,9 +1,10 @@
 'use client';
 
-import { useCourse } from '@/hooks/course';
+import { useCourseBySlug } from '@/hooks/course';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
+import type { TransformedCourse } from '@learnify/types';
 import { AlertCircle } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { ByTheNumbers } from './by-the-numbers';
@@ -21,7 +22,12 @@ interface CourseDescriptionProps {
 }
 
 export function CourseDescription({ slug }: CourseDescriptionProps) {
-  const { data, isLoading, error, refetch } = useCourse(slug);
+  const {
+    data: course,
+    isLoading,
+    error,
+    refetch,
+  } = useCourseBySlug({ slug, options: { includeRelations: true } });
 
   if (isLoading) {
     return (
@@ -51,7 +57,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
     );
   }
 
-  if (!data?.course) {
+  if (!course) {
     return (
       <section className="mx-auto max-w-5xl px-4 py-4 lg:px-12">
         <div className="p-4 text-center text-muted-foreground text-sm">
@@ -61,42 +67,41 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
     );
   }
 
-  const { course } = data;
-
   return (
     <section className="mx-auto max-w-5xl px-4 py-4 lg:px-12">
-      <ReadMore id="course-description-read-more" maxHeight={550}>
-        <CourseHeader course={course} />
-        <Separator className="my-2" />
-        <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
-          <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
-            By the Numbers
-          </div>
-          <div className="w-full sm:w-2/3">
-            <ByTheNumbers course={course} />
-          </div>
-        </div>
-        <Separator className="my-2" />
+      <CourseHeader course={course} />
+      <Separator className="my-2" />
 
-        <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
-          <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
-            Description
-          </div>
-          <div className="w-full sm:w-2/3">
+      <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
+        <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
+          By the Numbers
+        </div>
+        <div className="w-full sm:w-2/3">
+          <ByTheNumbers course={course as TransformedCourse} />
+        </div>
+      </div>
+      <Separator className="my-2" />
+
+      <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
+        <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
+          Description
+        </div>
+        <div className="w-full sm:w-2/3">
+          <ReadMore id="course-description-read-more">
             <Description course={course} />
-          </div>
+          </ReadMore>
         </div>
-        <Separator className="my-2" />
+      </div>
+      <Separator className="my-2" />
 
-        <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
-          <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
-            Instructors
-          </div>
-          <div className="w-full sm:w-2/3">
-            <CourseInstructors course={course} />
-          </div>
+      <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
+        <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
+          Instructors
         </div>
-      </ReadMore>
+        <div className="w-full sm:w-2/3">
+          <CourseInstructors course={course} />
+        </div>
+      </div>
     </section>
   );
 }

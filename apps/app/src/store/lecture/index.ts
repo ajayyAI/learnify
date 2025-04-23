@@ -1,17 +1,17 @@
-import type { TCourse } from '@learnify/types';
+import type { CourseChapterWithLessons } from '@learnify/types';
 import { create } from 'zustand';
 
 interface LectureStoreState {
   activeLectureId: string;
   isNavigating: boolean;
   openSections: string[];
-  courseSections: TCourse['sections'];
+  courseSections: CourseChapterWithLessons[];
   completedLectures: string[];
   setActiveLecture: (lectureId: string) => void;
   setNavigating: (value: boolean) => void;
   setOpenSections: (sections: string[]) => void;
   addOpenSection: (sectionId: string) => void;
-  setCourseSections: (sections: TCourse['sections']) => void;
+  setCourseSections: (sections: CourseChapterWithLessons[]) => void;
   toggleLectureCompleted: (lectureId: string) => void;
 }
 

@@ -1,7 +1,8 @@
 'use client';
 
-import { useCourse } from '@/hooks/course';
+import { useCourseBySlug } from '@/hooks/course';
 import { Badge } from '@learnify/design-system/components/ui/badge';
+import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { Clock, Globe, Subtitles } from 'lucide-react';
 import Link from 'next/link';
 import { MobileCourseInfo } from './course-info-mobile';
@@ -11,15 +12,45 @@ interface CourseHeroProps {
 }
 
 export function CourseHero({ slug }: CourseHeroProps) {
-  const { data, isLoading } = useCourse(slug);
-  const course = data?.course;
+  const { data: course, isLoading } = useCourseBySlug({
+    slug,
+    options: { includeRelations: true },
+  });
 
   if (isLoading || !course) {
-    return <div>Loading...</div>;
+    return (
+      <div className="flex-1">
+        <div className="mb-8 space-y-6 lg:hidden">
+          <Skeleton className="aspect-video h-[200px] w-full rounded-xl" />
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-24 rounded-full" />
+            <Skeleton className="h-8 w-3/4 rounded-md" />
+            <Skeleton className="h-6 w-2/3 rounded-md" />
+          </div>
+        </div>
+        <div className="hidden lg:block">
+          <Skeleton className="h-6 w-24 rounded-full" />
+          <Skeleton className="my-4 h-10 w-3/4 rounded-md" />
+          <Skeleton className="mb-6 h-6 w-2/3 rounded-md" />
+          <div className="space-y-4">
+            <Skeleton className="h-5 w-1/2 rounded-md" />
+            <div className="flex flex-wrap items-center gap-6">
+              <Skeleton className="h-5 w-32 rounded-md" />
+              <Skeleton className="h-5 w-24 rounded-md" />
+              <Skeleton className="h-5 w-28 rounded-md" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
-  const updatedAt = course.updatedAt ? new Date(course.updatedAt) : new Date();
-  const formattedDate = updatedAt.toLocaleDateString('en-US', {
+  // Use lastContentUpdateAt from TransformedCourse instead of updatedAt
+  const lastUpdateDate = course.lastContentUpdateAt
+    ? new Date(course.lastContentUpdateAt)
+    : new Date();
+
+  const formattedDate = lastUpdateDate.toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
@@ -29,9 +60,11 @@ export function CourseHero({ slug }: CourseHeroProps) {
     <div className="flex-1">
       <MobileCourseInfo course={course} />
       <div className="hidden lg:block">
-        <Badge>{course.category.name}</Badge>
+        {course.category?.name ? (
+          <Badge variant="secondary">{course.category.name}</Badge>
+        ) : null}
         <h1 className="my-4 font-bold text-4xl text-white">{course.title}</h1>
-        <p className="mb-6 font-medium text-gray-200 text-xl">
+        <p className="mb-6 font-medium text-gray-200/80 text-xl">
           {course.subtitle}
         </p>
         <div className="space-y-4 text-gray-300 text-sm">
@@ -39,13 +72,13 @@ export function CourseHero({ slug }: CourseHeroProps) {
             Created by&nbsp;
             {course.instructors?.map((instructor, i) => (
               <Link
-                key={instructor.instructorId}
+                key={instructor.instructor.id}
                 href="#"
                 className="text-purple-400 hover:text-purple-300"
               >
                 <span>
                   {instructor.instructor.name}
-                  {i < course.instructors.length - 1 && ', '}
+                  {i < (course.instructors?.length || 0) - 1 && ', '}
                 </span>
               </Link>
             ))}

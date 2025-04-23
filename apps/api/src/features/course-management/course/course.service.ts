@@ -92,7 +92,7 @@ export class CourseService {
    * @param includeRelations - Whether to include related data
    * @returns Course object
    */
-  async findBySlug(slug: string, includeRelations = false): Promise<Course> {
+  async findBySlug(slug: string, includeRelations = false) {
     this.logger.debug(`Fetching course by slug: ${slug}`);
     try {
       return await this.courseQueryService.findBySlug(slug, includeRelations);

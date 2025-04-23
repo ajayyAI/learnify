@@ -2,7 +2,7 @@
 
 import GlassSheet from '@/components/global/glass-sheet';
 import { useSession } from '@/hooks/session';
-import { Logout, LearnifyLogo } from '@/icons';
+import { LearnifyLogo } from '@/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { MenuIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -13,44 +13,49 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
   const { user } = useSession();
 
   return (
-    <div className="sticky top-0 z-50 flex w-full items-center justify-between py-5 sm:container">
-      <Link href="/">
-        <div className="flex items-center gap-2">
+    <nav className="sticky top-0 z-50">
+      <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center px-4 py-3 sm:px-6 lg:px-8">
+        <Link href="/" className="col-start-1 flex flex-shrink-0 items-center">
           <LearnifyLogo />
-          <p className="hidden font-bold text-sm sm:block sm:text-2xl">
-            learnify
-          </p>
+          <span className="ml-2 font-bold text-white text-xl">learnify</span>
+        </Link>
+        <div className="col-start-2 flex justify-center">
+          {showMenu && (
+            <div className="hidden lg:flex lg:space-x-8">
+              <Menu orientation="desktop" />
+            </div>
+          )}
         </div>
-      </Link>
-      {showMenu && <Menu orientation="desktop" />}
-      <div className="flex sm:gap-2">
-        {user ? (
-          <UserWidget />
-        ) : (
-          <Link href="/sign-in">
-            <Button
-              variant="outline"
-              className="flex gap-2 rounded-2xl border-themeGray bg-themeBlack hover:bg-themeGray"
+        <div className="col-start-3 flex flex-shrink-0 items-center gap-4">
+          {user ? (
+            <UserWidget />
+          ) : (
+            <Link href="/sign-in">
+              <Button
+                variant="outline"
+                className="rounded-md border-themeGray bg-themeBlack px-3 py-2 font-medium text-sm text-white transition-colors duration-150 ease-in-out hover:bg-themeGray"
+              >
+                Login
+              </Button>
+            </Link>
+          )}
+          <div className="lg:hidden">
+            <GlassSheet
+              triggerClass=""
+              trigger={
+                <Button variant="ghost" className="p-2">
+                  <MenuIcon size={24} />
+                </Button>
+              }
+              title="Mobile navigation"
+              description="Navigate the site"
             >
-              <Logout />
-              Login
-            </Button>
-          </Link>
-        )}
-        <GlassSheet
-          triggerClass="lg:hidden"
-          trigger={
-            <Button variant="ghost" className="hover:bg-transparent">
-              <MenuIcon size={30} />
-            </Button>
-          }
-          title="Mobile Navigation Menu"
-          description="Use this menu to navigate the site."
-        >
-          <Menu orientation="mobile" />
-        </GlassSheet>
+              <Menu orientation="mobile" />
+            </GlassSheet>
+          </div>
+        </div>
       </div>
-    </div>
+    </nav>
   );
 };
 

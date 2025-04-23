@@ -1,15 +1,15 @@
 'use client';
 
 import { HtmlParser } from '@/components/global/html-parser';
-import type { TCourse } from '@learnify/types';
+import type { Course, TransformedCourse } from '@learnify/types';
 
 interface DescriptionProps {
-  course: TCourse;
+  course: Course | TransformedCourse;
 }
 
 export function Description({ course }: DescriptionProps) {
   return (
-    <div className="space-y-3">
+    <div>
       <HtmlParser
         html={course.description || '<p>No description available</p>'}
       />

@@ -9,7 +9,7 @@ const authRoutes = [
   '/verify-email',
 ];
 
-const protectedRoutes = ['/profile', '/enrolled-courses', '/course'];
+const protectedRoutes = ['/profile', '/enrolled-courses'];
 
 export async function middleware(request: NextRequest) {
   try {

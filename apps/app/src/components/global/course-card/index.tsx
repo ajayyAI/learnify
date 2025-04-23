@@ -1,66 +1,90 @@
 'use client';
 
 import { RatingStars } from '@/components/global/rating-star';
-import { truncateString } from '@/lib/utils';
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from '@learnify/design-system/components/ui/card';
-import type { TCourse } from '@learnify/types';
+import type { Course } from '@learnify/types';
 import Image from 'next/image';
 import Link from 'next/link';
 
-const CourseCard = ({ course }: { course: TCourse }) => {
+const formatCurrency = (value: number): string =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(value);
+
+const CourseCard = ({ course }: { course: Course }) => {
+  const originalPrice = course.price;
+  const salePriceNum = course.salePrice ? Number(course.salePrice) : 0;
+  const hasSale = salePriceNum > 0 && salePriceNum < originalPrice;
+  const formattedOriginal = formatCurrency(originalPrice);
+  const formattedSale = hasSale ? formatCurrency(salePriceNum) : null;
+  const firstInstructor = course.instructors?.[0]?.instructor;
+
   return (
     <Link href={`/course/${course.slug}`} className="block">
       <Card className="min-h-[320px] w-full overflow-hidden rounded-lg border bg-themeGray/30 shadow-md transition-shadow duration-300 hover:bg-themeGray/50 hover:shadow-lg">
         <div className="relative aspect-video w-full">
           <Image
-            src={course.thumbnail?.url || ''}
+            src={course.thumbnailUrl || ''}
             alt={course.title}
             fill
             className="object-cover"
+            sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            priority
           />
         </div>
         <CardContent className="flex h-[calc(100%-8rem)] flex-col justify-between p-3">
           <div>
             <CardHeader className="p-0">
-              <CardTitle className="font-semibold text-base text-white">
-                {truncateString(course.title)}
+              <CardTitle
+                className="overflow-hidden break-normal font-semibold text-white text-xl"
+                style={{
+                  display: '-webkit-box',
+                  WebkitBoxOrient: 'vertical',
+                  WebkitLineClamp: 2,
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {course.title}
               </CardTitle>
             </CardHeader>
-            <p className="mt-1 line-clamp-2 text-gray-300 text-xs">
-              {truncateString(course.subtitle)}
-            </p>
-          </div>
-          <div>
+            <div className="mt-2 flex flex-col">
+              <span className="text-gray-400 text-xs">
+                By {firstInstructor?.name ?? 'Unknown Instructor'}
+              </span>
+            </div>
             <div className="mt-2 flex items-center">
+              <span className="mr-1 font-medium text-md text-white">
+                {course.averageRating.toFixed(1)}
+              </span>
               <RatingStars
-                rating={course.rating}
-                reviews={course.reviews || 0}
+                rating={course.averageRating || 0}
+                reviews={course.reviewCount || 0}
+                className="space-x-0.5"
               />
             </div>
+
             <div className="mt-2 flex items-center">
-              <span className="font-bold text-lg text-white">
-                &#x20B9;
-                {course.discountPrice && course.price > course.discountPrice
-                  ? course.discountPrice
-                  : course.price}
-              </span>
-              {course.discountPrice && course.price > course.discountPrice && (
-                <span className="ml-1 text-gray-500 text-xs line-through">
-                  &#x20B9;{course.price}
+              {hasSale && formattedSale ? (
+                <span className="flex items-baseline">
+                  <span className="mr-2 font-semibold text-primary-400">
+                    {formattedSale}
+                  </span>
+                  <span className="text-gray-400 line-through">
+                    {formattedOriginal}
+                  </span>
+                </span>
+              ) : (
+                <span className="font-semibold text-lg text-white">
+                  {formattedOriginal}
                 </span>
               )}
-            </div>
-            <div>
-              <span className="text-gray-400 text-xs">
-                By{' '}
-                {course.instructors?.[0]?.instructor?.name ||
-                  'Unknown Instructor'}
-              </span>
             </div>
           </div>
         </CardContent>

@@ -1,6 +1,7 @@
 import './web.css';
 import '@learnify/design-system/styles/globals.css';
 import { ReactQueryProvider } from '@/providers/react-query';
+import { SessionProvider } from '@/providers/session-provider';
 import { DesignSystemProvider } from '@learnify/design-system';
 import { fonts } from '@learnify/design-system/lib/fonts';
 import { cn } from '@learnify/design-system/lib/utils';
@@ -31,7 +32,9 @@ export default function RootLayout({ children }: RootLayoutProperties) {
     >
       <body>
         <DesignSystemProvider>
-          <ReactQueryProvider>{children}</ReactQueryProvider>
+          <ReactQueryProvider>
+            <SessionProvider>{children}</SessionProvider>
+          </ReactQueryProvider>
         </DesignSystemProvider>
       </body>
     </html>

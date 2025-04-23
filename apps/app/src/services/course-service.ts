@@ -5,7 +5,7 @@ import type {
   TransformedPaginatedResponse,
 } from '@/lib/api/types';
 import type { CourseQueryParams } from '@/types';
-import type { Course } from '@learnify/types';
+import type { Course, TransformedCourse } from '@learnify/types';
 import { COURSE_BASE_PATH } from './constants';
 
 // Type aliases for immutability, consistent with the category service
@@ -76,12 +76,21 @@ export const getCourseById = async (
 /**
  * Gets a course by its slug
  * @param slug - Course slug
+ * @param includeRelations - Whether to include relations
  * @returns Course data
  */
 export const getCourseBySlug = async (
-  slug: string
-): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/slug/${slug}`);
+  slug: string,
+  { includeRelations = false }: { includeRelations?: boolean }
+): Promise<ApiClientResponse<Course | TransformedCourse>> => {
+  return await apiClient<Course | TransformedCourse>(
+    `${COURSE_BASE_PATH}/slug/${slug}`,
+    {
+      params: {
+        includeRelations,
+      },
+    }
+  );
 };
 
 /**

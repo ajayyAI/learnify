@@ -1,11 +1,7 @@
-import { useSession as useAuthSession } from '@/lib/auth-client';
+import { useSessionContext } from '@/providers/session-provider';
 
-export const useSession = () => {
-  const { data, error, isPending } = useAuthSession();
-  return {
-    session: data?.session,
-    user: data?.user,
-    isPending,
-    error,
-  };
-};
+/**
+ * Custom hook for accessing session data with optimized rendering
+ * @returns Session data including user, session status and error
+ */
+export const useSession = useSessionContext;

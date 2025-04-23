@@ -1,4 +1,12 @@
-import { ContentType, CourseLevel, type TCourse } from '@learnify/types';
+import { ContentType, CourseLevel } from '@learnify/types';
+
+export interface LessonWithDuration {
+  id: string;
+  title: string;
+  contentType: ContentType;
+  durationSeconds?: number | null;
+  isFreePreview?: boolean;
+}
 
 export const truncateString = (string: string) => {
   return `${string.slice(0, 60)}...`;
@@ -22,7 +30,7 @@ export const calculateDiscountPercentage = (
 export const formatDuration = (seconds: number) => {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  return hours > 0 ? `${hours}hr ${minutes}min` : `${minutes}min`;
+  return hours > 0 ? `${hours} hr ${minutes} min` : `${minutes} min`;
 };
 
 export const formatTime = (seconds: number) => {
@@ -32,28 +40,28 @@ export const formatTime = (seconds: number) => {
 };
 
 export const getSectionTotalDuration = (
-  contents: TCourse['sections'][number]['contents']
+  lessons: LessonWithDuration[]
 ): number =>
-  contents.reduce((acc, content) => {
+  lessons.reduce((acc, lesson) => {
     if (
-      (content.type === ContentType.VIDEO ||
-        content.type === ContentType.DOCUMENT) &&
-      typeof content.duration === 'number'
+      (lesson.contentType === ContentType.VIDEO ||
+        lesson.contentType === ContentType.DOCUMENT) &&
+      typeof lesson.durationSeconds === 'number'
     ) {
-      return acc + content.duration;
+      return acc + lesson.durationSeconds;
     }
     return acc;
   }, 0);
 
 export const renderContentDuration = (
-  content: TCourse['sections'][number]['contents'][number]
-) => {
+  lesson: LessonWithDuration
+): string | null => {
   if (
-    (content.type === ContentType.VIDEO ||
-      content.type === ContentType.DOCUMENT) &&
-    typeof content.duration === 'number'
+    (lesson.contentType === ContentType.VIDEO ||
+      lesson.contentType === ContentType.DOCUMENT) &&
+    typeof lesson.durationSeconds === 'number'
   ) {
-    return formatTime(content.duration);
+    return formatTime(lesson.durationSeconds);
   }
   return null;
 };

@@ -1,6 +1,7 @@
 'use client';
 
-import { useLecture } from '@/hooks/course';
+import { useLessonVideoData, useLessonVideoPreviewData } from '@/hooks/assets';
+import { useLesson } from '@/hooks/course-lessons';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { ContentType } from '@learnify/types/dist';
 import { AlertCircle, Loader2 } from 'lucide-react';
@@ -38,8 +39,25 @@ export const LectureMediaPlayer = ({
   disablePrevious,
   disableNext,
 }: LectureMediaPlayerProps) => {
-  const { data, isLoading, error, refetch } = useLecture(lectureId);
-  const showLoader = isLoading || isNavigating;
+  const {
+    data: lesson,
+    isLoading: isLessonLoading,
+    error: lessonError,
+    refetch: refetchLesson,
+  } = useLesson(lectureId);
+  const isVideo = lesson?.contentType === ContentType.VIDEO;
+  const isDocument = lesson?.contentType === ContentType.DOCUMENT;
+  const isFreePreview = isVideo && lesson.isFreePreview;
+  const { data: previewData, isLoading: isPreviewLoading } =
+    useLessonVideoPreviewData(lectureId, { enabled: isFreePreview });
+  const { data: videoData, isLoading: isVideoDataLoading } = useLessonVideoData(
+    lectureId,
+    { enabled: isVideo && !isFreePreview }
+  );
+  const showLoader =
+    isLessonLoading ||
+    isNavigating ||
+    (isFreePreview ? isPreviewLoading : isVideoDataLoading);
 
   if (showLoader) {
     return (
@@ -49,18 +67,18 @@ export const LectureMediaPlayer = ({
     );
   }
 
-  if (error || !data?.lecture) {
+  if (lessonError || !lesson) {
     return (
       <div className="flex aspect-video w-full flex-col items-center justify-center bg-black/80">
         <div className="flex flex-col items-center gap-2 text-center">
           <AlertCircle className="h-10 w-10 text-red-500" aria-hidden="true" />
           <p className="text-lg text-white">
-            {error?.message || 'Failed to load content'}
+            {lessonError?.message || 'Failed to load content'}
           </p>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => refetch()}
+            onClick={() => refetchLesson()}
             className="mt-2 cursor-pointer rounded-lg bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"
           >
             Retry
@@ -70,10 +88,10 @@ export const LectureMediaPlayer = ({
     );
   }
 
-  if (data.lecture.type === ContentType.DOCUMENT) {
+  if (isDocument) {
     return (
       <DocumentViewer
-        content={data.lecture?.content?.text || ''}
+        content={lesson.content?.body || ''}
         onPrevious={onPrevious}
         onNext={onNext}
         disablePrevious={disablePrevious}
@@ -82,14 +100,23 @@ export const LectureMediaPlayer = ({
     );
   }
 
-  const { playbackId, playbackToken, title, poster } = data.lecture;
+  // Video playback: full or preview
+  const playbackData = isFreePreview ? previewData : videoData;
+  if (!playbackData) {
+    return (
+      <div className="flex aspect-video w-full items-center justify-center bg-black/80">
+        <p className="text-white">Video unavailable</p>
+      </div>
+    );
+  }
+  const { playbackId, tokens, thumbnailUrl } = playbackData;
   return (
     <div className="group relative aspect-video w-full">
       <BaseVideoPlayer
-        title={title}
+        title={lesson.title}
         playbackId={playbackId}
-        playbackToken={playbackToken}
-        poster={poster}
+        playbackToken={tokens?.playback.token}
+        poster={thumbnailUrl}
         startTime={0}
       />
       <NavigationOverlay

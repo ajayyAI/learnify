@@ -1,18 +1,18 @@
+import type { EnrolledCourse } from '@/hooks/student';
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from '@learnify/design-system/components/ui/card';
-import type { TCourse } from '@learnify/types';
 import Image from 'next/image';
 import Link from 'next/link';
 
 interface EnrolledCourseCardProps {
-  course: TCourse;
+  course: EnrolledCourse;
 }
 const EnrolledCourseCard = ({ course }: EnrolledCourseCardProps) => {
-  const { progress = 0 } = course;
+  const progress = course.progressPercentage;
   const instructorName =
     course.instructors?.[0]?.instructor?.name || 'Unknown Instructor';
 
@@ -25,7 +25,7 @@ const EnrolledCourseCard = ({ course }: EnrolledCourseCardProps) => {
       <Card className="min-h-[220px] w-full overflow-hidden rounded-lg border bg-themeGray/30 shadow-md transition-shadow duration-300 hover:bg-themeGray/50 hover:shadow-lg">
         <div className="relative aspect-video w-full">
           <Image
-            src={course.thumbnail?.url || ''}
+            src={course.thumbnailUrl || ''}
             alt={course.title}
             fill
             className="object-cover"

@@ -1,4 +1,4 @@
-import { onGetCourse } from '@/actions/course';
+import { getCourseBySlug } from '@/services/course-service';
 import {
   HydrationBoundary,
   QueryClient,
@@ -21,7 +21,13 @@ export default async function LectureLayout({ params }: LectureLayoutProps) {
 
   await queryClient.prefetchQuery({
     queryKey: ['course', slug],
-    queryFn: () => onGetCourse(slug),
+    queryFn: async () => {
+      const res = await getCourseBySlug(slug, { includeRelations: true });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || 'Failed to fetch course');
+      }
+      return res.data;
+    },
   });
 
   return (

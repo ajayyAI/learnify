@@ -5,21 +5,32 @@ import { formatDuration } from '@/lib/utils';
 import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
-import type { TCourse } from '@learnify/types';
+import type { ContentType, Resource } from '@learnify/types';
 import { Download, FileText, PlayCircle } from 'lucide-react';
 import { memo } from 'react';
 
+type Lesson = {
+  id: string;
+  title: string;
+  description?: string | null;
+  displayOrder?: number;
+  durationSeconds?: number | null;
+  contentType: ContentType;
+  isFreePreview: boolean;
+  resources?: Readonly<Resource>[];
+};
+
 interface LectureItemProps {
-  content: TCourse['sections'][number]['contents'][number];
+  lesson: Lesson;
   active: boolean;
   onLectureChange: (lectureId: string) => void;
   onToggleCompleted?: (lectureId: string, completed: boolean) => void;
 }
 
 export const LectureItem = memo(
-  ({ content, active, onLectureChange }: LectureItemProps) => {
+  ({ lesson, active, onLectureChange }: LectureItemProps) => {
     const leftIcon =
-      content.type === 'VIDEO' ? (
+      lesson.contentType === 'VIDEO' ? (
         <PlayCircle
           className={`h-4 w-4 ${
             active ? 'text-purple-400' : 'text-muted-foreground'
@@ -37,7 +48,7 @@ export const LectureItem = memo(
 
     const { toggleLectureCompleted, completedLectures } = useLectureStore();
 
-    const downloadIcon = content.resources && content.resources.length > 0 && (
+    const downloadIcon = lesson.resources && lesson.resources.length > 0 && (
       <DropDown
         title="Download Resources"
         trigger={
@@ -54,10 +65,10 @@ export const LectureItem = memo(
         }
       >
         <ul className="flex flex-col space-y-1">
-          {content.resources.map((resource, index) => (
+          {lesson.resources.map((resource, index) => (
             <li key={index}>
               <a
-                href={resource.url}
+                href={resource.title}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-400 text-sm hover:underline"
@@ -72,14 +83,14 @@ export const LectureItem = memo(
     );
 
     const handleToggle = () => {
-      toggleLectureCompleted(content.id);
+      toggleLectureCompleted(lesson.id);
     };
 
     return (
       <Button
         variant={active ? 'secondary' : 'ghost'}
         className="w-full p-2 text-left"
-        onClick={() => onLectureChange(content.id)}
+        onClick={() => onLectureChange(lesson.id)}
         aria-current={active ? 'true' : 'false'}
         asChild
       >
@@ -87,10 +98,10 @@ export const LectureItem = memo(
           <div className="flex items-center gap-2">
             {leftIcon}
             <div className="flex flex-col items-start">
-              <span className="text-sm">{content.title}</span>
-              {content.duration && (
+              <span className="text-sm">{lesson.title}</span>
+              {lesson.durationSeconds && (
                 <span className="text-muted-foreground text-xs">
-                  {formatDuration(content.duration)}
+                  {formatDuration(lesson.durationSeconds)}
                 </span>
               )}
             </div>
@@ -98,7 +109,7 @@ export const LectureItem = memo(
           <div className="flex items-center gap-2">
             {downloadIcon}
             <Checkbox
-              checked={completedLectures.includes(content.id)}
+              checked={completedLectures.includes(lesson.id)}
               onCheckedChange={handleToggle}
               onClick={(e) => e.stopPropagation()}
               className="h-4 w-4 cursor-pointer data-[state=checked]:border-purple-500 data-[state=checked]:bg-purple-400 data-[state=checked]:hover:bg-purple-300"

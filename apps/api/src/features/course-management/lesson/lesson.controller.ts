@@ -75,7 +75,7 @@ export class LessonController {
    * Get all lessons with pagination and filtering
    */
   @Get()
-  @Public()
+  @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get paginated list of lessons" })
   @ApiQuery({
@@ -191,14 +191,16 @@ export class LessonController {
     includeResources: boolean,
     @Query("includeMedia", new DefaultValuePipe(false), ParseBoolPipe)
     includeMedia: boolean,
-    @CurrentUser() user: { role: UserRole },
+    @CurrentUser() user?: { id: string; role: UserRole },
   ): Promise<Lesson> {
-    const onlyPublished = !user || user.role !== UserRole.ADMIN;
+    const onlyPublished = user?.role !== UserRole.ADMIN;
     return await this.lessonService.findOne(
       id,
       onlyPublished,
       includeResources,
       includeMedia,
+      user?.id,
+      user?.role,
     );
   }
 
@@ -304,6 +306,7 @@ export class LessonController {
    * Update progress for a specific lesson
    */
   @Patch(":id/progress")
+  @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Update progress for a lesson" })
   @ApiParam({ name: "id", description: "Lesson ID" })
@@ -341,6 +344,7 @@ export class LessonController {
    * Mark a lesson as completed
    */
   @Patch(":id/complete")
+  @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Mark a lesson as completed" })
   @ApiParam({ name: "id", description: "Lesson ID" })
@@ -379,6 +383,7 @@ export class LessonController {
    * Get progress for a specific lesson in an enrollment
    */
   @Get(":id/progress")
+  @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get progress for a specific lesson" })
   @ApiParam({ name: "id", description: "Lesson ID" })
@@ -417,6 +422,7 @@ export class LessonController {
    * Get all progress records for an enrollment
    */
   @Get("enrollment/:enrollmentId/progress")
+  @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get all progress records for an enrollment" })
   @ApiParam({ name: "enrollmentId", description: "Enrollment ID" })
