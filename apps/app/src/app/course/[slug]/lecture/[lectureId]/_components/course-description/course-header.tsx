@@ -10,6 +10,15 @@ interface CourseHeaderProps {
 }
 
 export function CourseHeader({ course }: CourseHeaderProps) {
+  const lastUpdateDate = course.lastContentUpdateAt
+    ? new Date(course.lastContentUpdateAt)
+    : new Date();
+
+  const formattedDate = lastUpdateDate.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
   return (
     <div className="space-y-6">
       {course.title && (
@@ -55,12 +64,7 @@ export function CourseHeader({ course }: CourseHeaderProps) {
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4" />
           <span className="text-foreground text-sm">
-            Last updated{' '}
-            {course.lastContentUpdateAt?.toLocaleString('en-US', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}
+            Last updated {formattedDate}
           </span>
         </div>
         <div className="flex flex-col gap-4 pt-3 sm:flex-row">

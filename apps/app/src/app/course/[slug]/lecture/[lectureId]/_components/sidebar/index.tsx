@@ -11,6 +11,7 @@ import {
 } from '@learnify/design-system/components/ui/accordion';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
+import { cn } from '@learnify/design-system/lib/utils';
 import type { CourseWithRelations } from '@learnify/types';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -83,6 +84,19 @@ export const LectureSidebar = ({
     }
   }, [activeLectureId, activeSectionId, openSections, setOpenSections]);
 
+  const chapters = (course as CourseWithRelations)?.chapters ?? [];
+
+  const lessonNumberMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    let count = 1;
+    chapters.forEach((section) => {
+      section.lessons?.forEach((lesson) => {
+        map[lesson.id] = count++;
+      });
+    });
+    return map;
+  }, [chapters]);
+
   if (error) {
     return (
       <div className="p-4 text-center">
@@ -110,23 +124,19 @@ export const LectureSidebar = ({
     );
   }
 
-  // Ensure we have chapters when relations are included
-  const courseWithRelations = course as CourseWithRelations;
-  const chapters = courseWithRelations.chapters ?? [];
-
   return (
     <div className="flex h-full flex-col border">
-      <div className="flex items-center justify-between border-b p-4 pr-2">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b px-4 py-3">
         <h2 className="font-semibold text-lg">Course Content</h2>
         {onClose && (
           <Button
             variant="ghost"
-            size="sm"
-            className="p-2"
+            size="icon"
+            className="rounded-full p-2 hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
             aria-label="Close sidebar"
             onClick={onClose}
           >
-            <X className="h-2 w-2" />
+            <X className="h-5 w-5" />
           </Button>
         )}
       </div>
@@ -137,33 +147,60 @@ export const LectureSidebar = ({
         onValueChange={(values) => setOpenSections(values)}
         className="flex-1 overflow-y-auto"
       >
-        {chapters.map((section) => (
-          <AccordionItem key={section.id} value={section.id}>
-            <AccordionTrigger className="px-4 py-2 transition-colors duration-200 hover:no-underline">
-              <div className="flex flex-col items-start">
-                <span className="font-semibold text-sm">{section.title}</span>
-                <span className="text-muted-foreground text-xs">
-                  {section?.lessons?.length ?? 0} lectures ·{' '}
-                  {formatDuration(
-                    getSectionTotalDuration(section?.lessons ?? [])
-                  )}
-                </span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <div className="space-y-1 p-2">
-                {section?.lessons?.map((lesson) => (
-                  <LectureItem
-                    key={lesson.id}
-                    lesson={lesson}
-                    active={isLectureActive(lesson.id)}
-                    onLectureChange={handleLectureChange}
-                  />
-                ))}
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
+        {chapters.map((section, sectionIdx) => {
+          const completedCount =
+            section.lessons?.filter((l) =>
+              useLectureStore.getState().completedLectures.includes(l.id)
+            ).length || 0;
+          const totalCount = section.lessons?.length || 0;
+          return (
+            <AccordionItem
+              key={section.id}
+              value={section.id}
+              className="border-b"
+            >
+              <AccordionTrigger
+                className={cn(
+                  'group bg-muted/20 px-4 py-3 font-semibold transition-colors duration-200 hover:no-underline',
+                  'bg-muted/50'
+                )}
+              >
+                <div className="flex w-full flex-col items-start">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate font-semibold text-base text-foreground">
+                      Section {sectionIdx + 1}:&nbsp;
+                      {section.title}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-2 text-muted-foreground text-xs">
+                    <span>
+                      {completedCount}/{totalCount} completed
+                    </span>
+                    <span aria-hidden="true">|</span>
+                    <span>
+                      {formatDuration(
+                        getSectionTotalDuration(section?.lessons ?? [])
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="p-0">
+                <div>
+                  {section?.lessons?.map((lesson) => (
+                    <LectureItem
+                      key={lesson.id}
+                      lesson={lesson}
+                      lessonNumber={lessonNumberMap[lesson.id]}
+                      active={isLectureActive(lesson.id)}
+                      onLectureChange={handleLectureChange}
+                    />
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          );
+        })}
       </Accordion>
     </div>
   );
