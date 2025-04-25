@@ -1,14 +1,15 @@
-'use client';
-
 import { formatDuration, getCourseLevelLabel } from '@/lib/utils';
-import type { TransformedCourse } from '@learnify/types';
+import type {
+  CourseWatchingData,
+  CourseWatchingResponse,
+} from '@learnify/types';
 
 interface ByTheNumbersProps {
-  course: TransformedCourse;
+  course: CourseWatchingData;
+  chapters: CourseWatchingResponse['chapters'];
 }
 
-export function ByTheNumbers({ course }: ByTheNumbersProps) {
-  const chapters = course.chapters ?? [];
+export function ByTheNumbers({ course, chapters }: ByTheNumbersProps) {
   const totalLectures = chapters.reduce(
     (acc, chapter) => acc + (chapter.lessons?.length || 0),
     0

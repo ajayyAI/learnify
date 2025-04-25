@@ -1,10 +1,9 @@
 'use client';
 
-import { useCourseBySlug } from '@/hooks/course';
+import { useCourseWatchingExperience } from '@/hooks/course-watching';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
-import type { TransformedCourse } from '@learnify/types';
 import { AlertCircle } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { ByTheNumbers } from './by-the-numbers';
@@ -23,11 +22,15 @@ interface CourseDescriptionProps {
 
 export function CourseDescription({ slug }: CourseDescriptionProps) {
   const {
-    data: course,
-    isLoading,
-    error,
-    refetch,
-  } = useCourseBySlug({ slug, options: { includeRelations: true } });
+    course,
+    chapters,
+    isCourseLoading: isLoading,
+    courseError: error,
+  } = useCourseWatchingExperience(slug);
+
+  const refetch = () => {
+    window.location.reload();
+  };
 
   if (isLoading) {
     return (
@@ -49,7 +52,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
           <p className="font-medium text-red-500 text-sm">
             Failed to load course description. Please try again.
           </p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
+          <Button variant="outline" size="sm" onClick={refetch}>
             Retry
           </Button>
         </div>
@@ -77,7 +80,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
           By the Numbers
         </div>
         <div className="w-full sm:w-2/3">
-          <ByTheNumbers course={course as TransformedCourse} />
+          <ByTheNumbers course={course} chapters={chapters ?? []} />
         </div>
       </div>
       <Separator className="my-2" />

@@ -1,12 +1,10 @@
-'use client';
-
 import { RatingStars } from '@/components/global/rating-star';
 import { formatDuration } from '@/lib/utils';
-import type { Course, TransformedCourse } from '@learnify/types';
+import type { CourseWatchingData } from '@learnify/types';
 import { Clock, Globe, Subtitles } from 'lucide-react';
 
 interface CourseHeaderProps {
-  course: Course | TransformedCourse;
+  course: CourseWatchingData;
 }
 
 export function CourseHeader({ course }: CourseHeaderProps) {

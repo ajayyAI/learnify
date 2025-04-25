@@ -7,6 +7,7 @@ import { CourseMutationService } from "./services/course-mutation.service";
 import { CourseQueryService } from "./services/course-query.service";
 import { CourseStatusService } from "./services/course-status.service";
 import { CourseValidationService } from "./services/course-validation.service";
+import { CourseWatchingService } from "./services/course-watching.service";
 
 @Module({
   imports: [PrismaModule],
@@ -16,6 +17,7 @@ import { CourseValidationService } from "./services/course-validation.service";
     CourseValidationService,
     CourseQueryService,
     CourseMutationService,
+    CourseWatchingService,
     CourseStatusService,
     CourseOwnerGuard,
   ],

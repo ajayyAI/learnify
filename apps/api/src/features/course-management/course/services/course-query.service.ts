@@ -110,10 +110,10 @@ export class CourseQueryService extends BaseRepository {
   }
 
   /**
-   * Find a course by its slug
+   * Find course by slug
    * @param slug - Course slug
-   * @param includeRelations - Whether to include related data (chapters, lessons, etc.)
-   * @returns Course data with optional relations and metadata
+   * @param includeRelations - Whether to include related data
+   * @returns Course object
    * @throws NotFoundException if course not found
    */
   async findBySlug(
@@ -290,57 +290,5 @@ export class CourseQueryService extends BaseRepository {
       videoLessonData._sum?.durationSeconds || 0;
 
     return transformedCourse;
-  }
-
-  /**
-   * Check if course exists by ID
-   * @param id - Course ID
-   * @returns true if course exists, false otherwise
-   */
-  async existsById(id: string): Promise<boolean> {
-    const count = await this.prisma.course.count({
-      where: { id, deletedAt: null },
-    });
-    return count > 0;
-  }
-
-  /**
-   * Check if course exists by slug
-   * @param slug - Course slug
-   * @returns true if course exists, false otherwise
-   */
-  async existsBySlug(slug: string): Promise<boolean> {
-    const count = await this.prisma.course.count({
-      where: { slug, deletedAt: null },
-    });
-    return count > 0;
-  }
-
-  /**
-   * Count active enrollments for a course
-   * @param courseId - Course ID
-   * @returns Number of active enrollments
-   */
-  async countActiveEnrollments(courseId: string): Promise<number> {
-    return await this.prisma.enrollment.count({
-      where: {
-        courseId,
-        status: "ACTIVE",
-      },
-    });
-  }
-
-  /**
-   * Count pending payments for a course
-   * @param courseId - Course ID
-   * @returns Number of pending payments
-   */
-  async countPendingPayments(courseId: string): Promise<number> {
-    return await this.prisma.payment.count({
-      where: {
-        courseId,
-        status: "PENDING",
-      },
-    });
   }
 }

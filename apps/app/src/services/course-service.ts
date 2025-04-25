@@ -76,12 +76,14 @@ export const getCourseById = async (
 /**
  * Gets a course by its slug
  * @param slug - Course slug
- * @param includeRelations - Whether to include relations
+ * @param options - Options for including relations and watching mode
+ * @param requestOptions - Additional request options like headers
  * @returns Course data
  */
 export const getCourseBySlug = async (
   slug: string,
-  { includeRelations = false }: { includeRelations?: boolean }
+  { includeRelations = false }: { includeRelations?: boolean } = {},
+  requestOptions?: { headers?: Record<string, string> }
 ): Promise<ApiClientResponse<Course | TransformedCourse>> => {
   return await apiClient<Course | TransformedCourse>(
     `${COURSE_BASE_PATH}/slug/${slug}`,
@@ -89,6 +91,7 @@ export const getCourseBySlug = async (
       params: {
         includeRelations,
       },
+      headers: requestOptions?.headers,
     }
   );
 };

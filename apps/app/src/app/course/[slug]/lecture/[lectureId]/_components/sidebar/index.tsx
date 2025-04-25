@@ -1,8 +1,7 @@
 'use client';
 
-import { useCourseBySlug } from '@/hooks/course';
+import { useCourseWatchingExperience } from '@/hooks/course-watching';
 import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
-import { useLectureStore } from '@/store/lecture';
 import {
   Accordion,
   AccordionContent,
@@ -10,11 +9,11 @@ import {
   AccordionTrigger,
 } from '@learnify/design-system/components/ui/accordion';
 import { Button } from '@learnify/design-system/components/ui/button';
+import { Progress } from '@learnify/design-system/components/ui/progress';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
-import type { CourseWithRelations } from '@learnify/types';
-import { X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { BookOpen, CheckCircle2, Clock, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LectureItem } from './lecture-item';
 
 interface LectureSidebarProps {
@@ -30,178 +29,232 @@ export const LectureSidebar = ({
   onLectureChange,
   onClose,
 }: LectureSidebarProps) => {
+  // Use the optimized course watching hook
   const {
-    data: course,
-    isLoading,
-    error,
-  } = useCourseBySlug({ slug, options: { includeRelations: true } });
-  const { openSections, setOpenSections, setCourseSections } =
-    useLectureStore();
+    course,
+    chapters,
+    progress,
+    updateLessonProgress,
+    isCourseLoading: isLoading,
+    courseError: error,
+  } = useCourseWatchingExperience(slug);
 
-  useEffect(() => {
-    const chapters = (course as CourseWithRelations)?.chapters ?? [];
-    setCourseSections(chapters);
-    const completedIds = chapters.flatMap((chap) =>
-      chap.lessons
-        .filter((lesson) => lesson.isFreePreview)
-        .map((lesson) => lesson.id)
+  // Find the active chapter ID
+  const activeChapterId = useMemo(() => {
+    if (!chapters || !activeLectureId) return null;
+
+    const chapter = chapters.find((chapter) =>
+      chapter.lessons.some((lesson) => lesson.id === activeLectureId)
     );
-    useLectureStore.setState({ completedLectures: completedIds });
-  }, [course, setCourseSections]);
 
-  const isLectureActive = useCallback(
-    (lectureId: string) => lectureId === activeLectureId,
-    [activeLectureId]
-  );
+    return chapter?.id || null;
+  }, [chapters, activeLectureId]);
 
-  const handleLectureChange = useCallback(
-    (lectureId: string) => {
-      onLectureChange(lectureId);
-    },
-    [onLectureChange]
-  );
+  // Track which sections are open
+  const [openSections, setOpenSections] = useState<string[]>([]);
 
-  const activeSectionId = useMemo(() => {
-    if (!course) return '';
-    const chapters = (course as CourseWithRelations).chapters ?? [];
-    if (!chapters.length) return '';
-    for (const section of chapters) {
-      if (section.lessons?.some((lesson) => lesson.id === activeLectureId)) {
-        return section.id;
-      }
-    }
-    return '';
-  }, [course, activeLectureId]);
-
-  const prevActiveLectureId = useRef(activeLectureId);
-
+  // Ensure active chapter is always in open sections
   useEffect(() => {
-    if (prevActiveLectureId.current !== activeLectureId && activeSectionId) {
-      if (!openSections.includes(activeSectionId)) {
-        setOpenSections([...openSections, activeSectionId]);
-      }
-      prevActiveLectureId.current = activeLectureId;
+    if (activeChapterId && !openSections.includes(activeChapterId)) {
+      setOpenSections((prev) => [...prev, activeChapterId]);
     }
-  }, [activeLectureId, activeSectionId, openSections, setOpenSections]);
+  }, [activeChapterId, openSections]);
 
-  const chapters = (course as CourseWithRelations)?.chapters ?? [];
+  // Calculate total course duration and completion stats
+  const { totalDuration, totalLessons, completedLessons } = useMemo(() => {
+    if (!chapters) {
+      return { totalDuration: 0, totalLessons: 0, completedLessons: 0 };
+    }
 
-  const lessonNumberMap = useMemo(() => {
-    const map: Record<string, number> = {};
-    let count = 1;
-    chapters.forEach((section) => {
-      section.lessons?.forEach((lesson) => {
-        map[lesson.id] = count++;
-      });
-    });
-    return map;
+    const total = chapters.reduce(
+      (acc, chapter) => {
+        const chapterDuration = getSectionTotalDuration(chapter.lessons);
+        const chapterLessons = chapter.lessons.length;
+        const chapterCompletedLessons = chapter.lessons.filter(
+          (lesson) => lesson.progress?.isCompleted
+        ).length;
+
+        return {
+          totalDuration: acc.totalDuration + chapterDuration,
+          totalLessons: acc.totalLessons + chapterLessons,
+          completedLessons: acc.completedLessons + chapterCompletedLessons,
+        };
+      },
+      { totalDuration: 0, totalLessons: 0, completedLessons: 0 }
+    );
+
+    return total;
   }, [chapters]);
 
-  if (error) {
+  // Calculate progress percentage
+  const progressPercentage = useMemo(() => {
+    if (totalLessons === 0) return 0;
+    return Math.round((completedLessons / totalLessons) * 100);
+  }, [completedLessons, totalLessons]);
+
+  // Handle accordion state changes
+  const handleAccordionChange = useCallback(
+    (value: string[]) => {
+      // Ensure active chapter is always open
+      if (activeChapterId && !value.includes(activeChapterId)) {
+        setOpenSections([...value, activeChapterId]);
+      } else {
+        setOpenSections(value);
+      }
+    },
+    [activeChapterId]
+  );
+
+  // Handle lesson completion toggle
+  const handleToggleCompletion = useCallback(
+    (lessonId: string) => {
+      if (!updateLessonProgress) return;
+
+      // Find the lesson
+      const lesson = chapters
+        ?.flatMap((c) => c.lessons)
+        .find((l) => l.id === lessonId);
+      if (!lesson) return;
+
+      // Toggle completion status
+      const newCompletionStatus = !(lesson.progress?.isCompleted || false);
+
+      // Update progress
+      updateLessonProgress(lessonId, {
+        isCompleted: newCompletionStatus,
+      });
+    },
+    [chapters, updateLessonProgress]
+  );
+
+  // Show loading state
+  if (isLoading) {
     return (
-      <div className="p-4 text-center">
-        <p className="text-red-500">
-          Error loading course content. Please try again.
+      <div className="space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-5 w-32 rounded-lg" />
+          <Skeleton className="h-5 w-16 rounded-lg" />
+        </div>
+        <Skeleton className="h-2 w-full rounded-full" />
+        <div className="flex justify-between text-xs">
+          <Skeleton className="h-3 w-24 rounded-lg" />
+          <Skeleton className="h-3 w-20 rounded-lg" />
+          <Skeleton className="h-3 w-16 rounded-lg" />
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state
+  if (error || !course || !chapters) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center p-4">
+        <p className="text-center text-muted-foreground text-sm">
+          Failed to load course content
         </p>
       </div>
     );
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex h-full flex-col border">
-        <Skeleton className="h-8 w-full rounded" />
-        <Skeleton className="h-[200px] w-full rounded" />
-      </div>
-    );
-  }
-
-  if (!course) {
-    return (
-      <div className="p-4 text-center">
-        <p className="text-muted-foreground">Failed to load course content</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-full flex-col border">
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b px-4 py-3">
-        <h2 className="font-semibold text-lg">Course Content</h2>
-        {onClose && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-full p-2 hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
-            aria-label="Close sidebar"
-            onClick={onClose}
-          >
-            <X className="h-5 w-5" />
-          </Button>
-        )}
+    <div className="flex h-full flex-col">
+      <div className="border-b p-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold">Course Content</h3>
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-full"
+              onClick={onClose}
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">Close sidebar</span>
+            </Button>
+          )}
+        </div>
+
+        <Progress
+          value={progress?.progressPercentage || progressPercentage}
+          className="mt-2 h-2"
+        />
+
+        <div className="mt-2 flex justify-between text-muted-foreground text-xs">
+          <div className="flex items-center gap-1">
+            <CheckCircle2 className="h-3 w-3" />
+            <span>
+              {progress?.completedLessons || completedLessons}/
+              {progress?.totalLessons || totalLessons} lessons
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Clock className="h-3 w-3" />
+            <span>{formatDuration(totalDuration)}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <BookOpen className="h-3 w-3" />
+            <span>{chapters.length} sections</span>
+          </div>
+        </div>
       </div>
 
-      <Accordion
-        type="multiple"
-        value={openSections}
-        onValueChange={(values) => setOpenSections(values)}
-        className="flex-1 overflow-y-auto"
-      >
-        {chapters.map((section, sectionIdx) => {
-          const completedCount =
-            section.lessons?.filter((l) =>
-              useLectureStore.getState().completedLectures.includes(l.id)
-            ).length || 0;
-          const totalCount = section.lessons?.length || 0;
-          return (
+      <div className="flex-1 overflow-y-auto">
+        <Accordion
+          type="multiple"
+          value={openSections}
+          onValueChange={handleAccordionChange}
+          className="w-full"
+        >
+          {chapters.map((chapter) => (
             <AccordionItem
-              key={section.id}
-              value={section.id}
-              className="border-b"
+              key={chapter.id}
+              value={chapter.id}
+              className={cn(
+                'border-0',
+                openSections.includes(chapter.id) && 'bg-muted/20'
+              )}
             >
-              <AccordionTrigger
-                className={cn(
-                  'group bg-muted/20 px-4 py-3 font-semibold transition-colors duration-200 hover:no-underline',
-                  'bg-muted/50'
-                )}
-              >
+              <AccordionTrigger className="px-4 py-3 hover:no-underline">
                 <div className="flex w-full flex-col items-start">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-semibold text-base text-foreground">
-                      Section {sectionIdx + 1}:&nbsp;
-                      {section.title}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-2 text-muted-foreground text-xs">
-                    <span>
-                      {completedCount}/{totalCount} completed
-                    </span>
-                    <span aria-hidden="true">|</span>
-                    <span>
-                      {formatDuration(
-                        getSectionTotalDuration(section?.lessons ?? [])
-                      )}
-                    </span>
+                  <span className="text-left font-medium text-sm">
+                    {chapter.title}
+                  </span>
+                  <div className="mt-1 flex w-full flex-col">
+                    <div className="flex items-center justify-between text-muted-foreground text-xs">
+                      <span>
+                        {chapter.lessons.filter((l) => l.progress?.isCompleted)
+                          .length || 0}
+                        /{chapter.lessons.length} lessons
+                      </span>
+                      <span>
+                        {formatDuration(
+                          getSectionTotalDuration(chapter.lessons)
+                        )}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="p-0">
-                <div>
-                  {section?.lessons?.map((lesson) => (
-                    <LectureItem
-                      key={lesson.id}
-                      lesson={lesson}
-                      lessonNumber={lessonNumberMap[lesson.id]}
-                      active={isLectureActive(lesson.id)}
-                      onLectureChange={handleLectureChange}
-                    />
-                  ))}
-                </div>
+              <AccordionContent className="pt-0 pb-0">
+                {chapter.lessons.map((lesson, index) => (
+                  <LectureItem
+                    key={lesson.id}
+                    lesson={lesson}
+                    lessonNumber={index + 1}
+                    isActive={activeLectureId === lesson.id}
+                    onClick={() => onLectureChange(lesson.id)}
+                    onToggleCompletion={
+                      lesson.isLocked
+                        ? undefined
+                        : () => handleToggleCompletion(lesson.id)
+                    }
+                  />
+                ))}
               </AccordionContent>
             </AccordionItem>
-          );
-        })}
-      </Accordion>
+          ))}
+        </Accordion>
+      </div>
     </div>
   );
 };

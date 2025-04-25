@@ -26,6 +26,7 @@ export interface VideoPlayerProps {
   startTime?: number;
   style?: CSSProperties;
   onProgress?: (currentTime: number) => void;
+  onTimeUpdate?: (currentTime: number, duration: number) => void;
   onEnded?: () => void;
   onPlay?: () => void;
   onPause?: () => void;
@@ -36,6 +37,9 @@ export type VideoPlayerHandle = {
   play: () => Promise<void>;
   pause: () => void;
   setCurrentTime: (time: number) => void;
+  seekTo: (time: number) => void;
+  getCurrentTime: () => number;
+  getDuration: () => number;
 };
 
 export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
@@ -52,6 +56,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       startTime = 0,
       style,
       onProgress,
+      onTimeUpdate,
       onEnded,
       onPlay,
       onPause,
@@ -105,6 +110,13 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           playerRef.current.currentTime = time;
         }
       },
+      seekTo: (time: number) => {
+        if (playerRef.current) {
+          playerRef.current.currentTime = time;
+        }
+      },
+      getCurrentTime: () => playerRef.current?.currentTime ?? 0,
+      getDuration: () => playerRef.current?.duration ?? 0,
     }));
 
     if (!playbackId) {
@@ -129,7 +141,12 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           poster={poster}
           startTime={startTime}
           onError={handleError}
-          onTimeUpdate={() => onProgress?.(playerRef.current?.currentTime ?? 0)}
+          onTimeUpdate={() => {
+            const currentTime = playerRef.current?.currentTime ?? 0;
+            const duration = playerRef.current?.duration ?? 0;
+            onProgress?.(currentTime);
+            onTimeUpdate?.(currentTime, duration);
+          }}
           onEnded={onEnded}
           onPlay={onPlay}
           onPause={onPause}

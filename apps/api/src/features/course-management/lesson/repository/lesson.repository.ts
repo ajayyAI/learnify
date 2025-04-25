@@ -442,15 +442,19 @@ export class LessonRepository extends BaseRepository {
       throw new NotFoundException(`Lesson with ID '${id}' not found`);
     }
 
-    // Step 1: Delete the lesson
+    // 2. Delete all LessonProgress rows for this lesson
+    await this.prisma.lessonProgress.deleteMany({
+      where: { lessonId: id },
+    });
+
+    // 3. Delete the lesson itself
     const deletedLesson = await this.prisma.lesson.delete({
       where: { id },
     });
 
-    // TODO: Handle progress records for the deleted lesson
     // TODO: Handle resource deletion and asset deletion
 
-    // Step 2: Reorder remaining lessons to ensure no gaps
+    // 4. Re-normalize the remaining lessons’ displayOrder in the chapter
     await this.normalizeDisplayOrders(lesson.chapterId);
 
     return deletedLesson;

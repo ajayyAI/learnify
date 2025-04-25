@@ -1,5 +1,6 @@
 import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
 import type { CourseEditFormValues } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/schema';
+import { COURSE_KEYS } from '@/constants/queries';
 import type { ApiClientResponse } from '@/lib/api/types';
 import type { PaginationMeta } from '@/lib/api/types';
 import {
@@ -26,15 +27,12 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-const courseListQueryKey: QueryKey = ['admin', 'courses'];
-const getCourseQueryKey = (id: string): QueryKey => ['admin', 'course', id];
-const getCourseBySlugQueryKey = (slug: string): QueryKey => [
-  'admin',
-  'course',
-  'slug',
-  slug,
-];
-const coursesQueryKey: QueryKey = ['courses'];
+const courseListQueryKey: QueryKey = COURSE_KEYS.admin.lists();
+const getCourseQueryKey = (id: string): QueryKey =>
+  COURSE_KEYS.admin.detail(id);
+const getCourseBySlugQueryKey = (slug: string): QueryKey =>
+  COURSE_KEYS.bySlugDetail(slug);
+const coursesQueryKey: QueryKey = COURSE_KEYS.lists();
 
 /**
  * Hook for fetching a course by ID
@@ -85,6 +83,8 @@ export const useCourseBySlug = ({
       return response.data;
     },
     enabled: !!slug,
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
 };
 
@@ -166,7 +166,9 @@ export const useCreateCourse = ({
       toast.error(errorMessage);
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: courseListQueryKey });
+      queryClient.invalidateQueries({
+        queryKey: courseListQueryKey,
+      });
     },
   });
 
@@ -314,38 +316,43 @@ export const useDeleteCourse = ({
   const { mutate, isPending } = useMutation({
     mutationFn: async (courseId: string) => {
       let response: ApiClientResponse<void>;
+
       if (hardDelete) {
         response = await hardDeleteCourse(courseId);
       } else {
         response = await deleteCourse(courseId);
       }
+
       if (!response.success) {
         throw new Error(
           response.error ||
             `Failed to ${hardDelete ? 'permanently ' : ''}delete course`
         );
       }
+
       return courseId;
     },
     onMutate: async (courseId) => {
+      // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: courseListQueryKey });
       await queryClient.cancelQueries({
         queryKey: getCourseQueryKey(courseId),
       });
 
+      // Snapshot the previous values
       const previousCourses =
         queryClient.getQueryData<Course[]>(courseListQueryKey);
       const previousCourse = queryClient.getQueryData<Course>(
         getCourseQueryKey(courseId)
       );
 
+      // Find the course slug if available to also update slug-based queries
       const course =
         previousCourse || previousCourses?.find((c) => c.id === courseId);
-      const courseSlugQueryKey = course?.slug
-        ? getCourseBySlugQueryKey(course.slug)
-        : null;
+      let courseSlugQueryKey: QueryKey | undefined;
 
-      if (courseSlugQueryKey) {
+      if (course?.slug) {
+        courseSlugQueryKey = getCourseBySlugQueryKey(course.slug);
         await queryClient.cancelQueries({ queryKey: courseSlugQueryKey });
       }
 

@@ -1,3 +1,5 @@
+import type { Resource } from './resource';
+
 export enum CourseLevel {
   BEGINNER = 'BEGINNER',
   INTERMEDIATE = 'INTERMEDIATE',
@@ -179,6 +181,8 @@ export interface CourseChapterWithLessons {
     durationSeconds: number | null;
     isFreePreview: boolean;
     contentType: ContentType;
+    isCompleted?: boolean;
+    resources?: Resource[];
   }[];
 }
 
@@ -244,4 +248,22 @@ export interface TransformedCourse
   documentLessonCount?: number;
   totalVideoSeconds?: number;
   chapters?: CourseChapterWithLessons[];
+}
+
+/**
+ * Lesson progress interface for tracking user progress
+ */
+export interface LessonProgress {
+  id: string;
+  enrollmentId: string;
+  lessonId: string;
+  userId: string;
+  isCompleted: boolean;
+  progressPercentage: number;
+  timeSpentSeconds: number;
+  watchedSeconds: number;
+  lastPositionSeconds: number;
+  createdAt: string | Date;
+  completedAt: string | Date | null;
+  updatedAt: string | Date;
 }

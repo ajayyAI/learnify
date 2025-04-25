@@ -2,156 +2,278 @@
 
 import { DropDown } from '@/components/global/drop-down';
 import { formatDuration } from '@/lib/utils';
-import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import { cn } from '@learnify/design-system/lib/utils';
-import type { ContentType, Resource } from '@learnify/types';
-import { Download, FileText, PlayCircle } from 'lucide-react';
-import { memo } from 'react';
-
-type Lesson = {
-  id: string;
-  title: string;
-  description?: string | null;
-  displayOrder?: number;
-  durationSeconds?: number | null;
-  contentType: ContentType;
-  isFreePreview: boolean;
-  resources?: Readonly<Resource>[];
-};
+import type { LessonWithAccessControl } from '@learnify/types';
+import { ContentType } from '@learnify/types';
+import { Download, FileText, Lock, PlayCircle } from 'lucide-react';
+import { memo, useCallback } from 'react';
 
 interface LectureItemProps {
-  lesson: Lesson;
+  lesson: LessonWithAccessControl;
   lessonNumber: number;
-  active: boolean;
-  onLectureChange: (lectureId: string) => void;
-  onToggleCompleted?: (lectureId: string, completed: boolean) => void;
+  isActive: boolean;
+  onClick: () => void;
+  onToggleCompletion?: () => void;
 }
 
-export const LectureItem = memo(
-  ({ lesson, lessonNumber, active, onLectureChange }: LectureItemProps) => {
-    const leftIcon =
-      lesson.contentType === 'VIDEO' ? (
-        <PlayCircle
+// Component for rendering content type icon
+const ContentTypeIcon = ({ contentType }: { contentType: ContentType }) => {
+  const iconClasses = cn(
+    'duration-150',
+    'h-4',
+    'text-muted-foreground',
+    'transition-colors',
+    'w-4'
+  );
+
+  return contentType === ContentType.VIDEO ? (
+    <PlayCircle className={iconClasses} aria-hidden="true" />
+  ) : (
+    <FileText className={iconClasses} aria-hidden="true" />
+  );
+};
+
+// Component for rendering resources dropdown
+const ResourcesDropdown = ({
+  resources,
+}: { resources?: LessonWithAccessControl['resources'] }) => {
+  if (!resources || resources.length === 0) {
+    return null;
+  }
+
+  return (
+    <DropDown
+      title="Download Resources"
+      trigger={
+        <Button
+          asChild
+          variant="ghost"
           className={cn(
-            'h-4 w-4',
-            'text-muted-foreground',
-            'transition-colors duration-150'
+            'focus-visible:ring-2',
+            'focus-visible:ring-purple-400',
+            'focus:outline-none',
+            'p-1'
           )}
-          aria-hidden="true"
-        />
-      ) : (
-        <FileText
-          className={cn(
-            'h-4 w-4',
-            'text-muted-foreground',
-            'transition-colors duration-150'
-          )}
-          aria-hidden="true"
-        />
-      );
-
-    const { toggleLectureCompleted, completedLectures } = useLectureStore();
-
-    const downloadIcon = lesson.resources && lesson.resources.length > 0 && (
-      <DropDown
-        title="Download Resources"
-        trigger={
-          <Button
-            asChild
-            variant="ghost"
-            className="p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
-            aria-label="Download resources"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span>
-              <Download className="h-4 w-4 text-muted-foreground" />
-            </span>
-          </Button>
-        }
-      >
-        <ul className="flex flex-col space-y-1">
-          {lesson.resources.map((resource, index) => (
-            <li key={index}>
-              <a
-                href={resource.title}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-500 text-sm hover:underline"
-                aria-label={`Download resource: ${resource.title}`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {resource.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </DropDown>
-    );
-
-    const handleToggle = () => {
-      toggleLectureCompleted(lesson.id);
-    };
-
-    return (
-      <Button
-        variant={active ? 'secondary' : 'ghost'}
-        className={cn(
-          'flex h-14 w-full justify-between rounded-none px-6 transition-colors focus:outline-none focus-visible:ring-0',
-          active
-            ? 'bg-gray-300/30 hover:bg-gray-300/30'
-            : 'bg-muted/10 hover:bg-gray-300/30',
-          'group cursor-pointer select-none'
-        )}
-        onClick={() => onLectureChange(lesson.id)}
-        aria-current={active ? 'true' : 'false'}
-        asChild
-      >
-        <div className="flex w-full items-center justify-between">
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex items-center gap-2">
-              <span
-                className={cn(
-                  'cursor-pointer select-none font-semibold text-sm',
-                  active ? 'text-primary' : 'text-muted-foreground'
-                )}
-                aria-hidden="true"
-              >
-                {lessonNumber}.
-              </span>
-              <span
-                className={cn(
-                  'cursor-pointer select-none truncate font-medium text-sm',
-                  active ? 'text-primary' : 'text-foreground'
-                )}
-              >
-                {lesson.title}
-              </span>
-            </div>
-            <div className="mt-1 flex items-center gap-2">
-              {leftIcon}
-              <span className="text-muted-foreground text-xs">
-                {formatDuration(lesson.durationSeconds ?? 0)}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {downloadIcon}
-            <Checkbox
-              checked={completedLectures.includes(lesson.id)}
-              onCheckedChange={handleToggle}
-              onClick={(e) => e.stopPropagation()}
-              aria-label={
-                completedLectures.includes(lesson.id)
-                  ? 'Mark as incomplete'
-                  : 'Mark as complete'
+          aria-label="Download resources"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span>
+            <Download className={cn('h-4', 'w-4', 'text-muted-foreground')} />
+          </span>
+        </Button>
+      }
+    >
+      <ul className="flex flex-col space-y-1">
+        {resources.map((resource) => (
+          <li key={resource.id}>
+            <a
+              href={
+                resource.resourceType === 'EXTERNAL'
+                  ? resource.externalUrl || ''
+                  : `#resource-${resource.id}`
               }
-              className="h-4 w-4 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:hover:bg-primary/80"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-500 text-sm hover:underline"
+              aria-label={`Download resource: ${resource.title}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {resource.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </DropDown>
+  );
+};
+
+// Component for rendering lesson status
+const LessonStatus = ({
+  durationSeconds,
+  isAccessible,
+  isInProgress,
+}: {
+  durationSeconds?: number | null;
+  isAccessible: boolean;
+  isInProgress: boolean;
+}) => {
+  return (
+    <span
+      className={cn(
+        'flex',
+        'gap-1',
+        'items-center',
+        'text-muted-foreground',
+        'text-xs'
+      )}
+    >
+      {formatDuration(durationSeconds || 0)}
+      {!isAccessible && (
+        <span
+          className={cn(
+            'flex',
+            'gap-1',
+            'items-center',
+            'ml-2',
+            'text-muted-foreground',
+            'text-xs'
+          )}
+        >
+          <Lock className="h-3 w-3" />
+        </span>
+      )}
+      {isInProgress && (
+        <span
+          className={cn(
+            'bg-amber-100',
+            'ml-2',
+            'px-1',
+            'py-0.5',
+            'rounded-sm',
+            'text-amber-700',
+            'text-xs'
+          )}
+        >
+          In Progress
+        </span>
+      )}
+    </span>
+  );
+};
+
+// Component for lesson completion checkbox
+const CompletionCheckbox = ({
+  isCompleted = false,
+  isEnrolled = false,
+  isLoading = false,
+  onToggle,
+}: {
+  isCompleted?: boolean;
+  isEnrolled?: boolean;
+  isLoading?: boolean;
+  onToggle?: () => void;
+}) => {
+  return (
+    <Checkbox
+      checked={isCompleted}
+      onCheckedChange={onToggle}
+      onClick={(e) => e.stopPropagation()}
+      disabled={isLoading || !isEnrolled || !onToggle}
+      aria-label={isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
+      className={cn(
+        'cursor-pointer',
+        'data-[state=checked]:bg-primary',
+        'data-[state=checked]:border-primary',
+        'data-[state=checked]:hover:bg-primary/80',
+        'focus-visible:ring-2',
+        'focus-visible:ring-primary',
+        'h-4',
+        'w-4',
+        !isEnrolled && 'cursor-not-allowed opacity-50'
+      )}
+    />
+  );
+};
+
+export const LectureItem = memo(function LectureItem({
+  lesson,
+  lessonNumber,
+  isActive,
+  onClick,
+  onToggleCompletion,
+}: LectureItemProps) {
+  // Extract data from the lesson
+  const isLocked = lesson.isLocked;
+  const isAccessible = !isLocked;
+  const isEnrolled = lesson.accessStatus !== 'LOCKED';
+  const isCompleted = lesson.progress?.isCompleted || false;
+  const hasProgress = (lesson.progress?.lastPosition || 0) > 0;
+  const isInProgress = !isCompleted && hasProgress;
+
+  // Handle completion toggle
+  const toggleCompletion = useCallback(() => {
+    if (!isEnrolled || !onToggleCompletion) return;
+    onToggleCompletion();
+  }, [isEnrolled, onToggleCompletion]);
+
+  return (
+    <Button
+      variant={isActive ? 'secondary' : 'ghost'}
+      className={cn(
+        'bg-muted/10',
+        'cursor-pointer',
+        'flex',
+        'focus-visible:ring-0',
+        'focus:outline-none',
+        'group',
+        'h-14',
+        'hover:bg-gray-300/30',
+        'justify-between',
+        'px-6',
+        'rounded-none',
+        'select-none',
+        'transition-colors',
+        'w-full',
+        isActive && 'bg-gray-300/30 hover:bg-gray-300/30',
+        !isAccessible && 'opacity-70'
+      )}
+      onClick={isLocked ? undefined : onClick}
+      aria-current={isActive ? 'true' : 'false'}
+      disabled={!isAccessible}
+      asChild
+    >
+      <div className="flex w-full items-center justify-between">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                'cursor-pointer',
+                'font-semibold',
+                'select-none',
+                'text-sm',
+                isActive ? 'text-primary' : 'text-muted-foreground',
+                !isAccessible && 'text-muted-foreground/70'
+              )}
+              aria-hidden="true"
+            >
+              {lessonNumber}.
+            </span>
+            <span
+              className={cn(
+                'cursor-pointer',
+                'font-medium',
+                'select-none',
+                'text-sm',
+                'truncate',
+                isActive ? 'text-primary' : 'text-foreground',
+                !isAccessible && 'text-muted-foreground/70'
+              )}
+            >
+              {lesson.title}
+            </span>
+          </div>
+          <div className="mt-1 flex items-center gap-2">
+            <ContentTypeIcon contentType={lesson.contentType} />
+            <LessonStatus
+              durationSeconds={lesson.durationSeconds}
+              isAccessible={isAccessible}
+              isInProgress={isInProgress}
             />
           </div>
         </div>
-      </Button>
-    );
-  }
-);
+        <div className="flex items-center gap-2">
+          <ResourcesDropdown resources={lesson.resources} />
+          <CompletionCheckbox
+            isCompleted={isCompleted}
+            isEnrolled={isEnrolled}
+            onToggle={toggleCompletion}
+          />
+        </div>
+      </div>
+    </Button>
+  );
+});
+
+LectureItem.displayName = 'LectureItem';
