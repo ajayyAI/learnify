@@ -88,18 +88,18 @@ export const DocumentViewer = ({
         isFullScreen ? 'h-screen' : 'aspect-video'
       )}
     >
-      {/* Navigation Controls - Always visible for documents */}
-      <div className="absolute inset-y-0 left-4 z-30 flex items-center">
+      {/* Navigation Controls - Positioned on the sides */}
+      <div className="-translate-y-1/2 absolute top-1/2 left-4 z-40">
         <Button
           variant="outline"
           onClick={onPrevious}
           disabled={disablePrevious}
           className={cn(
             'flex h-12 w-12 items-center justify-center rounded-full',
-            'border-0 bg-purple-600/80 p-0 text-white',
+            'border-0 bg-purple-600/90 p-0 text-white',
             'transition-all duration-200 ease-in-out',
-            'hover:bg-purple-700 hover:text-white',
-            'disabled:cursor-not-allowed disabled:opacity-40',
+            'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
+            'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
             disablePrevious ? 'opacity-40' : 'opacity-90'
           )}
           aria-label="Previous lesson"
@@ -108,17 +108,17 @@ export const DocumentViewer = ({
         </Button>
       </div>
 
-      <div className="absolute inset-y-0 right-4 z-30 flex items-center">
+      <div className="-translate-y-1/2 absolute top-1/2 right-4 z-40">
         <Button
           variant="outline"
           onClick={onNext}
           disabled={disableNext}
           className={cn(
             'flex h-12 w-12 items-center justify-center rounded-full',
-            'border-0 bg-purple-600/80 p-0 text-white',
+            'border-0 bg-purple-600/90 p-0 text-white',
             'transition-all duration-200 ease-in-out',
-            'hover:bg-purple-700 hover:text-white',
-            'disabled:cursor-not-allowed disabled:opacity-40',
+            'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
+            'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
             disableNext ? 'opacity-40' : 'opacity-90'
           )}
           aria-label="Next lesson"
@@ -144,8 +144,8 @@ export const DocumentViewer = ({
         </Button>
       </div>
 
-      {/* Content Container */}
-      <div className="absolute inset-0 overflow-auto">
+      {/* Content Container with custom scrollbar styling */}
+      <div className="custom-scrollbar absolute inset-0 overflow-y-auto">
         <div
           className={cn(
             'mx-auto flex w-full max-w-4xl flex-col px-16 pt-12 pb-24',
@@ -179,6 +179,31 @@ export const DocumentViewer = ({
           </div>
         </div>
       </div>
+
+      <style jsx global>{`
+        /* Custom scrollbar styling for document viewer */
+        .custom-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 8px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.1);
+          border-radius: 4px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.2);
+        }
+      `}</style>
     </div>
   );
 };

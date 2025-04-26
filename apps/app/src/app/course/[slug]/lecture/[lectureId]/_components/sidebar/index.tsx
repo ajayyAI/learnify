@@ -48,10 +48,10 @@ export const LectureSidebar = ({
   const openSections = useLectureStore((state) => state.openSections);
   const setOpenSections = useLectureStore((state) => state.setOpenSections);
 
-  // Initialize openSections on first load only
+  // Update openSections when activeChapterId changes
   useEffect(() => {
-    if (activeChapterId && openSections.length === 0) {
-      setOpenSections([activeChapterId]);
+    if (activeChapterId && !openSections.includes(activeChapterId)) {
+      setOpenSections([...openSections, activeChapterId]);
     }
   }, [activeChapterId, openSections, setOpenSections]);
 
@@ -85,6 +85,22 @@ export const LectureSidebar = ({
     [structure?.chapters, updateLessonProgress]
   );
 
+  // Calculate sequential lesson numbers
+  const lessonSequence = useMemo(() => {
+    if (!structure?.chapters) return new Map<string, number>();
+
+    const sequenceMap = new Map<string, number>();
+    let lessonCounter = 1;
+
+    structure.chapters.forEach((chapter) => {
+      chapter.lessons.forEach((lesson) => {
+        sequenceMap.set(lesson.id, lessonCounter++);
+      });
+    });
+
+    return sequenceMap;
+  }, [structure?.chapters]);
+
   // Show loading state
   if (isLoading) {
     return (
@@ -115,8 +131,8 @@ export const LectureSidebar = ({
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b p-4">
+    <div className="flex h-full flex-col bg-background">
+      <div className="flex items-center justify-between border-white/10 border-b p-4">
         <h3 className="font-semibold">Course Content</h3>
         {onClose && (
           <Button
@@ -131,49 +147,45 @@ export const LectureSidebar = ({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="sidebar-scrollbar flex-1 overflow-y-auto">
         <Accordion
           type="multiple"
           value={openSections}
           onValueChange={handleAccordionChange}
           className="w-full"
         >
-          {structure.chapters.map((chapter) => (
+          {structure.chapters.map((chapter, chapterIndex) => (
             <AccordionItem
               key={chapter.id}
               value={chapter.id}
               className={cn(
-                'border-0',
+                'border-white/10 border-b',
                 openSections.includes(chapter.id) && 'bg-muted/20'
               )}
             >
               <AccordionTrigger className="px-4 py-3 hover:no-underline">
                 <div className="flex w-full flex-col items-start">
                   <span className="text-left font-medium text-sm">
-                    {chapter.title}
+                    {chapterIndex + 1}. {chapter.title}
                   </span>
-                  <div className="mt-1 flex w-full flex-col">
-                    <div className="flex items-center justify-between text-muted-foreground text-xs">
-                      <span>
-                        {chapter.lessons.filter((l) => l.progress?.isCompleted)
-                          .length || 0}
-                        /{chapter.lessons.length} lessons
-                      </span>
-                      <span>
-                        {formatDuration(
-                          getSectionTotalDuration(chapter.lessons)
-                        )}
-                      </span>
-                    </div>
+                  <div className="mt-1 flex w-full items-center justify-between text-muted-foreground text-xs">
+                    <span>
+                      {chapter.lessons.filter((l) => l.progress?.isCompleted)
+                        .length || 0}
+                      /{chapter.lessons.length} lessons
+                    </span>
+                    <span>
+                      {formatDuration(getSectionTotalDuration(chapter.lessons))}
+                    </span>
                   </div>
                 </div>
               </AccordionTrigger>
               <AccordionContent className="pt-0 pb-0">
-                {chapter.lessons.map((lesson, index) => (
+                {chapter.lessons.map((lesson) => (
                   <LectureItem
                     key={lesson.id}
                     lesson={lesson}
-                    lessonNumber={index + 1}
+                    lessonNumber={lessonSequence.get(lesson.id) || 0}
                     isActive={activeLectureId === lesson.id}
                     onClick={() => onLectureChange(lesson.id)}
                     onToggleCompletion={
@@ -188,6 +200,31 @@ export const LectureSidebar = ({
           ))}
         </Accordion>
       </div>
+
+      <style jsx global>{`
+        /* Production-standard scrollbar styling for sidebar */
+        .sidebar-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+        }
+        
+        .sidebar-scrollbar::-webkit-scrollbar {
+          width: 8px;
+        }
+        
+        .sidebar-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        
+        .sidebar-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.1);
+          border-radius: 4px;
+        }
+        
+        .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.2);
+        }
+      `}</style>
     </div>
   );
 };

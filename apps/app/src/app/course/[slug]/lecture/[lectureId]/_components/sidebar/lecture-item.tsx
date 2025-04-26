@@ -67,7 +67,7 @@ const ResourcesDropdown = ({ resources }: { resources?: ResourceData[] }) => {
         </Button>
       }
     >
-      <ul className="flex flex-col space-y-1">
+      <ul className="flex flex-col space-y-1 rounded-md border border-white/10 bg-background p-2 shadow-md">
         {resources.map((resource) => (
           <li key={resource.id}>
             <a
@@ -194,23 +194,14 @@ const LectureItemInner = ({
 
   return (
     <Button
-      variant={isActive ? 'secondary' : 'ghost'}
+      variant="ghost"
       className={cn(
-        'bg-muted/10',
-        'cursor-pointer',
-        'flex',
-        'focus-visible:ring-0',
-        'focus:outline-none',
-        'group',
-        'h-14',
-        'hover:bg-gray-300/30',
-        'justify-between',
-        'px-6',
-        'rounded-none',
-        'select-none',
-        'transition-colors',
-        'w-full',
-        isActive && 'bg-gray-300/30 hover:bg-gray-300/30',
+        'flex h-14 w-full cursor-pointer select-none justify-between rounded-none px-6',
+        'focus:outline-none focus-visible:ring-0',
+        'transition-colors duration-150 ease-in-out',
+        'bg-background hover:bg-muted/20',
+        isActive &&
+          'border-l-4 border-l-purple-600 bg-muted/20 pl-5 hover:bg-muted/20',
         !isAccessible && 'opacity-70'
       )}
       onClick={isLocked ? undefined : () => onClick(lesson.id)}
@@ -227,8 +218,8 @@ const LectureItemInner = ({
                 'font-semibold',
                 'select-none',
                 'text-sm',
-                isActive ? 'text-primary' : 'text-muted-foreground',
-                !isAccessible && 'text-muted-foreground/70'
+                isActive ? 'text-purple-500' : 'text-foreground',
+                !isAccessible && 'text-muted-foreground'
               )}
               aria-hidden="true"
             >
@@ -241,8 +232,8 @@ const LectureItemInner = ({
                 'select-none',
                 'text-sm',
                 'truncate',
-                isActive ? 'text-primary' : 'text-foreground',
-                !isAccessible && 'text-muted-foreground/70'
+                isActive ? 'text-purple-500' : 'text-foreground',
+                !isAccessible && 'text-muted-foreground'
               )}
             >
               {lesson.title}

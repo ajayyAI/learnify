@@ -28,7 +28,7 @@ export const NavigationOverlay = ({
         'transition-opacity duration-300 ease-in-out',
         alwaysVisible
           ? 'pointer-events-auto opacity-100'
-          : 'pointer-events-none opacity-0 group-hover:opacity-100',
+          : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100',
         className
       )}
     >
@@ -45,9 +45,9 @@ export const NavigationOverlay = ({
           disabled={disablePrevious}
           className={cn(
             'flex h-12 w-12 items-center justify-center rounded-full',
-            'border-0 bg-black/60 p-0 text-white',
+            'border-0 bg-purple-600/90 p-0 text-white',
             'transition-all duration-200 ease-in-out',
-            'hover:scale-105 hover:bg-purple-600/90 hover:text-white',
+            'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
             'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
             disablePrevious ? 'opacity-40' : 'opacity-90'
           )}
@@ -70,9 +70,9 @@ export const NavigationOverlay = ({
           disabled={disableNext}
           className={cn(
             'flex h-12 w-12 items-center justify-center rounded-full',
-            'border-0 bg-black/60 p-0 text-white',
+            'border-0 bg-purple-600/90 p-0 text-white',
             'transition-all duration-200 ease-in-out',
-            'hover:scale-105 hover:bg-purple-600/90 hover:text-white',
+            'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
             'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
             disableNext ? 'opacity-40' : 'opacity-90'
           )}

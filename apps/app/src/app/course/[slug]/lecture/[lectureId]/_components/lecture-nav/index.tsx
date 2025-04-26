@@ -87,10 +87,9 @@ export default function LectureNav({ slug }: LectureNavProps) {
                   cx="18"
                   cy="18"
                   r="16"
-                  className="text-purple-400"
+                  stroke="#9333EA" /* Direct hex color for purple-600 */
                   strokeWidth="4"
                   strokeDasharray={`${percentage}, 100`}
-                  stroke="currentColor"
                   fill="none"
                 />
               </svg>
