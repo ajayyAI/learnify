@@ -240,7 +240,7 @@ export const LectureMediaPlayer = ({
         disableNext={disableNext}
         onProgressUpdate={
           isEnrolled && onProgressUpdate && !isLessonCompleted
-            ? (data) =>
+            ? (data: { isCompleted: boolean; progressPercentage: number }) =>
                 onProgressUpdate(lectureId, {
                   isCompleted: data.isCompleted,
                   progressPercentage: data.progressPercentage,
@@ -250,6 +250,7 @@ export const LectureMediaPlayer = ({
         }
         isEnrolled={isEnrolled}
         isCompleted={isLessonCompleted}
+        lessonTitle={lessonData.title}
       />
     );
   }
