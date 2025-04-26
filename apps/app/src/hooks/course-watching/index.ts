@@ -415,26 +415,19 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
           );
         }
 
-        // Optimistically update user progress
-        if (previousProgress && data.isCompleted) {
+        // Optimistically update user progress for both check and uncheck
+        if (previousProgress) {
           queryClient.setQueryData<UserProgress>(
             COURSE_WATCHING_KEYS.progress(courseId),
             (old) => {
               if (!old) return previousProgress;
-
-              const completedLessons =
-                old.completedLessons + (data.isCompleted ? 1 : 0);
+              const delta = data.isCompleted ? 1 : -1;
+              const completedLessons = old.completedLessons + delta;
+              const totalLessons = old.totalLessons;
               const progressPercentage = Math.round(
-                (completedLessons / old.totalLessons) * 100
+                (completedLessons / totalLessons) * 100
               );
-
-              return {
-                ...old,
-                completedLessons,
-                progressPercentage,
-                lastAccessedAt: new Date().toISOString(),
-                lastLessonId: lessonId,
-              };
+              return { ...old, completedLessons, progressPercentage };
             }
           );
         }

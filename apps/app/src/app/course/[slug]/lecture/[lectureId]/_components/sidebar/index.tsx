@@ -177,7 +177,7 @@ export const LectureSidebar = ({
         </div>
 
         <Progress
-          value={progress?.progressPercentage || progressPercentage}
+          value={progress?.progressPercentage ?? progressPercentage}
           className="mt-2 h-2"
         />
 
@@ -185,8 +185,8 @@ export const LectureSidebar = ({
           <div className="flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3" />
             <span>
-              {progress?.completedLessons || completedLessons}/
-              {progress?.totalLessons || totalLessons} lessons
+              {progress?.completedLessons ?? completedLessons}/
+              {progress?.totalLessons ?? totalLessons} lessons
             </span>
           </div>
           <div className="flex items-center gap-1">

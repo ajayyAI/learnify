@@ -274,14 +274,27 @@ const LectureItemInner = ({
 };
 
 // Memoize, only re-render when id, isActive or completion status changes
-export const LectureItem = memo(LectureItemInner, (prev, next) => {
-  const prevComp = prev.lesson.progress?.isCompleted || false;
-  const nextComp = next.lesson.progress?.isCompleted || false;
-  return (
-    prev.lesson.id === next.lesson.id &&
-    prevComp === nextComp &&
-    prev.isActive === next.isActive
-  );
-});
+export const LectureItem = memo(
+  LectureItemInner,
+  (prev, next) => {
+    // Compare by optimistic override first
+    const prevOpt = prev?.lesson && prev.lesson.id
+      ? useLectureStore.getState().optimisticProgress[prev.lesson.id]
+      : undefined;
+    const nextOpt = next?.lesson && next.lesson.id
+      ? useLectureStore.getState().optimisticProgress[next.lesson.id]
+      : undefined;
+    const prevComp = prevOpt !== undefined ? prevOpt : prev.lesson.progress?.isCompleted || false;
+    const nextComp = nextOpt !== undefined ? nextOpt : next.lesson.progress?.isCompleted || false;
+    const prevToggling = useLectureStore.getState().pendingLessonProgress.includes(prev.lesson.id);
+    const nextToggling = useLectureStore.getState().pendingLessonProgress.includes(next.lesson.id);
+    return (
+      prev.lesson.id === next.lesson.id &&
+      prevComp === nextComp &&
+      prevToggling === nextToggling &&
+      prev.isActive === next.isActive
+    );
+  }
+);
 
 LectureItem.displayName = 'LectureItem';
