@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
-import LectureNav from './_components/lecture-nav';
+import LectureNav from './[lectureId]/_components/lecture-nav';
 
 interface LectureLayoutProps {
   children: ReactNode;

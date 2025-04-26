@@ -10,10 +10,9 @@ import {
   AccordionTrigger,
 } from '@learnify/design-system/components/ui/accordion';
 import { Button } from '@learnify/design-system/components/ui/button';
-import { Progress } from '@learnify/design-system/components/ui/progress';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
-import { BookOpen, CheckCircle2, Clock, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { LectureItem } from './lecture-item';
 
@@ -31,14 +30,8 @@ export const LectureSidebar = ({
   onClose,
 }: LectureSidebarProps) => {
   // Use the optimized course watching hook
-  const {
-    metadata,
-    structure,
-    progress,
-    updateLessonProgress,
-    isLoading,
-    error,
-  } = useCourseWatching(slug);
+  const { metadata, structure, updateLessonProgress, isLoading, error } =
+    useCourseWatching(slug);
 
   // Find the active chapter ID
   const activeChapterId = useMemo(() => {
@@ -61,38 +54,6 @@ export const LectureSidebar = ({
       setOpenSections([...openSections, activeChapterId]);
     }
   }, [activeChapterId, openSections, setOpenSections]);
-
-  // Calculate total course duration and completion stats
-  const { totalDuration, totalLessons, completedLessons } = useMemo(() => {
-    if (!structure?.chapters) {
-      return { totalDuration: 0, totalLessons: 0, completedLessons: 0 };
-    }
-
-    const total = structure.chapters.reduce(
-      (acc, chapter) => {
-        const chapterDuration = getSectionTotalDuration(chapter.lessons);
-        const chapterLessons = chapter.lessons.length;
-        const chapterCompletedLessons = chapter.lessons.filter(
-          (lesson) => lesson.progress?.isCompleted
-        ).length;
-
-        return {
-          totalDuration: acc.totalDuration + chapterDuration,
-          totalLessons: acc.totalLessons + chapterLessons,
-          completedLessons: acc.completedLessons + chapterCompletedLessons,
-        };
-      },
-      { totalDuration: 0, totalLessons: 0, completedLessons: 0 }
-    );
-
-    return total;
-  }, [structure?.chapters]);
-
-  // Calculate progress percentage
-  const progressPercentage = useMemo(() => {
-    if (totalLessons === 0) return 0;
-    return Math.round((completedLessons / totalLessons) * 100);
-  }, [completedLessons, totalLessons]);
 
   // Handle accordion state changes
   const handleAccordionChange = useCallback(
@@ -160,44 +121,19 @@ export const LectureSidebar = ({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold">Course Content</h3>
-          {onClose && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 rounded-full"
-              onClick={onClose}
-            >
-              <X className="h-4 w-4" />
-              <span className="sr-only">Close sidebar</span>
-            </Button>
-          )}
-        </div>
-
-        <Progress
-          value={progress?.progressPercentage ?? progressPercentage}
-          className="mt-2 h-2"
-        />
-
-        <div className="mt-2 flex justify-between text-muted-foreground text-xs">
-          <div className="flex items-center gap-1">
-            <CheckCircle2 className="h-3 w-3" />
-            <span>
-              {progress?.completedLessons ?? completedLessons}/
-              {progress?.totalLessons ?? totalLessons} lessons
-            </span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            <span>{formatDuration(totalDuration)}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <BookOpen className="h-3 w-3" />
-            <span>{structure.chapters.length} sections</span>
-          </div>
-        </div>
+      <div className="flex items-center justify-between border-b p-4">
+        <h3 className="font-semibold">Course Content</h3>
+        {onClose && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 rounded-full"
+            onClick={onClose}
+          >
+            <X className="h-4 w-4" />
+            <span className="sr-only">Close sidebar</span>
+          </Button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto">
