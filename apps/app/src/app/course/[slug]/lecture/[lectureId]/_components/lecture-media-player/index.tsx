@@ -308,11 +308,6 @@ export const LectureMediaPlayer = ({
         disablePrevious={disablePrevious}
         disableNext={disableNext}
       />
-      {isFreePreview && (
-        <div className="absolute top-4 right-4 z-10 rounded-md bg-purple-600 px-3 py-1 font-medium text-sm text-white">
-          Preview
-        </div>
-      )}
     </div>
   );
 };

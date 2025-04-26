@@ -2,6 +2,7 @@
 
 import { DropDown } from '@/components/global/drop-down';
 import { formatDuration } from '@/lib/utils';
+import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import { cn } from '@learnify/design-system/lib/utils';
@@ -11,14 +12,14 @@ import type {
   ResourceData,
 } from '@learnify/types/dist/course/watching';
 import { Download, FileText, Lock, PlayCircle } from 'lucide-react';
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback } from 'react';
 
 interface LectureItemProps {
   lesson: LessonSummary;
   lessonNumber: number;
   isActive: boolean;
-  onClick: () => void;
-  onToggleCompletion?: () => void;
+  onClick: (lessonId: string) => void;
+  onToggleCompletion?: (lessonId: string) => void;
 }
 
 // Component for rendering content type icon
@@ -94,11 +95,9 @@ const ResourcesDropdown = ({ resources }: { resources?: ResourceData[] }) => {
 const LessonStatus = ({
   durationSeconds,
   isAccessible,
-  isInProgress,
 }: {
   durationSeconds?: number | null;
   isAccessible: boolean;
-  isInProgress: boolean;
 }) => {
   return (
     <span
@@ -125,21 +124,6 @@ const LessonStatus = ({
           <Lock className="h-3 w-3" />
         </span>
       )}
-      {isInProgress && (
-        <span
-          className={cn(
-            'bg-amber-100',
-            'ml-2',
-            'px-1',
-            'py-0.5',
-            'rounded-sm',
-            'text-amber-700',
-            'text-xs'
-          )}
-        >
-          In Progress
-        </span>
-      )}
     </span>
   );
 };
@@ -155,66 +139,58 @@ const CompletionCheckbox = ({
   isEnrolled?: boolean;
   isLoading?: boolean;
   onToggle?: () => void;
-}) => {
-  const [optimisticCompleted, setOptimisticCompleted] = useState(isCompleted);
-
-  useEffect(() => {
-    setOptimisticCompleted(isCompleted);
-  }, [isCompleted]);
-
-  const handleToggle = useCallback(() => {
-    if (!isEnrolled || !onToggle) return;
-
-    setOptimisticCompleted(!optimisticCompleted);
-
-    onToggle();
-  }, [isEnrolled, onToggle, optimisticCompleted]);
-
-  return (
-    <Checkbox
-      checked={optimisticCompleted}
-      onCheckedChange={handleToggle}
-      onClick={(e) => e.stopPropagation()}
-      disabled={isLoading || !isEnrolled || !onToggle}
-      aria-label={
-        optimisticCompleted ? 'Mark as incomplete' : 'Mark as complete'
+}) => (
+  <Checkbox
+    checked={isCompleted}
+    onCheckedChange={() => {
+      if (isEnrolled && onToggle && !isLoading) {
+        onToggle();
       }
-      className={cn(
-        'cursor-pointer',
-        'data-[state=checked]:bg-primary',
-        'data-[state=checked]:border-primary',
-        'data-[state=checked]:hover:bg-primary/80',
-        'focus-visible:ring-2',
-        'focus-visible:ring-primary',
-        'h-4',
-        'w-4',
-        !isEnrolled && 'cursor-not-allowed opacity-50'
-      )}
-    />
-  );
-};
+    }}
+    onClick={(e) => e.stopPropagation()}
+    disabled={isLoading || !isEnrolled || !onToggle}
+    aria-label={isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
+    className={cn(
+      'cursor-pointer',
+      'data-[state=checked]:bg-primary',
+      'data-[state=checked]:border-primary',
+      'data-[state=checked]:hover:bg-primary/80',
+      'focus-visible:ring-2',
+      'focus-visible:ring-primary',
+      'h-4',
+      'w-4',
+      !isEnrolled && 'cursor-not-allowed opacity-50'
+    )}
+  />
+);
 
-export const LectureItem = memo(function LectureItem({
+// Internal lecture item component
+const LectureItemInner = ({
   lesson,
   lessonNumber,
   isActive,
   onClick,
   onToggleCompletion,
-}: LectureItemProps) {
+}: LectureItemProps) => {
   // Extract data from the lesson
   const isLocked = lesson.isLocked;
   const isAccessible = !isLocked;
-  // Only consider fully enrolled users (not just preview access)
   const isEnrolled = lesson.accessStatus === LessonAccessStatus.FULL_ACCESS;
-  const isCompleted = lesson.progress?.isCompleted || false;
-  const hasProgress = (lesson.progress?.progressPercentage || 0) > 0;
-  const isInProgress = !isCompleted && hasProgress;
+  const serverCompleted = lesson.progress?.isCompleted || false;
+  // Optimistic override based on pending toggles
+  const optimisticCompleted = useLectureStore(
+    (state) => state.optimisticProgress[lesson.id]
+  );
+  const isCompleted =
+    optimisticCompleted !== undefined ? optimisticCompleted : serverCompleted;
+  const isToggling = useLectureStore((state) =>
+    state.pendingLessonProgress.includes(lesson.id)
+  );
 
-  // Handle completion toggle
   const toggleCompletion = useCallback(() => {
     if (!isEnrolled || !onToggleCompletion) return;
-    onToggleCompletion();
-  }, [isEnrolled, onToggleCompletion]);
+    onToggleCompletion(lesson.id);
+  }, [isEnrolled, onToggleCompletion, lesson.id]);
 
   return (
     <Button
@@ -237,7 +213,7 @@ export const LectureItem = memo(function LectureItem({
         isActive && 'bg-gray-300/30 hover:bg-gray-300/30',
         !isAccessible && 'opacity-70'
       )}
-      onClick={isLocked ? undefined : onClick}
+      onClick={isLocked ? undefined : () => onClick(lesson.id)}
       aria-current={isActive ? 'true' : 'false'}
       disabled={!isAccessible}
       asChild
@@ -277,7 +253,6 @@ export const LectureItem = memo(function LectureItem({
             <LessonStatus
               durationSeconds={lesson.durationSeconds}
               isAccessible={isAccessible}
-              isInProgress={isInProgress}
             />
           </div>
         </div>
@@ -288,12 +263,24 @@ export const LectureItem = memo(function LectureItem({
             <CompletionCheckbox
               isCompleted={isCompleted}
               isEnrolled={isEnrolled}
+              isLoading={isToggling}
               onToggle={toggleCompletion}
             />
           )}
         </div>
       </div>
     </Button>
+  );
+};
+
+// Memoize, only re-render when id, isActive or completion status changes
+export const LectureItem = memo(LectureItemInner, (prev, next) => {
+  const prevComp = prev.lesson.progress?.isCompleted || false;
+  const nextComp = next.lesson.progress?.isCompleted || false;
+  return (
+    prev.lesson.id === next.lesson.id &&
+    prevComp === nextComp &&
+    prev.isActive === next.isActive
   );
 });
 

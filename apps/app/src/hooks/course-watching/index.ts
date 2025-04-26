@@ -8,6 +8,7 @@ import {
   getUserProgress,
   updateLessonProgress,
 } from '@/services';
+import { useLectureStore } from '@/store/lecture';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import type {
   ChapterSummary,
@@ -312,6 +313,13 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
         return response.data;
       },
       onMutate: async ({ lessonId, data }) => {
+        // Track pending toggle with optimistic completion
+        const store = useLectureStore.getState();
+        store.startLessonProgress(lessonId);
+        if (data.isCompleted !== undefined) {
+          store.setOptimisticProgress(lessonId, data.isCompleted);
+        }
+
         // Get the course structure and progress to check access status
         const structure = queryClient.getQueryData<CourseStructure>(
           COURSE_WATCHING_KEYS.structure(courseSlug)
@@ -433,37 +441,31 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
 
         return { previousLessonDetails, previousProgress };
       },
-      onError: (_error, _variables, context) => {
+      onError: (_error, variables, context) => {
         // Revert to the previous values on error
         if (context?.previousLessonDetails) {
           queryClient.setQueryData(
-            COURSE_WATCHING_KEYS.lesson(_variables.lessonId),
+            COURSE_WATCHING_KEYS.lesson(variables.lessonId),
             context.previousLessonDetails
           );
         }
-
         if (context?.previousProgress) {
           queryClient.setQueryData(
             COURSE_WATCHING_KEYS.progress(courseId),
             context.previousProgress
           );
         }
-
+        // Clear pending toggle
+        const store = useLectureStore.getState();
+        store.finishLessonProgress(variables.lessonId);
+        store.clearOptimisticProgress(variables.lessonId);
         toast.error('Failed to update progress. Please try again.');
       },
-      onSettled: (_data, _error, variables) => {
-        // Invalidate affected queries to ensure data consistency
-        queryClient.invalidateQueries({
-          queryKey: COURSE_WATCHING_KEYS.lesson(variables.lessonId),
-        });
-
-        queryClient.invalidateQueries({
-          queryKey: COURSE_WATCHING_KEYS.progress(courseId),
-        });
-
-        queryClient.invalidateQueries({
-          queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
-        });
+      onSuccess: (_data, variables) => {
+        // Clear pending toggle
+        const store = useLectureStore.getState();
+        store.finishLessonProgress(variables.lessonId);
+        store.clearOptimisticProgress(variables.lessonId);
       },
     }
   );
