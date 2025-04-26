@@ -1,8 +1,7 @@
 'use client';
 
-import { useCourseWatchingExperience } from '@/hooks/course-watching';
+import { useCourseWatching } from '@/hooks/course-watching';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
-import type { LessonWithAccessControl } from '@learnify/types';
 import { useCallback } from 'react';
 import { CourseDescription } from '../course-description';
 import { LectureMediaPlayer } from '../lecture-media-player';
@@ -16,21 +15,21 @@ interface LectureViewerProps {
 /**
  * Main lecture viewing component
  * Handles course data loading, navigation, and rendering of lecture content
- * Uses server-computed data for access control and progress tracking
+ * Uses optimized API endpoints for better performance
  */
 export default function LectureViewer({
   slug,
   initialLectureId,
 }: LectureViewerProps) {
-  // Use the combined course watching hook for all lecture-related data and functionality
   const {
     // Course data
-    course,
-    courseError,
-    isCourseLoading,
+    metadata,
+    error,
+    isLoading,
+    accessStatus,
 
     // Current lesson data
-    lessonData,
+    lessonDetails,
     isLessonLoading,
     lessonError,
 
@@ -41,15 +40,15 @@ export default function LectureViewer({
     hasNext,
     handleLectureChange,
     isNavigating,
-    nextLessonData,
-    prevLessonData,
+    nextLessonSummary,
+    prevLessonSummary,
 
     // Lecture ID management
     lectureIdToUse,
 
     // Progress utilities
     updateLessonProgress,
-  } = useCourseWatchingExperience(slug, initialLectureId);
+  } = useCourseWatching(slug, initialLectureId);
 
   // Handle previous lecture navigation
   const onPrevious = useCallback(() => {
@@ -66,7 +65,7 @@ export default function LectureViewer({
   }, [nextLectureId, handleLectureChange]);
 
   // Show loading state while course data is being fetched
-  if (isCourseLoading) {
+  if (isLoading) {
     return (
       <div className="flex min-h-screen flex-col lg:flex-row">
         <div className="flex w-full flex-col lg:w-[77%]">
@@ -155,14 +154,13 @@ export default function LectureViewer({
   }
 
   // Show error state if course data fetching fails
-  if (courseError || !course) {
+  if (error || !metadata) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <div className="text-center">
           <h2 className="mb-4 font-bold text-2xl">Failed to load course</h2>
           <p className="text-muted-foreground">
-            {courseError?.message ||
-              'An error occurred while loading the course.'}
+            {error?.message || 'An error occurred while loading the course.'}
           </p>
         </div>
       </div>
@@ -176,16 +174,19 @@ export default function LectureViewer({
         <LectureMediaPlayer
           isNavigating={isNavigating}
           lectureId={lectureIdToUse || ''}
+          courseSlug={slug}
+          isEnrolled={accessStatus === 'ENROLLED'}
           onPrevious={onPrevious}
           onNext={onNext}
           disablePrevious={!hasPrevious}
           disableNext={!hasNext}
-          lessonData={lessonData as LessonWithAccessControl | undefined}
+          lessonData={lessonDetails}
           isLoading={isLessonLoading}
           error={lessonError}
-          nextLessonData={nextLessonData}
-          prevLessonData={prevLessonData}
+          nextLessonData={nextLessonSummary}
+          prevLessonData={prevLessonSummary}
           onProgressUpdate={updateLessonProgress}
+          accessStatus={accessStatus}
         />
         <CourseDescription slug={slug} />
       </div>

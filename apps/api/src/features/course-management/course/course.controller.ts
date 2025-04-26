@@ -8,7 +8,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  NotFoundException,
   Param,
   ParseBoolPipe,
   Patch,
@@ -33,14 +32,8 @@ import {
   StatusUpdateDto,
   UpdateCourseDto,
 } from "./dto";
-import { UpdateLessonProgressDto } from "./dto/update-lesson-progress.dto";
 import { CourseOwnerGuard } from "./guards/course-owner.guard";
-import {
-  CourseStatusResponse,
-  CourseWatchingResponse,
-  UpdateLessonProgressResponse,
-} from "./interfaces";
-import { CourseWatchingService } from "./services/course-watching.service";
+import { CourseStatusResponse } from "./interfaces";
 
 @ApiTags("courses")
 @Controller({
@@ -48,10 +41,7 @@ import { CourseWatchingService } from "./services/course-watching.service";
   version: "1",
 })
 export class CourseController {
-  constructor(
-    private readonly courseService: CourseService,
-    private readonly courseWatchingService: CourseWatchingService,
-  ) {}
+  constructor(private readonly courseService: CourseService) {}
 
   @Post()
   @Roles(UserRole.ADMIN)
@@ -377,68 +367,5 @@ export class CourseController {
   })
   async hardDelete(@Param("id") id: string) {
     return await this.courseService.hardDelete(id);
-  }
-
-  @Public()
-  @Get("/course-watching/:slug")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Get course data optimized for watching experience",
-  })
-  @ApiParam({ name: "slug", description: "Course slug" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Course data with access control and progress information",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
-  })
-  async getCourseForWatching(
-    @Param("slug") slug: string,
-    @CurrentUser() user?: { id: string; role: UserRole },
-  ): Promise<CourseWatchingResponse> {
-    try {
-      return await this.courseWatchingService.getCourseForWatching(
-        slug,
-        user?.id,
-      );
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        throw error;
-      }
-
-      throw new ForbiddenException("Access denied for this course");
-    }
-  }
-
-  @Patch("/course-watching/lesson/:lessonId/progress")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Update lesson progress" })
-  @ApiParam({ name: "lessonId", description: "Lesson ID" })
-  @ApiBody({ type: UpdateLessonProgressDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Updated lesson progress",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Lesson not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "User not enrolled in course",
-  })
-  async updateLessonProgress(
-    @Param("lessonId") lessonId: string,
-    @Body(new ValidationPipe({ transform: true }))
-    updateDto: UpdateLessonProgressDto,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<UpdateLessonProgressResponse> {
-    return await this.courseWatchingService.updateLessonProgress(
-      lessonId,
-      user.id,
-      updateDto,
-    );
   }
 }

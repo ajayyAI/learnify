@@ -2,12 +2,18 @@
 
 import type { VideoPlayerHandle } from '@/components/global/video-player';
 import { useLessonVideoData, useLessonVideoPreviewData } from '@/hooks/assets';
-import { useLesson } from '@/hooks/course-lessons';
 import { Button } from '@learnify/design-system/components/ui/button';
-import type { UpdateLessonProgressRequest } from '@learnify/types';
-import type { LessonWithAccessControl } from '@learnify/types';
-import { ContentType } from '@learnify/types/dist';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import {
+  ContentType,
+  type CourseAccessStatus,
+  LessonAccessStatus,
+} from '@learnify/types';
+import type { UpdateLessonProgressRequest } from '@learnify/types/dist/course/watching';
+import type {
+  LessonDetails,
+  LessonSummary,
+} from '@learnify/types/dist/course/watching';
+import { AlertCircle, Loader2, LockIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { DocumentViewer } from '../document-viewer';
@@ -28,20 +34,23 @@ const BaseVideoPlayer = dynamic(
 
 interface LectureMediaPlayerProps {
   lectureId: string;
+  courseSlug: string;
+  isEnrolled: boolean;
   isNavigating: boolean;
   onPrevious: () => void;
   onNext: () => void;
   disablePrevious: boolean;
   disableNext: boolean;
-  lessonData?: LessonWithAccessControl | null;
+  lessonData?: LessonDetails | null;
   isLoading?: boolean;
   error?: Error | null;
-  nextLessonData?: LessonWithAccessControl | null;
-  prevLessonData?: LessonWithAccessControl | null;
+  nextLessonData?: LessonSummary | null;
+  prevLessonData?: LessonSummary | null;
   onProgressUpdate?: (
     lessonId: string,
     data: UpdateLessonProgressRequest
   ) => void;
+  accessStatus?: CourseAccessStatus;
 }
 
 /**
@@ -51,6 +60,7 @@ interface LectureMediaPlayerProps {
  */
 export const LectureMediaPlayer = ({
   lectureId,
+  isEnrolled,
   isNavigating,
   onPrevious,
   onNext,
@@ -70,36 +80,34 @@ export const LectureMediaPlayer = ({
 
   const isVideo = lesson?.contentType === ContentType.VIDEO;
   const isDocument = lesson?.contentType === ContentType.DOCUMENT;
-  const isFreePreview = isVideo && lesson?.isFreePreview;
+  const isFreePreview = lesson?.isFreePreview;
+  const isLocked = lesson?.accessStatus === LessonAccessStatus.LOCKED;
 
-  // Fetch detailed lesson data for document content
-  const { data: detailedLessonData, isLoading: isDetailedLessonLoading } =
-    useLesson(
-      lectureId,
-      { includeResources: true, includeMedia: true },
-      { enabled: isDocument }
-    );
-
+  // Fetch video preview data for free preview videos
   const { data: previewData, isLoading: isPreviewLoading } =
     useLessonVideoPreviewData(lectureId, {
-      enabled: isFreePreview,
+      enabled: isVideo && isFreePreview,
     });
+
+  // Fetch full video data for enrolled users
   const { data: videoData, isLoading: isVideoDataLoading } = useLessonVideoData(
     lectureId,
-    { enabled: isVideo && !isFreePreview }
+    { enabled: isVideo && !isFreePreview && isEnrolled }
   );
 
   const showLoader =
     isLessonLoading ||
     isNavigating ||
-    (isDocument && isDetailedLessonLoading) ||
-    (isFreePreview ? isPreviewLoading : isVideoDataLoading);
+    (isVideo && isFreePreview
+      ? isPreviewLoading
+      : isEnrolled && isVideoDataLoading);
 
   const playerRef = useRef<VideoPlayerHandle>(null);
 
   // Set up progress tracking for videos
   useEffect(() => {
-    if (!isVideo || !lesson || !onProgressUpdate) return;
+    // Only track progress for enrolled users
+    if (!isVideo || !lesson || !onProgressUpdate || !isEnrolled) return;
 
     // Initialize with the saved position if available
     if (lesson.progress?.lastPosition) {
@@ -108,70 +116,87 @@ export const LectureMediaPlayer = ({
 
     // Set up interval to periodically update progress
     const interval = setInterval(() => {
-      if (playerRef.current) {
-        const currentTime = playerRef.current.getCurrentTime();
-        const duration = playerRef.current.getDuration();
+      if (!playerRef.current) return;
 
-        // Only update if position has changed significantly (5+ seconds)
-        if (Math.abs(currentTime - lastReportedPosition) >= 5) {
-          setLastReportedPosition(currentTime);
+      const currentTime = playerRef.current.getCurrentTime();
+      const duration = playerRef.current.getDuration();
 
-          // Calculate progress percentage
-          const progressPercentage =
-            duration > 0 ? Math.round((currentTime / duration) * 100) : 0;
+      if (!currentTime || !duration) return;
 
-          // Update progress on server
-          onProgressUpdate(lectureId, {
-            lastPositionSeconds: Math.floor(currentTime),
-            progressPercentage,
-            timeSpentSeconds: 5, // Approximate time since last update
-            watchedSeconds: Math.floor(currentTime - lastReportedPosition),
-            isCompleted: progressPercentage >= 90, // Mark as completed if watched 90%+
-          });
-        }
-      }
-    }, 5000); // Update every 5 seconds
+      // Only update if position has changed significantly (more than 5 seconds)
+      if (Math.abs(currentTime - lastReportedPosition) < 5) return;
+
+      setLastReportedPosition(currentTime);
+
+      // Calculate progress percentage
+      const progressPercentage = Math.min(
+        Math.round((currentTime / duration) * 100),
+        100
+      );
+
+      // Determine if video is completed (watched more than 90%)
+      const isCompleted = progressPercentage >= 90;
+
+      // Update progress
+      onProgressUpdate(lectureId, {
+        isCompleted,
+        progressPercentage,
+        timeSpentSeconds: Math.round(currentTime),
+        lastPositionSeconds: Math.round(currentTime),
+      });
+    }, 10000); // Update every 10 seconds
 
     setProgressUpdateInterval(interval);
 
     return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
+      clearInterval(interval);
     };
-  }, [lectureId, lesson, isVideo, onProgressUpdate, lastReportedPosition]);
-
-  // Mark document as completed when viewed
-  useEffect(() => {
-    if (
-      isDocument &&
-      lesson &&
-      onProgressUpdate &&
-      !lesson.progress?.isCompleted
-    ) {
-      // Mark document as viewed/completed after 5 seconds
-      const timeout = setTimeout(() => {
-        onProgressUpdate(lectureId, {
-          isCompleted: true,
-          progressPercentage: 100,
-          timeSpentSeconds: 5,
-        });
-      }, 5000);
-
-      return () => clearTimeout(timeout);
-    }
-  }, [isDocument, lesson, lectureId, onProgressUpdate]);
+  }, [
+    isVideo,
+    lesson,
+    lectureId,
+    lastReportedPosition,
+    onProgressUpdate,
+    isEnrolled,
+  ]);
 
   // Handle video completion
   const handleVideoEnded = () => {
-    if (onProgressUpdate) {
-      onProgressUpdate(lectureId, {
-        isCompleted: true,
-        progressPercentage: 100,
-        lastPositionSeconds: lesson?.durationSeconds || 0,
-      });
-    }
+    if (!isEnrolled || !onProgressUpdate) return;
+
+    // Mark as completed when video ends
+    onProgressUpdate(lectureId, {
+      isCompleted: true,
+      progressPercentage: 100,
+      timeSpentSeconds: lesson?.durationSeconds || 0,
+      lastPositionSeconds: lesson?.durationSeconds || 0,
+    });
   };
+
+  // Show locked content message for non-enrolled users
+  if (isLocked && !isEnrolled) {
+    return (
+      <div className="relative flex aspect-video w-full flex-col items-center justify-center bg-black/80">
+        <div className="flex flex-col items-center gap-4 text-center text-white">
+          <LockIcon className="h-16 w-16 text-purple-400" aria-hidden="true" />
+          <h2 className="font-semibold text-xl">Content Locked</h2>
+          <p className="max-w-md text-gray-300">
+            This content is only available to enrolled students. Enroll now to
+            access all course materials.
+          </p>
+          <Button
+            variant="default"
+            size="lg"
+            onClick={() => {
+              window.location.href = `/course/${lesson?.id.split('_')[0]}`;
+            }}
+          >
+            Enroll Now
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (showLoader) {
     return (
@@ -203,14 +228,28 @@ export const LectureMediaPlayer = ({
   }
 
   // Render document content if available
-  if (isDocument && !showLoader && detailedLessonData?.content) {
+  if (isDocument && !showLoader && lessonData?.content) {
+    const isLessonCompleted = lessonData.progress?.isCompleted || false;
+
     return (
       <DocumentViewer
-        content={detailedLessonData.content.body || ''}
+        content={lessonData.content.body || ''}
         onPrevious={onPrevious}
         onNext={onNext}
         disablePrevious={disablePrevious}
         disableNext={disableNext}
+        onProgressUpdate={
+          isEnrolled && onProgressUpdate && !isLessonCompleted
+            ? (data) =>
+                onProgressUpdate(lectureId, {
+                  isCompleted: data.isCompleted,
+                  progressPercentage: data.progressPercentage,
+                  timeSpentSeconds: 5, // Approximate time spent
+                })
+            : undefined
+        }
+        isEnrolled={isEnrolled}
+        isCompleted={isLessonCompleted}
       />
     );
   }
@@ -225,7 +264,7 @@ export const LectureMediaPlayer = ({
   }
 
   // Render document error state
-  if (isDocument && !showLoader && !detailedLessonData?.content) {
+  if (isDocument && !showLoader && !lessonData?.content) {
     return (
       <div className="relative flex aspect-video w-full flex-col items-center justify-center gap-4 bg-black/80 p-4 text-center text-white">
         <AlertCircle className="h-12 w-12 text-red-500" />
@@ -269,6 +308,11 @@ export const LectureMediaPlayer = ({
         disablePrevious={disablePrevious}
         disableNext={disableNext}
       />
+      {isFreePreview && (
+        <div className="absolute top-4 right-4 z-10 rounded-md bg-purple-600 px-3 py-1 font-medium text-sm text-white">
+          Preview
+        </div>
+      )}
     </div>
   );
 };

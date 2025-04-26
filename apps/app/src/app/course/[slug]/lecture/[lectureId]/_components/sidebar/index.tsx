@@ -1,7 +1,8 @@
 'use client';
 
-import { useCourseWatchingExperience } from '@/hooks/course-watching';
+import { useCourseWatching } from '@/hooks/course-watching';
 import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
+import { useLectureStore } from '@/store/lecture';
 import {
   Accordion,
   AccordionContent,
@@ -13,7 +14,7 @@ import { Progress } from '@learnify/design-system/components/ui/progress';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
 import { BookOpen, CheckCircle2, Clock, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { LectureItem } from './lecture-item';
 
 interface LectureSidebarProps {
@@ -31,42 +32,43 @@ export const LectureSidebar = ({
 }: LectureSidebarProps) => {
   // Use the optimized course watching hook
   const {
-    course,
-    chapters,
+    metadata,
+    structure,
     progress,
     updateLessonProgress,
-    isCourseLoading: isLoading,
-    courseError: error,
-  } = useCourseWatchingExperience(slug);
+    isLoading,
+    error,
+  } = useCourseWatching(slug);
 
   // Find the active chapter ID
   const activeChapterId = useMemo(() => {
-    if (!chapters || !activeLectureId) return null;
+    if (!structure?.chapters || !activeLectureId) return null;
 
-    const chapter = chapters.find((chapter) =>
+    const chapter = structure.chapters.find((chapter) =>
       chapter.lessons.some((lesson) => lesson.id === activeLectureId)
     );
 
     return chapter?.id || null;
-  }, [chapters, activeLectureId]);
+  }, [structure?.chapters, activeLectureId]);
 
   // Track which sections are open
-  const [openSections, setOpenSections] = useState<string[]>([]);
+  const openSections = useLectureStore((state) => state.openSections);
+  const setOpenSections = useLectureStore((state) => state.setOpenSections);
 
   // Ensure active chapter is always in open sections
   useEffect(() => {
     if (activeChapterId && !openSections.includes(activeChapterId)) {
-      setOpenSections((prev) => [...prev, activeChapterId]);
+      setOpenSections([...openSections, activeChapterId]);
     }
-  }, [activeChapterId, openSections]);
+  }, [activeChapterId, openSections, setOpenSections]);
 
   // Calculate total course duration and completion stats
   const { totalDuration, totalLessons, completedLessons } = useMemo(() => {
-    if (!chapters) {
+    if (!structure?.chapters) {
       return { totalDuration: 0, totalLessons: 0, completedLessons: 0 };
     }
 
-    const total = chapters.reduce(
+    const total = structure.chapters.reduce(
       (acc, chapter) => {
         const chapterDuration = getSectionTotalDuration(chapter.lessons);
         const chapterLessons = chapter.lessons.length;
@@ -84,7 +86,7 @@ export const LectureSidebar = ({
     );
 
     return total;
-  }, [chapters]);
+  }, [structure?.chapters]);
 
   // Calculate progress percentage
   const progressPercentage = useMemo(() => {
@@ -102,7 +104,7 @@ export const LectureSidebar = ({
         setOpenSections(value);
       }
     },
-    [activeChapterId]
+    [activeChapterId, setOpenSections]
   );
 
   // Handle lesson completion toggle
@@ -111,7 +113,7 @@ export const LectureSidebar = ({
       if (!updateLessonProgress) return;
 
       // Find the lesson
-      const lesson = chapters
+      const lesson = structure?.chapters
         ?.flatMap((c) => c.lessons)
         .find((l) => l.id === lessonId);
       if (!lesson) return;
@@ -124,7 +126,7 @@ export const LectureSidebar = ({
         isCompleted: newCompletionStatus,
       });
     },
-    [chapters, updateLessonProgress]
+    [structure?.chapters, updateLessonProgress]
   );
 
   // Show loading state
@@ -146,7 +148,7 @@ export const LectureSidebar = ({
   }
 
   // Show error state
-  if (error || !course || !chapters) {
+  if (error || !metadata || !structure) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-4">
         <p className="text-center text-muted-foreground text-sm">
@@ -193,7 +195,7 @@ export const LectureSidebar = ({
           </div>
           <div className="flex items-center gap-1">
             <BookOpen className="h-3 w-3" />
-            <span>{chapters.length} sections</span>
+            <span>{structure.chapters.length} sections</span>
           </div>
         </div>
       </div>
@@ -205,7 +207,7 @@ export const LectureSidebar = ({
           onValueChange={handleAccordionChange}
           className="w-full"
         >
-          {chapters.map((chapter) => (
+          {structure.chapters.map((chapter) => (
             <AccordionItem
               key={chapter.id}
               value={chapter.id}

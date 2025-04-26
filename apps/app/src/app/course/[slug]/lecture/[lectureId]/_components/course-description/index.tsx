@@ -1,6 +1,6 @@
 'use client';
 
-import { useCourseWatchingExperience } from '@/hooks/course-watching';
+import { useCourseDetails, useCourseStructure } from '@/hooks/course-watching';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
@@ -22,11 +22,19 @@ interface CourseDescriptionProps {
 
 export function CourseDescription({ slug }: CourseDescriptionProps) {
   const {
-    course,
-    chapters,
-    isCourseLoading: isLoading,
-    courseError: error,
-  } = useCourseWatchingExperience(slug);
+    data: courseDetails,
+    isLoading: isCourseDetailsLoading,
+    error: courseDetailsError,
+  } = useCourseDetails(slug);
+
+  const {
+    data: courseStructure,
+    isLoading: isStructureLoading,
+    error: structureError,
+  } = useCourseStructure(slug);
+
+  const isLoading = isCourseDetailsLoading || isStructureLoading;
+  const error = courseDetailsError || structureError;
 
   const refetch = () => {
     window.location.reload();
@@ -60,7 +68,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
     );
   }
 
-  if (!course) {
+  if (!courseDetails) {
     return (
       <section className="mx-auto max-w-5xl px-4 py-4 lg:px-12">
         <div className="p-4 text-center text-muted-foreground text-sm">
@@ -72,7 +80,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-4 lg:px-12">
-      <CourseHeader course={course} />
+      <CourseHeader course={courseDetails} />
       <Separator className="my-2" />
 
       <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
@@ -80,7 +88,10 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
           By the Numbers
         </div>
         <div className="w-full sm:w-2/3">
-          <ByTheNumbers course={course} chapters={chapters ?? []} />
+          <ByTheNumbers
+            course={courseDetails}
+            chapters={courseStructure?.chapters ?? []}
+          />
         </div>
       </div>
       <Separator className="my-2" />
@@ -91,7 +102,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
         </div>
         <div className="w-full sm:w-2/3">
           <ReadMore id="course-description-read-more">
-            <Description course={course} />
+            <Description course={courseDetails} />
           </ReadMore>
         </div>
       </div>
@@ -102,7 +113,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
           Instructors
         </div>
         <div className="w-full sm:w-2/3">
-          <CourseInstructors course={course} />
+          <CourseInstructors course={courseDetails} />
         </div>
       </div>
     </section>

@@ -1,10 +1,10 @@
 'use client';
 
 import { HtmlParser } from '@/components/global/html-parser';
-import type { CourseWatchingData } from '@learnify/types';
+import type { CourseDetails } from '@learnify/types';
 
 interface DescriptionProps {
-  course: CourseWatchingData;
+  course: CourseDetails;
 }
 
 export function Description({ course }: DescriptionProps) {

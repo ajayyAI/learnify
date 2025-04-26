@@ -5,13 +5,16 @@ import { formatDuration } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import { cn } from '@learnify/design-system/lib/utils';
-import type { LessonWithAccessControl } from '@learnify/types';
-import { ContentType } from '@learnify/types';
+import { LessonAccessStatus } from '@learnify/types/dist/course/watching';
+import type {
+  LessonSummary,
+  ResourceData,
+} from '@learnify/types/dist/course/watching';
 import { Download, FileText, Lock, PlayCircle } from 'lucide-react';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 
 interface LectureItemProps {
-  lesson: LessonWithAccessControl;
+  lesson: LessonSummary;
   lessonNumber: number;
   isActive: boolean;
   onClick: () => void;
@@ -19,7 +22,7 @@ interface LectureItemProps {
 }
 
 // Component for rendering content type icon
-const ContentTypeIcon = ({ contentType }: { contentType: ContentType }) => {
+const ContentTypeIcon = ({ contentType }: { contentType: string }) => {
   const iconClasses = cn(
     'duration-150',
     'h-4',
@@ -28,7 +31,7 @@ const ContentTypeIcon = ({ contentType }: { contentType: ContentType }) => {
     'w-4'
   );
 
-  return contentType === ContentType.VIDEO ? (
+  return contentType === 'VIDEO' ? (
     <PlayCircle className={iconClasses} aria-hidden="true" />
   ) : (
     <FileText className={iconClasses} aria-hidden="true" />
@@ -36,9 +39,7 @@ const ContentTypeIcon = ({ contentType }: { contentType: ContentType }) => {
 };
 
 // Component for rendering resources dropdown
-const ResourcesDropdown = ({
-  resources,
-}: { resources?: LessonWithAccessControl['resources'] }) => {
+const ResourcesDropdown = ({ resources }: { resources?: ResourceData[] }) => {
   if (!resources || resources.length === 0) {
     return null;
   }
@@ -155,13 +156,29 @@ const CompletionCheckbox = ({
   isLoading?: boolean;
   onToggle?: () => void;
 }) => {
+  const [optimisticCompleted, setOptimisticCompleted] = useState(isCompleted);
+
+  useEffect(() => {
+    setOptimisticCompleted(isCompleted);
+  }, [isCompleted]);
+
+  const handleToggle = useCallback(() => {
+    if (!isEnrolled || !onToggle) return;
+
+    setOptimisticCompleted(!optimisticCompleted);
+
+    onToggle();
+  }, [isEnrolled, onToggle, optimisticCompleted]);
+
   return (
     <Checkbox
-      checked={isCompleted}
-      onCheckedChange={onToggle}
+      checked={optimisticCompleted}
+      onCheckedChange={handleToggle}
       onClick={(e) => e.stopPropagation()}
       disabled={isLoading || !isEnrolled || !onToggle}
-      aria-label={isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
+      aria-label={
+        optimisticCompleted ? 'Mark as incomplete' : 'Mark as complete'
+      }
       className={cn(
         'cursor-pointer',
         'data-[state=checked]:bg-primary',
@@ -187,9 +204,10 @@ export const LectureItem = memo(function LectureItem({
   // Extract data from the lesson
   const isLocked = lesson.isLocked;
   const isAccessible = !isLocked;
-  const isEnrolled = lesson.accessStatus !== 'LOCKED';
+  // Only consider fully enrolled users (not just preview access)
+  const isEnrolled = lesson.accessStatus === LessonAccessStatus.FULL_ACCESS;
   const isCompleted = lesson.progress?.isCompleted || false;
-  const hasProgress = (lesson.progress?.lastPosition || 0) > 0;
+  const hasProgress = (lesson.progress?.progressPercentage || 0) > 0;
   const isInProgress = !isCompleted && hasProgress;
 
   // Handle completion toggle
@@ -264,12 +282,15 @@ export const LectureItem = memo(function LectureItem({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <ResourcesDropdown resources={lesson.resources} />
-          <CompletionCheckbox
-            isCompleted={isCompleted}
-            isEnrolled={isEnrolled}
-            onToggle={toggleCompletion}
-          />
+          {isAccessible && <ResourcesDropdown resources={lesson.resources} />}
+
+          {isEnrolled && (
+            <CompletionCheckbox
+              isCompleted={isCompleted}
+              isEnrolled={isEnrolled}
+              onToggle={toggleCompletion}
+            />
+          )}
         </div>
       </div>
     </Button>

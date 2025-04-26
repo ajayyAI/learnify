@@ -1,7 +1,7 @@
 'use client';
 
 import { UserWidget } from '@/components/global/user-widget';
-import { useCourseWatchingExperience } from '@/hooks/course-watching';
+import { useCourseMetadata } from '@/hooks/course-watching';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
@@ -17,13 +17,9 @@ interface LectureNavProps {
 export default function LectureNav({ slug }: LectureNavProps) {
   const { user } = useSession();
 
-  const {
-    course,
-    isCourseLoading: isLoading,
-    courseError: error,
-  } = useCourseWatchingExperience(slug);
+  const { data: courseMetadata, isLoading, error } = useCourseMetadata(slug);
 
-  const courseTitle = course?.title || 'Course';
+  const courseTitle = courseMetadata?.title || 'Course';
 
   if (isLoading) {
     return (

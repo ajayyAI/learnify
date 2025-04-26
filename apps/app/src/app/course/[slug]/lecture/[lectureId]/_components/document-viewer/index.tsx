@@ -4,6 +4,7 @@ import { HtmlParser } from '@/components/global/html-parser';
 import { useFullscreen } from '@/hooks/full-screen';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Maximize2, Minimize2 } from 'lucide-react';
+import { useCallback, useEffect, useRef } from 'react';
 import { NavigationOverlay } from '../navigation-overlay';
 
 interface DocumentViewerProps {
@@ -12,6 +13,12 @@ interface DocumentViewerProps {
   onNext: () => void;
   disablePrevious: boolean;
   disableNext: boolean;
+  onProgressUpdate?: (data: {
+    isCompleted: boolean;
+    progressPercentage: number;
+  }) => void;
+  isEnrolled?: boolean;
+  isCompleted?: boolean;
 }
 
 export const DocumentViewer = ({
@@ -20,8 +27,56 @@ export const DocumentViewer = ({
   onNext,
   disablePrevious,
   disableNext,
+  onProgressUpdate,
+  isEnrolled = false,
+  isCompleted = false,
 }: DocumentViewerProps) => {
   const { containerRef, isFullScreen, toggleFullscreen } = useFullscreen();
+  const progressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hasUpdatedProgressRef = useRef<boolean>(false);
+
+  // Track document viewing progress with debouncing on 5s view
+  const updateProgress = useCallback(() => {
+    // Skip if not enrolled, no update function, already completed, or already updated
+    if (
+      !onProgressUpdate ||
+      !isEnrolled ||
+      isCompleted ||
+      hasUpdatedProgressRef.current
+    ) {
+      return;
+    }
+
+    // Clear any existing timeout
+    if (progressTimeoutRef.current) {
+      clearTimeout(progressTimeoutRef.current);
+    }
+
+    // Set a new timeout to update progress after 5 seconds
+    progressTimeoutRef.current = setTimeout(() => {
+      onProgressUpdate({
+        isCompleted: true,
+        progressPercentage: 100,
+      });
+      hasUpdatedProgressRef.current = true;
+    }, 5000);
+  }, [onProgressUpdate, isEnrolled, isCompleted]);
+
+  // Start progress tracking when component mounts
+  useEffect(() => {
+    // Reset the progress update flag when the lesson changes
+    hasUpdatedProgressRef.current = isCompleted;
+
+    // Start progress tracking
+    updateProgress();
+
+    // Clean up on unmount
+    return () => {
+      if (progressTimeoutRef.current) {
+        clearTimeout(progressTimeoutRef.current);
+      }
+    };
+  }, [updateProgress, isCompleted]);
 
   return (
     <div

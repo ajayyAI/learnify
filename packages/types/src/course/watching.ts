@@ -1,9 +1,5 @@
 import type { ContentType, CourseLevel, PublishStatus } from './course';
 
-export enum EnrollmentStatus {
-  ENROLLED = 'ENROLLED',
-  NOT_ENROLLED = 'NOT_ENROLLED',
-}
 /**
  * Course access status enum
  */
@@ -22,93 +18,29 @@ export enum LessonAccessStatus {
 }
 
 /**
- * Lesson progress data interface
+ * Enrollment status enum for watching experience
  */
-export interface LessonProgressData {
-  isCompleted: boolean;
-  lastPosition: number;
-  progressPercentage: number;
-  progressUpdatedAt: string;
-  timeSpentSeconds: number;
-  watchedSeconds: number;
+export enum EnrollmentStatus {
+  ENROLLED = 'ENROLLED',
+  NOT_ENROLLED = 'NOT_ENROLLED',
 }
 
 /**
- * Resource data interface for watching experience
+ * Course metadata interface - lightweight course information
  */
-export interface WatchingResourceData {
+export interface CourseMetadata {
   id: string;
   title: string;
-  resourceType: string;
-  assetId: string | null;
-  externalUrl: string | null;
+  slug: string;
+  status: PublishStatus;
+  thumbnailUrl?: string;
+  accessStatus: CourseAccessStatus;
 }
 
 /**
- * Media asset data interface for watching experience
+ * Course details interface - comprehensive course information
  */
-export interface WatchingMediaAssetData {
-  id: string;
-  muxPlaybackId: string | null;
-  status: string;
-}
-
-/**
- * Lesson with access control interface
- */
-export interface LessonWithAccessControl {
-  id: string;
-  title: string;
-  displayOrder: number;
-  durationSeconds?: number | null;
-  isFreePreview: boolean;
-  contentType: ContentType;
-  mediaAssetId?: string | null;
-  mediaAsset?: WatchingMediaAssetData | null;
-  content?: {
-    format?: string;
-    body?: string;
-  } | null;
-  resources?: WatchingResourceData[];
-  accessStatus: LessonAccessStatus;
-  isLocked: boolean;
-  progress?: LessonProgressData;
-}
-
-/**
- * Chapter with access-controlled lessons
- */
-export interface ChapterWithAccessControl {
-  id: string;
-  title: string;
-  displayOrder: number;
-  description?: string | null;
-  lessons: LessonWithAccessControl[];
-}
-
-/**
- * Course category data interface for watching experience
- */
-export interface WatchingCategoryData {
-  id: string;
-  name: string;
-}
-
-/**
- * Instructor data interface for watching experience
- */
-export interface WatchingInstructorData {
-  id: string;
-  name: string;
-  image?: string | null;
-  headline?: string | null;
-  bio?: string | null;
-}
-
-/**
- * Course data for watching interface
- */
-export interface CourseWatchingData {
+export interface CourseDetails {
   id: string;
   title: string;
   subtitle: string | null;
@@ -128,13 +60,24 @@ export interface CourseWatchingData {
   prerequisites: string[];
   lessonCount: number;
   salePriceEndDate: string | null;
-  category: WatchingCategoryData;
+  category: {
+    id: string;
+    name: string;
+  };
   thumbnailUrl?: string;
   promoVideo?: {
     id: string;
     muxPlaybackId: string | null;
   } | null;
-  instructors: { instructor: WatchingInstructorData }[];
+  instructors: {
+    instructor: {
+      id: string;
+      name: string;
+      image?: string | null;
+      headline?: string | null;
+      bio?: string | null;
+    };
+  }[];
   chapterCount: number;
   videoLessonCount: number;
   documentLessonCount: number;
@@ -142,41 +85,111 @@ export interface CourseWatchingData {
 }
 
 /**
- * Enrollment data for watching interface
+ * Lesson progress data interface
  */
-export interface WatchingEnrollmentData {
-  id: string;
-  userId: string;
-  courseId: string;
-  status: EnrollmentStatus;
+export interface LessonProgressData {
+  isCompleted: boolean;
+  lastPosition: number;
   progressPercentage: number;
-  lastLessonId: string | null;
-  enrolledAt: string;
-  updatedAt: string;
-  completedAt: string | null;
-  expiresAt: string | null;
-  lastAccessedAt: string;
+  progressUpdatedAt: string;
+  timeSpentSeconds: number;
+  watchedSeconds: number;
 }
 
 /**
- * Course watching progress interface
+ * Media asset data interface for watching experience
  */
-export interface WatchingProgress {
+export interface MediaAssetData {
+  id: string;
+  muxPlaybackId: string | null;
+  status: string;
+}
+
+/**
+ * Resource data interface for watching experience
+ */
+export interface ResourceData {
+  id: string;
+  title: string;
+  resourceType: string;
+  assetId: string | null;
+  externalUrl: string | null;
+}
+
+/**
+ * Lesson summary interface - lightweight lesson information for course structure
+ */
+export interface LessonSummary {
+  id: string;
+  title: string;
+  displayOrder: number;
+  durationSeconds?: number | null;
+  isFreePreview: boolean;
+  contentType: ContentType;
+  accessStatus: LessonAccessStatus;
+  isLocked: boolean;
+  progress?: {
+    isCompleted: boolean;
+    progressPercentage: number;
+  };
+  resources?: ResourceData[];
+}
+
+/**
+ * Chapter summary interface - lightweight chapter information for course structure
+ */
+export interface ChapterSummary {
+  id: string;
+  title: string;
+  displayOrder: number;
+  description?: string | null;
+  lessons: LessonSummary[];
+}
+
+/**
+ * Lesson details interface - comprehensive lesson information
+ */
+export interface LessonDetails {
+  id: string;
+  title: string;
+  displayOrder: number;
+  durationSeconds?: number | null;
+  isFreePreview: boolean;
+  contentType: ContentType;
+  mediaAsset?: MediaAssetData | null;
+  content?: {
+    format?: string;
+    body?: string;
+  } | null;
+  resources?: ResourceData[];
+  accessStatus: LessonAccessStatus;
+  isLocked: boolean;
+  progress?: LessonProgressData;
+}
+
+/**
+ * Course structure interface - chapters and lessons structure
+ */
+export interface CourseStructure {
+  courseId: string;
+  accessStatus: CourseAccessStatus;
+  chapters: ChapterSummary[];
+}
+
+/**
+ * User progress interface
+ */
+export interface UserProgress {
+  enrollmentId?: string;
+  courseId: string;
   completedLessons: number;
   totalLessons: number;
   progressPercentage: number;
   lastAccessedAt: string;
-}
-
-/**
- * Complete course watching response interface
- */
-export interface CourseWatchingResponse {
-  course: CourseWatchingData;
-  chapters: ChapterWithAccessControl[];
-  accessStatus: CourseAccessStatus;
-  enrollment?: WatchingEnrollmentData;
-  progress?: WatchingProgress;
+  lastLessonId?: string | null;
+  enrolledAt?: string;
+  completedAt?: string | null;
+  expiresAt?: string | null;
 }
 
 /**

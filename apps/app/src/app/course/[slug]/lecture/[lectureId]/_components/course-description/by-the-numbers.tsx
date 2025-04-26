@@ -1,12 +1,9 @@
 import { formatDuration, getCourseLevelLabel } from '@/lib/utils';
-import type {
-  CourseWatchingData,
-  CourseWatchingResponse,
-} from '@learnify/types';
+import type { CourseDetails, CourseStructure } from '@learnify/types';
 
 interface ByTheNumbersProps {
-  course: CourseWatchingData;
-  chapters: CourseWatchingResponse['chapters'];
+  course: CourseDetails;
+  chapters: CourseStructure['chapters'];
 }
 
 export function ByTheNumbers({ course, chapters }: ByTheNumbersProps) {

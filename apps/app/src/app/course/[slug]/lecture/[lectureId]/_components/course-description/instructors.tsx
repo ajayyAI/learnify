@@ -1,10 +1,10 @@
 import { HtmlParser } from '@/components/global/html-parser';
 import { UserAvatar } from '@/components/global/user-widget/user';
-import type { CourseWatchingData } from '@learnify/types';
+import type { CourseDetails } from '@learnify/types';
 import type { FC } from 'react';
 
 interface CourseInstructorsProps {
-  course: CourseWatchingData;
+  course: CourseDetails;
 }
 
 export const CourseInstructors: FC<CourseInstructorsProps> = ({ course }) => {

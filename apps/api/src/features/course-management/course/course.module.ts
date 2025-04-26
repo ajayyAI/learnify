@@ -1,5 +1,6 @@
 import { PrismaModule } from "@/infrastructure/prisma/prisma.module";
 import { Module } from "@nestjs/common";
+import { CourseWatchingController } from "./controllers/course-watching.controller";
 import { CourseController } from "./course.controller";
 import { CourseService } from "./course.service";
 import { CourseOwnerGuard } from "./guards/course-owner.guard";
@@ -11,7 +12,7 @@ import { CourseWatchingService } from "./services/course-watching.service";
 
 @Module({
   imports: [PrismaModule],
-  controllers: [CourseController],
+  controllers: [CourseController, CourseWatchingController],
   providers: [
     CourseService,
     CourseValidationService,

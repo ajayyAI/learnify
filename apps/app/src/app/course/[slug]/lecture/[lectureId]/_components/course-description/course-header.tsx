@@ -1,10 +1,10 @@
 import { RatingStars } from '@/components/global/rating-star';
 import { formatDuration } from '@/lib/utils';
-import type { CourseWatchingData } from '@learnify/types';
+import type { CourseDetails } from '@learnify/types';
 import { Clock, Globe, Subtitles } from 'lucide-react';
 
 interface CourseHeaderProps {
-  course: CourseWatchingData;
+  course: CourseDetails;
 }
 
 export function CourseHeader({ course }: CourseHeaderProps) {
