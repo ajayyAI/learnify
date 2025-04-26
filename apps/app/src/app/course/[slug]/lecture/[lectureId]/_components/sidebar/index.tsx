@@ -48,24 +48,19 @@ export const LectureSidebar = ({
   const openSections = useLectureStore((state) => state.openSections);
   const setOpenSections = useLectureStore((state) => state.setOpenSections);
 
-  // Ensure active chapter is always in open sections
+  // Initialize openSections on first load only
   useEffect(() => {
-    if (activeChapterId && !openSections.includes(activeChapterId)) {
-      setOpenSections([...openSections, activeChapterId]);
+    if (activeChapterId && openSections.length === 0) {
+      setOpenSections([activeChapterId]);
     }
   }, [activeChapterId, openSections, setOpenSections]);
 
   // Handle accordion state changes
   const handleAccordionChange = useCallback(
     (value: string[]) => {
-      // Ensure active chapter is always open
-      if (activeChapterId && !value.includes(activeChapterId)) {
-        setOpenSections([...value, activeChapterId]);
-      } else {
-        setOpenSections(value);
-      }
+      setOpenSections(value);
     },
-    [activeChapterId, setOpenSections]
+    [setOpenSections]
   );
 
   // Handle lesson completion toggle
