@@ -80,42 +80,50 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-4 lg:px-12">
-      <CourseHeader course={courseDetails} />
-      <Separator className="my-2" />
+      <ReadMore
+        id="course-description-read-more"
+        collapsedHeight={750}
+        fadeHeight={80}
+        moreLabel="Show more"
+        lessLabel="Show less"
+        className="space-y-4"
+        buttonClassName="text-purple-500 hover:text-purple-700"
+      >
+        <CourseHeader course={courseDetails} />
+        <Separator className="my-2" />
 
-      <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
-        <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
-          By the Numbers
+        <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
+          <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
+            By the Numbers
+          </div>
+          <div className="w-full sm:w-2/3">
+            <ByTheNumbers
+              course={courseDetails}
+              chapters={courseStructure?.chapters ?? []}
+            />
+          </div>
         </div>
-        <div className="w-full sm:w-2/3">
-          <ByTheNumbers
-            course={courseDetails}
-            chapters={courseStructure?.chapters ?? []}
-          />
-        </div>
-      </div>
-      <Separator className="my-2" />
+        <Separator className="my-2" />
 
-      <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
-        <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
-          Description
-        </div>
-        <div className="w-full sm:w-2/3">
-          <ReadMore id="course-description-read-more">
+        <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
+          <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
+            Description
+          </div>
+          <div className="w-full sm:w-2/3">
             <Description course={courseDetails} />
-          </ReadMore>
+          </div>
         </div>
-      </div>
-      <Separator className="my-2" />
+        <Separator className="my-2" />
 
-      <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
-        <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
-          Instructors
+        <div className="flex flex-col items-start justify-between py-2 sm:flex-row">
+          <div className="w-full pb-2 font-bold text-base text-foreground sm:w-1/3 sm:font-medium sm:text-sm">
+            Instructors
+          </div>
+          <div className="w-full sm:w-2/3">
+            <CourseInstructors course={courseDetails} />
+          </div>
         </div>
-        <div className="w-full sm:w-2/3">
-          <CourseInstructors course={courseDetails} />
-        </div>
-      </div>
+      </ReadMore>
     </section>
   );
 }
