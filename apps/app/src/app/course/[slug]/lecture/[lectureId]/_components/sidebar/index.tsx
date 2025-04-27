@@ -48,18 +48,19 @@ export const LectureSidebar = ({
   const openSections = useLectureStore((state) => state.openSections);
   const setOpenSections = useLectureStore((state) => state.setOpenSections);
 
-  // Update openSections when activeChapterId changes
+  // Auto-open the active chapter on navigation; preserve manual toggles
   useEffect(() => {
-    if (activeChapterId && !openSections.includes(activeChapterId)) {
-      setOpenSections([...openSections, activeChapterId]);
+    if (!activeChapterId) return;
+    const { openSections: curr, setOpenSections: update } =
+      useLectureStore.getState();
+    if (!curr.includes(activeChapterId)) {
+      update([...curr, activeChapterId]);
     }
-  }, [activeChapterId, openSections, setOpenSections]);
+  }, [activeChapterId]);
 
   // Handle accordion state changes
   const handleAccordionChange = useCallback(
-    (value: string[]) => {
-      setOpenSections(value);
-    },
+    (value: string[]) => setOpenSections(value),
     [setOpenSections]
   );
 
@@ -160,10 +161,19 @@ export const LectureSidebar = ({
               value={chapter.id}
               className={cn(
                 'border-white/10 border-b',
-                openSections.includes(chapter.id) && 'bg-muted/20'
+                openSections.includes(chapter.id) && 'bg-muted/30'
               )}
             >
-              <AccordionTrigger className="px-4 py-3 hover:no-underline">
+              <AccordionTrigger
+                className={cn(
+                  'px-4 py-3',
+                  openSections.includes(chapter.id)
+                    ? 'bg-muted/30'
+                    : 'bg-muted/50',
+                  'hover:bg-muted/30',
+                  'hover:no-underline'
+                )}
+              >
                 <div className="flex w-full flex-col items-start">
                   <span className="text-left font-medium text-sm">
                     {chapterIndex + 1}. {chapter.title}

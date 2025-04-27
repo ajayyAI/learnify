@@ -66,12 +66,12 @@ export default function LectureNav({ slug }: LectureNavProps) {
         {!isLoading && !error && user && (
           <div className="flex items-center gap-0">
             {/* Enlarged circle progress */}
-            <div className="h-8 w-8">
+            <div className="h-6 w-6 sm:h-8 sm:w-8">
               <svg
                 viewBox="0 0 36 36"
                 role="img"
                 aria-label="Course progress"
-                className="h-8 w-8 rotate-[-90deg]"
+                className="h-6 w-6 rotate-[-90deg] sm:h-8 sm:w-8"
               >
                 <title>Course progress</title>
                 <circle
@@ -102,7 +102,9 @@ export default function LectureNav({ slug }: LectureNavProps) {
                   className="p-2 text-white hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0"
                   aria-label="Your progress"
                 >
-                  <span className="text-sm">Your progress</span>
+                  <span className="hidden text-sm md:inline">
+                    Your progress
+                  </span>
                   <ChevronDown className="h-4 w-4" />
                 </Button>
               </PopoverTrigger>

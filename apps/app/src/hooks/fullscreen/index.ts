@@ -19,30 +19,6 @@ interface UseScreenfullOptions {
   exitOnUnmount?: boolean;
 }
 
-/**
- * A production-grade hook for handling browser fullscreen API using screenfull
- * Provides cross-browser compatibility and proper error handling
- *
- * @example
- * ```tsx
- * const {
- *   elementRef,
- *   isFullscreen,
- *   toggleFullscreen,
- *   enterFullscreen,
- *   exitFullscreen,
- *   fullscreenSupported
- * } = useScreenfull();
- *
- * return (
- *   <div ref={elementRef} className="my-component">
- *     <button onClick={toggleFullscreen}>
- *       {isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
- *     </button>
- *   </div>
- * );
- * ```
- */
 export function useScreenfull<T extends HTMLElement = HTMLDivElement>(
   options: UseScreenfullOptions = {}
 ) {

@@ -5,8 +5,9 @@ import { useScreenfull } from '@/hooks/fullscreen';
 import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
+import { NavigationOverlay } from '../navigation-overlay';
 
 interface DocumentViewerProps {
   content: string;
@@ -174,57 +175,27 @@ export const DocumentViewer = ({
       )}
     >
       {/* Navigation Controls - Positioned on the sides */}
-      <div className="-translate-y-1/2 absolute top-1/2 left-4 z-40">
-        <Button
-          variant="outline"
-          onClick={onPrevious}
-          disabled={disablePrevious}
-          className={cn(
-            'flex h-12 w-12 items-center justify-center rounded-full',
-            'border-0 bg-purple-600/90 p-0 text-white',
-            'transition-all duration-200 ease-in-out',
-            'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
-            'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
-            disablePrevious ? 'opacity-40' : 'opacity-90'
-          )}
-          aria-label="Previous lesson"
-        >
-          <ChevronLeft className="h-6 w-6" />
-        </Button>
-      </div>
-
-      <div className="-translate-y-1/2 absolute top-1/2 right-4 z-40">
-        <Button
-          variant="outline"
-          onClick={onNext}
-          disabled={disableNext}
-          className={cn(
-            'flex h-12 w-12 items-center justify-center rounded-full',
-            'border-0 bg-purple-600/90 p-0 text-white',
-            'transition-all duration-200 ease-in-out',
-            'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
-            'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
-            disableNext ? 'opacity-40' : 'opacity-90'
-          )}
-          aria-label="Next lesson"
-        >
-          <ChevronRight className="h-6 w-6" />
-        </Button>
-      </div>
+      <NavigationOverlay
+        onPrevious={onPrevious}
+        onNext={onNext}
+        disablePrevious={disablePrevious}
+        disableNext={disableNext}
+        alwaysVisible={true}
+      />
 
       {/* Fullscreen Toggle Button - Moved to bottom right */}
       <div className="absolute right-4 bottom-4 z-40">
         <Button
           variant="outline"
           onClick={toggleFullscreen}
-          className="flex h-10 w-10 items-center justify-center rounded-full border-0 bg-white/15 p-0 text-white hover:bg-white/25 hover:text-white"
+          className="flex h-8 w-8 items-center justify-center rounded-full border-0 bg-white/15 p-0 text-white hover:bg-white/25 hover:text-white sm:h-10 sm:w-10"
           size="icon"
           title={isFullscreenActive ? 'Exit Fullscreen' : 'Enter Fullscreen'}
         >
           {isFullscreenActive ? (
-            <Minimize2 className="h-4 w-4" />
+            <Minimize2 className="h-3 w-3 sm:h-4 sm:w-4" />
           ) : (
-            <Maximize2 className="h-4 w-4" />
+            <Maximize2 className="h-3 w-3 sm:h-4 sm:w-4" />
           )}
         </Button>
       </div>

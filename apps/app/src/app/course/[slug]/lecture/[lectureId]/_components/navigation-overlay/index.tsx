@@ -77,13 +77,11 @@ export const NavigationOverlay = ({
   return (
     <div
       className={cn(
-        'absolute inset-0 z-20 flex items-center justify-between',
+        'pointer-events-none absolute inset-0 flex items-center justify-between',
         'transition-opacity duration-300 ease-in-out',
-        // Ensure the overlay is visible in fullscreen mode
+        // Ensure the overlay is above content
         useFullscreenStyling ? 'z-[9999]' : 'z-20',
-        alwaysVisible
-          ? 'pointer-events-auto opacity-100'
-          : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100',
+        alwaysVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
         className
       )}
     >
@@ -99,7 +97,7 @@ export const NavigationOverlay = ({
           onClick={onPrevious}
           disabled={disablePrevious}
           className={cn(
-            'flex h-12 w-12 items-center justify-center rounded-full',
+            'flex h-7 w-7 items-center justify-center rounded-full sm:h-10 sm:w-10',
             'border-0 bg-purple-600/90 p-0 text-white',
             'transition-all duration-200 ease-in-out',
             'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
@@ -126,7 +124,7 @@ export const NavigationOverlay = ({
           onClick={onNext}
           disabled={disableNext}
           className={cn(
-            'flex h-12 w-12 items-center justify-center rounded-full',
+            'flex h-7 w-7 items-center justify-center rounded-full sm:h-10 sm:w-10',
             'border-0 bg-purple-600/90 p-0 text-white',
             'transition-all duration-200 ease-in-out',
             'hover:scale-105 hover:bg-purple-600/80 hover:text-white',

@@ -11,7 +11,7 @@ import type {
   LessonSummary,
   ResourceData,
 } from '@learnify/types/dist/course/watching';
-import { Download, FileText, Lock, PlayCircle } from 'lucide-react';
+import { FileText, FolderOpen, Lock, PlayCircle } from 'lucide-react';
 import { memo, useCallback } from 'react';
 
 interface LectureItemProps {
@@ -47,27 +47,30 @@ const ResourcesDropdown = ({ resources }: { resources?: ResourceData[] }) => {
 
   return (
     <DropDown
-      title="Download Resources"
+      title="Resources"
       trigger={
         <Button
           asChild
           variant="ghost"
           className={cn(
+            'p-2',
+            'rounded-full',
+            'bg-transparent',
+            'hover:bg-muted/90',
             'focus-visible:ring-2',
             'focus-visible:ring-purple-400',
-            'focus:outline-none',
-            'p-1'
+            'focus:outline-none'
           )}
           aria-label="Download resources"
           onClick={(e) => e.stopPropagation()}
         >
           <span>
-            <Download className={cn('h-4', 'w-4', 'text-muted-foreground')} />
+            <FolderOpen className={cn('h-4', 'w-4', 'text-muted-foreground')} />
           </span>
         </Button>
       }
     >
-      <ul className="flex flex-col space-y-1 rounded-md border border-white/10 bg-background p-2 shadow-md">
+      <ul className="flex flex-col space-y-1 rounded-md bg-background p-2 shadow-md">
         {resources.map((resource) => (
           <li key={resource.id}>
             <a
@@ -199,9 +202,9 @@ const LectureItemInner = ({
         'flex h-14 w-full cursor-pointer select-none justify-between rounded-none px-6',
         'focus:outline-none focus-visible:ring-0',
         'transition-colors duration-150 ease-in-out',
-        'bg-background hover:bg-muted/20',
+        'bg-background hover:bg-muted/10',
         isActive &&
-          'border-l-4 border-l-purple-600 bg-muted/20 pl-5 hover:bg-muted/20',
+          'border-l-4 border-l-purple-600 bg-muted/10 pl-5 hover:bg-muted/5',
         !isAccessible && 'opacity-70'
       )}
       onClick={isLocked ? undefined : () => onClick(lesson.id)}
@@ -209,10 +212,19 @@ const LectureItemInner = ({
       disabled={!isAccessible}
       asChild
     >
-      <div className="flex w-full items-center justify-between">
+      <div className="flex w-full items-center gap-3">
+        {isEnrolled && (
+          <CompletionCheckbox
+            isCompleted={isCompleted}
+            isEnrolled={isEnrolled}
+            isLoading={isToggling}
+            onToggle={toggleCompletion}
+          />
+        )}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2">
             <span
+              // biome-disable sort-classes
               className={cn(
                 'cursor-pointer',
                 'font-semibold',
@@ -247,18 +259,7 @@ const LectureItemInner = ({
             />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {isAccessible && <ResourcesDropdown resources={lesson.resources} />}
-
-          {isEnrolled && (
-            <CompletionCheckbox
-              isCompleted={isCompleted}
-              isEnrolled={isEnrolled}
-              isLoading={isToggling}
-              onToggle={toggleCompletion}
-            />
-          )}
-        </div>
+        {isAccessible && <ResourcesDropdown resources={lesson.resources} />}
       </div>
     </Button>
   );

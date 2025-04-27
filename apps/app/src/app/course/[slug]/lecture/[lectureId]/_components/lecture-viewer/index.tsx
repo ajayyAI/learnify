@@ -4,7 +4,7 @@ import { useCourseWatching } from '@/hooks/course-watching';
 import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
-import { Menu, X } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { CourseDescription } from '../course-description';
 import { LectureMediaPlayer } from '../lecture-media-player';
@@ -141,24 +141,21 @@ export default function LectureViewer({
   return (
     <div className="flex h-screen flex-col bg-background lg:flex-row">
       {/* Mobile Header with Sidebar Toggle - Hide when in fullscreen mode */}
-      {!isFullscreen && (
-        <div className="sticky top-0 z-50 flex h-14 items-center justify-between border-white/10 border-b bg-background px-4 lg:hidden">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleSidebar}
-            className="h-9 w-9"
-            aria-label={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-          >
-            {isSidebarOpen ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <Menu className="h-5 w-5" />
+      {!isFullscreen && !isSidebarOpen && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleSidebar}
+          className="-translate-y-1/2 fixed top-1/2 right-0 z-50 h-10 w-8 rounded-l-full bg-primary hover:bg-primary/90 lg:hidden"
+          aria-label={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+        >
+          <ChevronLeft
+            className={cn(
+              'h-6 w-6 text-primary-foreground transition-transform',
+              isSidebarOpen && 'rotate-180'
             )}
-          </Button>
-          <h1 className="truncate font-medium text-sm">{metadata.title}</h1>
-          <div className="w-9" /> {/* Spacer for balance */}
-        </div>
+          />
+        </Button>
       )}
 
       {/* Main Content */}
