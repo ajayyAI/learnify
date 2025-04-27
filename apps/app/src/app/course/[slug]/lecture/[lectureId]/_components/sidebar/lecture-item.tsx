@@ -2,7 +2,6 @@
 
 import { DropDown } from '@/components/global/drop-down';
 import { formatDuration } from '@/lib/utils';
-import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import { cn } from '@learnify/design-system/lib/utils';
@@ -20,6 +19,8 @@ interface LectureItemProps {
   isActive: boolean;
   onClick: (lessonId: string) => void;
   onToggleCompletion?: (lessonId: string) => void;
+  /** Loading state for completion toggle */
+  toggleLoading?: boolean;
 }
 
 // Component for rendering content type icon
@@ -174,21 +175,13 @@ const LectureItemInner = ({
   isActive,
   onClick,
   onToggleCompletion,
+  toggleLoading = false,
 }: LectureItemProps) => {
-  // Extract data from the lesson
   const isLocked = lesson.isLocked;
   const isAccessible = !isLocked;
   const isEnrolled = lesson.accessStatus === LessonAccessStatus.FULL_ACCESS;
-  const serverCompleted = lesson.progress?.isCompleted || false;
-  // Optimistic override based on pending toggles
-  const optimisticCompleted = useLectureStore(
-    (state) => state.optimisticProgress[lesson.id]
-  );
-  const isCompleted =
-    optimisticCompleted !== undefined ? optimisticCompleted : serverCompleted;
-  const isToggling = useLectureStore((state) =>
-    state.pendingLessonProgress.includes(lesson.id)
-  );
+  const isCompleted = lesson.progress?.isCompleted || false;
+  const isToggling = toggleLoading;
 
   const toggleCompletion = useCallback(() => {
     if (!isEnrolled || !onToggleCompletion) return;
@@ -267,33 +260,11 @@ const LectureItemInner = ({
 
 // Memoize, only re-render when id, isActive or completion status changes
 export const LectureItem = memo(LectureItemInner, (prev, next) => {
-  // Compare by optimistic override first
-  const prevOpt = prev?.lesson?.id
-    ? useLectureStore.getState().optimisticProgress[prev.lesson.id]
-    : undefined;
-  const nextOpt = next?.lesson?.id
-    ? useLectureStore.getState().optimisticProgress[next.lesson.id]
-    : undefined;
-  const prevComp =
-    prevOpt !== undefined
-      ? prevOpt
-      : prev.lesson.progress?.isCompleted || false;
-  const nextComp =
-    nextOpt !== undefined
-      ? nextOpt
-      : next.lesson.progress?.isCompleted || false;
-  const prevToggling = useLectureStore
-    .getState()
-    .pendingLessonProgress.includes(prev.lesson?.id || '');
-  const nextToggling = useLectureStore
-    .getState()
-    .pendingLessonProgress.includes(next.lesson?.id || '');
   return (
     prev.lesson?.id === next.lesson?.id &&
-    prevComp === nextComp &&
-    prevToggling === nextToggling &&
+    prev.lesson.progress?.isCompleted === next.lesson.progress?.isCompleted &&
     prev.isActive === next.isActive
   );
 });
 
-LectureItem.displayName = 'LectureItem';
+LectureItemInner.displayName = 'LectureItem';

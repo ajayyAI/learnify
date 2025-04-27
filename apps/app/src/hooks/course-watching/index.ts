@@ -8,7 +8,6 @@ import {
   getUserProgress,
   updateLessonProgress,
 } from '@/services';
-import { useLectureStore } from '@/store/lecture';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import type {
   ChapterSummary,
@@ -16,6 +15,7 @@ import type {
   LessonDetails,
   LessonSummary,
   UpdateLessonProgressRequest,
+  UpdateLessonProgressResponse,
   UserProgress,
 } from '@learnify/types/dist/course/watching';
 import { CourseAccessStatus } from '@learnify/types/dist/course/watching';
@@ -24,7 +24,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 // Query key factory for optimized course watching data
-const COURSE_WATCHING_KEYS = {
+export const COURSE_WATCHING_KEYS = {
   all: ['course-watching'] as const,
   metadata: (slug: string) =>
     [...COURSE_WATCHING_KEYS.all, 'metadata', slug] as const,
@@ -288,7 +288,7 @@ export const useLectureNavigation = (
 };
 
 /**
- * Hook for updating lesson progress with optimistic updates
+ * Simplified hook for toggling lesson completion
  *
  * @param courseSlug - Course slug
  * @param courseId - Course ID
@@ -296,177 +296,118 @@ export const useLectureNavigation = (
  */
 export const useLessonProgress = (courseSlug: string, courseId: string) => {
   const queryClient = useQueryClient();
-
-  const { mutate: updateProgress, isPending: isUpdatingProgress } = useMutation(
+  const { mutate: updateProgress, isPending: isUpdatingProgress } = useMutation<
+    UpdateLessonProgressResponse,
+    Error,
+    { lessonId: string; data: UpdateLessonProgressRequest },
     {
-      mutationFn: async ({
-        lessonId,
-        data,
-      }: {
-        lessonId: string;
-        data: UpdateLessonProgressRequest;
-      }) => {
-        const response = await updateLessonProgress(lessonId, data);
-        if (!response.success || !response.data) {
-          throw new Error(response.error || 'Failed to update lesson progress');
-        }
-        return response.data;
-      },
-      onMutate: async ({ lessonId, data }) => {
-        // Track pending toggle with optimistic completion
-        const store = useLectureStore.getState();
-        store.startLessonProgress(lessonId);
-        if (data.isCompleted !== undefined) {
-          store.setOptimisticProgress(lessonId, data.isCompleted);
-        }
-
-        // Get the course structure and progress to check access status
-        const structure = queryClient.getQueryData<CourseStructure>(
-          COURSE_WATCHING_KEYS.structure(courseSlug)
-        );
-
-        // Only proceed with optimistic update if user is enrolled
-        if (structure?.accessStatus !== CourseAccessStatus.ENROLLED) {
-          return {};
-        }
-
-        // Cancel any outgoing refetches
-        await queryClient.cancelQueries({
-          queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
-        });
-
-        await queryClient.cancelQueries({
-          queryKey: COURSE_WATCHING_KEYS.progress(courseId),
-        });
-
-        // Snapshot the previous values
-        const previousLessonDetails = queryClient.getQueryData<LessonDetails>(
-          COURSE_WATCHING_KEYS.lesson(lessonId)
-        );
-
-        const previousProgress = queryClient.getQueryData<UserProgress>(
-          COURSE_WATCHING_KEYS.progress(courseId)
-        );
-
-        // Optimistically update lesson details
-        if (previousLessonDetails) {
-          queryClient.setQueryData<LessonDetails>(
-            COURSE_WATCHING_KEYS.lesson(lessonId),
-            (old) => {
-              if (!old) return previousLessonDetails;
-
-              return {
-                ...old,
-                progress: {
-                  ...old.progress,
-                  isCompleted:
-                    data.isCompleted ?? old.progress?.isCompleted ?? false,
-                  lastPosition:
-                    data.lastPositionSeconds ?? old.progress?.lastPosition ?? 0,
-                  progressPercentage:
-                    data.progressPercentage ??
-                    old.progress?.progressPercentage ??
-                    0,
-                  progressUpdatedAt: new Date().toISOString(),
-                  timeSpentSeconds:
-                    (old.progress?.timeSpentSeconds ?? 0) +
-                    (data.timeSpentSeconds ?? 0),
-                  watchedSeconds:
-                    (old.progress?.watchedSeconds ?? 0) +
-                    (data.watchedSeconds ?? 0),
-                },
-              };
-            }
-          );
-        }
-
-        // Optimistically update course structure
-        if (structure) {
-          queryClient.setQueryData<CourseStructure>(
-            COURSE_WATCHING_KEYS.structure(courseSlug),
-            (old) => {
-              if (!old) return structure;
-
-              return {
-                ...old,
-                chapters: old.chapters.map((chapter) => ({
-                  ...chapter,
-                  lessons: chapter.lessons.map((lesson) => {
-                    if (lesson.id === lessonId) {
-                      return {
-                        ...lesson,
-                        progress: {
-                          isCompleted:
-                            data.isCompleted ??
-                            lesson.progress?.isCompleted ??
-                            false,
-                          progressPercentage:
-                            data.progressPercentage ??
-                            lesson.progress?.progressPercentage ??
-                            0,
-                        },
-                      };
-                    }
-                    return lesson;
-                  }),
-                })),
-              };
-            }
-          );
-        }
-
-        // Optimistically update user progress for both check and uncheck
-        if (previousProgress) {
-          queryClient.setQueryData<UserProgress>(
-            COURSE_WATCHING_KEYS.progress(courseId),
-            (old) => {
-              if (!old) return previousProgress;
-              const delta = data.isCompleted ? 1 : -1;
-              const completedLessons = old.completedLessons + delta;
-              const totalLessons = old.totalLessons;
-              const progressPercentage = Math.round(
-                (completedLessons / totalLessons) * 100
-              );
-              return { ...old, completedLessons, progressPercentage };
-            }
-          );
-        }
-
-        return { previousLessonDetails, previousProgress };
-      },
-      onError: (_error, variables, context) => {
-        // Revert to the previous values on error
-        if (context?.previousLessonDetails) {
-          queryClient.setQueryData(
-            COURSE_WATCHING_KEYS.lesson(variables.lessonId),
-            context.previousLessonDetails
-          );
-        }
-        if (context?.previousProgress) {
-          queryClient.setQueryData(
-            COURSE_WATCHING_KEYS.progress(courseId),
-            context.previousProgress
-          );
-        }
-        // Clear pending toggle
-        const store = useLectureStore.getState();
-        store.finishLessonProgress(variables.lessonId);
-        store.clearOptimisticProgress(variables.lessonId);
-        toast.error('Failed to update progress. Please try again.');
-      },
-      onSuccess: (_data, variables) => {
-        // Clear pending toggle
-        const store = useLectureStore.getState();
-        store.finishLessonProgress(variables.lessonId);
-        store.clearOptimisticProgress(variables.lessonId);
-      },
+      previousLesson?: LessonDetails;
+      previousStructure?: CourseStructure;
+      previousProgress?: UserProgress;
     }
-  );
+  >({
+    mutationFn: async ({ lessonId, data }) => {
+      const response = await updateLessonProgress(lessonId, data);
+      if (!response.success || !response.data) {
+        throw new Error(response.error ?? 'Failed to update lesson progress');
+      }
+      return response.data;
+    },
+    onMutate: async ({ lessonId, data }) => {
+      await queryClient.cancelQueries({
+        queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
+      });
+      await queryClient.cancelQueries({
+        queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
+      });
+      await queryClient.cancelQueries({
+        queryKey: COURSE_WATCHING_KEYS.progress(courseId),
+      });
 
-  return {
-    updateProgress,
-    isUpdatingProgress,
-  };
+      const previousLesson = queryClient.getQueryData<LessonDetails>(
+        COURSE_WATCHING_KEYS.lesson(lessonId)
+      );
+
+      const previousStructure = queryClient.getQueryData<CourseStructure>(
+        COURSE_WATCHING_KEYS.structure(courseSlug)
+      );
+
+      const previousProgress = queryClient.getQueryData<UserProgress>(
+        COURSE_WATCHING_KEYS.progress(courseId)
+      );
+
+      if (previousLesson?.progress) {
+        queryClient.setQueryData(COURSE_WATCHING_KEYS.lesson(lessonId), {
+          ...previousLesson,
+          progress: {
+            ...previousLesson.progress,
+            isCompleted: data.isCompleted,
+          },
+        });
+      }
+
+      if (previousStructure) {
+        queryClient.setQueryData(COURSE_WATCHING_KEYS.structure(courseSlug), {
+          ...previousStructure,
+          chapters: previousStructure.chapters.map((c) => ({
+            ...c,
+            lessons: c.lessons.map((l) =>
+              l.id === lessonId && l.progress
+                ? {
+                    ...l,
+                    progress: { ...l.progress, isCompleted: data.isCompleted },
+                  }
+                : l
+            ),
+          })),
+        });
+      }
+
+      if (previousProgress) {
+        const delta = data.isCompleted ? 1 : -1;
+        const completedLessons = previousProgress.completedLessons + delta;
+        queryClient.setQueryData(COURSE_WATCHING_KEYS.progress(courseId), {
+          ...previousProgress,
+          completedLessons,
+          progressPercentage: Math.round(
+            (completedLessons / previousProgress.totalLessons) * 100
+          ),
+        });
+      }
+
+      return { previousLesson, previousStructure, previousProgress };
+    },
+    onError: (_error, variables, context) => {
+      toast.error('Failed to update progress. Please try again.');
+      const { lessonId } = variables;
+      if (context?.previousLesson) {
+        queryClient.setQueryData(
+          COURSE_WATCHING_KEYS.lesson(lessonId),
+          context.previousLesson
+        );
+      }
+      if (context?.previousStructure) {
+        queryClient.setQueryData(
+          COURSE_WATCHING_KEYS.structure(courseSlug),
+          context.previousStructure
+        );
+      }
+      if (context?.previousProgress) {
+        queryClient.setQueryData(
+          COURSE_WATCHING_KEYS.progress(courseId),
+          context.previousProgress
+        );
+      }
+    },
+    onSettled: (_data, _error, { lessonId }) => {
+      // only re‐fetch the toggled lesson
+      queryClient.invalidateQueries({
+        queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
+      });
+    },
+  });
+
+  return { updateProgress, isUpdatingProgress };
 };
 
 /**
