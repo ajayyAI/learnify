@@ -1,5 +1,7 @@
 'use client';
 
+import { useScreenfull } from '@/hooks/fullscreen';
+import { useLectureStore } from '@/store/lecture';
 import MuxPlayer from '@mux/mux-player-react';
 import {
   type CSSProperties,
@@ -31,6 +33,8 @@ export interface VideoPlayerProps {
   onPlay?: () => void;
   onPause?: () => void;
   onError?: (error: Error) => void;
+  isFullscreen?: boolean;
+  onFullscreenChange?: (isFullscreen: boolean) => void;
 }
 
 export type VideoPlayerHandle = {
@@ -40,6 +44,7 @@ export type VideoPlayerHandle = {
   seekTo: (time: number) => void;
   getCurrentTime: () => number;
   getDuration: () => number;
+  toggleFullscreen: () => void;
 };
 
 export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
@@ -61,39 +66,126 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       onPlay,
       onPause,
       onError,
+      isFullscreen,
+      onFullscreenChange,
     },
     ref
   ) {
-    const playerRef = useRef<HTMLMediaElement>(null);
+    const playerRef = useRef<
+      HTMLMediaElement & { requestFullscreen?: () => Promise<void> }
+    >(null);
     const [retryCount, setRetryCount] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    // Use Zustand store for fullscreen state
+    const { setFullscreen: storeSetFullscreen } = useLectureStore();
+
+    // Use screenfull hook for native fullscreen handling
+    const {
+      elementRef: containerRef,
+      isFullscreen: nativeFullscreen,
+      toggleFullscreen: nativeToggleFullscreen,
+      exitFullscreen,
+      fullscreenSupported,
+    } = useScreenfull({
+      onFullscreenChange: (fullscreenState) => {
+        // Sync with store or props
+        if (onFullscreenChange) {
+          onFullscreenChange(fullscreenState);
+        } else {
+          storeSetFullscreen(fullscreenState);
+        }
+      },
+      onError: (_error) => {
+        // Silent error handling - we don't want to disrupt the user experience
+        // with fullscreen errors, but we might want to log them in production
+      },
+    });
+
+    // Use either prop-based or native fullscreen state
+    const isFullscreenActive =
+      isFullscreen !== undefined ? isFullscreen : nativeFullscreen;
+
+    // Toggle fullscreen using screenfull
+    const toggleFullscreen = useCallback(async () => {
+      if (fullscreenSupported) {
+        // Use await to ensure the promise resolves
+        await nativeToggleFullscreen();
+      } else if (onFullscreenChange) {
+        // Fallback for unsupported browsers
+        onFullscreenChange(!isFullscreenActive);
+      } else {
+        // Last resort fallback to store
+        storeSetFullscreen(!isFullscreenActive);
+      }
+    }, [
+      fullscreenSupported,
+      nativeToggleFullscreen,
+      isFullscreenActive,
+      onFullscreenChange,
+      storeSetFullscreen,
+    ]);
+
+    // Sync external fullscreen state with native state
+    useEffect(() => {
+      if (
+        isFullscreen !== undefined &&
+        isFullscreen !== nativeFullscreen &&
+        fullscreenSupported
+      ) {
+        if (isFullscreen) {
+          // Use enterFullscreen directly instead of toggle
+          nativeToggleFullscreen().catch(() => {
+            // Silent catch - we don't want to disrupt the user experience
+          });
+        } else if (!isFullscreen && nativeFullscreen) {
+          exitFullscreen().catch(() => {
+            // Silent catch - we don't want to disrupt the user experience
+          });
+        }
+      }
+    }, [
+      isFullscreen,
+      nativeFullscreen,
+      nativeToggleFullscreen,
+      exitFullscreen,
+      fullscreenSupported,
+    ]);
+
     const handleError = useCallback(
       (error: unknown) => {
         const message =
-          error instanceof Error ? error.message : 'Playback failed';
+          error instanceof Error
+            ? error.message
+            : typeof error === 'string'
+              ? error
+              : 'Failed to load video';
 
         setError(message);
         setIsLoading(false);
-        onError?.(new Error(message));
+
+        if (onError) {
+          onError(
+            error instanceof Error ? error : new Error('Video player error')
+          );
+        }
       },
       [onError]
     );
 
     const handleRetry = useCallback(() => {
-      setRetryCount((prev) => prev + 1);
       setError(null);
       setIsLoading(true);
+      setRetryCount((prev) => prev + 1);
     }, []);
 
+    // Handle autoplay issues
     useEffect(() => {
-      if (autoPlay && !muted) {
-        // biome-ignore lint/suspicious/noConsole: <explanation>
-        console.warn(
-          'Autoplay might be blocked by browser policy when unmuted'
-        );
-      }
+      if (!autoPlay || muted) return;
+
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.warn('Autoplay might be blocked by browser policy when unmuted');
     }, [autoPlay, muted]);
 
     useImperativeHandle(ref, () => ({
@@ -117,6 +209,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       },
       getCurrentTime: () => playerRef.current?.currentTime ?? 0,
       getDuration: () => playerRef.current?.duration ?? 0,
+      toggleFullscreen,
     }));
 
     if (!playbackId) {
@@ -124,7 +217,11 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     }
 
     return (
-      <div className="relative h-full w-full overflow-hidden" style={style}>
+      <div
+        ref={containerRef}
+        className="group relative h-full w-full overflow-hidden"
+        style={style}
+      >
         {isLoading && <LoaderOverlay />}
         {error && <ErrorOverlay error={error} onRetry={handleRetry} />}
 
@@ -154,6 +251,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           streamType="on-demand"
           aria-label={`Video player for ${title}`}
           onLoadedData={() => setIsLoading(false)}
+          defaultHiddenCaptions={true}
         />
       </div>
     );

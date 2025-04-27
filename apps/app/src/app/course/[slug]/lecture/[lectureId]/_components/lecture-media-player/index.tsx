@@ -15,7 +15,7 @@ import type {
 } from '@learnify/types/dist/course/watching';
 import { AlertCircle, Loader2, LockIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentViewer } from '../document-viewer';
 import { NavigationOverlay } from '../navigation-overlay';
 
@@ -51,12 +51,16 @@ interface LectureMediaPlayerProps {
     data: UpdateLessonProgressRequest
   ) => void;
   accessStatus?: CourseAccessStatus;
+  isFullscreen?: boolean;
+  onFullscreenChange?: (isFullscreen: boolean) => void;
 }
 
 /**
  * Component for displaying lecture media content (video or document)
  * Optimized to use passed lesson data instead of making redundant API calls
  * Handles progress tracking with server-side validation
+ *
+ * @biome-ignore lint/complexity/noExcessiveCognitiveComplexity: This component handles multiple content types and states
  */
 export const LectureMediaPlayer = ({
   lectureId,
@@ -70,13 +74,17 @@ export const LectureMediaPlayer = ({
   isLoading,
   error: lessonError,
   onProgressUpdate,
+  isFullscreen,
+  onFullscreenChange,
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 }: LectureMediaPlayerProps) => {
   const lesson = lessonData;
-  const isLessonLoading = isLoading;
   const [lastReportedPosition, setLastReportedPosition] = useState<number>(0);
   const [_progressUpdateInterval, setProgressUpdateInterval] =
     useState<NodeJS.Timeout | null>(null);
+  const [previousContentType, setPreviousContentType] =
+    useState<ContentType | null>(null);
+  const [isContentTransitioning, setIsContentTransitioning] = useState(false);
 
   const isVideo = lesson?.contentType === ContentType.VIDEO;
   const isDocument = lesson?.contentType === ContentType.DOCUMENT;
@@ -95,14 +103,40 @@ export const LectureMediaPlayer = ({
     { enabled: isVideo && !isFreePreview && isEnrolled }
   );
 
+  // Calculate loading state
   const showLoader =
-    isLessonLoading ||
+    isLoading ||
     isNavigating ||
+    isContentTransitioning ||
     (isVideo && isFreePreview
       ? isPreviewLoading
       : isEnrolled && isVideoDataLoading);
 
   const playerRef = useRef<VideoPlayerHandle>(null);
+
+  // Handle content type transitions for fullscreen
+  useEffect(() => {
+    if (!lesson) return;
+
+    // If we have a previous content type and it's different from the current one
+    if (
+      previousContentType !== null &&
+      previousContentType !== lesson.contentType
+    ) {
+      // Set transitioning state to show loading indicator during content switch
+      setIsContentTransitioning(true);
+
+      // Clear transitioning state after a short delay
+      const timer = setTimeout(() => {
+        setIsContentTransitioning(false);
+      }, 300); // Short delay for smooth transition
+
+      return () => clearTimeout(timer);
+    }
+
+    // Update previous content type
+    setPreviousContentType(lesson.contentType);
+  }, [lesson, previousContentType]);
 
   // Set up progress tracking for videos
   useEffect(() => {
@@ -154,42 +188,52 @@ export const LectureMediaPlayer = ({
   }, [
     isVideo,
     lesson,
-    lectureId,
-    lastReportedPosition,
     onProgressUpdate,
     isEnrolled,
+    lastReportedPosition,
+    lectureId,
   ]);
 
   // Handle video completion
-  const handleVideoEnded = () => {
-    if (!isEnrolled || !onProgressUpdate) return;
+  const handleVideoEnded = useCallback(() => {
+    if (!onProgressUpdate || !lesson || !isEnrolled) return;
 
-    // Mark as completed when video ends
+    // Mark as completed
     onProgressUpdate(lectureId, {
       isCompleted: true,
       progressPercentage: 100,
-      timeSpentSeconds: lesson?.durationSeconds || 0,
-      lastPositionSeconds: lesson?.durationSeconds || 0,
+      lastPositionSeconds: 0,
+      timeSpentSeconds: lesson.durationSeconds || 0,
     });
-  };
+  }, [onProgressUpdate, lesson, lectureId, isEnrolled]);
+
+  // Handle fullscreen toggle
+  const handleFullscreenToggle = useCallback(
+    (fullscreenState: boolean) => {
+      if (onFullscreenChange) {
+        onFullscreenChange(fullscreenState);
+      }
+    },
+    [onFullscreenChange]
+  );
 
   // Show locked content message for non-enrolled users
   if (isLocked && !isEnrolled) {
     return (
       <div className="relative flex aspect-video w-full flex-col items-center justify-center bg-black/80">
         <div className="flex flex-col items-center gap-4 text-center text-white">
-          <LockIcon className="h-16 w-16 text-purple-400" aria-hidden="true" />
+          <LockIcon aria-hidden="true" className="h-16 w-16 text-purple-400" />
           <h2 className="font-semibold text-xl">Content Locked</h2>
           <p className="max-w-md text-gray-300">
             This content is only available to enrolled students. Enroll now to
             access all course materials.
           </p>
           <Button
-            variant="default"
-            size="lg"
             onClick={() => {
               window.location.href = `/course/${lesson?.id.split('_')[0]}`;
             }}
+            size="lg"
+            variant="default"
           >
             Enroll Now
           </Button>
@@ -210,15 +254,15 @@ export const LectureMediaPlayer = ({
     return (
       <div className="flex aspect-video w-full flex-col items-center justify-center bg-black/80">
         <div className="flex flex-col items-center gap-2 text-center">
-          <AlertCircle className="h-10 w-10 text-red-500" aria-hidden="true" />
+          <AlertCircle aria-hidden="true" className="h-10 w-10 text-red-500" />
           <p className="text-lg text-white">
             {lessonError?.message || 'Failed to load content'}
           </p>
           <Button
-            variant="outline"
-            size="sm"
-            onClick={() => window.location.reload()}
             className="mt-2 cursor-pointer rounded-lg bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"
+            onClick={() => window.location.reload()}
+            size="sm"
+            variant="outline"
           >
             Retry
           </Button>
@@ -232,26 +276,30 @@ export const LectureMediaPlayer = ({
     const isLessonCompleted = lessonData.progress?.isCompleted || false;
 
     return (
-      <DocumentViewer
-        content={lessonData.content.body || ''}
-        onPrevious={onPrevious}
-        onNext={onNext}
-        disablePrevious={disablePrevious}
-        disableNext={disableNext}
-        onProgressUpdate={
-          isEnrolled && onProgressUpdate && !isLessonCompleted
-            ? (data: { isCompleted: boolean; progressPercentage: number }) =>
-                onProgressUpdate(lectureId, {
-                  isCompleted: data.isCompleted,
-                  progressPercentage: data.progressPercentage,
-                  timeSpentSeconds: 5, // Approximate time spent
-                })
-            : undefined
-        }
-        isEnrolled={isEnrolled}
-        isCompleted={isLessonCompleted}
-        lessonTitle={lessonData.title}
-      />
+      <div className="transition-opacity duration-300">
+        <DocumentViewer
+          content={lessonData.content.body || ''}
+          disableNext={disableNext}
+          disablePrevious={disablePrevious}
+          isCompleted={isLessonCompleted}
+          isEnrolled={isEnrolled}
+          isFullscreen={isFullscreen}
+          lessonTitle={lessonData.title}
+          onFullscreenChange={handleFullscreenToggle}
+          onNext={onNext}
+          onPrevious={onPrevious}
+          onProgressUpdate={
+            isEnrolled && onProgressUpdate && !isLessonCompleted
+              ? (data: { isCompleted: boolean; progressPercentage: number }) =>
+                  onProgressUpdate(lectureId, {
+                    isCompleted: data.isCompleted,
+                    progressPercentage: data.progressPercentage,
+                    timeSpentSeconds: 5, // Approximate time spent
+                  })
+              : undefined
+          }
+        />
+      </div>
     );
   }
 
@@ -293,21 +341,23 @@ export const LectureMediaPlayer = ({
   const startTime = lesson.progress?.lastPosition || 0;
 
   return (
-    <div className="group relative aspect-video w-full">
+    <div className="group relative aspect-video w-full transition-opacity duration-300">
       <BaseVideoPlayer
-        ref={playerRef}
-        title={lesson.title}
+        isFullscreen={isFullscreen}
+        onEnded={handleVideoEnded}
+        onFullscreenChange={handleFullscreenToggle}
         playbackId={playbackId}
         playbackToken={tokens?.playback.token}
         poster={thumbnailUrl}
+        ref={playerRef}
         startTime={startTime}
-        onEnded={handleVideoEnded}
+        title={lesson.title}
       />
       <NavigationOverlay
-        onPrevious={onPrevious}
-        onNext={onNext}
-        disablePrevious={disablePrevious}
         disableNext={disableNext}
+        disablePrevious={disablePrevious}
+        onNext={onNext}
+        onPrevious={onPrevious}
       />
     </div>
   );

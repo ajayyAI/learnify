@@ -1,7 +1,8 @@
 'use client';
 
 import { HtmlParser } from '@/components/global/html-parser';
-import { useFullscreen } from '@/hooks/full-screen';
+import { useScreenfull } from '@/hooks/fullscreen';
+import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
@@ -20,6 +21,8 @@ interface DocumentViewerProps {
   isEnrolled?: boolean;
   isCompleted?: boolean;
   lessonTitle?: string;
+  isFullscreen?: boolean;
+  onFullscreenChange?: (isFullscreen: boolean) => void;
 }
 
 export const DocumentViewer = ({
@@ -32,10 +35,86 @@ export const DocumentViewer = ({
   isEnrolled = false,
   isCompleted = false,
   lessonTitle = '',
+  isFullscreen,
+  onFullscreenChange,
 }: DocumentViewerProps) => {
-  const { containerRef, isFullScreen, toggleFullscreen } = useFullscreen();
   const progressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const hasUpdatedProgressRef = useRef<boolean>(false);
+
+  // Use Zustand store for fullscreen state
+  const { setFullscreen: storeSetFullscreen } = useLectureStore();
+
+  // Use screenfull hook for native fullscreen handling
+  const {
+    elementRef: containerRef,
+    isFullscreen: nativeFullscreen,
+    toggleFullscreen: nativeToggleFullscreen,
+    exitFullscreen,
+    fullscreenSupported,
+  } = useScreenfull({
+    onFullscreenChange: (fullscreenState) => {
+      // Sync with store or props
+      if (onFullscreenChange) {
+        onFullscreenChange(fullscreenState);
+      } else {
+        storeSetFullscreen(fullscreenState);
+      }
+    },
+    onError: (_error) => {
+      // Silent error handling - we don't want to disrupt the user experience
+      // with fullscreen errors, but we might want to log them in production
+    },
+  });
+
+  // Use either prop-based or native fullscreen state
+  const isFullscreenActive =
+    isFullscreen !== undefined ? isFullscreen : nativeFullscreen;
+
+  // Handle fullscreen toggle with native API
+  const toggleFullscreen = useCallback(async () => {
+    if (fullscreenSupported) {
+      // Use await to ensure the promise resolves
+      await nativeToggleFullscreen();
+    } else if (onFullscreenChange) {
+      // Fallback for unsupported browsers
+      onFullscreenChange(!isFullscreenActive);
+    } else {
+      // Last resort fallback to store
+      storeSetFullscreen(!isFullscreenActive);
+    }
+  }, [
+    fullscreenSupported,
+    nativeToggleFullscreen,
+    isFullscreenActive,
+    onFullscreenChange,
+    storeSetFullscreen,
+  ]);
+
+  // Sync external fullscreen state with native state
+  useEffect(() => {
+    if (
+      isFullscreen !== undefined &&
+      isFullscreen !== nativeFullscreen &&
+      fullscreenSupported
+    ) {
+      if (isFullscreen) {
+        // Use enterFullscreen directly instead of toggle
+        nativeToggleFullscreen().catch(() => {
+          // Silent catch - we don't want to disrupt the user experience
+        });
+      } else if (!isFullscreen && nativeFullscreen) {
+        exitFullscreen().catch(() => {
+          // Silent catch - we don't want to disrupt the user experience
+        });
+      }
+    }
+  }, [
+    isFullscreen,
+    nativeFullscreen,
+    nativeToggleFullscreen,
+    exitFullscreen,
+    fullscreenSupported,
+  ]);
 
   // Track document viewing progress with debouncing on 5s view
   const updateProgress = useCallback(() => {
@@ -84,8 +163,14 @@ export const DocumentViewer = ({
     <div
       ref={containerRef}
       className={cn(
-        'group relative w-full bg-gradient-to-b from-black/95 to-black/90',
-        isFullScreen ? 'h-screen' : 'aspect-video'
+        'w-full',
+        'aspect-video',
+        'bg-gradient-to-b',
+        'from-black/95',
+        'group',
+        'relative',
+        'to-black/90',
+        isFullscreenActive && 'h-screen'
       )}
     >
       {/* Navigation Controls - Positioned on the sides */}
@@ -134,9 +219,9 @@ export const DocumentViewer = ({
           onClick={toggleFullscreen}
           className="flex h-10 w-10 items-center justify-center rounded-full border-0 bg-white/15 p-0 text-white hover:bg-white/25 hover:text-white"
           size="icon"
-          title={isFullScreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+          title={isFullscreenActive ? 'Exit Fullscreen' : 'Enter Fullscreen'}
         >
-          {isFullScreen ? (
+          {isFullscreenActive ? (
             <Minimize2 className="h-4 w-4" />
           ) : (
             <Maximize2 className="h-4 w-4" />
@@ -149,7 +234,7 @@ export const DocumentViewer = ({
         <div
           className={cn(
             'mx-auto flex w-full max-w-4xl flex-col px-16 pt-12 pb-24',
-            isFullScreen ? 'px-20 pt-16' : 'px-16 pt-12'
+            isFullscreenActive ? 'px-20 pt-16' : 'px-16 pt-12'
           )}
         >
           {/* Lesson Title */}

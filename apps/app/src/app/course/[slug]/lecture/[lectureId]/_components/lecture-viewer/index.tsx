@@ -1,6 +1,7 @@
 'use client';
 
 import { useCourseWatching } from '@/hooks/course-watching';
+import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import { Menu, X } from 'lucide-react';
@@ -20,11 +21,16 @@ interface LectureViewerProps {
  * Handles course data loading, navigation, and rendering of lecture content
  * Uses optimized API endpoints for better performance
  */
+
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 export default function LectureViewer({
   slug,
   initialLectureId,
 }: LectureViewerProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // Use Zustand store for fullscreen state
+  const { isFullscreen, setFullscreen } = useLectureStore();
 
   const {
     // Course data
@@ -86,6 +92,32 @@ export default function LectureViewer({
     return () => window.removeEventListener('keydown', handleEscKey);
   }, [isSidebarOpen]);
 
+  // Handle fullscreen state changes
+  const handleFullscreenChange = useCallback(
+    (fullscreenState: boolean) => {
+      setFullscreen(fullscreenState);
+
+      // When entering fullscreen, close sidebar if open
+      if (fullscreenState && isSidebarOpen) {
+        setIsSidebarOpen(false);
+      }
+    },
+    [isSidebarOpen, setFullscreen]
+  );
+
+  // Handle keyboard shortcuts for fullscreen
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // F key for fullscreen toggle
+      if (event.key === 'f' || event.key === 'F') {
+        setFullscreen(!isFullscreen);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen, setFullscreen]);
+
   // Show loading state while course data is being fetched
   if (isLoading) {
     return <LoadingSkelton />;
@@ -108,31 +140,53 @@ export default function LectureViewer({
   // Render the lecture viewing interface
   return (
     <div className="flex h-screen flex-col bg-background lg:flex-row">
-      {/* Mobile Header with Sidebar Toggle */}
-      <div className="sticky top-0 z-50 flex h-14 items-center justify-between border-white/10 border-b bg-background px-4 lg:hidden">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleSidebar}
-          className="h-9 w-9"
-          aria-label={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-        >
-          {isSidebarOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
-            <Menu className="h-5 w-5" />
-          )}
-        </Button>
-        <h1 className="truncate font-medium text-sm">{metadata.title}</h1>
-        <div className="w-9" /> {/* Spacer for balance */}
-      </div>
+      {/* Mobile Header with Sidebar Toggle - Hide when in fullscreen mode */}
+      {!isFullscreen && (
+        <div className="sticky top-0 z-50 flex h-14 items-center justify-between border-white/10 border-b bg-background px-4 lg:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleSidebar}
+            className="h-9 w-9"
+            aria-label={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+          >
+            {isSidebarOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
+          </Button>
+          <h1 className="truncate font-medium text-sm">{metadata.title}</h1>
+          <div className="w-9" /> {/* Spacer for balance */}
+        </div>
+      )}
 
       {/* Main Content */}
-      <div className="flex flex-1 flex-col">
-        {/* Media Player Container - Centered with border radius */}
-        <div className="bg-background py-4">
-          <div className="mx-auto max-w-6xl px-4">
-            <div className="overflow-hidden rounded-xl shadow-lg">
+      <div
+        className={cn(
+          'flex flex-1 flex-col',
+          isFullscreen && 'fixed inset-0 z-50 bg-black'
+        )}
+      >
+        {/* Media Player Container */}
+        <div
+          className={cn(
+            'bg-background py-4',
+            isFullscreen && 'flex h-full items-center justify-center p-0'
+          )}
+        >
+          <div
+            className={cn(
+              'mx-auto px-4',
+              isFullscreen ? 'h-full w-full' : 'max-w-6xl'
+            )}
+          >
+            <div
+              className={cn(
+                'overflow-hidden',
+                !isFullscreen && 'rounded-xl shadow-lg'
+              )}
+            >
               <LectureMediaPlayer
                 isNavigating={isNavigating}
                 lectureId={lectureIdToUse || ''}
@@ -149,43 +203,49 @@ export default function LectureViewer({
                 prevLessonData={prevLessonSummary}
                 onProgressUpdate={updateLessonProgress}
                 accessStatus={accessStatus}
+                isFullscreen={isFullscreen}
+                onFullscreenChange={handleFullscreenChange}
               />
             </div>
           </div>
         </div>
 
-        {/* Course Description */}
-        <div className="mx-auto w-full max-w-6xl px-4 py-6">
-          <CourseDescription slug={slug} />
-        </div>
-      </div>
-
-      {/* Sidebar - Desktop (fixed width) & Mobile (slide-in) */}
-      <div
-        className={cn(
-          // Mobile styles
-          'fixed inset-y-0 right-0 z-40 h-full w-[320px] transform overflow-hidden border-white/10 border-t border-l bg-background transition-transform duration-300 ease-in-out lg:translate-x-0',
-          isSidebarOpen ? 'translate-x-0' : 'translate-x-full',
-          // Desktop styles
-          'lg:relative lg:inset-auto lg:block lg:h-screen lg:w-[380px] lg:flex-shrink-0 lg:transform-none xl:w-[420px]'
+        {/* Course Description - Hide when in fullscreen mode */}
+        {!isFullscreen && (
+          <div className="mx-auto w-full max-w-6xl px-4 py-6">
+            <CourseDescription slug={slug} />
+          </div>
         )}
-      >
-        <LectureSidebar
-          slug={slug}
-          activeLectureId={lectureIdToUse ?? ''}
-          onLectureChange={(lectureId) => {
-            handleLectureChange(lectureId);
-            // Close sidebar on mobile after navigation
-            if (window.innerWidth < 1024) {
-              setIsSidebarOpen(false);
-            }
-          }}
-          onClose={isSidebarOpen ? toggleSidebar : undefined}
-        />
       </div>
 
-      {/* Backdrop for mobile sidebar */}
-      {isSidebarOpen && (
+      {/* Sidebar - Desktop (fixed width) & Mobile (slide-in) - Hide when in fullscreen mode */}
+      {!isFullscreen && (
+        <div
+          className={cn(
+            // Mobile styles
+            'fixed inset-y-0 right-0 z-40 h-full w-[320px] transform overflow-hidden border-white/10 border-t border-l bg-background transition-transform duration-300 ease-in-out lg:translate-x-0',
+            isSidebarOpen ? 'translate-x-0' : 'translate-x-full',
+            // Desktop styles
+            'lg:relative lg:inset-auto lg:block lg:h-screen lg:w-[380px] lg:flex-shrink-0 lg:transform-none xl:w-[420px]'
+          )}
+        >
+          <LectureSidebar
+            slug={slug}
+            activeLectureId={lectureIdToUse ?? ''}
+            onLectureChange={(lectureId) => {
+              handleLectureChange(lectureId);
+              // Close sidebar on mobile after navigation
+              if (window.innerWidth < 1024) {
+                setIsSidebarOpen(false);
+              }
+            }}
+            onClose={isSidebarOpen ? toggleSidebar : undefined}
+          />
+        </div>
+      )}
+
+      {/* Backdrop for mobile sidebar - Hide when in fullscreen mode */}
+      {isSidebarOpen && !isFullscreen && (
         <div
           className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden"
           onClick={toggleSidebar}

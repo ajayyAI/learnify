@@ -11,6 +11,12 @@ interface LectureState {
   setOptimisticProgress: (lessonId: string, value: boolean) => void;
   /** Remove optimistic completion override */
   clearOptimisticProgress: (lessonId: string) => void;
+  /** Fullscreen state */
+  isFullscreen: boolean;
+  /** Toggle fullscreen state */
+  toggleFullscreen: () => void;
+  /** Set fullscreen state explicitly */
+  setFullscreen: (value: boolean) => void;
 }
 
 export const useLectureStore = create<LectureState>((set) => ({
@@ -39,4 +45,9 @@ export const useLectureStore = create<LectureState>((set) => ({
       const { [lessonId]: _, ...rest } = state.optimisticProgress;
       return { optimisticProgress: rest };
     }),
+  // Fullscreen state management
+  isFullscreen: false,
+  toggleFullscreen: () =>
+    set((state) => ({ isFullscreen: !state.isFullscreen })),
+  setFullscreen: (value) => set({ isFullscreen: value }),
 }));
