@@ -1,21 +1,16 @@
 'use client';
 
+import { ReadMore } from '@/components/global/read-more';
 import { useCourseDetails, useCourseStructure } from '@/hooks/course-watching';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Card } from '@learnify/design-system/components/ui/card';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { AlertCircle, ArrowUpRight, RefreshCw } from 'lucide-react';
-import dynamic from 'next/dynamic';
 import { ByTheNumbers } from './by-the-numbers';
 import { CourseHeader } from './course-header';
 import { Description } from './description';
 import { CourseInstructors } from './instructors';
-
-const ReadMore = dynamic(
-  () => import('@/components/global/read-more').then((mod) => mod.ReadMore),
-  { ssr: false, loading: () => <Skeleton className="h-4 w-full" /> }
-);
 
 interface CourseDescriptionProps {
   slug: string;
@@ -43,30 +38,46 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
 
   if (isLoading) {
     return (
-      <section className="mx-auto max-w-5xl px-4 py-6 lg:px-12">
-        <div className="space-y-8">
-          {/* Header skeleton */}
-          <div className="space-y-4">
-            <Skeleton className="h-8 w-3/5 rounded-lg" />
-            <div className="flex flex-wrap gap-4">
-              <Skeleton className="h-6 w-32 rounded-lg" />
-              <Skeleton className="h-6 w-24 rounded-lg" />
-              <Skeleton className="h-6 w-40 rounded-lg" />
+      <div className="mx-auto w-full max-w-6xl px-4 py-6">
+        <div className="space-y-6">
+          {/* Course Header */}
+          <div className="space-y-3">
+            <Skeleton className="h-7 w-3/4 rounded-lg" /> {/* Course Title */}
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-10 w-10 rounded-full" />{' '}
+              {/* Instructor Avatar */}
+              <Skeleton className="h-5 w-40 rounded-lg" />{' '}
+              {/* Instructor Name */}
             </div>
           </div>
-
-          {/* Content skeleton */}
-          <Skeleton className="h-40 w-full rounded-lg" />
-          <Skeleton className="h-32 w-full rounded-lg" />
-          <Skeleton className="h-48 w-full rounded-lg" />
+          <Skeleton className="h-px w-full" /> {/* Separator */}
+          {/* Description Paragraphs */}
+          <div className="space-y-4">
+            <Skeleton className="h-4 w-full rounded-lg" />
+            <Skeleton className="h-4 w-full rounded-lg" />
+            <Skeleton className="h-4 w-3/4 rounded-lg" />
+          </div>
+          {/* Content Details */}
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-32 rounded-lg" /> {/* Section Title */}
+              <Skeleton className="h-4 w-full rounded-lg" />
+              <Skeleton className="h-4 w-3/4 rounded-lg" />
+            </div>
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-32 rounded-lg" /> {/* Section Title */}
+              <Skeleton className="h-4 w-full rounded-lg" />
+              <Skeleton className="h-4 w-3/4 rounded-lg" />
+            </div>
+          </div>
         </div>
-      </section>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <section className="mx-auto max-w-5xl px-4 py-6 lg:px-12">
+      <section className="w-full px-4 py-6 lg:px-12">
         <Card className="flex flex-col items-center justify-center space-y-4 p-8 text-center">
           <AlertCircle className="h-12 w-12 text-red-500" aria-hidden="true" />
           <h3 className="font-semibold text-xl">
@@ -92,7 +103,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
 
   if (!courseDetails) {
     return (
-      <section className="mx-auto max-w-5xl px-4 py-6 lg:px-12">
+      <section className="w-full px-4 py-6 lg:px-12">
         <Card className="p-8 text-center">
           <p className="text-muted-foreground">
             No course information available.
@@ -103,7 +114,7 @@ export function CourseDescription({ slug }: CourseDescriptionProps) {
   }
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-6 lg:px-12">
+    <section className="w-full px-4 py-6 lg:px-12">
       <ReadMore
         id="course-description-read-more"
         collapsedHeight={750}
