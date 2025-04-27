@@ -86,6 +86,14 @@ export const LectureSidebar = ({
     [structure?.chapters, updateLessonProgress]
   );
 
+  // Handle lecture change
+  const handleLectureChange = useCallback(
+    (lectureId: string) => {
+      onLectureChange(lectureId);
+    },
+    [onLectureChange]
+  );
+
   // Calculate sequential lesson numbers
   const lessonSequence = useMemo(() => {
     if (!structure?.chapters) return new Map<string, number>();
@@ -197,7 +205,7 @@ export const LectureSidebar = ({
                     lesson={lesson}
                     lessonNumber={lessonSequence.get(lesson.id) || 0}
                     isActive={activeLectureId === lesson.id}
-                    onClick={() => onLectureChange(lesson.id)}
+                    onClick={() => handleLectureChange(lesson.id)}
                     onToggleCompletion={
                       lesson.isLocked
                         ? undefined

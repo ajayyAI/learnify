@@ -4,6 +4,12 @@ import { DropDown } from '@/components/global/drop-down';
 import { formatDuration } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@learnify/design-system/components/ui/tooltip';
 import { cn } from '@learnify/design-system/lib/utils';
 import { LessonAccessStatus } from '@learnify/types/dist/course/watching';
 import type {
@@ -19,8 +25,6 @@ interface LectureItemProps {
   isActive: boolean;
   onClick: (lessonId: string) => void;
   onToggleCompletion?: (lessonId: string) => void;
-  /** Loading state for completion toggle */
-  toggleLoading?: boolean;
 }
 
 // Component for rendering content type icon
@@ -33,10 +37,26 @@ const ContentTypeIcon = ({ contentType }: { contentType: string }) => {
     'w-4'
   );
 
-  return contentType === 'VIDEO' ? (
-    <PlayCircle className={iconClasses} aria-hidden="true" />
-  ) : (
-    <FileText className={iconClasses} aria-hidden="true" />
+  const contentTypeLabel =
+    contentType === 'VIDEO' ? 'Video Lecture' : 'Document Lecture';
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span>
+            {contentType === 'VIDEO' ? (
+              <PlayCircle className={iconClasses} aria-hidden="true" />
+            ) : (
+              <FileText className={iconClasses} aria-hidden="true" />
+            )}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="right" className="text-xs">
+          {contentTypeLabel}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
 
@@ -47,51 +67,64 @@ const ResourcesDropdown = ({ resources }: { resources?: ResourceData[] }) => {
   }
 
   return (
-    <DropDown
-      title="Resources"
-      trigger={
-        <Button
-          asChild
-          variant="ghost"
-          className={cn(
-            'p-2',
-            'rounded-full',
-            'bg-transparent',
-            'hover:bg-muted/90',
-            'focus-visible:ring-2',
-            'focus-visible:ring-purple-400',
-            'focus:outline-none'
-          )}
-          aria-label="Download resources"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span>
-            <FolderOpen className={cn('h-4', 'w-4', 'text-muted-foreground')} />
-          </span>
-        </Button>
-      }
-    >
-      <ul className="flex flex-col space-y-1 rounded-md bg-background p-2 shadow-md">
-        {resources.map((resource) => (
-          <li key={resource.id}>
-            <a
-              href={
-                resource.resourceType === 'EXTERNAL'
-                  ? resource.externalUrl || ''
-                  : `#resource-${resource.id}`
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-500 text-sm hover:underline"
-              aria-label={`Download resource: ${resource.title}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {resource.title}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </DropDown>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropDown
+            title="Resources"
+            trigger={
+              <Button
+                asChild
+                variant="ghost"
+                className={cn(
+                  'p-2',
+                  'rounded-full',
+                  'bg-transparent',
+                  'hover:bg-muted/90',
+                  'focus-visible:ring-2',
+                  'focus-visible:ring-purple-400',
+                  'focus:outline-none'
+                )}
+                aria-label="Download resources"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span>
+                  <FolderOpen
+                    className={cn('h-4', 'w-4', 'text-muted-foreground')}
+                  />
+                </span>
+              </Button>
+            }
+          >
+            <ul className="flex flex-col space-y-1 rounded-md bg-background p-2 shadow-md">
+              {resources.map((resource) => (
+                <li key={resource.id}>
+                  <a
+                    href={
+                      resource.resourceType === 'EXTERNAL'
+                        ? resource.externalUrl || ''
+                        : `#resource-${resource.id}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-500 text-sm hover:underline"
+                    aria-label={`Download resource: ${resource.title}`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {resource.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </DropDown>
+        </TooltipTrigger>
+        <TooltipContent side="left" className="text-xs">
+          {resources.length === 1
+            ? '1 resource available'
+            : `${resources.length} resources available`}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
 
@@ -136,36 +169,49 @@ const LessonStatus = ({
 const CompletionCheckbox = ({
   isCompleted = false,
   isEnrolled = false,
-  isLoading = false,
   onToggle,
 }: {
   isCompleted?: boolean;
   isEnrolled?: boolean;
-  isLoading?: boolean;
   onToggle?: () => void;
 }) => (
-  <Checkbox
-    checked={isCompleted}
-    onCheckedChange={() => {
-      if (isEnrolled && onToggle && !isLoading) {
-        onToggle();
-      }
-    }}
-    onClick={(e) => e.stopPropagation()}
-    disabled={isLoading || !isEnrolled || !onToggle}
-    aria-label={isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
-    className={cn(
-      'cursor-pointer',
-      'data-[state=checked]:bg-primary',
-      'data-[state=checked]:border-primary',
-      'data-[state=checked]:hover:bg-primary/80',
-      'focus-visible:ring-2',
-      'focus-visible:ring-primary',
-      'h-4',
-      'w-4',
-      !isEnrolled && 'cursor-not-allowed opacity-50'
-    )}
-  />
+  <TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span>
+          <Checkbox
+            checked={isCompleted}
+            onCheckedChange={() => {
+              if (isEnrolled && onToggle) {
+                onToggle();
+              }
+            }}
+            onClick={(e) => e.stopPropagation()}
+            disabled={!isEnrolled || !onToggle}
+            aria-label={isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
+            className={cn(
+              'cursor-pointer',
+              'data-[state=checked]:bg-primary',
+              'data-[state=checked]:border-primary',
+              'data-[state=checked]:hover:bg-primary/80',
+              'focus-visible:ring-2',
+              'focus-visible:ring-primary',
+              'h-4',
+              'w-4',
+              !isEnrolled && 'cursor-not-allowed opacity-50'
+            )}
+          />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="right" className="text-xs">
+        {isEnrolled
+          ? isCompleted
+            ? 'Mark as incomplete'
+            : 'Mark as complete'
+          : 'Enroll to track progress'}
+      </TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
 );
 
 // Internal lecture item component
@@ -175,17 +221,16 @@ const LectureItemInner = ({
   isActive,
   onClick,
   onToggleCompletion,
-  toggleLoading = false,
 }: LectureItemProps) => {
   const isLocked = lesson.isLocked;
   const isAccessible = !isLocked;
   const isEnrolled = lesson.accessStatus === LessonAccessStatus.FULL_ACCESS;
   const isCompleted = lesson.progress?.isCompleted || false;
-  const isToggling = toggleLoading;
 
   const toggleCompletion = useCallback(() => {
-    if (!isEnrolled || !onToggleCompletion) return;
-    onToggleCompletion(lesson.id);
+    if (isEnrolled && onToggleCompletion) {
+      onToggleCompletion(lesson.id);
+    }
   }, [isEnrolled, onToggleCompletion, lesson.id]);
 
   return (
@@ -210,7 +255,6 @@ const LectureItemInner = ({
           <CompletionCheckbox
             isCompleted={isCompleted}
             isEnrolled={isEnrolled}
-            isLoading={isToggling}
             onToggle={toggleCompletion}
           />
         )}
