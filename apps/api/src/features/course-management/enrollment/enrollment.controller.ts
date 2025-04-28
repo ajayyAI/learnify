@@ -241,43 +241,6 @@ export class EnrollmentController {
   }
 
   /**
-   * Get enrollment by user ID and course ID
-   */
-  @Get("user/:userId/course/:courseId")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get enrollment by user and course" })
-  @ApiParam({ name: "userId", description: "User ID" })
-  @ApiParam({ name: "courseId", description: "Course ID" })
-  @ApiQuery({
-    name: "includeCertificate",
-    required: false,
-    type: Boolean,
-    description: "Include certificate data",
-    example: false,
-  })
-  @ApiResponse({ status: HttpStatus.OK, description: "Enrollment details" })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Enrollment not found",
-  })
-  async findByUserAndCourse(
-    @Param("userId") userId: string,
-    @Param("courseId") courseId: string,
-    @Query("includeCertificate", new DefaultValuePipe(false), ParseBoolPipe)
-    includeCertificate: boolean,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<Enrollment> {
-    const requestedUserId =
-      user.role !== UserRole.ADMIN && user.id !== userId ? user.id : userId;
-
-    return await this.enrollmentService.findByUserAndCourse(
-      requestedUserId,
-      courseId,
-      includeCertificate,
-    );
-  }
-
-  /**
    * Update an enrollment
    */
   @Patch(":id")

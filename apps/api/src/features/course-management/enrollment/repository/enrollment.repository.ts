@@ -215,44 +215,6 @@ export class EnrollmentRepository extends BaseRepository {
   }
 
   /**
-   * Find enrollment by user ID and course ID
-   * @param userId User ID
-   * @param courseId Course ID
-   * @param includeCertificate Whether to include certificate data
-   * @returns The enrollment data
-   * @throws NotFoundException if the enrollment is not found
-   */
-  async findByUserAndCourse(
-    userId: string,
-    courseId: string,
-    includeCertificate = false,
-  ): Promise<Enrollment> {
-    const include: Prisma.EnrollmentInclude = {};
-
-    if (includeCertificate) {
-      include.certificate = true;
-    }
-
-    const enrollment = await this.prisma.enrollment.findUnique({
-      where: {
-        userId_courseId: {
-          userId,
-          courseId,
-        },
-      },
-      include,
-    });
-
-    if (!enrollment) {
-      throw new NotFoundException(
-        `Enrollment for user '${userId}' in course '${courseId}' not found`,
-      );
-    }
-
-    return enrollment;
-  }
-
-  /**
    * Update an enrollment
    * @param id Enrollment ID
    * @param data Updated enrollment data

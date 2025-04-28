@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDuration } from '@/lib/utils';
 import type { EnrolledCourseWithDetails } from '@/types';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import {
@@ -13,7 +14,6 @@ import { CourseLevel } from '@learnify/types';
 import { Clock, PlayCircle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { formatTimeFromSeconds } from '../_utils/format-time';
 
 // Map course levels to user-friendly display text
 const LEVEL_DISPLAY = {
@@ -32,8 +32,8 @@ export const EnrolledCourseCard = ({ enrollment }: EnrolledCourseCardProps) => {
   const { title, slug, level, thumbnailUrl, durationSeconds, lessonCount } =
     course;
 
-  // Format time for display
-  const duration = formatTimeFromSeconds(durationSeconds);
+  // Format total duration for display
+  const duration = formatDuration(durationSeconds);
 
   // Determine the URL for continuing the course
   const continueUrl = lastLessonId

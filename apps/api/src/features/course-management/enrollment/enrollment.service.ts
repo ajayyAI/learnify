@@ -59,28 +59,6 @@ export class EnrollmentService {
   }
 
   /**
-   * Find enrollment by user ID and course ID
-   * @param userId User ID
-   * @param courseId Course ID
-   * @param includeCertificate Whether to include certificate data
-   * @returns The enrollment data
-   */
-  async findByUserAndCourse(
-    userId: string,
-    courseId: string,
-    includeCertificate = false,
-  ): Promise<Enrollment> {
-    this.logger.log(
-      `Retrieving enrollment for user '${userId}' in course '${courseId}'`,
-    );
-    return await this.enrollmentRepository.findByUserAndCourse(
-      userId,
-      courseId,
-      includeCertificate,
-    );
-  }
-
-  /**
    * Find user enrollments with course details in a single optimized query
    * @param userId User ID
    * @param query Query parameters for filtering and pagination
