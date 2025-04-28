@@ -1,3 +1,4 @@
+import BackdropGradient from '@/components/global/backdrop-gradient';
 import { ENROLLMENT_KEYS } from '@/constants/queries';
 import { getMyEnrollments } from '@/services/enrollment-service';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
@@ -37,19 +38,14 @@ export default async function EnrolledCoursesPage() {
   const dehydratedState = dehydrate(queryClient);
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="mb-8">
-        <h1 className="font-bold text-3xl tracking-tight">
-          My Enrolled Courses
-        </h1>
-        <p className="mt-2 text-lg text-muted-foreground">
-          Continue learning with your enrolled courses
-        </p>
-      </div>
-
+    <>
+      <BackdropGradient
+        container="fixed inset-0 overflow-hidden -z-10"
+        className="mt-10 ml-10 h-[420px] w-[420px] opacity-30"
+      />
       <HydrationBoundary state={dehydratedState}>
         <EnrolledCoursesList />
       </HydrationBoundary>
-    </div>
+    </>
   );
 }

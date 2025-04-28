@@ -1,11 +1,5 @@
 'use client';
 
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from '@learnify/design-system/components/ui/card';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 
 interface EnrolledCoursesSkeletonProps {
@@ -13,43 +7,26 @@ interface EnrolledCoursesSkeletonProps {
 }
 
 export const EnrolledCoursesSkeleton = ({
-  count = 6,
+  count = 8,
 }: EnrolledCoursesSkeletonProps) => {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: count }).map((_, index) => (
-        <Card key={index} className="overflow-hidden">
-          <div className="relative">
-            {/* Thumbnail skeleton */}
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <h1 className="pb-5 font-bold text-2xl sm:text-4xl">
+        My Enrolled Courses
+      </h1>
+      <div className="grid gap-5 py-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: count }).map((_, idx) => (
+          <div key={idx} className="space-y-3">
             <Skeleton className="aspect-video w-full" />
-            {/* Progress bar skeleton */}
-            <Skeleton className="absolute bottom-0 h-1 w-full" />
-          </div>
-
-          <CardHeader className="pt-4 pb-2">
-            {/* Title skeleton */}
             <Skeleton className="h-6 w-3/4" />
-            <div className="mt-2 flex items-center gap-2">
-              {/* Badge skeleton */}
+            <Skeleton className="h-4 w-1/2" />
+            <div className="flex items-center gap-2">
               <Skeleton className="h-4 w-16" />
-              {/* Duration skeleton */}
               <Skeleton className="h-4 w-12" />
-              {/* Lessons count skeleton */}
-              <Skeleton className="h-4 w-20" />
             </div>
-          </CardHeader>
-
-          <CardContent className="pt-0 pb-2">
-            {/* Progress text skeleton */}
-            <Skeleton className="h-4 w-24" />
-          </CardContent>
-
-          <CardFooter className="pt-2">
-            {/* Button skeleton */}
-            <Skeleton className="h-9 w-full" />
-          </CardFooter>
-        </Card>
-      ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

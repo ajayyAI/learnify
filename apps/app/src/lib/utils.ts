@@ -37,21 +37,19 @@ export const calculateDiscountPercentage = (
 
 export const formatDuration = (seconds: number): string => {
   if (!seconds || seconds <= 0) return '0m';
-  
+
   if (seconds < 60) return '1m';
-  
+
   const duration = intervalToDuration({ start: 0, end: seconds * 1000 });
   const formatted = dfFormatDuration(duration, {
     format: ['hours', 'minutes'],
     zero: false,
     delimiter: ' ',
   });
-  
+
   if (!formatted.trim()) return '1m';
-  
-  return formatted
-    .replace(HOURS_REGEX, 'h')
-    .replace(MINUTES_REGEX, 'm');
+
+  return formatted.replace(HOURS_REGEX, 'h').replace(MINUTES_REGEX, 'm');
 };
 
 export const formatTime = (seconds: number): string =>

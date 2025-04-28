@@ -193,7 +193,9 @@ export const LectureSidebar = ({
                       /{chapter.lessons.length} lessons
                     </span>
                     <span>
-                      {formatDuration(getVideoSectionTotalDuration(chapter.lessons) || 0)}
+                      {formatDuration(
+                        getVideoSectionTotalDuration(chapter.lessons) || 0
+                      )}
                     </span>
                   </div>
                 </div>
