@@ -72,6 +72,47 @@ export const deleteLessonResource = async (
 };
 
 /**
+ * Generates a download URL for a lesson resource
+ * @param resourceId - Resource ID
+ * @returns Download URL for the resource
+ */
+export const generateResourceDownloadUrl = async (
+  resourceId: string
+): Promise<
+  ApiClientResponse<{
+    downloadUrl: string;
+    fileName: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    expiresAt: string;
+  }>
+> => {
+  try {
+    const response = await apiClient<{
+      downloadUrl: string;
+      fileName: string;
+      mimeType: string;
+      fileSizeBytes: number;
+      expiresAt: string;
+    }>(`${ASSETS_BASE_PATH}/download/${resourceId}`);
+
+    return {
+      data: response.data,
+      error: response.error,
+      status: response.status,
+      success: !!response.data,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+/**
  * Creates a new external resource (URL-based)
  * @param data - Resource data with URL
  * @returns Created resource with ID

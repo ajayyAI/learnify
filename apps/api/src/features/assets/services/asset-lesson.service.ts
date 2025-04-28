@@ -348,12 +348,11 @@ export class AssetLessonService {
       }
     }
     try {
-      const cloudFrontResult = await this.s3Service.generateCloudFrontSignedUrl(
-        {
-          objectKey: asset.objectKey,
-          expirySeconds: this.DOWNLOAD_EXPIRY_SECONDS,
-        },
-      );
+      const cloudFrontResult = this.s3Service.generateCloudFrontSignedUrl({
+        objectKey: asset.objectKey,
+        fileName: asset.fileName,
+        expirySeconds: this.DOWNLOAD_EXPIRY_SECONDS,
+      });
 
       this.logger.debug(
         `CloudFront signed download URL generated for resource ${resourceId} (Asset: ${asset.id})`,

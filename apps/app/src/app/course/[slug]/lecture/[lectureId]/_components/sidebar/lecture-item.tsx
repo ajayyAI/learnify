@@ -1,6 +1,7 @@
 'use client';
 
 import { DropDown } from '@/components/global/drop-down';
+import { useResourceDownload } from '@/hooks/resource';
 import { formatDuration } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
@@ -16,7 +17,16 @@ import type {
   LessonSummary,
   ResourceData,
 } from '@learnify/types/dist/course/watching';
-import { FileText, FolderOpen, Lock, PlayCircle } from 'lucide-react';
+import {
+  Download,
+  FileText,
+  FolderOpen,
+  Link,
+  Loader2,
+  Lock,
+  PlayCircle,
+} from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { memo, useCallback } from 'react';
 
 interface LectureItemProps {
@@ -62,9 +72,31 @@ const ContentTypeIcon = ({ contentType }: { contentType: string }) => {
 
 // Component for rendering resources dropdown
 const ResourcesDropdown = ({ resources }: { resources?: ResourceData[] }) => {
+  const { downloadResource, isResourceLoading } = useResourceDownload();
+
   if (!resources || resources.length === 0) {
     return null;
   }
+
+  const handleResourceClick = (
+    resource: ResourceData,
+    e: MouseEvent<HTMLButtonElement>
+  ) => {
+    e.stopPropagation();
+
+    // Prevent duplicate downloads if already loading
+    if (resource.id && isResourceLoading(resource.id)) {
+      return;
+    }
+
+    if (resource.resourceType === 'EXTERNAL' && resource.externalUrl) {
+      // For external resources, open the URL in a new tab
+      window.open(resource.externalUrl, '_blank');
+    } else if (resource.resourceType === 'INTERNAL' && resource.id) {
+      // For internal resources, use the download hook
+      downloadResource(resource.id);
+    }
+  };
 
   return (
     <TooltipProvider>
@@ -77,44 +109,57 @@ const ResourcesDropdown = ({ resources }: { resources?: ResourceData[] }) => {
                 asChild
                 variant="ghost"
                 className={cn(
-                  'p-2',
-                  'rounded-full',
                   'bg-transparent',
-                  'hover:bg-muted/90',
+                  'focus:outline-none',
                   'focus-visible:ring-2',
                   'focus-visible:ring-purple-400',
-                  'focus:outline-none'
+                  'hover:bg-muted/90',
+                  'p-2',
+                  'rounded-full'
                 )}
                 aria-label="Download resources"
                 onClick={(e) => e.stopPropagation()}
               >
                 <span>
                   <FolderOpen
-                    className={cn('h-4', 'w-4', 'text-muted-foreground')}
+                    className={cn('h-4', 'text-muted-foreground', 'w-4')}
                   />
                 </span>
               </Button>
             }
           >
             <ul className="flex flex-col space-y-1 rounded-md bg-background p-2 shadow-md">
-              {resources.map((resource) => (
-                <li key={resource.id}>
-                  <a
-                    href={
-                      resource.resourceType === 'EXTERNAL'
-                        ? resource.externalUrl || ''
-                        : `#resource-${resource.id}`
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-500 text-sm hover:underline"
-                    aria-label={`Download resource: ${resource.title}`}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {resource.title}
-                  </a>
-                </li>
-              ))}
+              {resources.map((resource) => {
+                const isLoading = resource.id
+                  ? isResourceLoading(resource.id)
+                  : false;
+                const isExternal = resource.resourceType === 'EXTERNAL';
+
+                return (
+                  <li key={resource.id}>
+                    <button
+                      type="button"
+                      className={cn(
+                        'flex w-full items-center gap-2 text-left text-blue-500 text-sm hover:underline',
+                        'border-none outline-none focus:outline-none',
+                        isLoading && 'cursor-wait opacity-70'
+                      )}
+                      aria-label={`${isExternal ? 'Open' : 'Download'} resource: ${resource.title}`}
+                      onClick={(e) => handleResourceClick(resource, e)}
+                      disabled={isLoading}
+                    >
+                      <span className="flex-1">{resource.title}</span>
+                      {isLoading ? (
+                        <Loader2 className="h-3 w-3 animate-spin text-purple-500" />
+                      ) : isExternal ? (
+                        <Link className="h-3 w-3 text-muted-foreground" />
+                      ) : (
+                        <Download className="h-3 w-3 text-muted-foreground" />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </DropDown>
         </TooltipTrigger>
@@ -261,7 +306,6 @@ const LectureItemInner = ({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2">
             <span
-              // biome-disable sort-classes
               className={cn(
                 'cursor-pointer',
                 'font-semibold',
