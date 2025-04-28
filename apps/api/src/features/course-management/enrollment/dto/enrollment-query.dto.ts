@@ -57,10 +57,6 @@ const EnrollmentQuerySchema = z
       )
       .describe("Filter by enrollment status"),
 
-    includeProgress: z
-      .preprocess(toBoolean, z.boolean().default(false))
-      .describe("Include lesson progress in the response"),
-
     includeCertificate: z
       .preprocess(toBoolean, z.boolean().default(false))
       .describe("Include certificate data in the response"),

@@ -34,3 +34,17 @@ export const LESSON_KEYS = {
     options?: { includeResources?: boolean; includeMedia?: boolean }
   ) => [...LESSON_KEYS.details(), lessonId, options] as const,
 };
+
+/**
+ * Query keys for enrollment-related queries
+ */
+export const ENROLLMENT_KEYS = {
+  all: ['enrollments'] as const,
+  lists: () => [...ENROLLMENT_KEYS.all, 'list'] as const,
+  list: (filters: Record<string, unknown>) =>
+    [...ENROLLMENT_KEYS.lists(), { filters }] as const,
+  details: () => [...ENROLLMENT_KEYS.all, 'detail'] as const,
+  detail: (id: string) => [...ENROLLMENT_KEYS.details(), id] as const,
+  progress: (courseId: string, userId: string) =>
+    [...ENROLLMENT_KEYS.all, 'progress', courseId, userId] as const,
+};

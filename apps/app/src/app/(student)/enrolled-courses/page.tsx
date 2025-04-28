@@ -1,28 +1,55 @@
-import {
-  HydrationBoundary,
-  QueryClient,
-  dehydrate,
-} from '@tanstack/react-query';
-import EnrolledCoursesList from './_components/enrolled-courses-list';
+import { ENROLLMENT_KEYS } from '@/constants/queries';
+import { getMyEnrollments } from '@/services/enrollment-service';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { EnrolledCoursesList } from './_components/enrolled-courses-list';
 
-const EnrolledCoursesPage = async () => {
+/**
+ * Enrolled Courses Page
+ * Displays a list of courses the current user is enrolled in
+ * Uses server-side data prefetching for optimal performance
+ */
+export default async function EnrolledCoursesPage() {
+  // Prefetch enrollments data on the server
   const queryClient = new QueryClient();
 
+  // Create a query key for my enrollments with status filter
+  const params = { status: 'ACTIVE' };
+  const myEnrollmentsQueryKey = [...ENROLLMENT_KEYS.lists(), 'my', params];
+
+  // Prefetch with the standard query key
   await queryClient.prefetchQuery({
-    queryKey: ['enrolled-courses'],
-    // queryFn: () => onGetEnrolledCourses(),
+    queryKey: myEnrollmentsQueryKey,
+    queryFn: async () => {
+      const response = await getMyEnrollments(params);
+
+      if (!response.success || !response.data) {
+        throw new Error(response.error ?? 'Failed to fetch enrollments');
+      }
+
+      return {
+        enrollments: response.data.items,
+        pagination: response.data.pagination,
+      };
+    },
   });
 
-  return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <div className="py-10 sm:container">
-        <h1 className="pb-5 font-bold text-2xl sm:text-4xl">
-          Your Enrolled Courses
-        </h1>
-        <EnrolledCoursesList />
-      </div>
-    </HydrationBoundary>
-  );
-};
+  const dehydratedState = dehydrate(queryClient);
 
-export default EnrolledCoursesPage;
+  return (
+    <div className="container mx-auto py-8">
+      <div className="mb-8">
+        <h1 className="font-bold text-3xl tracking-tight">
+          My Enrolled Courses
+        </h1>
+        <p className="mt-2 text-lg text-muted-foreground">
+          Continue learning with your enrolled courses
+        </p>
+      </div>
+
+      <HydrationBoundary state={dehydratedState}>
+        <EnrolledCoursesList />
+      </HydrationBoundary>
+    </div>
+  );
+}

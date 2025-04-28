@@ -1,4 +1,6 @@
+import { AppConfigService } from "@/core/config/config.service";
 import { BaseRepository } from "@/core/repositories/base.repository";
+import { getThumbnailUrl } from "@/infrastructure/assets/asset-url.utils";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
   BadRequestException,
@@ -17,13 +19,17 @@ import {
   EnrollmentQueryDto,
   UpdateEnrollmentDto,
 } from "../dto";
+import { EnrollmentWithCourseDto } from "../dto/enrollment-with-course.dto";
 
 /**
  * Repository for managing course enrollments
  */
 @Injectable()
 export class EnrollmentRepository extends BaseRepository {
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: AppConfigService,
+  ) {
     super("EnrollmentRepository");
   }
 
@@ -111,7 +117,6 @@ export class EnrollmentRepository extends BaseRepository {
       userId,
       courseId,
       status,
-      includeProgress,
       includeCertificate,
       activeOnly,
       completedAfter,
@@ -162,21 +167,6 @@ export class EnrollmentRepository extends BaseRepository {
     // Define select object for included relations
     const include: Prisma.EnrollmentInclude = {};
 
-    if (includeProgress) {
-      include.lessonProgress = {
-        select: {
-          id: true,
-          lessonId: true,
-          isCompleted: true,
-          progressPercentage: true,
-          timeSpentSeconds: true,
-          watchedSeconds: true,
-          lastPositionSeconds: true,
-          completedAt: true,
-        },
-      };
-    }
-
     if (includeCertificate) {
       include.certificate = {
         select: {
@@ -201,45 +191,20 @@ export class EnrollmentRepository extends BaseRepository {
   /**
    * Find an enrollment by its ID
    * @param id Enrollment ID
-   * @param includeProgress Whether to include lesson progress
    * @param includeCertificate Whether to include certificate data
    * @returns The enrollment data
    * @throws NotFoundException if the enrollment is not found
    */
-  async findOne(
-    id: string,
-    includeProgress = false,
-    includeCertificate = false,
-  ): Promise<Enrollment> {
+  async findOne(id: string, includeCertificate = false): Promise<Enrollment> {
     const include: Prisma.EnrollmentInclude = {};
 
-    if (includeProgress) {
-      include.lessonProgress = {
-        select: {
-          id: true,
-          lessonId: true,
-          isCompleted: true,
-          progressPercentage: true,
-          timeSpentSeconds: true,
-          watchedSeconds: true,
-          lastPositionSeconds: true,
-          completedAt: true,
-        },
-      };
-    }
-
     if (includeCertificate) {
-      include.certificate = {
-        select: {
-          id: true,
-          issuedAt: true,
-        },
-      };
+      include.certificate = true;
     }
 
     const enrollment = await this.prisma.enrollment.findUnique({
       where: { id },
-      include: Object.keys(include).length > 0 ? include : undefined,
+      include,
     });
 
     if (!enrollment) {
@@ -253,7 +218,6 @@ export class EnrollmentRepository extends BaseRepository {
    * Find enrollment by user ID and course ID
    * @param userId User ID
    * @param courseId Course ID
-   * @param includeProgress Whether to include lesson progress
    * @param includeCertificate Whether to include certificate data
    * @returns The enrollment data
    * @throws NotFoundException if the enrollment is not found
@@ -261,33 +225,12 @@ export class EnrollmentRepository extends BaseRepository {
   async findByUserAndCourse(
     userId: string,
     courseId: string,
-    includeProgress = false,
     includeCertificate = false,
   ): Promise<Enrollment> {
     const include: Prisma.EnrollmentInclude = {};
 
-    if (includeProgress) {
-      include.lessonProgress = {
-        select: {
-          id: true,
-          lessonId: true,
-          isCompleted: true,
-          progressPercentage: true,
-          timeSpentSeconds: true,
-          watchedSeconds: true,
-          lastPositionSeconds: true,
-          completedAt: true,
-        },
-      };
-    }
-
     if (includeCertificate) {
-      include.certificate = {
-        select: {
-          id: true,
-          issuedAt: true,
-        },
-      };
+      include.certificate = true;
     }
 
     const enrollment = await this.prisma.enrollment.findUnique({
@@ -297,7 +240,7 @@ export class EnrollmentRepository extends BaseRepository {
           courseId,
         },
       },
-      include: Object.keys(include).length > 0 ? include : undefined,
+      include,
     });
 
     if (!enrollment) {
@@ -391,5 +334,84 @@ export class EnrollmentRepository extends BaseRepository {
     return this.prisma.enrollment.delete({
       where: { id },
     });
+  }
+
+  /**
+   * Find user enrollments with course details
+   * Optimized method that includes only essential course data for the enrolled courses UI
+   *
+   * @param userId User ID
+   * @param params Query parameters for filtering and pagination
+   * @returns Paginated list of enrollments with course details
+   */
+  async findUserEnrollmentsWithCourseDetails(
+    userId: string,
+    params: EnrollmentQueryDto,
+  ): Promise<PaginatedResponse<EnrollmentWithCourseDto>> {
+    const {
+      skip = 0,
+      take = 10,
+      orderByField = "lastAccessedAt",
+      orderByDirection = "desc",
+      status,
+    } = params;
+
+    // Build the where clause with only essential filters
+    const where: Prisma.EnrollmentWhereInput = {
+      userId,
+    };
+
+    if (status) {
+      where.status = status;
+    }
+
+    // Count total matching enrollments
+    const total = await this.prisma.enrollment.count({ where });
+
+    // Execute query with course data included
+    const items = await this.prisma.enrollment.findMany({
+      where,
+      skip,
+      take,
+      orderBy: { [orderByField]: orderByDirection },
+      include: {
+        course: {
+          include: {
+            thumbnail: true,
+          },
+        },
+      },
+    });
+
+    // Transform the data to match the DTO structure
+    const transformedItems = items.map((item) => {
+      const { course, ...enrollment } = item;
+
+      // Generate the thumbnail URL using the utility function
+      const thumbnailUrl = getThumbnailUrl(
+        course.thumbnail,
+        this.configService,
+      );
+
+      // Create a new course object with the required fields and thumbnailUrl
+      return {
+        ...enrollment,
+        course: {
+          id: course.id,
+          title: course.title,
+          subtitle: course.subtitle,
+          slug: course.slug,
+          status: course.status,
+          level: course.level,
+          thumbnailUrl,
+          durationSeconds: course.durationSeconds,
+          lessonCount: course.lessonCount,
+          averageRating: course.averageRating,
+          reviewCount: course.reviewCount,
+        },
+      } as EnrollmentWithCourseDto;
+    });
+
+    return this.createPaginatedResult(transformedItems, total, { skip, take });
   }
 }
