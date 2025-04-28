@@ -63,7 +63,7 @@ export const UserAvatar = ({
           disabled={isLoading}
           onClick={() => handleSignOut()}
           variant="link"
-          className="flex items-center justify-start gap-x-2 rounded px-3 text-red-400 transition-colors hover:no-underline"
+          className="flex items-center justify-start gap-x-2 rounded px-3 text-red-400 transition-colors hover:no-underline focus:outline-none focus:ring-0 focus-visible:ring-0"
         >
           <Loader loading={isLoading}>
             <div className="flex w-6 flex-shrink-0 items-center justify-center">
