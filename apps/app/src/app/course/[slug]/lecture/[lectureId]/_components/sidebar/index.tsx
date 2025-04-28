@@ -1,7 +1,7 @@
 'use client';
 
 import { useCourseWatching } from '@/hooks/course-watching';
-import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
+import { formatDuration, getVideoSectionTotalDuration } from '@/lib/utils';
 import { useLectureStore } from '@/store/lecture';
 import {
   Accordion,
@@ -193,7 +193,7 @@ export const LectureSidebar = ({
                       /{chapter.lessons.length} lessons
                     </span>
                     <span>
-                      {formatDuration(getSectionTotalDuration(chapter.lessons))}
+                      {formatDuration(getVideoSectionTotalDuration(chapter.lessons) || 0)}
                     </span>
                   </div>
                 </div>

@@ -1,4 +1,4 @@
-import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
+import { formatDuration, getVideoSectionTotalDuration } from '@/lib/utils';
 import {
   AccordionContent,
   AccordionItem,
@@ -14,7 +14,7 @@ interface SectionItemProps {
 
 export const SectionItem = ({ chapter }: SectionItemProps) => {
   const lessons = chapter.lessons ?? [];
-  const sectionTotalDuration = getSectionTotalDuration(lessons);
+  const sectionTotalDuration = getVideoSectionTotalDuration(lessons);
   const lessonCount = lessons.length;
 
   return (
@@ -28,7 +28,7 @@ export const SectionItem = ({ chapter }: SectionItemProps) => {
         </div>
         <span className="ml-auto text-muted-foreground/90 text-sm hover:no-underline">
           {lessonCount} {lessonCount === 1 ? 'lecture' : 'lectures'} •{' '}
-          {formatDuration(sectionTotalDuration)}
+          {formatDuration(sectionTotalDuration || 0)}
         </span>
       </AccordionTrigger>
       <AccordionContent className="border-t">

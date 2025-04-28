@@ -4,7 +4,7 @@ import { GlassModal } from '@/components/global/glass-modal';
 import { VideoPlayer } from '@/components/global/video-player';
 import { LoaderOverlay } from '@/components/global/video-player/loader-overlay';
 import { useLessonVideoPreviewData } from '@/hooks/assets';
-import { formatTime } from '@/lib/utils';
+import { formatDuration } from '@/lib/utils';
 import type { LessonWithDuration } from '@/lib/utils';
 import { ContentType } from '@learnify/types';
 import { FileText, PlayCircle } from 'lucide-react';
@@ -92,11 +92,9 @@ export const ContentItem: FC<ContentItemProps> = ({ lesson }) => {
             </div>
           </GlassModal>
         )}
-        {lesson.durationSeconds != null && lesson.durationSeconds > 0 && (
-          <div className="flex items-center gap-1">
-            <span>{formatTime(lesson.durationSeconds)}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-1">
+          <span>{formatDuration(lesson.durationSeconds ?? 0)}</span>
+        </div>
       </div>
     </div>
   );
