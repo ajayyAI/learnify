@@ -48,3 +48,27 @@ export const ENROLLMENT_KEYS = {
   progress: (courseId: string, userId: string) =>
     [...ENROLLMENT_KEYS.all, 'progress', courseId, userId] as const,
 };
+
+/**
+ * Query keys for course watching functionality
+ * Structured to optimize caching and invalidation strategies
+ */
+export const COURSE_WATCHING_KEYS = {
+  all: ['course-watching'] as const,
+  metadata: (slug: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'metadata', slug] as const,
+  details: (slug: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'details', slug] as const,
+  structure: (slug: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'structure', slug] as const,
+  lesson: (lessonId: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'lesson', lessonId] as const,
+  progress: (courseId: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'progress', courseId] as const,
+  lessonProgress: (lessonId: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'lesson-progress', lessonId] as const,
+  videoData: (lessonId: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'video-data', lessonId] as const,
+  videoPreview: (lessonId: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'video-preview', lessonId] as const,
+};

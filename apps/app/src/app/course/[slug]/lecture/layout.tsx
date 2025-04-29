@@ -1,4 +1,5 @@
-import { getCourseMetadata } from '@/services/course-watching-service';
+import { COURSE_WATCHING_KEYS } from '@/constants/queries';
+import { getCourseMetadata, getCourseStructure } from '@/services';
 import {
   HydrationBoundary,
   QueryClient,
@@ -32,17 +33,29 @@ export default async function LectureLayout({
 
   // Prefetch course metadata for the navigation bar
   await queryClient.prefetchQuery({
-    queryKey: ['course-metadata', slug],
+    queryKey: COURSE_WATCHING_KEYS.metadata(slug),
     queryFn: async () => {
-      try {
-        return await getCourseMetadata(slug, {
-          headers: {
-            Cookie: cookie,
-          },
-        });
-      } catch (_error) {
-        throw new Error('Failed to fetch course metadata');
+      const res = await getCourseMetadata(slug, {
+        headers: { Cookie: cookie },
+      });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || 'Failed to fetch course metadata');
       }
+      return res.data;
+    },
+  });
+
+  // Prefetch course structure for faster navigation
+  await queryClient.prefetchQuery({
+    queryKey: COURSE_WATCHING_KEYS.structure(slug),
+    queryFn: async () => {
+      const res = await getCourseStructure(slug, {
+        headers: { Cookie: cookie },
+      });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || 'Failed to fetch course structure');
+      }
+      return res.data;
     },
   });
 

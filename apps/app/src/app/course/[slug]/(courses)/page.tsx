@@ -1,11 +1,13 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
 import Navbar from '@/components/global/navbar';
+import { COURSE_KEYS } from '@/constants/queries';
 import { getCourseBySlug } from '@/services/course-service';
 import {
   HydrationBoundary,
   QueryClient,
   dehydrate,
 } from '@tanstack/react-query';
+import { headers } from 'next/headers';
 import { CourseContent } from './_components/course-chapters';
 import { CourseDescription } from './_components/course-description';
 import { CourseHero } from './_components/course-hero';
@@ -25,10 +27,18 @@ const CoursePage = async ({ params }: CoursePageProps) => {
   const client = new QueryClient();
   const { slug } = await params;
 
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
+
+  const courseQueryKey = COURSE_KEYS.bySlugDetail(slug);
   await client.prefetchQuery({
-    queryKey: ['course', 'slug', slug],
+    queryKey: courseQueryKey,
     queryFn: async () => {
-      const res = await getCourseBySlug(slug, { includeRelations: true });
+      const res = await getCourseBySlug(
+        slug,
+        { includeRelations: true },
+        { headers: { Cookie: cookie } }
+      );
       if (!res.success || !res.data) {
         throw new Error(res.error || 'Failed to fetch course');
       }

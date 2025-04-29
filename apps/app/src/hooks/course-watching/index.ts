@@ -1,5 +1,6 @@
 'use client';
 
+import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import {
   getCourseDetails,
   getCourseMetadata,
@@ -10,10 +11,8 @@ import {
 } from '@/services';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import type {
-  ChapterSummary,
   CourseStructure,
   LessonDetails,
-  LessonSummary,
   UpdateLessonProgressRequest,
   UpdateLessonProgressResponse,
   UserProgress,
@@ -23,21 +22,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-// Query key factory for optimized course watching data
-export const COURSE_WATCHING_KEYS = {
-  all: ['course-watching'] as const,
-  metadata: (slug: string) =>
-    [...COURSE_WATCHING_KEYS.all, 'metadata', slug] as const,
-  details: (slug: string) =>
-    [...COURSE_WATCHING_KEYS.all, 'details', slug] as const,
-  structure: (slug: string) =>
-    [...COURSE_WATCHING_KEYS.all, 'structure', slug] as const,
-  lesson: (lessonId: string) =>
-    [...COURSE_WATCHING_KEYS.all, 'lesson', lessonId] as const,
-  progress: (courseId: string) =>
-    [...COURSE_WATCHING_KEYS.all, 'progress', courseId] as const,
-  lessonProgress: (lessonId: string) =>
-    [...COURSE_WATCHING_KEYS.all, 'lesson-progress', lessonId] as const,
+// Cache configuration constants
+const CACHE_CONFIG = {
+  // Stale times
+  METADATA_STALE_TIME: 10 * 60 * 1000, // 10 minutes
+  STRUCTURE_STALE_TIME: 5 * 60 * 1000, // 5 minutes
+  LESSON_STALE_TIME: 5 * 60 * 1000, // 5 minutes
+  PROGRESS_STALE_TIME: 2 * 60 * 1000, // 2 minutes
+
+  // Progress update debounce
+  PROGRESS_UPDATE_DEBOUNCE: 2000, // 2 seconds
 };
 
 /**
@@ -56,7 +50,7 @@ export const useCourseMetadata = (slug: string) => {
       }
       return response.data;
     },
-    staleTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: CACHE_CONFIG.METADATA_STALE_TIME,
   });
 };
 
@@ -80,7 +74,7 @@ export const useCourseDetails = (
       }
       return response.data;
     },
-    staleTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: CACHE_CONFIG.METADATA_STALE_TIME,
     enabled: options?.enabled ?? true,
   });
 };
@@ -101,7 +95,7 @@ export const useCourseStructure = (slug: string) => {
       }
       return response.data;
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: CACHE_CONFIG.STRUCTURE_STALE_TIME,
   });
 };
 
@@ -150,9 +144,8 @@ export const useLessonDetails = (
       }
       return response.data;
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 15 * 60 * 1000, // 15 minutes
-    enabled: !!lessonId && (options?.enabled ?? true),
+    staleTime: CACHE_CONFIG.LESSON_STALE_TIME,
+    enabled: (options?.enabled ?? true) && !!lessonId,
   });
 };
 
@@ -170,14 +163,17 @@ export const useUserProgress = (
   return useQuery({
     queryKey: COURSE_WATCHING_KEYS.progress(courseId),
     queryFn: async () => {
+      if (!courseId) {
+        throw new Error('Course ID is required to fetch user progress');
+      }
       const response = await getUserProgress(courseId);
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to fetch user progress');
       }
       return response.data;
     },
-    staleTime: 1 * 60 * 1000, // 1 minute
-    enabled: options?.enabled ?? true,
+    staleTime: CACHE_CONFIG.PROGRESS_STALE_TIME,
+    enabled: (options?.enabled ?? true) && !!courseId,
   });
 };
 
@@ -190,86 +186,79 @@ export const useUserProgress = (
  */
 export const useLectureNavigation = (
   slug: string,
-  structure?: CourseStructure
+  structure?: CourseStructure | null
 ) => {
   const router = useRouter();
-  const [activeLectureId, setActiveLectureId] = useState<string>('');
-  const [isNavigating, setNavigating] = useState<boolean>(false);
+  const [activeLectureId, setActiveLectureId] = useState<string | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
 
-  // Create a flattened array of all lessons for easier navigation
+  // Find current lecture index in the flattened structure
   const flattenedLectures = useMemo(() => {
     if (!structure?.chapters) return [];
-    return structure.chapters.flatMap(
-      (chapter: ChapterSummary) => chapter.lessons
+    return structure.chapters.flatMap((chapter) =>
+      chapter.lessons.map((lesson) => ({
+        ...lesson,
+        chapterId: chapter.id,
+        chapterTitle: chapter.title,
+      }))
     );
   }, [structure?.chapters]);
 
-  // Find the current lecture's index in the flattened array
-  const currentIndex = useMemo(
-    () =>
-      flattenedLectures.findIndex(
-        (l: LessonSummary) => l.id === activeLectureId
-      ),
-    [flattenedLectures, activeLectureId]
-  );
+  // Find current lecture index
+  const currentLectureIndex = useMemo(() => {
+    if (!activeLectureId) return -1;
+    return flattenedLectures.findIndex(
+      (lesson) => lesson.id === activeLectureId
+    );
+  }, [flattenedLectures, activeLectureId]);
 
-  // Determine if there are previous or next lectures available
-  const hasPrevious = currentIndex > 0;
-  const hasNext =
-    currentIndex > -1 && currentIndex < flattenedLectures.length - 1;
+  // Determine previous and next lecture IDs
+  const previousLectureId = useMemo(() => {
+    if (currentLectureIndex <= 0) return null;
+    return flattenedLectures[currentLectureIndex - 1]?.id || null;
+  }, [currentLectureIndex, flattenedLectures]);
 
-  // Get the IDs of the previous and next lectures
-  const previousLectureId = hasPrevious
-    ? flattenedLectures[currentIndex - 1].id
-    : undefined;
-  const nextLectureId = hasNext
-    ? flattenedLectures[currentIndex + 1].id
-    : undefined;
+  const nextLectureId = useMemo(() => {
+    if (
+      currentLectureIndex === -1 ||
+      currentLectureIndex >= flattenedLectures.length - 1
+    )
+      return null;
+    return flattenedLectures[currentLectureIndex + 1]?.id || null;
+  }, [currentLectureIndex, flattenedLectures]);
 
-  // Get the current, previous, and next lecture data
-  const currentLectureSummary = useMemo(
-    () => flattenedLectures[currentIndex] || null,
-    [flattenedLectures, currentIndex]
-  );
+  // Get previous and next lesson summaries for UI display
+  const prevLessonSummary = useMemo(() => {
+    if (currentLectureIndex <= 0) return null;
+    return flattenedLectures[currentLectureIndex - 1] || null;
+  }, [currentLectureIndex, flattenedLectures]);
 
-  const prevLessonSummary = useMemo(
-    () => (hasPrevious ? flattenedLectures[currentIndex - 1] : null),
-    [flattenedLectures, currentIndex, hasPrevious]
-  );
+  const nextLessonSummary = useMemo(() => {
+    if (
+      currentLectureIndex === -1 ||
+      currentLectureIndex >= flattenedLectures.length - 1
+    )
+      return null;
+    return flattenedLectures[currentLectureIndex + 1] || null;
+  }, [currentLectureIndex, flattenedLectures]);
 
-  const nextLessonSummary = useMemo(
-    () => (hasNext ? flattenedLectures[currentIndex + 1] : null),
-    [flattenedLectures, currentIndex, hasNext]
-  );
-
-  /**
-   * Handle lecture change with optimized client-side navigation
-   * @param newLectureId - ID of the lecture to navigate to
-   */
+  // Handle lecture change with optimized navigation
   const handleLectureChange = useCallback(
-    (newLectureId: string) => {
-      if (newLectureId === activeLectureId || isNavigating) return;
+    (lectureId: string) => {
+      if (lectureId === activeLectureId) return;
 
-      try {
-        // Set navigation state to show loading indicators
-        setNavigating(true);
+      setIsNavigating(true);
+      setActiveLectureId(lectureId);
 
-        // Update the active lecture ID
-        setActiveLectureId(newLectureId);
+      // Update URL without full page reload
+      router.push(`/course/${slug}/lecture/${lectureId}`, { scroll: false });
 
-        // Use shallow routing to update the URL without full page reload
-        const newUrl = `/course/${slug}/lecture/${newLectureId}`;
-        router.push(newUrl, { scroll: false });
-      } catch (_error) {
-        // Reset navigation state on error
-        setNavigating(false);
-        setActiveLectureId(activeLectureId); // Revert to previous lecture ID
-      } finally {
-        // Reset navigation state
-        setNavigating(false);
-      }
+      // Reset navigation state after a short delay
+      setTimeout(() => {
+        setIsNavigating(false);
+      }, 300);
     },
-    [activeLectureId, isNavigating, router, slug]
+    [activeLectureId, router, slug]
   );
 
   return {
@@ -277,18 +266,28 @@ export const useLectureNavigation = (
     setActiveLectureId,
     previousLectureId,
     nextLectureId,
-    hasPrevious,
-    hasNext,
+    hasPrevious: !!previousLectureId,
+    hasNext: !!nextLectureId,
     handleLectureChange,
     isNavigating,
-    currentLectureSummary,
-    nextLessonSummary,
     prevLessonSummary,
+    nextLessonSummary,
+    flattenedLectures,
   };
 };
 
 /**
+ * Type for the context used in optimistic updates
+ */
+interface ProgressMutationContext {
+  previousLesson?: LessonDetails;
+  previousStructure?: CourseStructure;
+  previousProgress?: UserProgress;
+}
+
+/**
  * Simplified hook for toggling lesson completion
+ * Uses optimistic updates and proper cache invalidation
  *
  * @param courseSlug - Course slug
  * @param courseId - Course ID
@@ -296,20 +295,19 @@ export const useLectureNavigation = (
  */
 export const useLessonProgress = (courseSlug: string, courseId: string) => {
   const queryClient = useQueryClient();
+
   const { mutate: updateProgress, isPending: isUpdatingProgress } = useMutation<
     UpdateLessonProgressResponse,
     Error,
     { lessonId: string; data: UpdateLessonProgressRequest },
-    {
-      previousLesson?: LessonDetails;
-      previousStructure?: CourseStructure;
-      previousProgress?: UserProgress;
-    }
+    ProgressMutationContext
   >({
     mutationFn: async ({ lessonId, data }) => {
       const response = await updateLessonProgress(lessonId, data);
       if (!response.success || !response.data) {
-        throw new Error(response.error ?? 'Failed to update lesson progress');
+        throw new Error(
+          response.error || `Failed to update progress for lesson ${lessonId}`
+        );
       }
       return response.data;
     },
@@ -380,6 +378,8 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
     onError: (_error, variables, context) => {
       toast.error('Failed to update progress. Please try again.');
       const { lessonId } = variables;
+
+      // Revert optimistic updates on error
       if (context?.previousLesson) {
         queryClient.setQueryData(
           COURSE_WATCHING_KEYS.lesson(lessonId),
@@ -400,7 +400,6 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
       }
     },
     onSettled: (_data, _error, { lessonId }) => {
-      // only re‐fetch the toggled lesson
       queryClient.invalidateQueries({
         queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
       });
