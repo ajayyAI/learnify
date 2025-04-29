@@ -3,6 +3,7 @@ import { ENROLLMENT_KEYS } from '@/constants/queries';
 import { getMyEnrollments } from '@/services/enrollment-service';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { QueryClient } from '@tanstack/react-query';
+import { headers } from 'next/headers';
 import { EnrolledCoursesList } from './_components/enrolled-courses-list';
 
 /**
@@ -16,13 +17,15 @@ export default async function EnrolledCoursesPage() {
 
   // Create a query key for my enrollments with status filter
   const params = { status: 'ACTIVE' };
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
   const myEnrollmentsQueryKey = [...ENROLLMENT_KEYS.lists(), 'my', params];
 
   // Prefetch with the standard query key
   await queryClient.prefetchQuery({
     queryKey: myEnrollmentsQueryKey,
     queryFn: async () => {
-      const response = await getMyEnrollments(params);
+      const response = await getMyEnrollments(params, { cookie });
 
       if (!response.success || !response.data) {
         throw new Error(response.error ?? 'Failed to fetch enrollments');

@@ -36,10 +36,12 @@ export interface EnrollmentQueryParams extends ApiQueryParams {
  * Uses the optimized API endpoint that leverages server-side authentication
  *
  * @param params - Query parameters including pagination and filters
+ * @param headers - Optional headers for SSR cookie forwarding
  * @returns Paginated list of enrollments with course details
  */
 export const getMyEnrollments = async (
-  params?: EnrollmentQueryParams
+  params?: EnrollmentQueryParams,
+  headers?: HeadersInit
 ): Promise<
   ApiClientResponse<
     TransformedPaginatedResponse<ReadonlyEnrolledCourseWithDetails>
@@ -53,6 +55,7 @@ export const getMyEnrollments = async (
       };
     }>(`${ENROLLMENT_BASE_PATH}/my-enrollments`, {
       params,
+      headers,
     });
 
     if (!response.success || !response.data) {

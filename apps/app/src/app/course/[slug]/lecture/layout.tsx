@@ -4,7 +4,7 @@ import {
   QueryClient,
   dehydrate,
 } from '@tanstack/react-query';
-import { cookies } from 'next/headers';
+import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import LectureNav from './[lectureId]/_components/lecture-nav';
 
@@ -27,12 +27,8 @@ export default async function LectureLayout({
 
   const queryClient = new QueryClient();
 
-  // Get cookies for authentication
-  const cookieStore = cookies();
-  const cookieString = (await cookieStore)
-    .getAll()
-    .map((cookie) => `${cookie.name}=${cookie.value}`)
-    .join('; ');
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
 
   // Prefetch course metadata for the navigation bar
   await queryClient.prefetchQuery({
@@ -41,7 +37,7 @@ export default async function LectureLayout({
       try {
         return await getCourseMetadata(slug, {
           headers: {
-            Cookie: cookieString,
+            Cookie: cookie,
           },
         });
       } catch (_error) {

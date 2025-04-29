@@ -1,4 +1,5 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
+import { COURSE_KEYS } from '@/constants/queries';
 import { getAllCourses } from '@/services/course-service';
 import { PublishStatus } from '@learnify/types';
 import {
@@ -10,10 +11,11 @@ import CourseList from './_components/course-list';
 
 const CoursesPage = async () => {
   const client = new QueryClient();
-  const params = { includeRelations: true, status: PublishStatus.PUBLISHED };
+  const params = { status: PublishStatus.PUBLISHED };
 
+  const coursesPrefetchKey = [...COURSE_KEYS.lists(), params];
   await client.prefetchQuery({
-    queryKey: ['courses', params],
+    queryKey: coursesPrefetchKey,
     queryFn: async () => {
       const response = await getAllCourses(params);
       if (!response.success || !response.data) {
