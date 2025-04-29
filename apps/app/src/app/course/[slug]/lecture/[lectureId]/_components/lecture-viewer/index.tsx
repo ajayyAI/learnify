@@ -101,6 +101,14 @@ export default function LectureViewer({
       if (fullscreenState && isSidebarOpen) {
         setIsSidebarOpen(false);
       }
+
+      // Toggle fullscreen-active class on html element
+      const htmlElement = document.documentElement;
+      if (fullscreenState) {
+        htmlElement.classList.add('fullscreen-active');
+      } else {
+        htmlElement.classList.remove('fullscreen-active');
+      }
     },
     [isSidebarOpen, setFullscreen]
   );
