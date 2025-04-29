@@ -1,16 +1,20 @@
 'use client';
 
+import { ConfirmationDialog } from '@/components/global/dialog';
 import { LEARNIFY_CONSTANTS } from '@/constants';
 import { useAuthSignOut } from '@/hooks/authentication';
 import { Logout } from '@/icons';
+import { useSessionContext } from '@/providers/session-provider';
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from '@learnify/design-system/components/ui/avatar';
 import { Button } from '@learnify/design-system/components/ui/button';
+
 import { cn } from '@learnify/design-system/lib/utils';
 import Link from 'next/link';
+import { useState } from 'react';
 import { DropDown } from '../drop-down';
 import { Loader } from '../loader';
 
@@ -28,51 +32,91 @@ export const UserAvatar = ({
   isAdmin,
 }: UserAvatarProps) => {
   const { isLoading, handleSignOut } = useAuthSignOut();
+  const { user } = useSessionContext();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
   return (
-    <DropDown
-      title="Account"
-      trigger={
-        <Avatar
-          className={cn('h-8 w-8 cursor-pointer sm:h-10 sm:w-10', className)}
-        >
-          <AvatarImage
-            alt={`${name || 'User'} avatar`}
-            src={image || undefined}
-          />
-          <AvatarFallback>{name?.[0] || 'U'}</AvatarFallback>
-        </Avatar>
-      }
-    >
-      <div className="flex flex-col gap-y-2">
-        {LEARNIFY_CONSTANTS.userWidgetMenu.map((item) => {
-          if (item.isAdmin && !isAdmin) return null;
-          return (
-            <Link
-              key={item.id}
-              href={item.path}
-              className="flex items-center gap-x-2 rounded px-3 transition-colors"
-            >
-              <div className="flex w-6 flex-shrink-0 items-center justify-center">
-                {item.icon}
+    <>
+      <DropDown
+        title="Account"
+        trigger={
+          <Avatar
+            className={cn(
+              'h-8 w-8 cursor-pointer border border-transparent transition-all duration-200 hover:border-white/10 hover:ring-2 hover:ring-white/10 sm:h-10 sm:w-10',
+              className
+            )}
+          >
+            <AvatarImage
+              alt={`${name || 'User'} avatar`}
+              src={image || undefined}
+            />
+            <AvatarFallback>{name?.[0] || 'U'}</AvatarFallback>
+          </Avatar>
+        }
+      >
+        {/* User info section */}
+        <div className="mb-3 flex items-center space-x-3 rounded-md p-2 hover:bg-muted/50">
+          <Avatar className="h-10 w-10 border border-white/10">
+            <AvatarImage
+              alt={`${user?.name || 'User'} avatar`}
+              src={user?.image || undefined}
+            />
+            <AvatarFallback>{user?.name?.[0] || 'U'}</AvatarFallback>
+          </Avatar>
+          <div className="flex flex-col overflow-hidden">
+            <span className="truncate font-medium text-sm">
+              {user?.name || 'User'}
+            </span>
+            <span className="truncate text-gray-400 text-xs">
+              {user?.email || ''}
+            </span>
+          </div>
+        </div>
+
+        {/* Navigation links */}
+        <div className="flex flex-col gap-y-1">
+          {LEARNIFY_CONSTANTS.userWidgetMenu.map((item) => {
+            if (item.isAdmin && !isAdmin) return null;
+            return (
+              <Link
+                key={item.id}
+                href={item.path}
+                className="flex items-center gap-x-2 rounded-md p-2 text-gray-200 text-sm transition-colors hover:bg-muted/50"
+              >
+                <div className="flex w-5 flex-shrink-0 items-center justify-center">
+                  {item.icon}
+                </div>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <Button
+            disabled={isLoading}
+            onClick={() => setShowLogoutConfirm(true)}
+            variant="ghost"
+            className="mt-1 flex w-full items-center justify-start gap-x-2 rounded-md p-2 text-red-400 text-sm transition-colors hover:bg-muted/50 hover:text-red-300 hover:no-underline focus:outline-none focus:ring-0 focus-visible:ring-0"
+          >
+            <Loader loading={isLoading}>
+              <div className="flex w-5 flex-shrink-0 items-center justify-center">
+                <Logout />
               </div>
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-        <Button
-          disabled={isLoading}
-          onClick={() => handleSignOut()}
-          variant="link"
-          className="flex items-center justify-start gap-x-2 rounded px-3 text-red-400 transition-colors hover:no-underline focus:outline-none focus:ring-0 focus-visible:ring-0"
-        >
-          <Loader loading={isLoading}>
-            <div className="flex w-6 flex-shrink-0 items-center justify-center">
-              <Logout />
-            </div>
-            <span>Logout</span>
-          </Loader>
-        </Button>
-      </div>
-    </DropDown>
+              <span>Logout</span>
+            </Loader>
+          </Button>
+        </div>
+      </DropDown>
+
+      <ConfirmationDialog
+        open={showLogoutConfirm}
+        onOpenChange={setShowLogoutConfirm}
+        title="Logout"
+        description="Are you sure you want to logout from your account?"
+        icon={<Logout />}
+        confirmLabel="Logout"
+        confirmVariant="destructive"
+        onConfirm={handleSignOut}
+        loading={isLoading}
+      />
+    </>
   );
 };

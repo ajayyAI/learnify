@@ -31,15 +31,21 @@ const GlassSheet = ({
         {trigger}
       </SheetTrigger>
       <SheetContent
+        side="top"
         className={cn(
-          'backdrop--blur__safari border-themeGray bg-themeGray bg-opacity-20 bg-clip-padding backdrop-blur-3xl backdrop-filter',
+          'slide-in-from-top fixed inset-x-0 top-0 z-50 animate-in duration-200 ease-out',
+          'rounded-b-lg border border-gray-700 bg-themeBlack bg-opacity-95 p-6 shadow-xl backdrop-blur-lg',
           className
         )}
       >
-        <SheetTitle className={cn('sr-only')}>{title}</SheetTitle>
-        <SheetDescription className={cn('sr-only')}>
-          {description}
-        </SheetDescription>
+        {/* Drag handle */}
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-gray-600/50" />
+
+        {/* Header */}
+        <SheetTitle className="sr-only">{title}</SheetTitle>
+        {description && (
+          <SheetDescription className="sr-only">{description}</SheetDescription>
+        )}
         {children}
       </SheetContent>
     </Sheet>
