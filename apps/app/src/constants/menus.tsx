@@ -68,9 +68,9 @@ export const USER_WIDGET_MENU: MenuProps[] = [
   },
   {
     id: 2,
-    label: 'Profile',
+    label: 'Account',
     icon: <Profile />,
-    path: '/profile',
+    path: '/account',
   },
 ];
 
