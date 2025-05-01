@@ -101,6 +101,40 @@ export const useCoursePromoVideoUpload = (options?: {
 };
 
 /**
+ * Hook for confirming an asset upload
+ */
+export const useConfirmAssetUpload = (options?: {
+  onSuccess?: (data: { assetId: string }) => void;
+  onError?: (error: Error) => void;
+}) => {
+  return useMutation({
+    mutationFn: async (assetId: string) => {
+      const response = await confirmAssetUpload(assetId);
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to confirm asset upload');
+      }
+      return response.data;
+    },
+    onSuccess: (data) => {
+      if (options?.onSuccess && data) {
+        options.onSuccess(data);
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to confirm asset upload');
+
+      if (options?.onError) {
+        options.onError(
+          error instanceof Error
+            ? error
+            : new Error('Failed to confirm asset upload')
+        );
+      }
+    },
+  });
+};
+
+/**
  * Hook for confirming a course asset upload
  */
 export const useConfirmCourseAssetUpload = (options?: {

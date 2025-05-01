@@ -10,7 +10,7 @@ export type SessionUser = {
   emailVerified: boolean;
   createdAt: Date;
   updatedAt: Date;
-  image?: string | null | undefined | undefined;
+  image?: string | null | undefined;
   role: string;
 };
 

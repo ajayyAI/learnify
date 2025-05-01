@@ -1,5 +1,6 @@
 'use client';
 
+import { ImageCropper } from '@/components/global/image-cropper';
 import {
   useConfirmCourseAssetUpload,
   useCourseThumbnailUpload,
@@ -22,7 +23,6 @@ import { toast } from '@learnify/design-system/components/ui/sonner';
 import { Image as ImageIcon, Loader2, PenLine } from 'lucide-react';
 import Image from 'next/image';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { ThumbnailCropper } from './thumbnail-cropper';
 
 export interface ThumbnailUploadProps {
   courseId: string;
@@ -429,10 +429,16 @@ export function ThumbnailUpload({
 
   if (state.croppingFile && state.croppingSrc) {
     return (
-      <ThumbnailCropper
+      <ImageCropper
         src={state.croppingSrc}
         originalFile={state.croppingFile}
         aspect={16 / 9}
+        targetWidth={1280}
+        targetHeight={720}
+        outputFormat="webp"
+        title="Crop Thumbnail"
+        description="Crop your thumbnail to the desired size."
+        confirmText="Crop & Upload"
         onCancel={handleCropCancel}
         onComplete={handleCropComplete}
       />

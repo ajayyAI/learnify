@@ -1,7 +1,6 @@
 import { apiClient } from '@/lib/api/api-client';
 import type { ApiClientResponse } from '@/lib/api/types';
-
-const ASSETS_BASE_PATH = '/api/v1/assets';
+import { ASSETS_BASE_PATH } from './constants';
 
 // Type definitions for video assets
 export interface VideoUploadRequest {

@@ -72,3 +72,12 @@ export const COURSE_WATCHING_KEYS = {
   videoPreview: (lessonId: string) =>
     [...COURSE_WATCHING_KEYS.all, 'video-preview', lessonId] as const,
 };
+
+/**
+ * Query keys for profile-related queries
+ */
+export const PROFILE_KEYS = {
+  all: () => ['profile'] as const,
+  detail: () => [...PROFILE_KEYS.all(), 'detail'] as const,
+  avatar: () => [...PROFILE_KEYS.all(), 'avatar'] as const,
+};

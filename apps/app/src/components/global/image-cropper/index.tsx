@@ -15,17 +15,103 @@ import { Loader2 } from 'lucide-react';
 import { type FC, useCallback, useState } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
 
-interface ThumbnailCropperProps {
+export interface ImageCropperProps {
+  /**
+   * Source URL of the image to crop
+   */
   src: string;
+
+  /**
+   * Original file object
+   */
   originalFile: File;
+
+  /**
+   * Aspect ratio for the crop (width/height)
+   * Example: 16/9, 1/1, 4/3
+   */
   aspect: number;
+
+  /**
+   * Target width for the output image in pixels
+   * @default 1280
+   */
+  targetWidth?: number;
+
+  /**
+   * Target height for the output image in pixels
+   * @default 720
+   */
+  targetHeight?: number;
+
+  /**
+   * Output image format
+   * @default 'webp'
+   */
+  outputFormat?: 'webp' | 'jpeg' | 'png';
+
+  /**
+   * Quality of the output image (0-1)
+   * @default 0.85
+   */
+  quality?: number;
+
+  /**
+   * Fallback quality if the image is too large (0-1)
+   * @default 0.75
+   */
+  fallbackQuality?: number;
+
+  /**
+   * Maximum file size in bytes before using fallback quality
+   * @default 1048576 (1MB)
+   */
+  maxSizeBytes?: number;
+
+  /**
+   * Dialog title
+   * @default 'Crop Image'
+   */
+  title?: string;
+
+  /**
+   * Dialog description
+   * @default 'Crop your image to the desired size.'
+   */
+  description?: string;
+
+  /**
+   * Cancel button text
+   * @default 'Cancel'
+   */
+  cancelText?: string;
+
+  /**
+   * Confirm button text
+   * @default 'Crop & Save'
+   */
+  confirmText?: string;
+
+  /**
+   * Processing text shown during image processing
+   * @default 'Processing...'
+   */
+  processingText?: string;
+
+  /**
+   * Callback when cropping is cancelled
+   */
   onCancel: () => void;
+
+  /**
+   * Callback when cropping is completed with the cropped file
+   */
   onComplete: (file: File) => void;
 }
 
-const THUMBNAIL_WIDTH = 1280;
-const THUMBNAIL_HEIGHT = 720;
-
+/**
+ * Creates an image element from a URL
+ */
 async function createImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -36,10 +122,34 @@ async function createImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-async function getCroppedImg(imageSrc: string, pixelCrop: Area): Promise<Blob> {
+/**
+ * Gets a cropped image from the source image and crop area
+ */
+async function getCroppedImg(
+  imageSrc: string,
+  pixelCrop: Area,
+  options: {
+    targetWidth: number;
+    targetHeight: number;
+    outputFormat: string;
+    quality: number;
+    fallbackQuality: number;
+    maxSizeBytes: number;
+  }
+): Promise<Blob> {
   try {
+    const {
+      targetWidth,
+      targetHeight,
+      outputFormat,
+      quality,
+      fallbackQuality,
+      maxSizeBytes,
+    } = options;
+
     const image = await createImage(imageSrc);
 
+    // Create a canvas for the cropped area
     const cropCanvas = document.createElement('canvas');
     cropCanvas.width = pixelCrop.width;
     cropCanvas.height = pixelCrop.height;
@@ -60,9 +170,10 @@ async function getCroppedImg(imageSrc: string, pixelCrop: Area): Promise<Blob> {
       pixelCrop.height
     );
 
+    // Create a canvas for the resized image
     const resizeCanvas = document.createElement('canvas');
-    resizeCanvas.width = THUMBNAIL_WIDTH;
-    resizeCanvas.height = THUMBNAIL_HEIGHT;
+    resizeCanvas.width = targetWidth;
+    resizeCanvas.height = targetHeight;
     const resizeCtx = resizeCanvas.getContext('2d');
 
     if (!resizeCtx) throw new Error('Resize canvas context not available');
@@ -77,26 +188,28 @@ async function getCroppedImg(imageSrc: string, pixelCrop: Area): Promise<Blob> {
       cropCanvas.height,
       0,
       0,
-      THUMBNAIL_WIDTH,
-      THUMBNAIL_HEIGHT
+      targetWidth,
+      targetHeight
     );
 
-    // Convert to WebP for better compression with good quality
+    // Convert to the specified format with the specified quality
+    const mimeType = `image/${outputFormat}`;
+
     return new Promise<Blob>((resolve, reject) => {
       try {
         resizeCanvas.toBlob(
           (blob) => {
             if (blob) {
-              // Check if the optimized image is larger than 1MB
-              if (blob.size > 1024 * 1024) {
+              // Check if the optimized image is larger than maxSizeBytes
+              if (blob.size > maxSizeBytes) {
                 // If it's too large, try with lower quality
                 resizeCanvas.toBlob(
                   (smallerBlob) => {
                     if (smallerBlob) resolve(smallerBlob);
                     else reject(new Error('Failed to optimize image'));
                   },
-                  'image/webp',
-                  0.75
+                  mimeType,
+                  fallbackQuality
                 );
               } else {
                 resolve(blob);
@@ -105,8 +218,8 @@ async function getCroppedImg(imageSrc: string, pixelCrop: Area): Promise<Blob> {
               reject(new Error('Canvas is empty'));
             }
           },
-          'image/webp',
-          0.85
+          mimeType,
+          quality
         );
       } catch (_error) {
         reject(new Error('Failed to create blob from canvas'));
@@ -119,10 +232,24 @@ async function getCroppedImg(imageSrc: string, pixelCrop: Area): Promise<Blob> {
   }
 }
 
-export const ThumbnailCropper: FC<ThumbnailCropperProps> = ({
+/**
+ * A reusable image cropper component that can be used in different areas with different sizes
+ */
+export const ImageCropper: FC<ImageCropperProps> = ({
   src,
   originalFile,
   aspect,
+  targetWidth = 1280,
+  targetHeight = 720,
+  outputFormat = 'webp',
+  quality = 0.85,
+  fallbackQuality = 0.75,
+  maxSizeBytes = 1024 * 1024, // 1MB
+  title = 'Crop Image',
+  description = 'Crop your image to the desired size.',
+  cancelText = 'Cancel',
+  confirmText = 'Crop & Save',
+  processingText = 'Processing...',
   onCancel,
   onComplete,
 }) => {
@@ -144,15 +271,27 @@ export const ThumbnailCropper: FC<ThumbnailCropperProps> = ({
     try {
       setIsProcessing(true);
 
-      const blob = await getCroppedImg(src, croppedAreaPixels);
+      const blob = await getCroppedImg(src, croppedAreaPixels, {
+        targetWidth,
+        targetHeight,
+        outputFormat,
+        quality,
+        fallbackQuality,
+        maxSizeBytes,
+      });
 
+      // Determine the new file extension based on the output format
+      const fileExtension = outputFormat === 'jpeg' ? 'jpg' : outputFormat;
+
+      // Create the new filename
       const fileNameBase =
         originalFile.name.substring(0, originalFile.name.lastIndexOf('.')) ||
         originalFile.name;
-      const newFileName = `${fileNameBase}.webp`;
+      const newFileName = `${fileNameBase}.${fileExtension}`;
 
+      // Create a new file with the cropped image
       const file = new File([blob], newFileName, {
-        type: 'image/webp',
+        type: `image/${outputFormat}`,
         lastModified: Date.now(),
       });
 
@@ -170,10 +309,8 @@ export const ThumbnailCropper: FC<ThumbnailCropperProps> = ({
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Crop Thumbnail</DialogTitle>
-          <DialogDescription>
-            Crop your thumbnail to the desired size.
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="relative h-[400px] w-full bg-gray-200">
           <Cropper
@@ -199,7 +336,7 @@ export const ThumbnailCropper: FC<ThumbnailCropperProps> = ({
         </div>
         <DialogFooter className="mt-4 flex justify-end space-x-2">
           <Button variant="secondary" onClick={onCancel} size="sm">
-            Cancel
+            {cancelText}
           </Button>
           <Button
             onClick={handleCrop}
@@ -209,10 +346,10 @@ export const ThumbnailCropper: FC<ThumbnailCropperProps> = ({
             {isProcessing ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Processing...
+                {processingText}
               </>
             ) : (
-              'Crop & Upload'
+              confirmText
             )}
           </Button>
         </DialogFooter>
@@ -220,3 +357,5 @@ export const ThumbnailCropper: FC<ThumbnailCropperProps> = ({
     </Dialog>
   );
 };
+
+export default ImageCropper;

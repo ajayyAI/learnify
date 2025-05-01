@@ -16,6 +16,8 @@ type DropDownProps = {
   children: React.ReactNode;
   ref?: React.RefObject<HTMLButtonElement>;
   className?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export const DropDown = ({
@@ -24,9 +26,11 @@ export const DropDown = ({
   children,
   ref,
   className,
+  open,
+  onOpenChange,
 }: DropDownProps) => {
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild ref={ref}>
         {trigger}
       </PopoverTrigger>

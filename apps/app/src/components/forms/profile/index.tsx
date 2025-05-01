@@ -1,14 +1,26 @@
 'use client';
 
-import { FormGenerator } from '@/components/global/form-generator';
-import { GradientButton } from '@/components/global/gradient-button';
 import { Loader } from '@/components/global/loader';
 import { RichTextEditor } from '@/components/global/rich-text-editor';
-import { useProfile } from '@/hooks/student';
+import { useProfile } from '@/hooks/user';
+import { useSessionContext } from '@/providers/session-provider';
+import { Button } from '@learnify/design-system/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@learnify/design-system/components/ui/card';
+import { Input } from '@learnify/design-system/components/ui/input';
+import { Label } from '@learnify/design-system/components/ui/label';
 import type * as React from 'react';
+import { AvatarUpload } from './avatar-upload';
 
 const ProfileEditForm: React.FC = () => {
+  const { user } = useSessionContext();
   const {
+    profile,
+    isLoading,
     register,
     errors,
     isDirty,
@@ -16,57 +28,89 @@ const ProfileEditForm: React.FC = () => {
     bioHTML,
     setBioHTML,
     onSubmit,
+    handleAvatarComplete,
   } = useProfile();
 
-  const isSubmitDisabled = !isDirty || isPending;
+  if (isLoading) {
+    return (
+      <div className="flex h-64 w-full items-center justify-center">
+        <Loader loading={true}>Loading profile...</Loader>
+      </div>
+    );
+  }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-6">
-      <FormGenerator
-        inputType="input"
-        type="text"
-        placeholder="Full Name"
-        name="name"
-        register={register}
-        errors={errors}
-        label="Name"
-      />
-
-      <FormGenerator
-        inputType="input"
-        type="text"
-        placeholder="Headline"
-        name="headline"
-        register={register}
-        errors={errors}
-        label="Headline"
-      />
-
-      <div>
-        <label
-          htmlFor="bio-editor"
-          className="mb-2 block font-medium text-themeTextWhite"
-        >
-          Bio
-        </label>
-        <RichTextEditor
-          id="bio-editor"
-          value={bioHTML}
-          onChange={setBioHTML}
-          error={errors.bio?.message as string | undefined}
-        />
-      </div>
-
-      <div className="flex justify-end">
-        <GradientButton
-          type="submit"
-          className="w-[80px]"
-          disabled={isSubmitDisabled}
-        >
-          <Loader loading={isPending}>Save</Loader>
-        </GradientButton>
-      </div>
-    </form>
+    <Card className="max-w-3xl">
+      <CardHeader>
+        <CardTitle>Profile Details</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} className="flex flex-col space-y-10">
+          <div className="flex justify-center">
+            <AvatarUpload
+              userName={user?.name || ''}
+              currentImage={user?.image || profile?.image}
+              onAvatarChange={handleAvatarComplete}
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            {/* Name */}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="name">Name</Label>
+              <Input
+                id="name"
+                type="text"
+                placeholder="Full Name"
+                {...register('name')}
+              />
+              {errors.name && (
+                <p className="text-red-400 text-xs">{errors.name.message}</p>
+              )}
+            </div>
+            {/* Headline */}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="headline">Headline</Label>
+              <Input
+                id="headline"
+                type="text"
+                placeholder="Headline"
+                {...register('headline')}
+              />
+              {errors.headline && (
+                <p className="text-red-400 text-xs">
+                  {errors.headline.message}
+                </p>
+              )}
+            </div>
+            {/* Email */}
+            <div className="flex flex-col gap-2 md:col-span-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" value={user?.email || ''} disabled />
+            </div>
+            {/* Bio */}
+            <div className="flex flex-col gap-2 md:col-span-2">
+              <Label htmlFor="bio">Bio</Label>
+              <RichTextEditor
+                id="bio"
+                value={bioHTML}
+                onChange={setBioHTML}
+                error={errors.bio?.message as string}
+              />
+            </div>
+            {/* Submit */}
+            <div className="flex justify-end md:col-span-2">
+              <Button
+                type="submit"
+                disabled={!isDirty || isPending}
+                className="w-32"
+              >
+                <Loader loading={isPending}>Save</Loader>
+              </Button>
+            </div>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 };
 

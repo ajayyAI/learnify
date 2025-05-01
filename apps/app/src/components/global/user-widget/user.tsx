@@ -34,10 +34,13 @@ export const UserAvatar = ({
   const { isLoading, handleSignOut } = useAuthSignOut();
   const { user } = useSessionContext();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
       <DropDown
+        open={isOpen}
+        onOpenChange={setIsOpen}
         title="Account"
         trigger={
           <Avatar
@@ -81,6 +84,7 @@ export const UserAvatar = ({
               <Link
                 key={item.id}
                 href={item.path}
+                onClick={() => setIsOpen(false)}
                 className="flex items-center gap-x-2 rounded-md p-2 text-gray-200 text-sm transition-colors hover:bg-muted/50"
               >
                 <div className="flex w-5 flex-shrink-0 items-center justify-center">
