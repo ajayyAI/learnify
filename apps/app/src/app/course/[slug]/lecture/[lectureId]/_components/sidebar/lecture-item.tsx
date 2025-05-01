@@ -12,11 +12,11 @@ import {
   TooltipTrigger,
 } from '@learnify/design-system/components/ui/tooltip';
 import { cn } from '@learnify/design-system/lib/utils';
-import { LessonAccessStatus } from '@learnify/types/dist/course/watching';
-import type {
-  LessonSummary,
-  ResourceData,
-} from '@learnify/types/dist/course/watching';
+import {
+  LessonAccessStatus,
+  type LessonSummary,
+  type ResourceData,
+} from '@learnify/types';
 import {
   Download,
   FileText,

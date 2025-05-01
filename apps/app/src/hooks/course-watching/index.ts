@@ -9,7 +9,6 @@ import {
   getUserProgress,
   updateLessonProgress,
 } from '@/services';
-import { toast } from '@learnify/design-system/components/ui/sonner';
 import type {
   CourseStructure,
   LessonDetails,
@@ -376,7 +375,6 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
       return { previousLesson, previousStructure, previousProgress };
     },
     onError: (_error, variables, context) => {
-      toast.error('Failed to update progress. Please try again.');
       const { lessonId } = variables;
 
       // Revert optimistic updates on error
@@ -400,8 +398,23 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
       }
     },
     onSettled: (_data, _error, { lessonId }) => {
-      queryClient.invalidateQueries({
+      // Instead of invalidating queries (which causes immediate refetch and UI flicker),
+      // we'll use refetchQueries which is less aggressive and preserves optimistic updates
+      // until the refetch completes
+
+      // First, refetch the lesson details
+      queryClient.refetchQueries({
         queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
+      });
+
+      // Then refetch the structure (for sidebar updates)
+      queryClient.refetchQueries({
+        queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
+      });
+
+      // Finally, refetch the progress data
+      queryClient.refetchQueries({
+        queryKey: COURSE_WATCHING_KEYS.progress(courseId),
       });
     },
   });

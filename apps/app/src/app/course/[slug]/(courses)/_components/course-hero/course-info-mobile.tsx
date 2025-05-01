@@ -1,13 +1,19 @@
 'use client';
 
 import { GlassModal } from '@/components/global/glass-modal';
+import { GradientButton } from '@/components/global/gradient-button';
 import { VideoPlayer } from '@/components/global/video-player';
 import { PlayCircle } from '@/icons';
 import { calculateDiscountPercentage } from '@/lib/utils';
 import { Badge } from '@learnify/design-system/components/ui/badge';
-import { Button } from '@learnify/design-system/components/ui/button';
-import type { Course, TransformedCourse } from '@learnify/types';
+import {
+  type Course,
+  CourseAccessStatus,
+  type TransformedCourse,
+} from '@learnify/types';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { PaymentButton } from '../payment-button';
 import CourseIncludes from '../sidebar/course-includes';
 
 interface MobileCourseInfoProps {
@@ -15,6 +21,8 @@ interface MobileCourseInfoProps {
 }
 
 export const MobileCourseInfo = ({ course }: MobileCourseInfoProps) => {
+  const router = useRouter();
+
   const discountPercentage = calculateDiscountPercentage(
     Number(course.price),
     Number(course.salePrice)
@@ -101,12 +109,27 @@ export const MobileCourseInfo = ({ course }: MobileCourseInfoProps) => {
         )}
       </div>
 
-      <Button
-        size="lg"
-        className="w-full bg-gradient-to-r from-[#6e2fdc] to-[#af5bf7] font-bold text-lg text-white hover:from-[#6e2fdc]/95 hover:to-[#af5bf7]/95"
-      >
-        Enroll Now
-      </Button>
+      {(course as TransformedCourse).accessStatus ===
+      CourseAccessStatus.ENROLLED ? (
+        <GradientButton
+          size="lg"
+          className="text-xl"
+          onClick={() => {
+            router.push(`/course/${course.slug}/lecture`);
+          }}
+        >
+          Watch Now
+        </GradientButton>
+      ) : (
+        <PaymentButton
+          courseId={course.id}
+          courseSlug={typeof course.slug === 'string' ? course.slug : ''}
+          size="lg"
+          className="w-full text-lg"
+        >
+          Enroll Now
+        </PaymentButton>
+      )}
 
       <CourseIncludes course={course} />
     </div>

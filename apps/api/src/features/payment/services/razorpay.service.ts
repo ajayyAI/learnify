@@ -69,7 +69,7 @@ export class RazorpayService {
       const orderOptions = {
         amount: amountInPaise,
         currency: params.currency || "INR",
-        receipt: params.receiptId || `receipt_${randomUUID()}`,
+        receipt: params.receiptId || `receipt_${randomUUID().split("-")[0]}`,
         notes: params.notes || {},
       };
 

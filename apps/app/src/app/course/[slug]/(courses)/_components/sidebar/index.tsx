@@ -9,7 +9,10 @@ import { calculateDiscountPercentage } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
+import { CourseAccessStatus, type TransformedCourse } from '@learnify/types';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { PaymentButton } from '../payment-button';
 import CourseIncludes from './course-includes';
 
 interface CourseSidebarProps {
@@ -18,6 +21,8 @@ interface CourseSidebarProps {
 }
 
 export function CourseSidebar({ slug, className }: CourseSidebarProps) {
+  const router = useRouter();
+
   const { data: course, isLoading } = useCourseBySlug({
     slug,
     options: { includeRelations: false },
@@ -156,9 +161,27 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
         </div>
 
         <div className="space-y-4">
-          <GradientButton size="lg" className="text-xl">
-            Enroll Now
-          </GradientButton>
+          {(course as TransformedCourse).accessStatus ===
+          CourseAccessStatus.ENROLLED ? (
+            <GradientButton
+              size="lg"
+              className="text-xl"
+              onClick={() => {
+                router.push(`/course/${course.slug}/lecture`);
+              }}
+            >
+              Watch Now
+            </GradientButton>
+          ) : (
+            <PaymentButton
+              courseId={course.id}
+              courseSlug={slug}
+              size="lg"
+              className="text-xl"
+            >
+              Enroll Now
+            </PaymentButton>
+          )}
 
           <div className="flex flex-row items-center justify-center gap-2">
             <input

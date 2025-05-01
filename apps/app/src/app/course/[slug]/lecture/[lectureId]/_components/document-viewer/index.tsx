@@ -136,15 +136,18 @@ export const DocumentViewer = ({
 
     // Set a new timeout to update progress after 5 seconds
     progressTimeoutRef.current = setTimeout(() => {
+      // Update progress with the backend
       onProgressUpdate({
         isCompleted: true,
         progressPercentage: 100,
       });
+
+      // Mark as updated locally
       hasUpdatedProgressRef.current = true;
     }, 5000);
   }, [onProgressUpdate, isEnrolled, isCompleted]);
 
-  // Start progress tracking when component mounts
+  // Start progress tracking when component mounts or when lesson changes
   useEffect(() => {
     // Reset the progress update flag when the lesson changes
     hasUpdatedProgressRef.current = isCompleted;
@@ -152,7 +155,7 @@ export const DocumentViewer = ({
     // Start progress tracking
     updateProgress();
 
-    // Clean up on unmount
+    // Clean up on unmount or lesson change
     return () => {
       if (progressTimeoutRef.current) {
         clearTimeout(progressTimeoutRef.current);

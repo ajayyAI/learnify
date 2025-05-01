@@ -7,7 +7,16 @@ type ReactQueryProviderProps = {
   children: React.ReactNode;
 };
 
-const client = new QueryClient();
+const client = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      retry: 1,
+      refetchOnMount: false,
+    },
+  },
+});
 
 export const ReactQueryProvider = ({ children }: ReactQueryProviderProps) => {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;

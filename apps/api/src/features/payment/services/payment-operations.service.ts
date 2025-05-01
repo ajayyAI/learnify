@@ -49,7 +49,7 @@ export class PaymentOperationsService {
 
     // Verify course exists and get pricing info
     const course = await this.prisma.course.findUnique({
-      where: { id: createPaymentDto.courseId },
+      where: { id: createPaymentDto.courseId, deletedAt: null },
       select: {
         id: true,
         title: true,
@@ -88,6 +88,27 @@ export class PaymentOperationsService {
       );
     }
 
+    // Check for existing payment in progress
+    if (
+      existingEnrollment?.payment &&
+      (existingEnrollment.payment.status === PaymentStatus.PENDING ||
+        existingEnrollment.payment.status === PaymentStatus.DISPUTED)
+    ) {
+      throw new ConflictException(
+        "A payment for this course is already in progress. Please complete the existing payment or try again later.",
+      );
+    }
+
+    // If there's a failed payment, we'll delete it to allow a new attempt
+    if (
+      existingEnrollment?.payment &&
+      existingEnrollment.payment.status === PaymentStatus.FAILED
+    ) {
+      await this.prisma.payment.delete({
+        where: { id: existingEnrollment.payment.id },
+      });
+    }
+
     // Determine the correct price (apply sale price if valid)
     const currentPrice =
       this.priceCalculationHelper.calculateCurrentPrice(course);
@@ -98,13 +119,14 @@ export class PaymentOperationsService {
     }
 
     const idempotencyKey = `${PAYMENT_IDEMPOTENCY_PREFIX}_${userId}_${createPaymentDto.courseId}_${Date.now()}`;
-    const receiptId = `receipt_${randomUUID()}`;
+    const shortUuid = randomUUID().split("-")[0];
+    const receipt = `receipt_${shortUuid}`;
 
     try {
       // Create Razorpay order
       const razorpayOrder = await this.razorpayService.createOrder({
         amount: currentPrice.toNumber(),
-        receiptId,
+        receiptId: receipt,
         notes: {
           courseId: createPaymentDto.courseId,
           userId,
@@ -148,7 +170,7 @@ export class PaymentOperationsService {
             providerCustomerId: null, // Will be updated if available
             metadata: {
               orderId: razorpayOrder.id,
-              receipt: receiptId,
+              receipt,
               idempotencyKey,
               [PAYMENT_REQUEST_METADATA_KEY]: JSON.parse(
                 JSON.stringify(createPaymentDto),

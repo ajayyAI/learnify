@@ -32,7 +32,6 @@ const getCourseQueryKey = (id: string): QueryKey =>
   COURSE_KEYS.admin.detail(id);
 const getCourseBySlugQueryKey = (slug: string): QueryKey =>
   COURSE_KEYS.bySlugDetail(slug);
-const coursesQueryKey: QueryKey = COURSE_KEYS.lists();
 
 /**
  * Hook for fetching a course by ID
@@ -95,7 +94,7 @@ export const useCourseBySlug = ({
  */
 export const useCourses = (params?: CourseQueryParams) => {
   return useQuery<{ courses: Course[]; pagination: PaginationMeta }, Error>({
-    queryKey: params ? [...coursesQueryKey, params] : coursesQueryKey,
+    queryKey: params ? [...COURSE_KEYS.lists(), params] : COURSE_KEYS.lists(),
     queryFn: async () => {
       const response = await getAllCourses(params);
       if (!response.success || !response.data) {
