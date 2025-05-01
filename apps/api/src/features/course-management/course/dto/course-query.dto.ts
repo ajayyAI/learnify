@@ -71,13 +71,6 @@ export const CourseQuerySchema = z.object({
       return val;
     }, z.string().optional())
     .describe("Search term for course title or description"),
-  includeRelations: z
-    .preprocess(
-      (val) => (typeof val === "string" ? val === "true" : val),
-      z.boolean().default(false),
-    )
-    .optional()
-    .describe("Include course relations"),
 });
 
 export class CourseQueryDto extends createZodDto(CourseQuerySchema) {}

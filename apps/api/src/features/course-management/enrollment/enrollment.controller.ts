@@ -30,6 +30,7 @@ import {
   StatusUpdateDto,
   UpdateEnrollmentDto,
 } from "./dto";
+import { EnrollmentWithCourseDto } from "./dto/enrollment-with-course.dto";
 import { EnrollmentService } from "./enrollment.service";
 
 /**
@@ -67,6 +68,71 @@ export class EnrollmentController {
     @Body() createEnrollmentDto: CreateEnrollmentDto,
   ): Promise<Enrollment> {
     return await this.enrollmentService.create(createEnrollmentDto);
+  }
+
+  /**
+   * Get current user's enrollments with course details
+   * Optimized endpoint that uses the current user from the session
+   */
+  @Get("my-enrollments")
+  @Roles(UserRole.STUDENT, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Get current user's enrollments with course details",
+    description:
+      "Returns a paginated list of the current user's enrollments with course details",
+  })
+  @ApiQuery({
+    name: "skip",
+    required: false,
+    type: Number,
+    description: "Number of items to skip for pagination",
+    example: 0,
+  })
+  @ApiQuery({
+    name: "take",
+    required: false,
+    type: Number,
+    description: "Number of items to take for pagination",
+    example: 10,
+  })
+  @ApiQuery({
+    name: "orderByField",
+    required: false,
+    enum: ["enrolledAt", "lastAccessedAt", "progressPercentage", "updatedAt"],
+    description: "Field to order enrollments by",
+    example: "lastAccessedAt",
+  })
+  @ApiQuery({
+    name: "orderByDirection",
+    required: false,
+    enum: ["asc", "desc"],
+    description: "Direction of ordering",
+    example: "desc",
+  })
+  @ApiQuery({
+    name: "status",
+    required: false,
+    enum: EnrollmentStatus,
+    description: "Filter by enrollment status",
+    example: "ACTIVE",
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "List of current user's enrollments with course details",
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: "Unauthorized",
+  })
+  async findMyEnrollmentsWithCourseDetails(
+    @Query() query: EnrollmentQueryDto,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ): Promise<PaginatedResponse<EnrollmentWithCourseDto>> {
+    return await this.enrollmentService.findUserEnrollmentsWithCourseDetails(
+      user.id,
+      query,
+    );
   }
 
   /**
@@ -126,13 +192,6 @@ export class EnrollmentController {
     example: "ACTIVE",
   })
   @ApiQuery({
-    name: "includeProgress",
-    required: false,
-    type: Boolean,
-    description: "Include lesson progress in the response",
-    example: false,
-  })
-  @ApiQuery({
     name: "includeCertificate",
     required: false,
     type: Boolean,
@@ -162,13 +221,6 @@ export class EnrollmentController {
   @ApiOperation({ summary: "Get enrollment by ID" })
   @ApiParam({ name: "id", description: "Enrollment ID" })
   @ApiQuery({
-    name: "includeProgress",
-    required: false,
-    type: Boolean,
-    description: "Include lesson progress",
-    example: false,
-  })
-  @ApiQuery({
     name: "includeCertificate",
     required: false,
     type: Boolean,
@@ -182,114 +234,10 @@ export class EnrollmentController {
   })
   async findOne(
     @Param("id") id: string,
-    @Query("includeProgress", new DefaultValuePipe(false), ParseBoolPipe)
-    includeProgress: boolean,
     @Query("includeCertificate", new DefaultValuePipe(false), ParseBoolPipe)
     includeCertificate: boolean,
   ): Promise<Enrollment> {
-    return await this.enrollmentService.findOne(
-      id,
-      includeProgress,
-      includeCertificate,
-    );
-  }
-
-  /**
-   * Get enrollment by user ID and course ID
-   */
-  @Get("user/:userId/course/:courseId")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get enrollment by user and course" })
-  @ApiParam({ name: "userId", description: "User ID" })
-  @ApiParam({ name: "courseId", description: "Course ID" })
-  @ApiQuery({
-    name: "includeProgress",
-    required: false,
-    type: Boolean,
-    description: "Include lesson progress",
-    example: false,
-  })
-  @ApiQuery({
-    name: "includeCertificate",
-    required: false,
-    type: Boolean,
-    description: "Include certificate data",
-    example: false,
-  })
-  @ApiResponse({ status: HttpStatus.OK, description: "Enrollment details" })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Enrollment not found",
-  })
-  async findByUserAndCourse(
-    @Param("userId") userId: string,
-    @Param("courseId") courseId: string,
-    @Query("includeProgress", new DefaultValuePipe(false), ParseBoolPipe)
-    includeProgress: boolean,
-    @Query("includeCertificate", new DefaultValuePipe(false), ParseBoolPipe)
-    includeCertificate: boolean,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<Enrollment> {
-    const requestedUserId =
-      user.role !== UserRole.ADMIN && user.id !== userId ? user.id : userId;
-
-    return await this.enrollmentService.findByUserAndCourse(
-      requestedUserId,
-      courseId,
-      includeProgress,
-      includeCertificate,
-    );
-  }
-
-  /**
-   * Get user's enrollments
-   */
-  @Get("user/:userId")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get user's enrollments" })
-  @ApiParam({ name: "userId", description: "User ID" })
-  @ApiQuery({
-    name: "skip",
-    required: false,
-    type: Number,
-    description: "Number of items to skip for pagination",
-    example: 0,
-  })
-  @ApiQuery({
-    name: "take",
-    required: false,
-    type: Number,
-    description: "Number of items to take for pagination",
-    example: 10,
-  })
-  @ApiQuery({
-    name: "status",
-    required: false,
-    type: String,
-    enum: Object.values(EnrollmentStatus),
-    description: "Filter by enrollment status",
-    example: "ACTIVE",
-  })
-  @ApiResponse({ status: HttpStatus.OK, description: "List of enrollments" })
-  async findUserEnrollments(
-    @Param("userId") userId: string,
-    @Query(
-      new ValidationPipe({
-        transform: true,
-        transformOptions: { enableImplicitConversion: true },
-        forbidNonWhitelisted: false,
-      }),
-    )
-    query: EnrollmentQueryDto,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<PaginatedResponse<Enrollment>> {
-    const requestedUserId =
-      user.role !== UserRole.ADMIN && user.id !== userId ? user.id : userId;
-
-    // Apply user ID filter to query
-    query.userId = requestedUserId;
-
-    return await this.enrollmentService.findAll(query);
+    return await this.enrollmentService.findOne(id, includeCertificate);
   }
 
   /**

@@ -1,36 +1,51 @@
 'use client';
 
 import { Button } from '@learnify/design-system/components/ui/button';
+import { cn } from '@learnify/design-system/lib/utils';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import type * as React from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface ReadMoreProps {
   id: string;
   children: ReactNode;
-  amountOfWords?: number;
-  maxHeight?: number;
+  collapsedHeight?: number;
+  fadeHeight?: number;
+  moreLabel?: string;
+  lessLabel?: string;
+  className?: string;
+  buttonClassName?: string;
 }
 
-const useOverflow = (ref: React.RefObject<HTMLElement>, maxHeight: number) => {
+const useOverflow = (
+  ref: RefObject<HTMLElement | null>,
+  maxHeight: number
+): boolean => {
   const [overflow, setOverflow] = useState(false);
 
-  useEffect(() => {
-    if (!ref.current) return;
-    const element = ref.current;
-
-    const checkOverflow = () => {
-      setOverflow(element.scrollHeight > maxHeight);
-    };
-
-    checkOverflow();
-
-    const observer = new ResizeObserver(() => {
-      checkOverflow();
-    });
-    observer.observe(element);
-
-    return () => observer.disconnect();
+  useIsomorphicLayoutEffect(() => {
+    if (!ref.current) {
+      setOverflow(false);
+      return;
+    }
+    const el = ref.current;
+    const check = () => setOverflow(el.scrollHeight > maxHeight);
+    check();
+    const obs = new ResizeObserver(check);
+    obs.observe(el);
+    return () => obs.disconnect();
   }, [ref, maxHeight]);
 
   return overflow;
@@ -39,98 +54,65 @@ const useOverflow = (ref: React.RefObject<HTMLElement>, maxHeight: number) => {
 export const ReadMore = ({
   id,
   children,
-  amountOfWords = 36,
-  maxHeight = 100,
+  collapsedHeight = 100,
+  fadeHeight = 40,
+  moreLabel = 'Show more',
+  lessLabel = 'Show less',
+  className,
+  buttonClassName,
 }: ReadMoreProps) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const canOverflow = useOverflow(containerRef, collapsedHeight);
 
-  const canOverflow = useOverflow(
-    containerRef as React.RefObject<HTMLElement>,
-    maxHeight
+  const toggle = useCallback(() => setIsExpanded((prev) => !prev), []);
+
+  const style = useMemo<CSSProperties>(
+    () => ({
+      maxHeight: !isExpanded && canOverflow ? collapsedHeight : undefined,
+      WebkitMaskImage:
+        !isExpanded && canOverflow
+          ? `linear-gradient(to bottom, black, black calc(100% - ${fadeHeight}px), transparent)`
+          : undefined,
+      maskImage:
+        !isExpanded && canOverflow
+          ? `linear-gradient(to bottom, black, black calc(100% - ${fadeHeight}px), transparent)`
+          : undefined,
+    }),
+    [isExpanded, canOverflow, collapsedHeight, fadeHeight]
   );
 
-  const handleToggle = () => setIsExpanded((prev) => !prev);
-  const handleKeyboard = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === ' ' || e.key === 'Enter') {
-      handleToggle();
-    }
-  };
-
-  if (typeof children === 'string') {
-    const words = children.split(' ');
-    const shouldTruncate = words.length > amountOfWords;
-    const beginText = shouldTruncate
-      ? words.slice(0, amountOfWords - 1).join(' ')
-      : children;
-    const endText = words.slice(amountOfWords - 1).join(' ');
-
-    return (
-      <p id={id}>
-        {beginText}
-        {shouldTruncate && (
-          <>
-            {!isExpanded && <span>... </span>}
-            <span
-              className={isExpanded ? '' : 'hidden'}
-              aria-hidden={!isExpanded}
-            >
-              {endText}
-            </span>
-            <Button
-              className="p-0 text-purple-400 hover:no-underline"
-              aria-expanded={isExpanded}
-              aria-controls={id}
-              variant="link"
-              onClick={handleToggle}
-              onKeyDown={handleKeyboard}
-            >
-              {isExpanded ? 'show less' : 'show more'}
-            </Button>
-          </>
-        )}
-      </p>
-    );
-  }
-
   return (
-    <div id={id}>
+    <div id={id} className={className}>
       <div
         ref={containerRef}
-        style={{
-          maxHeight: isExpanded ? 'none' : maxHeight,
-          overflow: 'hidden',
-          transition: 'max-height 0.3s ease',
-          position: 'relative',
-        }}
+        style={style}
+        className={cn(
+          'relative overflow-hidden transition-all duration-300 ease-in-out',
+          className
+        )}
       >
         {children}
-        {!isExpanded && canOverflow && (
-          <div
-            className="pointer-events-none absolute right-0 bottom-0 left-0 h-24"
-            style={{
-              background:
-                'linear-gradient(to top, hsl(var(--background) / 0.9), transparent)',
-            }}
-          />
-        )}
       </div>
       {canOverflow && (
         <Button
-          className="block p-0 text-purple-400 hover:no-underline"
+          variant="link"
+          className={cn(
+            'mt-2 inline-flex items-center gap-1 p-0 text-primary text-purple-400 hover:underline focus:outline-none focus:ring-0',
+            buttonClassName
+          )}
+          onClick={toggle}
+          aria-label={isExpanded ? lessLabel : moreLabel}
           aria-expanded={isExpanded}
           aria-controls={id}
-          variant="link"
-          onClick={handleToggle}
-          onKeyDown={handleKeyboard}
         >
           {isExpanded ? (
             <>
-              show less <ChevronUp className="ml-1 inline-block h-4 w-4" />
+              {lessLabel} <ChevronUp className="h-4 w-4" />
             </>
           ) : (
             <>
-              show more <ChevronDown className="ml-1 inline-block h-4 w-4" />
+              {moreLabel} <ChevronDown className="h-4 w-4" />
             </>
           )}
         </Button>

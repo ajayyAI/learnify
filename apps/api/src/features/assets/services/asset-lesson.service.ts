@@ -16,6 +16,7 @@ import {
   AssetType,
   AssetVisibility,
   EnrollmentStatus,
+  PublishStatus,
   ResourceType,
   User,
   UserRole,
@@ -347,12 +348,11 @@ export class AssetLessonService {
       }
     }
     try {
-      const cloudFrontResult = await this.s3Service.generateCloudFrontSignedUrl(
-        {
-          objectKey: asset.objectKey,
-          expirySeconds: this.DOWNLOAD_EXPIRY_SECONDS,
-        },
-      );
+      const cloudFrontResult = this.s3Service.generateCloudFrontSignedUrl({
+        objectKey: asset.objectKey,
+        fileName: asset.fileName,
+        expirySeconds: this.DOWNLOAD_EXPIRY_SECONDS,
+      });
 
       this.logger.debug(
         `CloudFront signed download URL generated for resource ${resourceId} (Asset: ${asset.id})`,
@@ -487,6 +487,68 @@ export class AssetLessonService {
     }
   }
 
+  /**
+   * Check if lesson is available for free preview.
+   * @param lessonId - Lesson ID
+   * @returns true if preview is allowed
+   */
+  public async isLessonFreePreview(lessonId: string): Promise<boolean> {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: { isFreePreview: true, status: true },
+    });
+    if (!lesson) {
+      throw new NotFoundException(`Lesson ${lessonId} not found.`);
+    }
+    if (lesson.status === PublishStatus.DRAFT) {
+      throw new ForbiddenException("Lesson is not published");
+    }
+    return lesson.isFreePreview;
+  }
+
+  /**
+   * Get free preview video playback data (public).
+   * @param lessonId - Lesson ID
+   * @returns VideoPlaybackData
+   */
+  public async getLessonVideoPreviewData(
+    lessonId: string,
+  ): Promise<VideoPlaybackData> {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: {
+        mediaAsset: {
+          select: {
+            id: true,
+            type: true,
+            status: true,
+            muxPlaybackId: true,
+          },
+        },
+      },
+    });
+    const asset = lesson?.mediaAsset;
+    if (
+      !asset ||
+      asset.type !== AssetType.VIDEO ||
+      asset.status !== AssetStatus.READY ||
+      !asset.muxPlaybackId
+    ) {
+      throw new NotFoundException("Preview asset not available");
+    }
+    try {
+      return await this.muxService.getVideoPlaybackData(asset.muxPlaybackId, {
+        private: true,
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to get Mux preview data for lesson ${lessonId} (Asset ${asset.id}): ${error.message}`,
+        error.stack,
+      );
+      throw new InternalServerErrorException("Failed to fetch preview data");
+    }
+  }
+
   public async verifyInstructorLessonAccess(
     instructorId: string,
     lessonId: string,
@@ -523,6 +585,50 @@ export class AssetLessonService {
         "You do not have instructor access to this lesson's course.",
       );
     }
+  }
+
+  /**
+   * Verify student access for lesson video, allowing free preview.
+   * @param studentId - Student user ID
+   * @param lessonId - Lesson ID
+   * @returns true if free preview or enrolled
+   */
+  public async verifyStudentVideoAccess(
+    studentId: string,
+    lessonId: string,
+  ): Promise<boolean> {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: {
+        isFreePreview: true,
+        status: true,
+        chapter: { select: { courseId: true } },
+      },
+    });
+    if (!lesson) {
+      throw new NotFoundException(`Lesson ${lessonId} not found.`);
+    }
+
+    if (lesson.status === PublishStatus.DRAFT) {
+      throw new ForbiddenException("You do not have access to this lesson");
+    }
+
+    if (lesson.isFreePreview) {
+      return true;
+    }
+    const courseId = lesson.chapter.courseId;
+    if (!courseId) {
+      return false;
+    }
+    const enrollment = await this.prisma.enrollment.findFirst({
+      where: {
+        userId: studentId,
+        courseId,
+        status: EnrollmentStatus.ACTIVE,
+      },
+      select: { id: true },
+    });
+    return !!enrollment;
   }
 
   public async verifyStudentLessonAccess(

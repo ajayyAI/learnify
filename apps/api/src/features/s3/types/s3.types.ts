@@ -83,6 +83,7 @@ export interface S3MultipartCompletionPart {
 
 export interface CloudFrontSignedUrlOptions {
   readonly objectKey: string;
+  readonly fileName?: string;
   readonly expirySeconds?: number;
 }
 

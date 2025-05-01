@@ -383,8 +383,11 @@ export class S3Service {
   public generateCloudFrontSignedUrl(
     options: CloudFrontSignedUrlOptions,
   ): CloudFrontSignedUrlResult {
-    const { objectKey, expirySeconds = ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS } =
-      options;
+    const {
+      objectKey,
+      fileName,
+      expirySeconds = ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS,
+    } = options;
 
     if (
       !(
@@ -401,7 +404,13 @@ export class S3Service {
       );
     }
 
-    const cloudFrontUrl = `${this.cloudFrontDomain}/${objectKey}`;
+    let cloudFrontUrl = `${this.cloudFrontDomain}/${objectKey}`;
+    if (fileName) {
+      const encodedDisposition = encodeURIComponent(
+        `attachment; filename="${fileName}"`,
+      );
+      cloudFrontUrl += `?ResponseContentDisposition=${encodedDisposition}`;
+    }
 
     try {
       const expiresAt = new Date(Date.now() + expirySeconds * 1000);

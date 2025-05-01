@@ -1,82 +1,130 @@
-'use client';
-
 import { RatingStars } from '@/components/global/rating-star';
 import { formatDuration } from '@/lib/utils';
-import type { TCourse } from '@learnify/types';
-import { Clock, Globe, Subtitles } from 'lucide-react';
+import { Badge } from '@learnify/design-system/components/ui/badge';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@learnify/design-system/components/ui/tooltip';
+import type { CourseDetails } from '@learnify/types';
+import {
+  Clock,
+  Globe,
+  GraduationCap,
+  Info,
+  Subtitles,
+  Users,
+} from 'lucide-react';
 
 interface CourseHeaderProps {
-  course: TCourse;
+  course: CourseDetails;
 }
 
 export function CourseHeader({ course }: CourseHeaderProps) {
+  const lastUpdateDate = course.lastContentUpdateAt
+    ? new Date(course.lastContentUpdateAt)
+    : new Date();
+
+  const formattedDate = lastUpdateDate.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
   return (
-    <div className="space-y-6">
-      {course.title && (
-        <p className="block font-medium text-xl sm:hidden md:text-2xl">
+    <div className="space-y-4">
+      {/* Course Title */}
+      <div>
+        <h1 className="font-bold text-2xl text-foreground md:text-3xl">
           {course.title}
-        </p>
-      )}
+        </h1>
+        {course.subtitle && (
+          <p className="mt-1 text-lg text-muted-foreground">
+            {course.subtitle}
+          </p>
+        )}
+      </div>
 
-      {course.subtitle && (
-        <p className="font-medium text-muted-foreground text-xl md:text-2xl">
-          {course.subtitle}
-        </p>
-      )}
-
-      {/* Row 1: Rating, Students, Duration */}
-      <div className="flex flex-col gap-4 py-2 sm:flex-row lg:gap-16">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 font-bold text-foreground text-xl">
-            {course.rating?.toFixed(1) || '0.0'}
-            <RatingStars rating={course.rating} />
+      {/* Rating and Enrollment Stats */}
+      <div className="flex flex-wrap items-center gap-4">
+        {/* Rating */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center">
+            <span className="mr-1 font-semibold text-foreground">
+              {course.averageRating?.toFixed(1) || '0.0'}
+            </span>
+            <RatingStars rating={course.averageRating} />
           </div>
-          <div className="text-muted-foreground text-sm">
-            ({course.reviews?.toLocaleString()} reviews)
-          </div>
+          <span className="text-muted-foreground text-sm">
+            ({course.reviewCount?.toLocaleString() || 0})
+          </span>
         </div>
 
-        <div className="space-y-1">
-          <div className="font-bold text-foreground text-xl">
-            {course.enrollmentCount?.toLocaleString()}
-          </div>
-          <div className="text-muted-foreground text-sm">students</div>
+        {/* Enrollment */}
+        <div className="flex items-center gap-1.5">
+          <Users className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm">
+            <span className="font-semibold text-foreground">
+              {course.enrollmentCount?.toLocaleString() || 0}
+            </span>{' '}
+            <span className="text-muted-foreground">students</span>
+          </span>
         </div>
 
-        <div className="space-y-1">
-          <div className="font-bold text-foreground text-xl">
-            {formatDuration(course.totalDuration)}
-          </div>
-          <div className="text-muted-foreground text-sm">Duration</div>
+        {/* Duration */}
+        <div className="flex items-center gap-1.5">
+          <Clock className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm">
+            <span className="font-semibold text-foreground">
+              {formatDuration(course.durationSeconds)}
+            </span>
+          </span>
+        </div>
+
+        {/* Level */}
+        <div className="flex items-center gap-1.5">
+          <GraduationCap className="h-4 w-4 text-muted-foreground" />
+          <span className="font-semibold text-foreground text-sm">
+            {course.level.charAt(0).toUpperCase() +
+              course.level.slice(1).toLowerCase()}
+          </span>
         </div>
       </div>
 
-      <div className="space-y-2 py-2">
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4" />
-          <span className="text-foreground text-sm">
-            Last updated{' '}
-            {course.updatedAt?.toLocaleDateString('en-US', {
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-            })}
-          </span>
+      {/* Last Updated and Language */}
+      <div className="flex flex-wrap gap-4 text-muted-foreground text-sm">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger className="flex cursor-help items-center gap-1.5">
+              <Info className="h-3.5 w-3.5" />
+              <span>Last updated {formattedDate}</span>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Course content was last updated on this date</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+
+        <div className="flex items-center gap-1.5">
+          <Globe className="h-3.5 w-3.5" />
+          <span>{course.language === 'en' ? 'English' : course.language}</span>
         </div>
-        <div className="flex flex-col gap-4 pt-3 sm:flex-row">
-          <div className="flex items-center gap-2">
-            <Globe className="h-4 w-4 text-muted-foreground" />
-            <span className="text-foreground text-sm">
-              {course.language === 'en' ? 'English' : course.language}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Subtitles className="h-4 w-4 text-muted-foreground" />
-            <span className="text-foreground text-sm">
-              {course.language === 'en' ? 'English [CC]' : '[CC]'}
-            </span>
-          </div>
+
+        <div className="flex items-center gap-1.5">
+          <Subtitles className="h-3.5 w-3.5" />
+          <span>{course.language === 'en' ? 'English [CC]' : '[CC]'}</span>
         </div>
+
+        {/* If the course is on sale, show a badge */}
+        {course.salePrice && (
+          <Badge
+            variant="outline"
+            className="ml-auto border-green-500 text-green-500"
+          >
+            On Sale
+          </Badge>
+        )}
       </div>
     </div>
   );

@@ -38,6 +38,8 @@ export const useLesson = (
       return response.data as DetailedLessonData;
     },
     enabled: !!lessonId && (queryOptions?.enabled ?? true),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 

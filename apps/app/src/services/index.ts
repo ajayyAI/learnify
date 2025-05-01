@@ -7,3 +7,5 @@ export * from './lesson-resource-service';
 export * from './asset-service';
 export * from './user-service';
 export * from './instructor-service';
+export * from './course-watching-service';
+export * from './enrollment-service';

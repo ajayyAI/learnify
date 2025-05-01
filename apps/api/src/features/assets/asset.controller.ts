@@ -98,7 +98,7 @@ export class AssetController {
    * @param user - Current authenticated user.
    * @returns AssetUploadResult.
    */
-  @Post("user/avatar")
+  @Post("profile/avatar")
   @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Create user avatar asset" })
@@ -120,29 +120,6 @@ export class AssetController {
       throw new NotFoundException("User not found");
     }
     return await this.assetPublicService.createUserAvatar(dto);
-  }
-
-  /**
-   * Get course promo video URLs.
-   *
-   * @param courseId - The course ID.
-   * @returns An object containing playbackUrl and thumbnailUrl.
-   */
-  @Public()
-  @Get("course/:courseId/promo-video-urls")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get course promo video URLs" })
-  @ApiParam({ name: "courseId", description: "Course ID" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Course promo video URLs",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Course not found",
-  })
-  public async getCoursePromoVideoUrls(@Param("courseId") courseId: string) {
-    return await this.assetPublicService.getCoursePromoVideoUrls(courseId);
   }
 
   /**
@@ -277,7 +254,7 @@ export class AssetController {
     @CurrentUser() user: User,
   ) {
     if (user.role === UserRole.STUDENT) {
-      const hasAccess = await this.assetLessonService.verifyStudentLessonAccess(
+      const hasAccess = await this.assetLessonService.verifyStudentVideoAccess(
         user.id,
         lessonId,
       );
@@ -286,6 +263,28 @@ export class AssetController {
       }
     }
     return await this.assetLessonService.getLessonVideoData(lessonId);
+  }
+
+  @Get("lesson/:lessonId/video/preview")
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get free preview video data" })
+  @ApiParam({ name: "lessonId", description: "Lesson ID" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Preview video streaming data",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Lesson not found or preview not available",
+  })
+  public async getLessonVideoPreview(@Param("lessonId") lessonId: string) {
+    const isPreview =
+      await this.assetLessonService.isLessonFreePreview(lessonId);
+    if (!isPreview) {
+      throw new NotFoundException("Preview not available");
+    }
+    return await this.assetLessonService.getLessonVideoPreviewData(lessonId);
   }
 
   @Post(":assetId/confirm")

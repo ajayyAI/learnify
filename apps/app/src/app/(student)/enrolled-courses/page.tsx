@@ -1,29 +1,54 @@
-import { onGetEnrolledCourses } from '@/actions/course';
-import {
-  HydrationBoundary,
-  QueryClient,
-  dehydrate,
-} from '@tanstack/react-query';
-import EnrolledCoursesList from './_components/enrolled-courses-list';
+import BackdropGradient from '@/components/global/backdrop-gradient';
+import { ENROLLMENT_KEYS } from '@/constants/queries';
+import { getMyEnrollments } from '@/services/enrollment-service';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { headers } from 'next/headers';
+import { EnrolledCoursesList } from './_components/enrolled-courses-list';
 
-const EnrolledCoursesPage = async () => {
+/**
+ * Enrolled Courses Page
+ * Displays a list of courses the current user is enrolled in
+ * Uses server-side data prefetching for optimal performance
+ */
+export default async function EnrolledCoursesPage() {
+  // Prefetch enrollments data on the server
   const queryClient = new QueryClient();
 
+  // Create a query key for my enrollments with status filter
+  const params = { status: 'ACTIVE' };
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
+  const myEnrollmentsQueryKey = [...ENROLLMENT_KEYS.lists(), 'my', params];
+
+  // Prefetch with the standard query key
   await queryClient.prefetchQuery({
-    queryKey: ['enrolled-courses'],
-    queryFn: () => onGetEnrolledCourses(),
+    queryKey: myEnrollmentsQueryKey,
+    queryFn: async () => {
+      const response = await getMyEnrollments(params, { cookie });
+
+      if (!response.success || !response.data) {
+        throw new Error(response.error ?? 'Failed to fetch enrollments');
+      }
+
+      return {
+        enrollments: response.data.items,
+        pagination: response.data.pagination,
+      };
+    },
   });
 
-  return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <div className="py-10 sm:container">
-        <h1 className="pb-5 font-bold text-2xl sm:text-4xl">
-          Your Enrolled Courses
-        </h1>
-        <EnrolledCoursesList />
-      </div>
-    </HydrationBoundary>
-  );
-};
+  const dehydratedState = dehydrate(queryClient);
 
-export default EnrolledCoursesPage;
+  return (
+    <>
+      <BackdropGradient
+        container="fixed inset-0 overflow-hidden -z-10"
+        className="mt-10 ml-10 h-[420px] w-[420px] opacity-30"
+      />
+      <HydrationBoundary state={dehydratedState}>
+        <EnrolledCoursesList />
+      </HydrationBoundary>
+    </>
+  );
+}

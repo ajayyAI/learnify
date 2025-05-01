@@ -22,18 +22,16 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { ContentType, Lesson, LessonProgress, UserRole } from "@prisma/client";
+import { ContentType, Lesson, UserRole } from "@prisma/client";
 import { PaginatedResponse } from "@learnify/types";
 import {
   CreateLessonDto,
-  LessonProgressUpdateDto,
   LessonQueryDto,
   ReorderLessonDto,
   StatusUpdateDto,
   UpdateLessonDto,
 } from "./dto";
 import { LessonService } from "./lesson.service";
-import { LessonProgressUpdateResult } from "./types/lesson-progress.types";
 import { ReorderLessonsResult } from "./types/lesson.types";
 
 /**
@@ -75,7 +73,7 @@ export class LessonController {
    * Get all lessons with pagination and filtering
    */
   @Get()
-  @Public()
+  @Roles(UserRole.ADMIN, UserRole.STUDENT)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get paginated list of lessons" })
   @ApiQuery({
@@ -191,14 +189,16 @@ export class LessonController {
     includeResources: boolean,
     @Query("includeMedia", new DefaultValuePipe(false), ParseBoolPipe)
     includeMedia: boolean,
-    @CurrentUser() user: { role: UserRole },
+    @CurrentUser() user?: { id: string; role: UserRole },
   ): Promise<Lesson> {
-    const onlyPublished = !user || user.role !== UserRole.ADMIN;
+    const onlyPublished = user?.role !== UserRole.ADMIN;
     return await this.lessonService.findOne(
       id,
       onlyPublished,
       includeResources,
       includeMedia,
+      user?.id,
+      user?.role,
     );
   }
 
@@ -298,148 +298,5 @@ export class LessonController {
     @Body() reorderLessonDto: ReorderLessonDto,
   ): Promise<ReorderLessonsResult> {
     return await this.lessonService.reorder(reorderLessonDto);
-  }
-
-  /**
-   * Update progress for a specific lesson
-   */
-  @Patch(":id/progress")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Update progress for a lesson" })
-  @ApiParam({ name: "id", description: "Lesson ID" })
-  @ApiBody({ type: LessonProgressUpdateDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Lesson progress updated successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Lesson or enrollment not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: "Invalid progress data",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "User does not have access to this enrollment",
-  })
-  async updateProgress(
-    @Param("id") id: string,
-    @Body() progressUpdateDto: LessonProgressUpdateDto,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<LessonProgressUpdateResult> {
-    return await this.lessonService.updateProgress(
-      id,
-      progressUpdateDto,
-      user.id,
-      user.role,
-    );
-  }
-
-  /**
-   * Mark a lesson as completed
-   */
-  @Patch(":id/complete")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Mark a lesson as completed" })
-  @ApiParam({ name: "id", description: "Lesson ID" })
-  @ApiQuery({
-    name: "enrollmentId",
-    required: true,
-    type: String,
-    description: "Enrollment ID",
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Lesson marked as completed successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Lesson or enrollment not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "User does not have access to this enrollment",
-  })
-  async markCompleted(
-    @Param("id") id: string,
-    @Query("enrollmentId") enrollmentId: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<LessonProgressUpdateResult> {
-    return await this.lessonService.markLessonCompleted(
-      id,
-      enrollmentId,
-      user.id,
-      user.role,
-    );
-  }
-
-  /**
-   * Get progress for a specific lesson in an enrollment
-   */
-  @Get(":id/progress")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get progress for a specific lesson" })
-  @ApiParam({ name: "id", description: "Lesson ID" })
-  @ApiQuery({
-    name: "enrollmentId",
-    required: true,
-    type: String,
-    description: "Enrollment ID",
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Lesson progress retrieved successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Lesson or enrollment not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "User does not have access to this enrollment",
-  })
-  async getLessonProgress(
-    @Param("id") id: string,
-    @Query("enrollmentId") enrollmentId: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<LessonProgress | null> {
-    return await this.lessonService.getLessonProgress(
-      id,
-      enrollmentId,
-      user.id,
-      user.role,
-    );
-  }
-
-  /**
-   * Get all progress records for an enrollment
-   */
-  @Get("enrollment/:enrollmentId/progress")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Get all progress records for an enrollment" })
-  @ApiParam({ name: "enrollmentId", description: "Enrollment ID" })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: "Enrollment progress retrieved successfully",
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: "Enrollment not found",
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: "User does not have access to this enrollment",
-  })
-  async getAllProgressForEnrollment(
-    @Param("enrollmentId") enrollmentId: string,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<LessonProgress[]> {
-    return await this.lessonService.getAllProgressForEnrollment(
-      enrollmentId,
-      user.id,
-      user.role,
-    );
   }
 }

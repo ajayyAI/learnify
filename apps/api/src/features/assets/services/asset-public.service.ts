@@ -227,40 +227,6 @@ export class AssetPublicService {
     });
   }
 
-  public async getCoursePromoVideoUrls(courseId: string) {
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
-      select: {
-        promoVideo: {
-          select: { muxPlaybackId: true, status: true },
-        },
-      },
-    });
-
-    if (
-      !course?.promoVideo?.muxPlaybackId ||
-      course.promoVideo.status !== AssetStatus.READY
-    ) {
-      this.logger.warn(
-        `Promo video not found or not ready for course ${courseId}`,
-      );
-      return { playbackUrl: null, thumbnailUrl: null };
-    }
-
-    try {
-      return await this.muxService.getVideoPlaybackData(
-        course.promoVideo.muxPlaybackId,
-        { private: false },
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to get Mux playback data for promo video (course ${courseId}): ${error.message}`,
-        error.stack,
-      );
-      return { playbackUrl: null, thumbnailUrl: null };
-    }
-  }
-
   public async confirmAssetUpload(
     assetId: string,
     user: { id: string; role: UserRole },

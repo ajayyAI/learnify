@@ -1,7 +1,6 @@
 import { apiClient } from '@/lib/api/api-client';
 import type { ApiClientResponse } from '@/lib/api/types';
-
-const ASSETS_BASE_PATH = '/api/v1/assets';
+import { ASSETS_BASE_PATH } from './constants';
 
 // Type definitions for video assets
 export interface VideoUploadRequest {
@@ -112,6 +111,47 @@ export const getLessonVideoData = async (
   try {
     const response = await apiClient<VideoPlaybackData>(
       `${ASSETS_BASE_PATH}/lesson/${lessonId}/video`,
+      {
+        method: 'GET',
+      }
+    );
+
+    if (response.data) {
+      return {
+        data: response.data,
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+/**
+ * Gets preview video playback data for a lesson
+ * @param lessonId - Lesson ID
+ * @returns Video playback data
+ */
+export const getLessonVideoPreviewData = async (
+  lessonId: string
+): Promise<ApiClientResponse<VideoPlaybackData>> => {
+  try {
+    const response = await apiClient<VideoPlaybackData>(
+      `${ASSETS_BASE_PATH}/lesson/${lessonId}/video/preview`,
       {
         method: 'GET',
       }

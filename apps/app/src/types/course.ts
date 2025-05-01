@@ -48,7 +48,6 @@ export interface BaseCourseLesson {
 }
 
 export type CourseQueryParams = {
-  includeRelations?: boolean;
   searchTerm?: string;
   status?: PublishStatus;
   level?: Course['level'];

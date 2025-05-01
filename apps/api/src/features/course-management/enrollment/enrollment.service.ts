@@ -6,6 +6,7 @@ import {
   EnrollmentQueryDto,
   UpdateEnrollmentDto,
 } from "./dto";
+import { EnrollmentWithCourseDto } from "./dto/enrollment-with-course.dto";
 import { EnrollmentRepository, EnrollmentStatusRepository } from "./repository";
 
 /**
@@ -49,45 +50,30 @@ export class EnrollmentService {
   /**
    * Find enrollment by ID
    * @param id Enrollment ID
-   * @param includeProgress Whether to include lesson progress
    * @param includeCertificate Whether to include certificate data
    * @returns The enrollment data
    */
-  async findOne(
-    id: string,
-    includeProgress = false,
-    includeCertificate = false,
-  ): Promise<Enrollment> {
+  async findOne(id: string, includeCertificate = false): Promise<Enrollment> {
     this.logger.log(`Retrieving enrollment with ID '${id}'`);
-    return await this.enrollmentRepository.findOne(
-      id,
-      includeProgress,
-      includeCertificate,
-    );
+    return await this.enrollmentRepository.findOne(id, includeCertificate);
   }
 
   /**
-   * Find enrollment by user ID and course ID
+   * Find user enrollments with course details in a single optimized query
    * @param userId User ID
-   * @param courseId Course ID
-   * @param includeProgress Whether to include lesson progress
-   * @param includeCertificate Whether to include certificate data
-   * @returns The enrollment data
+   * @param query Query parameters for filtering and pagination
+   * @returns Paginated list of enrollments with course details
    */
-  async findByUserAndCourse(
+  async findUserEnrollmentsWithCourseDetails(
     userId: string,
-    courseId: string,
-    includeProgress = false,
-    includeCertificate = false,
-  ): Promise<Enrollment> {
+    query: EnrollmentQueryDto,
+  ): Promise<PaginatedResponse<EnrollmentWithCourseDto>> {
     this.logger.log(
-      `Retrieving enrollment for user '${userId}' in course '${courseId}'`,
+      `Retrieving enrollments with course details for user '${userId}' with filters: ${JSON.stringify(query)}`,
     );
-    return await this.enrollmentRepository.findByUserAndCourse(
+    return await this.enrollmentRepository.findUserEnrollmentsWithCourseDetails(
       userId,
-      courseId,
-      includeProgress,
-      includeCertificate,
+      query,
     );
   }
 

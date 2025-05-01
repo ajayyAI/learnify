@@ -123,8 +123,26 @@
   }
   html {
     text-rendering: optimizelegibility;
+    scrollbar-gutter: stable both-edges;
   }
   body {
     @apply min-h-[100dvh];
+  }
+
+  /* Override scrollbar gutter for fullscreen mode */
+  html.fullscreen-active {
+    scrollbar-gutter: auto;
+    overflow: hidden;
+  }
+}
+
+/* Fallback for browsers without scrollbar-gutter support */
+@supports not (scrollbar-gutter: stable both-edges) {
+  html {
+    overflow-y: scroll;
+  }
+
+  html.fullscreen-active {
+    overflow: hidden;
   }
 }

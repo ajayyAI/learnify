@@ -133,13 +133,6 @@ export class CourseController {
     description: "Search term for course title or description",
     example: "",
   })
-  @ApiQuery({
-    name: "includeRelations",
-    required: false,
-    type: Boolean,
-    description: "Include course relations (creator, category, etc.)",
-    example: false,
-  })
   @ApiResponse({
     status: HttpStatus.OK,
     description: "List of courses",
@@ -170,8 +163,8 @@ export class CourseController {
     return await this.courseService.findAll(query);
   }
 
-  @Public()
   @Get(":id")
+  @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Get course by ID" })
   @ApiParam({ name: "id", description: "Course ID" })
@@ -247,16 +240,12 @@ export class CourseController {
     @CurrentUser() user?: { id: string; role: UserRole },
   ) {
     const course = await this.courseService.findBySlug(slug, includeRelations);
-
     if (course.status !== PublishStatus.PUBLISHED) {
       if (!user) {
         throw new ForbiddenException("Access denied for non-published course");
       }
-
       const isAdmin = user.role === UserRole.ADMIN;
-      const isCreator = course.creatorId === user.id;
-
-      if (!(isAdmin || isCreator)) {
+      if (!isAdmin) {
         throw new ForbiddenException("Access denied for non-published course");
       }
     }

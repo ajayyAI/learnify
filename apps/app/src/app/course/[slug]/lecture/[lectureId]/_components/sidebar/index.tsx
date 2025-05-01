@@ -1,7 +1,7 @@
 'use client';
 
-import { useCourse } from '@/hooks/course';
-import { formatDuration, getSectionTotalDuration } from '@/lib/utils';
+import { useCourseWatching } from '@/hooks/course-watching';
+import { formatDuration, getVideoSectionTotalDuration } from '@/lib/utils';
 import { useLectureStore } from '@/store/lecture';
 import {
   Accordion,
@@ -11,8 +11,9 @@ import {
 } from '@learnify/design-system/components/ui/accordion';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
+import { cn } from '@learnify/design-system/lib/utils';
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { LectureItem } from './lecture-item';
 
 interface LectureSidebarProps {
@@ -28,26 +29,64 @@ export const LectureSidebar = ({
   onLectureChange,
   onClose,
 }: LectureSidebarProps) => {
-  const { data, isLoading, error } = useCourse(slug);
-  const { openSections, setOpenSections, setCourseSections } =
-    useLectureStore();
+  // Use the optimized course watching hook
+  const { metadata, structure, updateLessonProgress, isLoading, error } =
+    useCourseWatching(slug);
 
+  // Find the active chapter ID
+  const activeChapterId = useMemo(() => {
+    if (!structure?.chapters || !activeLectureId) return null;
+
+    const chapter = structure.chapters.find((chapter) =>
+      chapter.lessons.some((lesson) => lesson.id === activeLectureId)
+    );
+
+    return chapter?.id || null;
+  }, [structure?.chapters, activeLectureId]);
+
+  // Track which sections are open
+  const openSections = useLectureStore((state) => state.openSections);
+  const setOpenSections = useLectureStore((state) => state.setOpenSections);
+
+  // Auto-open the active chapter on navigation; preserve manual toggles
   useEffect(() => {
-    if (data?.course?.sections) {
-      setCourseSections(data.course.sections);
-      const completed = data.course.sections
-        .flatMap((s) => s.contents)
-        .filter((c) => c.isCompleted)
-        .map((c) => c.id);
-      useLectureStore.setState({ completedLectures: completed });
+    if (!activeChapterId) return;
+    const { openSections: curr, setOpenSections: update } =
+      useLectureStore.getState();
+    if (!curr.includes(activeChapterId)) {
+      update([...curr, activeChapterId]);
     }
-  }, [data, setCourseSections]);
+  }, [activeChapterId]);
 
-  const isLectureActive = useCallback(
-    (lectureId: string) => lectureId === activeLectureId,
-    [activeLectureId]
+  // Handle accordion state changes
+  const handleAccordionChange = useCallback(
+    (value: string[]) => setOpenSections(value),
+    [setOpenSections]
   );
 
+  // Handle lesson completion toggle
+  const handleToggleCompletion = useCallback(
+    (lessonId: string) => {
+      if (!updateLessonProgress) return;
+
+      // Find the lesson
+      const lesson = structure?.chapters
+        ?.flatMap((c) => c.lessons)
+        .find((l) => l.id === lessonId);
+      if (!lesson) return;
+
+      // Toggle completion status
+      const newCompletionStatus = !(lesson.progress?.isCompleted || false);
+
+      // Update progress
+      updateLessonProgress(lessonId, {
+        isCompleted: newCompletionStatus,
+      });
+    },
+    [structure?.chapters, updateLessonProgress]
+  );
+
+  // Handle lecture change
   const handleLectureChange = useCallback(
     (lectureId: string) => {
       onLectureChange(lectureId);
@@ -55,103 +94,157 @@ export const LectureSidebar = ({
     [onLectureChange]
   );
 
-  const activeSectionId = useMemo(() => {
-    if (!data?.course) return '';
-    for (const section of data.course.sections) {
-      if (section.contents.some((content) => content.id === activeLectureId)) {
-        return section.id;
-      }
-    }
-    return '';
-  }, [data, activeLectureId]);
+  // Calculate sequential lesson numbers
+  const lessonSequence = useMemo(() => {
+    if (!structure?.chapters) return new Map<string, number>();
 
-  const prevActiveLectureId = useRef(activeLectureId);
+    const sequenceMap = new Map<string, number>();
+    let lessonCounter = 1;
 
-  useEffect(() => {
-    if (prevActiveLectureId.current !== activeLectureId && activeSectionId) {
-      if (!openSections.includes(activeSectionId)) {
-        setOpenSections([...openSections, activeSectionId]);
-      }
-      prevActiveLectureId.current = activeLectureId;
-    }
-  }, [activeLectureId, activeSectionId, openSections, setOpenSections]);
+    structure.chapters.forEach((chapter) => {
+      chapter.lessons.forEach((lesson) => {
+        sequenceMap.set(lesson.id, lessonCounter++);
+      });
+    });
 
-  if (error) {
+    return sequenceMap;
+  }, [structure?.chapters]);
+
+  // Show loading state
+  if (isLoading) {
     return (
-      <div className="p-4 text-center">
-        <p className="text-red-500">
-          Error loading course content. Please try again.
+      <div className="space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-5 w-32 rounded-lg" />
+          <Skeleton className="h-5 w-16 rounded-lg" />
+        </div>
+        <Skeleton className="h-2 w-full rounded-full" />
+        <div className="flex justify-between text-xs">
+          <Skeleton className="h-3 w-24 rounded-lg" />
+          <Skeleton className="h-3 w-20 rounded-lg" />
+          <Skeleton className="h-3 w-16 rounded-lg" />
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state
+  if (error || !metadata || !structure) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center p-4">
+        <p className="text-center text-muted-foreground text-sm">
+          Failed to load course content
         </p>
       </div>
     );
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex h-full flex-col border">
-        <Skeleton className="h-8 w-full rounded" />
-        <Skeleton className="h-[200px] w-full rounded" />
-      </div>
-    );
-  }
-
-  if (!data?.course) {
-    return (
-      <div className="p-4 text-center">
-        <p className="text-muted-foreground">Failed to load course content</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-full flex-col border">
-      <div className="flex items-center justify-between border-b p-4 pr-2">
-        <h2 className="font-semibold text-lg">Course Content</h2>
+    <div className="flex h-full flex-col bg-background">
+      <div className="flex items-center justify-between border-white/10 border-b p-4">
+        <h3 className="font-semibold">Course Content</h3>
         {onClose && (
           <Button
             variant="ghost"
-            size="sm"
-            className="p-2"
-            aria-label="Close sidebar"
+            size="icon"
+            className="h-8 w-8 rounded-full"
             onClick={onClose}
           >
-            <X className="h-2 w-2" />
+            <X className="h-4 w-4" />
+            <span className="sr-only">Close sidebar</span>
           </Button>
         )}
       </div>
 
-      <Accordion
-        type="multiple"
-        value={openSections}
-        onValueChange={(values) => setOpenSections(values)}
-        className="flex-1 overflow-y-auto"
-      >
-        {data.course.sections.map((section) => (
-          <AccordionItem key={section.id} value={section.id}>
-            <AccordionTrigger className="px-4 py-2 transition-colors duration-200 hover:no-underline">
-              <div className="flex flex-col items-start">
-                <span className="font-semibold text-sm">{section.title}</span>
-                <span className="text-muted-foreground text-xs">
-                  {section.contents.length} lectures &middot;{' '}
-                  {formatDuration(getSectionTotalDuration(section.contents))}
-                </span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <div className="space-y-1 p-2">
-                {section.contents.map((content) => (
+      <div className="sidebar-scrollbar flex-1 overflow-y-auto">
+        <Accordion
+          type="multiple"
+          value={openSections}
+          onValueChange={handleAccordionChange}
+          className="w-full"
+        >
+          {structure.chapters.map((chapter, chapterIndex) => (
+            <AccordionItem
+              key={chapter.id}
+              value={chapter.id}
+              className={cn(
+                'border-white/10 border-b',
+                openSections.includes(chapter.id) && 'bg-muted/30'
+              )}
+            >
+              <AccordionTrigger
+                className={cn(
+                  'px-4 py-3',
+                  openSections.includes(chapter.id)
+                    ? 'bg-muted/30'
+                    : 'bg-muted/50',
+                  'hover:bg-muted/30',
+                  'hover:no-underline'
+                )}
+              >
+                <div className="flex w-full flex-col items-start">
+                  <span className="text-left font-medium text-sm">
+                    {chapterIndex + 1}. {chapter.title}
+                  </span>
+                  <div className="mt-1 flex w-full items-center justify-between text-muted-foreground text-xs">
+                    <span>
+                      {chapter.lessons.filter((l) => l.progress?.isCompleted)
+                        .length || 0}
+                      /{chapter.lessons.length} lessons
+                    </span>
+                    <span>
+                      {formatDuration(
+                        getVideoSectionTotalDuration(chapter.lessons) || 0
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="pt-0 pb-0">
+                {chapter.lessons.map((lesson) => (
                   <LectureItem
-                    key={content.id}
-                    content={content}
-                    active={isLectureActive(content.id)}
-                    onLectureChange={handleLectureChange}
+                    key={lesson.id}
+                    lesson={lesson}
+                    lessonNumber={lessonSequence.get(lesson.id) || 0}
+                    isActive={activeLectureId === lesson.id}
+                    onClick={() => handleLectureChange(lesson.id)}
+                    onToggleCompletion={
+                      lesson.isLocked
+                        ? undefined
+                        : () => handleToggleCompletion(lesson.id)
+                    }
                   />
                 ))}
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+
+      <style jsx global>{`
+        /* Production-standard scrollbar styling for sidebar */
+        .sidebar-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+        }
+        
+        .sidebar-scrollbar::-webkit-scrollbar {
+          width: 8px;
+        }
+        
+        .sidebar-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        
+        .sidebar-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.1);
+          border-radius: 4px;
+        }
+        
+        .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.2);
+        }
+      `}</style>
     </div>
   );
 };

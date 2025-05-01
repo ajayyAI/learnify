@@ -1,4 +1,7 @@
-import { onGetCourses1 } from '@/actions/course';
+import BackdropGradient from '@/components/global/backdrop-gradient';
+import { COURSE_KEYS } from '@/constants/queries';
+import { getAllCourses } from '@/services/course-service';
+import { PublishStatus } from '@learnify/types';
 import {
   HydrationBoundary,
   QueryClient,
@@ -8,22 +11,30 @@ import CourseList from './_components/course-list';
 
 const CoursesPage = async () => {
   const client = new QueryClient();
+  const params = { status: PublishStatus.PUBLISHED };
 
+  const coursesPrefetchKey = [...COURSE_KEYS.lists(), params];
   await client.prefetchQuery({
-    queryKey: ['courses'],
-    queryFn: onGetCourses1,
+    queryKey: coursesPrefetchKey,
+    queryFn: async () => {
+      const response = await getAllCourses(params);
+      if (!response.success || !response.data) {
+        throw new Error(response.error ?? 'Failed to fetch courses');
+      }
+      return {
+        courses: response.data.items,
+        pagination: response.data.pagination,
+      };
+    },
   });
 
   return (
     <HydrationBoundary state={dehydrate(client)}>
-      <div className="mx-auto">
-        <div className="py-10 sm:container">
-          <h1 className="pb-5 font-bold text-2xl sm:text-4xl">
-            Explore Our Courses
-          </h1>
-          <CourseList />
-        </div>
-      </div>
+      <BackdropGradient
+        container="fixed inset-0 overflow-hidden -z-10"
+        className="mt-10 ml-10 h-[420px] w-[420px] opacity-30"
+      />
+      <CourseList />
     </HydrationBoundary>
   );
 };

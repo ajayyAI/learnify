@@ -98,7 +98,20 @@ export const VALIDATION_ERRORS = {
  * Include relation options
  */
 export const INCLUDE_OPTIONS = {
-  BASIC: {
+  BASIC_SELECT: {
+    id: true,
+    title: true,
+    slug: true,
+    subtitle: true,
+    price: true,
+    salePrice: true,
+    language: false,
+    status: true,
+    level: true,
+    publishedAt: true,
+    enrollmentCount: true,
+    averageRating: true,
+    reviewCount: true,
     category: {
       select: {
         id: true,
@@ -107,22 +120,11 @@ export const INCLUDE_OPTIONS = {
     },
     instructors: {
       select: {
-        courseId: true,
-        instructorId: true,
-        status: true,
-        acceptedAt: true,
-        isFeatured: true,
-        displayOrder: true,
+        role: true,
         instructor: {
           select: {
             id: true,
             name: true,
-            email: true,
-            image: true,
-            headline: true,
-            bio: true,
-            socialLinks: true,
-            website: true,
           },
         },
       },
@@ -131,9 +133,6 @@ export const INCLUDE_OPTIONS = {
       select: {
         id: true,
         objectKey: true,
-        fileName: true,
-        mimeType: true,
-        altText: true,
       },
     },
   },
@@ -146,22 +145,17 @@ export const INCLUDE_OPTIONS = {
     },
     instructors: {
       select: {
-        courseId: true,
         instructorId: true,
         status: true,
         acceptedAt: true,
-        isFeatured: true,
-        displayOrder: true,
+        role: true,
         instructor: {
           select: {
-            id: true,
             name: true,
             email: true,
             image: true,
             headline: true,
             bio: true,
-            socialLinks: true,
-            website: true,
           },
         },
       },
@@ -172,7 +166,6 @@ export const INCLUDE_OPTIONS = {
         objectKey: true,
         fileName: true,
         mimeType: true,
-        altText: true,
       },
     },
     promoVideo: {
@@ -185,34 +178,6 @@ export const INCLUDE_OPTIONS = {
         type: true,
         createdAt: true,
         muxPlaybackId: true,
-      },
-    },
-    chapters: {
-      orderBy: { displayOrder: "asc" },
-      select: {
-        id: true,
-        title: true,
-        displayOrder: true,
-        description: true,
-        lessons: {
-          orderBy: { displayOrder: "asc" },
-          select: {
-            id: true,
-            title: true,
-            displayOrder: true,
-            status: true,
-            description: true,
-            mediaAsset: {
-              select: {
-                id: true,
-                fileName: true,
-                type: true,
-                status: true,
-                muxPlaybackId: true,
-              },
-            },
-          },
-        },
       },
     },
   },

@@ -1,0 +1,80 @@
+import BackdropGradient from '@/components/global/backdrop-gradient';
+import Navbar from '@/components/global/navbar';
+import { COURSE_KEYS } from '@/constants/queries';
+import { getCourseBySlug } from '@/services/course-service';
+import {
+  HydrationBoundary,
+  QueryClient,
+  dehydrate,
+} from '@tanstack/react-query';
+import { headers } from 'next/headers';
+import { CourseContent } from './_components/course-chapters';
+import { CourseDescription } from './_components/course-description';
+import { CourseHero } from './_components/course-hero';
+import { CourseInstructors } from './_components/instructors';
+import { WhatYoullLearnCard } from './_components/learnings';
+import { CourseRequirements } from './_components/requirements';
+import { CourseSidebar } from './_components/sidebar';
+import { CourseStats } from './_components/stats';
+
+interface CoursePageProps {
+  params: Promise<{
+    slug: string;
+  }>;
+}
+
+const CoursePage = async ({ params }: CoursePageProps) => {
+  const client = new QueryClient();
+  const { slug } = await params;
+
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
+
+  const courseQueryKey = COURSE_KEYS.bySlugDetail(slug);
+  await client.prefetchQuery({
+    queryKey: courseQueryKey,
+    queryFn: async () => {
+      const res = await getCourseBySlug(
+        slug,
+        { includeRelations: true },
+        { headers: { Cookie: cookie } }
+      );
+      if (!res.success || !res.data) {
+        throw new Error(res.error || 'Failed to fetch course');
+      }
+      return res.data;
+    },
+  });
+
+  return (
+    <HydrationBoundary state={dehydrate(client)}>
+      <BackdropGradient
+        container="-z-10 fixed inset-0 overflow-hidden pointer-events-none"
+        className="top-10 left-10 h-[420px] w-[420px] opacity-30"
+      />
+      <Navbar showMenu={false} />
+      <div className="relative min-h-[400px]">
+        <div className="container mx-auto px-4">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-8 py-12 lg:flex-row">
+            {/* Main Content Column */}
+            <div className="flex flex-1 flex-col gap-8">
+              <CourseHero slug={slug} />
+              <CourseStats slug={slug} />
+              <WhatYoullLearnCard slug={slug} />
+              <CourseContent slug={slug} />
+              <CourseRequirements slug={slug} />
+              <CourseDescription slug={slug} />
+              <CourseInstructors slug={slug} />
+            </div>
+            {/* Sidebar (visible on large screens) */}
+            <div className="hidden lg:block lg:w-[330px]">
+              <CourseSidebar slug={slug} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </HydrationBoundary>
+  );
+};
+
+export default CoursePage;

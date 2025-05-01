@@ -1,4 +1,6 @@
+import { AppConfigService } from "@/core/config/config.service";
 import { S3Service } from "@/features/s3/s3.service";
+import { generateAssetUrl } from "@/infrastructure/assets/asset-url.utils";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
   BadRequestException,
@@ -47,6 +49,7 @@ export class AssetStatusService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly s3Service: S3Service,
+    private readonly configService: AppConfigService,
   ) {}
 
   public async updateStatus(
@@ -264,9 +267,10 @@ export class AssetStatusService {
   ): Promise<void> {
     if (metadata.userId) {
       try {
+        const url = generateAssetUrl(asset, this.configService);
         await client.user.update({
           where: { id: metadata.userId },
-          data: { image: asset.objectKey },
+          data: { image: url },
         });
         this.logger.log(
           `Linked image asset ${asset.id} as avatar for user ${metadata.userId} using key ${asset.objectKey}`,
