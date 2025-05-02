@@ -5,12 +5,14 @@ import {
   SidebarTrigger,
 } from '@learnify/design-system/components/ui/sidebar';
 import type * as React from 'react';
+import AdminCheck from './_components/admin-check';
 import { BreadcrumbNav } from './_components/breadcrumb';
 import { AppSidebar } from './_components/sidebar';
 
 const AdminLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <SidebarProvider>
+      <AdminCheck />
       <AppSidebar />
       <SidebarInset>
         <header className="flex h-16 items-center border-b">
