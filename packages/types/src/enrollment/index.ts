@@ -13,4 +13,15 @@ export interface Enrollment {
   updatedAt: string;
   completedAt?: string | null;
   lastAccessedAt: string;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+  };
+  course?: {
+    id: string;
+    title: string;
+    slug: string;
+  };
 }

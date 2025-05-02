@@ -1,5 +1,6 @@
 'use client';
 
+import type { EnhancedChartData } from '@/hooks/dashboard';
 import {
   Card,
   CardContent,
@@ -11,19 +12,15 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 
-interface ChartData {
-  name: string;
-  value: number;
-}
-
 interface EnrollmentChartProps {
-  data: ChartData[];
+  data: EnhancedChartData[];
   title: string;
   description?: string;
 }
@@ -59,6 +56,14 @@ export const EnrollmentChart = ({
                 axisLine={{ stroke: 'hsl(var(--border))' }}
               />
               <YAxis
+                yAxisId="left"
+                tick={{ fill: 'hsl(var(--foreground))' }}
+                tickLine={{ stroke: 'hsl(var(--muted-foreground))' }}
+                axisLine={{ stroke: 'hsl(var(--border))' }}
+              />
+              <YAxis
+                yAxisId="right"
+                orientation="right"
                 tick={{ fill: 'hsl(var(--foreground))' }}
                 tickLine={{ stroke: 'hsl(var(--muted-foreground))' }}
                 axisLine={{ stroke: 'hsl(var(--border))' }}
@@ -70,12 +75,30 @@ export const EnrollmentChart = ({
                   borderRadius: '6px',
                   color: 'hsl(var(--foreground))',
                 }}
+                formatter={(value: number, name: string) => {
+                  if (name === 'revenue') {
+                    return [`₹${value.toLocaleString()}`, 'Revenue'];
+                  }
+                  return [value, name === 'enrollments' ? 'Enrollments' : name];
+                }}
+              />
+              <Legend />
+              <Area
+                type="monotone"
+                dataKey="enrollments"
+                name="Enrollments"
+                yAxisId="left"
+                stroke="hsl(var(--primary))"
+                fill="hsl(var(--primary)/0.2)"
+                activeDot={{ r: 8 }}
               />
               <Area
                 type="monotone"
-                dataKey="value"
-                stroke="hsl(var(--primary))"
-                fill="hsl(var(--primary)/0.2)"
+                dataKey="revenue"
+                name="Revenue"
+                yAxisId="right"
+                stroke="hsl(var(--success))"
+                fill="hsl(var(--success)/0.2)"
                 activeDot={{ r: 8 }}
               />
             </AreaChart>

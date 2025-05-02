@@ -1,5 +1,9 @@
 import {
   getAllUsers,
+  getDashboardAnalytics,
+  getEnrollmentChartData,
+  getRecentEnrollments,
+  getRecentUsers,
   getUserById,
   toggleUserStatus,
   updateUser,
@@ -9,13 +13,131 @@ import type { PaginatedResponse, User } from '@learnify/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /**
+ * Enhanced chart data type for enrollment and revenue data
+ */
+export interface EnhancedChartData {
+  name: string;
+  enrollments: number;
+  revenue: number;
+}
+
+/**
  * Query keys for dashboard data
  */
 const DASHBOARD_KEYS = {
+  analytics: ['dashboard', 'analytics'] as const,
+  enrollmentChart: ['dashboard', 'enrollment-chart'] as const,
+  recentEnrollments: ['dashboard', 'recent-enrollments'] as const,
+  recentUsers: ['dashboard', 'recent-users'] as const,
   users: {
     all: ['dashboard', 'users', 'all'] as const,
     detail: (id: string) => ['dashboard', 'users', 'detail', id] as const,
   },
+};
+
+/**
+ * Hook to fetch dashboard analytics data
+ */
+export const useDashboardAnalytics = (options?: { enabled?: boolean }) => {
+  return useQuery({
+    queryKey: DASHBOARD_KEYS.analytics,
+    queryFn: async () => {
+      const response = await getDashboardAnalytics();
+      if (!response.success || !response.data) {
+        throw new Error(
+          response.error || 'Failed to fetch dashboard analytics'
+        );
+      }
+      return response;
+    },
+    enabled: options?.enabled ?? true,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
+};
+
+/**
+ * Hook to fetch enrollment chart data
+ */
+export const useEnrollmentChartData = (options?: {
+  months?: number;
+  enabled?: boolean;
+}) => {
+  const { months = 12, enabled = true } = options || {};
+
+  return useQuery<EnhancedChartData[]>({
+    queryKey: [...DASHBOARD_KEYS.enrollmentChart, { months }],
+    queryFn: async () => {
+      const response = await getEnrollmentChartData(months);
+      if (!response.success || !response.data) {
+        throw new Error(
+          response.error || 'Failed to fetch enrollment chart data'
+        );
+      }
+
+      // Transform the API response to match our EnhancedChartData interface
+      return response.data.map(
+        (item: { name: string; enrollments?: number; revenue?: number }) => ({
+          name: item.name,
+          enrollments: item.enrollments || 0,
+          revenue: item.revenue || 0,
+        })
+      );
+    },
+    enabled,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
+};
+
+/**
+ * Hook to fetch recent enrollments
+ */
+export const useRecentEnrollments = (options?: {
+  limit?: number;
+  enabled?: boolean;
+}) => {
+  // Default limit set to 5 as requested
+  const { limit = 5, enabled = true } = options || {};
+
+  return useQuery({
+    queryKey: [...DASHBOARD_KEYS.recentEnrollments, { limit }],
+    queryFn: async () => {
+      const response = await getRecentEnrollments(limit);
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to fetch recent enrollments');
+      }
+      return response;
+    },
+    enabled,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
+};
+
+/**
+ * Hook to fetch recent users
+ */
+export const useRecentUsers = (options?: {
+  limit?: number;
+  enabled?: boolean;
+}) => {
+  // Default limit set to 5 as requested
+  const { limit = 5, enabled = true } = options || {};
+
+  return useQuery({
+    queryKey: [...DASHBOARD_KEYS.recentUsers, { limit }],
+    queryFn: async () => {
+      const response = await getRecentUsers(limit);
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to fetch recent users');
+      }
+      return response;
+    },
+    enabled,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
 };
 
 /**

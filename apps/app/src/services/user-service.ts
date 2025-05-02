@@ -1,7 +1,58 @@
 import { apiClient } from '@/lib/api/api-client';
 import type { ApiClientResponse } from '@/lib/api/types';
-import type { PaginatedResponse, User } from '@learnify/types';
+import type {
+  ChartData,
+  DashboardAnalyticsResponse,
+  Enrollment,
+  PaginatedResponse,
+  User,
+} from '@learnify/types';
 import { USER_BASE_PATH } from './constants';
+
+const DASHBOARD_BASE_PATH = '/api/v1/dashboard';
+
+/**
+ * Get dashboard analytics data.
+ * @returns Dashboard analytics data with trends.
+ */
+export const getDashboardAnalytics = () => {
+  return apiClient<DashboardAnalyticsResponse>(
+    `${DASHBOARD_BASE_PATH}/analytics`
+  );
+};
+
+/**
+ * Get enrollment chart data.
+ * @param months Number of months to include in the chart.
+ * @returns Enrollment chart data.
+ */
+export const getEnrollmentChartData = (months = 12) => {
+  return apiClient<ChartData[]>(`${DASHBOARD_BASE_PATH}/enrollment-chart`, {
+    params: { months },
+  });
+};
+
+/**
+ * Get recent enrollments.
+ * @param limit Number of recent enrollments to return.
+ * @returns Recent enrollments.
+ */
+export const getRecentEnrollments = (limit = 10) => {
+  return apiClient<Enrollment[]>(`${DASHBOARD_BASE_PATH}/recent-enrollments`, {
+    params: { limit },
+  });
+};
+
+/**
+ * Get recent users.
+ * @param limit Number of recent users to return.
+ * @returns Recent users.
+ */
+export const getRecentUsers = (limit = 10) => {
+  return apiClient<User[]>(`${DASHBOARD_BASE_PATH}/recent-users`, {
+    params: { limit },
+  });
+};
 
 /**
  * Search users by name or email.
@@ -120,10 +171,9 @@ export const updateUser = async (
  * @param isActive New active status.
  * @returns Updated User object.
  */
-export const toggleUserStatus = (
+export const toggleUserStatus = async (
   userId: string,
   isActive: boolean
 ): Promise<ApiClientResponse<User>> => {
-  // Direct call to updateUser since it already returns a Promise
-  return updateUser(userId, { isActive });
+  return await updateUser(userId, { isActive });
 };

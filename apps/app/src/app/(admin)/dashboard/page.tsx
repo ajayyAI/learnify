@@ -14,13 +14,30 @@ import {
 } from './_components';
 
 const DashboardPage = () => {
-  const { data: analyticsData, isLoading: analyticsLoading } =
+  const { data: analyticsResponse, isLoading: analyticsLoading } =
     useDashboardAnalytics();
   const { data: enrollmentChartData, isLoading: chartLoading } =
     useEnrollmentChartData();
 
-  const analytics = analyticsData?.data;
-  const trends = analyticsData?.trends;
+  // Extract data from the API response
+  const analyticsData = analyticsResponse?.data || {
+    data: {
+      activeUsers: { current: 0, previous: 0 },
+      coursesCreated: { current: 0, previous: 0 },
+      newEnrollments: { current: 0, previous: 0 },
+      revenue: { current: 0, previous: 0 },
+    },
+    trends: {
+      users: 0,
+      courses: 0,
+      enrollments: 0,
+      revenue: 0,
+    },
+  };
+
+  // Access the nested data structure
+  const analytics = analyticsData.data;
+  const trends = analyticsData.trends;
 
   return (
     <div className="mx-auto w-full max-w-[100rem] space-y-6">
@@ -38,28 +55,49 @@ const DashboardPage = () => {
             <AnalyticsCard
               title="Active Users"
               icon={Users}
-              value={analytics?.activeUsers.current.toString() || '0'}
-              trend={trends?.users}
+              value={analytics.activeUsers.current.toString()}
+              subtitle="Last 30 days"
+              trend={
+                trends?.users
+                  ? { value: trends.users, positive: trends.users > 0 }
+                  : undefined
+              }
             />
             <AnalyticsCard
-              title="Courses Created"
+              title="Published Courses"
               icon={BookOpen}
-              value={analytics?.coursesCreated.current.toString() || '0'}
-              trend={trends?.courses}
+              value={analytics.coursesCreated.current.toString()}
+              subtitle="This month"
+              trend={
+                trends?.courses
+                  ? { value: trends.courses, positive: trends.courses > 0 }
+                  : undefined
+              }
             />
             <AnalyticsCard
               title="New Enrollments"
               icon={Ticket}
-              value={analytics?.newEnrollments.current.toString() || '0'}
-              trend={trends?.enrollments}
+              value={analytics.newEnrollments.current.toString()}
+              subtitle="This month"
+              trend={
+                trends?.enrollments
+                  ? {
+                      value: trends.enrollments,
+                      positive: trends.enrollments > 0,
+                    }
+                  : undefined
+              }
             />
             <AnalyticsCard
-              title="Revenue"
+              title="Net Revenue"
               icon={CreditCard}
-              value={
-                `₹${(analytics?.revenue.current || 0).toLocaleString()}` || '₹0'
+              value={`₹${analytics.revenue.current.toLocaleString()}`}
+              subtitle="This month (after refunds)"
+              trend={
+                trends?.revenue
+                  ? { value: trends.revenue, positive: trends.revenue > 0 }
+                  : undefined
               }
-              trend={trends?.revenue}
             />
           </>
         )}
@@ -71,8 +109,8 @@ const DashboardPage = () => {
         ) : (
           <EnrollmentChart
             data={enrollmentChartData || []}
-            title="Monthly Enrollments"
-            description="Number of new enrollments per month"
+            title="Monthly Performance"
+            description="Enrollments and revenue trends by month"
           />
         )}
       </div>

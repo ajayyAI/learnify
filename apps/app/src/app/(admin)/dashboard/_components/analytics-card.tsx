@@ -13,6 +13,7 @@ interface AnalyticsCardProps {
   title: string;
   value: string | number;
   description?: string;
+  subtitle?: string;
   icon: LucideIcon;
   trend?: {
     value: number;
@@ -25,6 +26,7 @@ export const AnalyticsCard = ({
   title,
   value,
   description,
+  subtitle,
   icon: Icon,
   trend,
   className,
@@ -37,6 +39,9 @@ export const AnalyticsCard = ({
       </CardHeader>
       <CardContent>
         <div className="font-bold text-2xl">{value}</div>
+        {subtitle && (
+          <p className="text-muted-foreground text-xs">{subtitle}</p>
+        )}
         {trend && (
           <p className="text-muted-foreground text-xs">
             <span
@@ -58,3 +63,5 @@ export const AnalyticsCard = ({
     </Card>
   );
 };
+
+export type { AnalyticsCardProps };
