@@ -1,8 +1,23 @@
 import type {
   ColumnDef,
+  PaginationState,
   RowSelectionState,
   Updater,
 } from '@tanstack/react-table';
+
+/**
+ * Server pagination configuration
+ */
+export interface ServerPaginationState {
+  /** Total number of pages */
+  pageCount: number;
+  /** Current page index (0-based) */
+  pageIndex: number;
+  /** Number of items per page */
+  pageSize: number;
+  /** Total number of items across all pages */
+  totalItems: number;
+}
 
 /**
  * Base properties for all data table implementations
@@ -26,4 +41,8 @@ export interface DataTableProps<TData, TValue> {
   showRowSelection?: boolean;
   /** Callback for when rows are selected */
   onRowSelectionChange?: (selectedRows: Updater<RowSelectionState>) => void;
+  /** Server pagination state for server-side pagination */
+  serverPagination?: ServerPaginationState;
+  /** Callback for when pagination changes */
+  onPaginationChange?: (pagination: PaginationState) => void;
 }

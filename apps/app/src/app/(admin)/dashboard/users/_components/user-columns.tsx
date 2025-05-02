@@ -67,7 +67,7 @@ export const userColumns: ColumnDef<User>[] = [
       return (
         <div className="flex items-center gap-2">
           <Avatar className="h-8 w-8">
-            <AvatarImage src={user.image || ''} alt={user.name} />
+            <AvatarImage src={user.image || undefined} alt={user.name} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           <div className="font-medium">{user.name}</div>

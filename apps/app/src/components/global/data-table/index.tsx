@@ -2,6 +2,8 @@
 
 import {
   type ColumnFiltersState,
+  type OnChangeFn,
+  type PaginationState,
   type SortingState,
   type VisibilityState,
   flexRender,
@@ -25,7 +27,7 @@ import {
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableToolbar } from './data-table-toolbar';
 import { DataTableViewOptions } from './data-table-view-options';
-import type { DataTableProps } from './types';
+import type { DataTableProps, ServerPaginationState } from './types';
 
 export function DataTable<TData, TValue>({
   columns,
@@ -37,6 +39,8 @@ export function DataTable<TData, TValue>({
   pageSize = 10,
   showRowSelection = true,
   onRowSelectionChange,
+  serverPagination,
+  onPaginationChange,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -46,6 +50,74 @@ export function DataTable<TData, TValue>({
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
+  // Store previous server pagination to avoid unnecessary updates
+  const prevServerPaginationRef = React.useRef<
+    ServerPaginationState | undefined
+  >(undefined);
+
+  // Initialize pagination state from server or default values
+  const [paginationState, setPaginationState] = React.useState<PaginationState>(
+    {
+      pageIndex: serverPagination?.pageIndex ?? 0,
+      pageSize: serverPagination?.pageSize ?? pageSize,
+    }
+  );
+
+  // Handle pagination changes internally without triggering parent updates
+  const handlePaginationChange: OnChangeFn<PaginationState> = React.useCallback(
+    (updaterOrValue) => {
+      // Handle both function updater and direct value
+      const updatedPagination =
+        typeof updaterOrValue === 'function'
+          ? updaterOrValue(paginationState)
+          : updaterOrValue;
+
+      setPaginationState(updatedPagination);
+
+      // Only notify parent if this is a user-initiated change, not from server prop updates
+      if (onPaginationChange) {
+        const currentServerPagination = prevServerPaginationRef.current;
+
+        // Check if this update was triggered by a server pagination change
+        const isServerUpdate =
+          currentServerPagination?.pageIndex === updatedPagination.pageIndex &&
+          currentServerPagination?.pageSize === updatedPagination.pageSize;
+
+        if (!isServerUpdate) {
+          onPaginationChange(updatedPagination);
+        }
+      }
+    },
+    [onPaginationChange, paginationState]
+  );
+
+  // Update internal state when server pagination changes, but avoid infinite loops
+  React.useEffect(() => {
+    if (!serverPagination) return;
+
+    // Skip update if values haven't changed
+    if (
+      prevServerPaginationRef.current?.pageIndex ===
+        serverPagination.pageIndex &&
+      prevServerPaginationRef.current?.pageSize === serverPagination.pageSize
+    ) {
+      return;
+    }
+
+    // Update the ref to the current server pagination
+    prevServerPaginationRef.current = serverPagination;
+
+    // Update internal state without triggering the callback
+    setPaginationState({
+      pageIndex: serverPagination.pageIndex,
+      pageSize: serverPagination.pageSize,
+    });
+  }, [serverPagination]);
+
+  // Memoize data to prevent unnecessary re-renders
+  const memoizedData = React.useMemo(() => data, [data]);
+
+  // Memoize columns to prevent unnecessary re-renders
   const memoizedColumns = React.useMemo(() => {
     if (!showRowSelection) {
       return columns.filter((column) => column.id !== 'select');
@@ -54,19 +126,23 @@ export function DataTable<TData, TValue>({
   }, [columns, showRowSelection]);
 
   const table = useReactTable({
-    data,
+    data: memoizedData,
     columns: memoizedColumns,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
       rowSelection,
+      pagination: paginationState,
     },
+    pageCount: serverPagination?.pageCount ?? -1,
+    manualPagination: !!serverPagination, // Enable manual pagination when server pagination is provided
     enableRowSelection: showRowSelection,
     onRowSelectionChange: (updatedRowSelection) => {
       setRowSelection(updatedRowSelection);
       onRowSelectionChange?.(updatedRowSelection);
     },
+    onPaginationChange: handlePaginationChange,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
@@ -74,11 +150,6 @@ export function DataTable<TData, TValue>({
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    initialState: {
-      pagination: {
-        pageSize,
-      },
-    },
   });
 
   return (
@@ -156,7 +227,10 @@ export function DataTable<TData, TValue>({
         </UITable>
       </div>
 
-      <DataTablePagination table={table} />
+      <DataTablePagination
+        table={table}
+        totalItems={serverPagination?.totalItems}
+      />
     </div>
   );
 }
