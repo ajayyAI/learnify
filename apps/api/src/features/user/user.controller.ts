@@ -22,6 +22,7 @@ import { UserRole } from "@prisma/client";
 import type { User as UserType } from "@learnify/types";
 import { SearchUserDto } from "./dto/search-user.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
+import { UpdateUserDto } from "./dto/update-user.dto";
 import { UserService } from "./user.service";
 
 /**
@@ -138,5 +139,72 @@ export class UserController {
   })
   async getUserById(@Param("id") userId: string): Promise<UserType> {
     return await this.userService.getUserById(userId);
+  }
+
+  /**
+   * Get all users for admin dashboard (admin only)
+   */
+  @Get("admin/all")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get all users for admin dashboard" })
+  @ApiQuery({
+    name: "skip",
+    required: false,
+    type: Number,
+    description: "Number of records to skip",
+    example: 0,
+  })
+  @ApiQuery({
+    name: "take",
+    required: false,
+    type: Number,
+    description: "Number of records to return",
+    example: 10,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Paginated array of users",
+    type: Object,
+  })
+  async getAllUsers(
+    @Query("skip") skip?: number,
+    @Query("take") take?: number,
+  ) {
+    return await this.userService.getAllUsers(skip, take);
+  }
+
+  /**
+   * Update user by ID (admin only)
+   */
+  @Patch(":id")
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Update user by ID" })
+  @ApiParam({
+    name: "id",
+    description: "User ID",
+    type: String,
+    format: "uuid",
+  })
+  @ApiBody({ type: UpdateUserDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Updated user profile",
+    type: Object,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid input data",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "User not found",
+  })
+  async updateUser(
+    @Param("id") userId: string,
+    @Body() dto: UpdateUserDto,
+  ): Promise<UserType> {
+    return await this.userService.updateUser(userId, dto);
   }
 }
