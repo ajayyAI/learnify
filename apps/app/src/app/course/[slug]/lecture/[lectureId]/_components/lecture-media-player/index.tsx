@@ -156,6 +156,11 @@ export const LectureMediaPlayer = ({
     ) {
       // Set transitioning state to show loading indicator during content switch
       setIsContentTransitioning(true);
+      
+      // If we're in fullscreen and changing content type, exit fullscreen first
+      if (isFullscreen && onFullscreenChange) {
+        onFullscreenChange(false);
+      }
 
       // Clear transitioning state after a short delay
       const timer = setTimeout(() => {
@@ -167,7 +172,7 @@ export const LectureMediaPlayer = ({
 
     // Update previous content type
     setPreviousContentType(lesson.contentType);
-  }, [lesson, previousContentType]);
+  }, [lesson, previousContentType, isFullscreen, onFullscreenChange]);
 
   // Set up progress tracking for videos
   useEffect(() => {
