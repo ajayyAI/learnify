@@ -3,8 +3,8 @@
 import { ChevronsUpDown, Home, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-import { useAuthSignOut } from '@/hooks/authentication';
 import { useSession } from '@/hooks/session';
+import { signOut } from '@/lib/auth-client';
 import {
   Avatar,
   AvatarFallback,
@@ -24,16 +24,27 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@learnify/design-system/components/ui/sidebar';
+import { toast } from '@learnify/design-system/components/ui/sonner';
 
 export function NavUser() {
   const { isMobile } = useSidebar();
-  const { user } = useSession();
-  const { isLoading, handleSignOut } = useAuthSignOut();
+  const { user, isPending } = useSession();
   const router = useRouter();
 
   const handleSignOutAndRedirect = async () => {
-    await handleSignOut();
-    router.push('/sign-in');
+    await signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          toast.success('Signed out successfully');
+          router.push('/sign-in');
+        },
+        onError: (_error) => {
+          toast.error('Sign out failed', {
+            description: 'Something went wrong. Please try again later',
+          });
+        },
+      },
+    });
   };
 
   return (
@@ -99,7 +110,7 @@ export function NavUser() {
             <DropdownMenuSeparator className="mx-1 my-1" />
             <DropdownMenuItem
               onClick={handleSignOutAndRedirect}
-              disabled={isLoading}
+              disabled={isPending}
               className="cursor-pointer text-red-400 hover:bg-destructive/10 hover:text-red-500 focus:bg-destructive/10 focus:text-red-500"
             >
               <LogOut className="mr-2 size-4" />
