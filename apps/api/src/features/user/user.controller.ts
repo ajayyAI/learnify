@@ -68,16 +68,9 @@ export class UserController {
     type: [Object],
   })
   async search(
-    @Query(
-      new ValidationPipe({
-        transform: true,
-        transformOptions: { enableImplicitConversion: true },
-        whitelist: true,
-        forbidNonWhitelisted: false,
-      }),
-    )
+    @Query(new ValidationPipe({ transform: true, forbidNonWhitelisted: true }))
     dto: SearchUserDto,
-  ): Promise<UserType[]> {
+  ): Promise<Partial<UserType>[]> {
     return await this.userService.search(dto);
   }
 

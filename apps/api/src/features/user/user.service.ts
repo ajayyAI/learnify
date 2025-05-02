@@ -18,7 +18,7 @@ export class UserService {
   /**
    * Search users by name or email
    */
-  async search(dto: SearchUserDto): Promise<User[]> {
+  async search(dto: SearchUserDto): Promise<Partial<User>[]> {
     const { q, skip, take } = dto;
     const skipVal = skip ?? 0;
     const takeVal = take ?? 10;
@@ -44,7 +44,6 @@ export class UserService {
         image: true,
         role: true,
         isActive: true,
-        emailVerified: true,
         bio: true,
         headline: true,
         website: true,
@@ -62,7 +61,6 @@ export class UserService {
       image: u.image,
       role: u.role,
       isActive: u.isActive,
-      emailVerified: u.emailVerified,
       bio: u.bio,
       headline: u.headline,
       website: u.website,

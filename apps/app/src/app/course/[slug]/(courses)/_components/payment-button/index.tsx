@@ -1,6 +1,8 @@
 'use client';
 
 import { GradientButton } from '@/components/global/gradient-button';
+import { useSession } from '@/lib/auth-client';
+import { useAuthModalContext } from '@/providers/auth-modal-provider';
 import { initiatePayment, verifyPayment } from '@/services/payment-service';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { Loader2Icon } from 'lucide-react';
@@ -27,6 +29,29 @@ interface RazorpayResponse {
   razorpay_order_id: string;
   razorpay_signature: string;
 }
+
+/**
+ * Razorpay payment data from backend
+ */
+interface RazorpayData {
+  amount: number;
+  currency: string;
+  orderId: string;
+}
+
+/**
+ * Course data from backend
+ */
+interface CourseData {
+  id: string;
+  title: string;
+  price: number;
+}
+
+/**
+ * Payment handler function type
+ */
+type PaymentHandler = (response: RazorpayResponse) => Promise<void>;
 
 /**
  * Props for the PaymentButton component
@@ -64,6 +89,8 @@ export const PaymentButton = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isRazorpayLoaded, setIsRazorpayLoaded] = useState<boolean>(false);
   const router = useRouter();
+  const { data: session } = useSession();
+  const { requireAuth } = useAuthModalContext();
 
   // Check if Razorpay is already available in the window object
   useEffect(() => {
@@ -76,6 +103,89 @@ export const PaymentButton = ({
   const handleScriptLoad = useCallback((): void => {
     setIsRazorpayLoaded(true);
   }, []);
+
+  /**
+   * Show error toast with appropriate message
+   */
+  const showErrorToast = useCallback(
+    (error: unknown, message: string): void => {
+      // Log error for debugging
+      if (process.env.NODE_ENV !== 'production') {
+        // biome-ignore lint/suspicious/noConsole: Error logging for debugging
+        console.error(message, error);
+      }
+
+      // Show error message
+      toast.error(
+        `${message}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        {
+          duration: 5000,
+        }
+      );
+    },
+    []
+  );
+
+  /**
+   * Check if Razorpay is loaded and ready
+   */
+  const checkRazorpayReady = useCallback((): boolean => {
+    if (
+      !isRazorpayLoaded &&
+      typeof window !== 'undefined' &&
+      !window.Razorpay
+    ) {
+      toast.warning(
+        'Payment gateway is loading. Please wait a moment and try again.',
+        {
+          duration: 3000,
+        }
+      );
+      return false;
+    }
+    return true;
+  }, [isRazorpayLoaded]);
+
+  /**
+   * Configure and open Razorpay payment modal
+   */
+  const openRazorpayModal = useCallback(
+    (
+      razorpay: RazorpayData,
+      course: CourseData,
+      handler: PaymentHandler
+    ): void => {
+      // Configure Razorpay options
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: razorpay.amount,
+        currency: razorpay.currency,
+        name: 'Learnify',
+        description: `Enrollment for ${course.title}`,
+        order_id: razorpay.orderId,
+        handler,
+        prefill: {
+          name: session?.user?.name || '',
+          email: session?.user?.email || '',
+          contact: '',
+        },
+        theme: {
+          color: '#6e2fdc',
+        },
+        modal: {
+          ondismiss: () => {
+            setIsLoading(false);
+          },
+        },
+      };
+
+      // Create new Razorpay instance and open payment modal
+      // biome-ignore lint/suspicious/noExplicitAny: Razorpay doesn't have official TypeScript definitions
+      const razorpayInstance = new (window.Razorpay as any)(options);
+      razorpayInstance.open();
+    },
+    [session?.user]
+  );
 
   /**
    * Handle payment verification after user completes payment
@@ -108,43 +218,16 @@ export const PaymentButton = ({
         router.push(`/course/${courseSlug}`);
         router.refresh();
       } catch (error) {
-        // Log error for debugging
-        if (process.env.NODE_ENV !== 'production') {
-          // biome-ignore lint/suspicious/noConsole: Error logging for debugging
-          console.error('Payment verification error:', error);
-        }
-
-        // Show error message
-        toast.error(
-          `Payment verification failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          {
-            duration: 5000,
-          }
-        );
+        showErrorToast(error, 'Payment verification failed');
       }
     },
-    [courseSlug, router]
+    [courseSlug, router, showErrorToast]
   );
 
   /**
-   * Handle payment initiation when user clicks the button
+   * Initiate payment with the backend
    */
-  const handlePayment = useCallback(async (): Promise<void> => {
-    // Check if Razorpay is available
-    if (
-      !isRazorpayLoaded &&
-      typeof window !== 'undefined' &&
-      !window.Razorpay
-    ) {
-      toast.warning(
-        'Payment gateway is loading. Please wait a moment and try again.',
-        {
-          duration: 3000,
-        }
-      );
-      return;
-    }
-
+  const initiatePaymentProcess = useCallback(async (): Promise<void> => {
     setIsLoading(true);
 
     try {
@@ -156,53 +239,36 @@ export const PaymentButton = ({
       }
 
       const { razorpay, course } = response.data;
-
-      // Configure Razorpay options
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: razorpay.amount,
-        currency: razorpay.currency,
-        name: 'Learnify',
-        description: `Enrollment for ${course.title}`,
-        order_id: razorpay.orderId,
-        handler: handlePaymentVerification,
-        prefill: {
-          name: '',
-          email: '',
-          contact: '',
-        },
-        theme: {
-          color: '#6e2fdc',
-        },
-        modal: {
-          ondismiss: () => {
-            setIsLoading(false);
-          },
-        },
-      };
-
-      // Create new Razorpay instance and open payment modal
-      // biome-ignore lint/suspicious/noExplicitAny: Razorpay doesn't have official TypeScript definitions
-      const razorpayInstance = new (window.Razorpay as any)(options);
-      razorpayInstance.open();
+      openRazorpayModal(razorpay, course, handlePaymentVerification);
     } catch (error) {
-      // Log error for debugging
-      if (process.env.NODE_ENV !== 'production') {
-        // biome-ignore lint/suspicious/noConsole: Error logging for debugging
-        console.error('Payment initiation error:', error);
-      }
-
-      // Show error message
-      toast.error(
-        `Payment failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        {
-          duration: 5000,
-        }
-      );
-
+      showErrorToast(error, 'Payment failed');
       setIsLoading(false);
     }
-  }, [courseId, handlePaymentVerification, isRazorpayLoaded]);
+  }, [courseId, handlePaymentVerification, openRazorpayModal, showErrorToast]);
+
+  /**
+   * Handle payment initiation when user clicks the button
+   */
+  const handlePayment = useCallback(async (): Promise<void> => {
+    // Check if user is authenticated
+    if (
+      !requireAuth({
+        title: 'Sign in to enroll',
+        description: 'You need to be signed in to enroll in this course',
+        redirectUrl: `/course/${courseSlug}`,
+      })
+    ) {
+      return;
+    }
+
+    // Check if Razorpay is available
+    if (!checkRazorpayReady()) {
+      return;
+    }
+
+    // Initiate payment process
+    await initiatePaymentProcess();
+  }, [courseSlug, requireAuth, checkRazorpayReady, initiatePaymentProcess]);
 
   return (
     <>

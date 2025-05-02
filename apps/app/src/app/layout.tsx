@@ -1,5 +1,6 @@
 import './web.css';
 import '@learnify/design-system/styles/globals.css';
+import { AuthModalProvider } from '@/providers/auth-modal-provider';
 import { ReactQueryProvider } from '@/providers/react-query';
 import { SessionProvider } from '@/providers/session-provider';
 import { DesignSystemProvider } from '@learnify/design-system';
@@ -31,11 +32,13 @@ export default function RootLayout({ children }: RootLayoutProperties) {
       suppressHydrationWarning
     >
       <body>
-        <DesignSystemProvider>
-          <ReactQueryProvider>
-            <SessionProvider>{children}</SessionProvider>
-          </ReactQueryProvider>
-        </DesignSystemProvider>
+        <AuthModalProvider>
+          <DesignSystemProvider>
+            <ReactQueryProvider>
+              <SessionProvider>{children}</SessionProvider>
+            </ReactQueryProvider>
+          </DesignSystemProvider>
+        </AuthModalProvider>
       </body>
     </html>
   );
