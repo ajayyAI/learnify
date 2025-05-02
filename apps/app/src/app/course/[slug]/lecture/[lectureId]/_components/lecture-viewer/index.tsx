@@ -109,7 +109,7 @@ export default function LectureViewer({
       } else {
         htmlElement.classList.remove('fullscreen-active');
       }
-      
+
       // Force document body to be non-scrollable in fullscreen mode
       document.body.style.overflow = fullscreenState ? 'hidden' : '';
     },
@@ -123,7 +123,7 @@ export default function LectureViewer({
       const isInputActive =
         document.activeElement instanceof HTMLInputElement ||
         document.activeElement instanceof HTMLTextAreaElement;
-        
+
       // F key for fullscreen toggle
       if ((event.key === 'f' || event.key === 'F') && !isInputActive) {
         event.preventDefault();
@@ -134,7 +134,7 @@ export default function LectureViewer({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isFullscreen, setFullscreen]);
-  
+
   // Ensure fullscreen is properly exited on component unmount
   useEffect(() => {
     return () => {

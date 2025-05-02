@@ -91,7 +91,7 @@ export const useAuthSignIn = (options?: AuthOptions) => {
             // Only redirect if shouldRedirect is true or not specified
             if (options?.shouldRedirect !== false) {
               setTimeout(() => {
-                router.push(options?.callbackURL || window.location.href);
+                router.push(options?.callbackURL || getCallbackURL('/'));
               }, 500);
             }
           },

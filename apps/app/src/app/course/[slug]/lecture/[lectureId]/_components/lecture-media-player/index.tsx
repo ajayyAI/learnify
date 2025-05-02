@@ -156,7 +156,7 @@ export const LectureMediaPlayer = ({
     ) {
       // Set transitioning state to show loading indicator during content switch
       setIsContentTransitioning(true);
-      
+
       // If we're in fullscreen and changing content type, exit fullscreen first
       if (isFullscreen && onFullscreenChange) {
         onFullscreenChange(false);
