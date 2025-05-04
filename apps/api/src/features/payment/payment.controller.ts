@@ -2,12 +2,11 @@ import { CurrentUser, Public, Roles } from "@/core/decorators";
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Headers,
   Param,
-  Patch,
   Post,
-  Query,
   type RawBodyRequest,
   Req,
   UnauthorizedException,
@@ -16,32 +15,42 @@ import {
   ApiBody,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { Payment, UserRole } from "@prisma/client";
+import { Payment, PaymentProvider, UserRole } from "@prisma/client";
 import { Request } from "express";
-import {
-  CreatePaymentDto,
-  PaymentQueryDto,
-  UpdatePaymentStatusDto,
-  VerifyPaymentDto,
-} from "./dto";
-import { PaymentService } from "./payment.service";
+import { WEBHOOK_HEADERS } from "./constants";
+import { CreatePaymentDto, VerifyPaymentDto } from "./dto";
+import { CreateRefundDto } from "./dto/create-refund.dto";
+import { PaymentMetadata } from "./interfaces";
+import { PaymentLifecycleService } from "./services/payment-lifecycle.service";
+import { RefundService } from "./services/refund.service";
+import { WebhookHandlerService } from "./services/webhook-handler.service";
 
 /**
  * Controller for handling payment operations
+ * Implements best practices for payment processing with webhooks
  */
 @ApiTags("payments")
 @Controller({ path: "payments", version: "1" })
 export class PaymentController {
-  constructor(private readonly paymentService: PaymentService) {}
+  constructor(
+    private readonly paymentLifecycleService: PaymentLifecycleService,
+    private readonly webhookHandlerService: WebhookHandlerService,
+    private readonly refundService: RefundService,
+  ) {}
 
   /**
    * Initiate a new payment for a course
    */
   @Post()
+  @Roles(
+    UserRole.STUDENT,
+    UserRole.ADMIN,
+    UserRole.INSTRUCTOR,
+    UserRole.SUPPORT,
+  )
   @ApiOperation({ summary: "Initiate a new payment for a course" })
   @ApiBody({ type: CreatePaymentDto })
   @ApiResponse({
@@ -58,181 +67,188 @@ export class PaymentController {
     @Body() createPaymentData: CreatePaymentDto,
     @CurrentUser() user: { id: string; role: UserRole },
   ) {
-    return await this.paymentService.initiatePayment(
+    return await this.paymentLifecycleService.initiatePayment(
       user.id,
       createPaymentData,
     );
   }
 
   /**
-   * Verify a payment after Razorpay callback
+   * Verify a payment after client-side callback
+   * This only marks the payment as client-verified
+   * Actual payment status update happens via webhooks
    */
   @Post("verify")
-  @ApiOperation({ summary: "Verify a payment after Razorpay callback" })
+  @Roles(
+    UserRole.STUDENT,
+    UserRole.ADMIN,
+    UserRole.INSTRUCTOR,
+    UserRole.SUPPORT,
+  )
+  @ApiOperation({
+    summary:
+      "Verify a payment after client-side callback (preliminary verification only)",
+  })
   @ApiBody({ type: VerifyPaymentDto })
   @ApiResponse({
     status: 200,
-    description: "Payment verified successfully",
-    schema: {
-      type: "object",
-      properties: { payment: { $ref: "#/components/schemas/Payment" } },
-    },
+    description: "Payment verification received, awaiting webhook confirmation",
   })
   @ApiResponse({
     status: 400,
-    description: "Invalid signature or payment data",
+    description: "Invalid payment verification data",
   })
-  @ApiResponse({ status: 404, description: "Payment not found" })
-  async verifyPayment(
-    @Body() verifyPaymentData: VerifyPaymentDto,
-  ): Promise<Payment> {
-    return await this.paymentService.verifyPayment(verifyPaymentData);
+  async verifyPayment(@Body() verifyPaymentData: VerifyPaymentDto) {
+    const payment =
+      await this.paymentLifecycleService.verifyPayment(verifyPaymentData);
+
+    // Return only essential fields needed by the client
+    return {
+      id: payment.id,
+      status: payment.status,
+      providerPaymentId: payment.providerPaymentId,
+      clientVerified:
+        (payment.metadata as PaymentMetadata)?.clientVerified === true,
+      webhookProcessed:
+        (payment.metadata as PaymentMetadata)?.webhookProcessed === true,
+    };
   }
 
   /**
-   * Handle Razorpay webhook events
+   * Handle payment provider webhook events
+   * This is the source of truth for payment status updates
    */
   @Post("webhook")
   @Public()
-  @ApiOperation({ summary: "Handle Razorpay webhook events" })
+  @ApiOperation({ summary: "Handle payment provider webhook events" })
   @ApiResponse({ status: 200, description: "Webhook processed successfully" })
+  @ApiResponse({
+    status: 200,
+    description: "Webhook already processed (idempotent)",
+  })
   @ApiResponse({
     status: 400,
     description: "Invalid webhook payload or signature",
   })
+  @ApiResponse({
+    status: 500,
+    description: "Error processing webhook",
+  })
   async handleWebhook(
-    @Headers("x-razorpay-signature") signature: string,
+    @Headers(WEBHOOK_HEADERS.SIGNATURE) signature: string,
     @Req() request: RawBodyRequest<Request>,
-  ): Promise<{ success: boolean; message: string }> {
+  ) {
     const rawBody = request.rawBody?.toString() || "";
 
     if (!signature) {
-      return { success: false, message: "Missing signature header" };
+      throw new UnauthorizedException("Missing signature header");
     }
 
-    return await this.paymentService.processWebhook(signature, rawBody);
+    return await this.webhookHandlerService.processWebhook(
+      signature,
+      rawBody,
+      PaymentProvider.RAZORPAY,
+    );
   }
 
   /**
-   * Get paginated list of payments with filters
+   * Get payment status by ID
+   * Provides detailed status information including webhook confirmation status
    */
-  @Get()
-  @ApiOperation({ summary: "Get paginated list of payments with filters" })
-  @ApiQuery({ type: PaymentQueryDto })
-  @ApiResponse({
-    status: 200,
-    description: "List of payments",
-    schema: {
-      type: "object",
-      properties: {
-        data: {
-          type: "array",
-          items: { $ref: "#/components/schemas/Payment" },
-        },
-        meta: { $ref: "#/components/schemas/PaginationMeta" },
-      },
-    },
-  })
-  async getPayments(
-    @Query() queryDto: PaymentQueryDto,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ) {
-    // If not admin, restrict to user's own payments
-    if (user.role !== UserRole.ADMIN) {
-      queryDto.userId = user.id;
-    }
-
-    return await this.paymentService.getPayments(queryDto);
-  }
-
-  /**
-   * Get payment details by ID
-   */
-  @Get(":id")
-  @ApiOperation({ summary: "Get payment details by ID" })
+  @Get(":id/status")
+  @Roles(
+    UserRole.STUDENT,
+    UserRole.ADMIN,
+    UserRole.INSTRUCTOR,
+    UserRole.SUPPORT,
+  )
+  @ApiOperation({ summary: "Get payment status by ID" })
   @ApiParam({ name: "id", description: "Payment ID" })
   @ApiResponse({
     status: 200,
-    description: "Payment details",
-    schema: {
-      type: "object",
-      properties: { payment: { $ref: "#/components/schemas/Payment" } },
-    },
+    description: "Payment status details",
   })
   @ApiResponse({ status: 404, description: "Payment not found" })
-  async getPaymentById(
+  async getPaymentStatus(
     @Param("id") id: string,
     @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<Payment> {
-    const payment = await this.paymentService.getPaymentById(id);
+  ) {
+    const status = await this.paymentLifecycleService.getPaymentStatus(id);
 
     // If not admin, check if payment belongs to the user
-    if (user.role !== UserRole.ADMIN && payment.userId !== user.id) {
+    if (user.role !== UserRole.ADMIN && status.userId !== user.id) {
       throw new UnauthorizedException(
         "You do not have permission to access this payment",
       );
     }
 
-    return payment;
+    return status;
   }
 
   /**
-   * Update payment status (admin only)
+   * Get payment by provider order ID
    */
-  @Patch(":id/status")
+  @Get("by-order/:orderId")
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: "Update payment status (admin only)" })
-  @ApiParam({ name: "id", description: "Payment ID" })
-  @ApiBody({ type: UpdatePaymentStatusDto })
+  @ApiOperation({ summary: "Get payment by provider order ID (admin only)" })
+  @ApiParam({ name: "orderId", description: "Provider order ID" })
   @ApiResponse({
     status: 200,
-    description: "Payment status updated successfully",
-    schema: {
-      type: "object",
-      properties: { payment: { $ref: "#/components/schemas/Payment" } },
-    },
+    description: "Payment details",
   })
-  @ApiResponse({ status: 403, description: "Forbidden - admin only operation" })
   @ApiResponse({ status: 404, description: "Payment not found" })
-  async updatePaymentStatus(
-    @Param("id") id: string,
-    @Body() updateStatusData: UpdatePaymentStatusDto,
+  async getPaymentByOrderId(
+    @Param("orderId") orderId: string,
   ): Promise<Payment> {
-    return await this.paymentService.updatePaymentStatus(id, updateStatusData);
+    return await this.paymentLifecycleService.getPaymentByOrderId(orderId);
   }
 
   /**
-   * Initiate a refund for a payment (admin only)
+   * Get payment by provider payment ID
    */
-  @Post(":id/refund")
+  @Get("by-payment/:paymentId")
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: "Initiate a refund for a payment (admin only)" })
-  @ApiParam({ name: "id", description: "Payment ID" })
-  @ApiQuery({
-    name: "amount",
-    required: false,
-    description: "Refund amount (optional, defaults to full amount)",
+  @ApiOperation({ summary: "Get payment by provider payment ID (admin only)" })
+  @ApiParam({ name: "paymentId", description: "Provider payment ID" })
+  @ApiResponse({
+    status: 200,
+    description: "Payment details",
   })
-  @ApiQuery({
-    name: "reason",
-    required: false,
-    description: "Reason for refund",
-  })
+  @ApiResponse({ status: 404, description: "Payment not found" })
+  async getPaymentByProviderPaymentId(
+    @Param("paymentId") paymentId: string,
+  ): Promise<Payment> {
+    return await this.paymentLifecycleService.getPaymentByProviderPaymentId(
+      paymentId,
+    );
+  }
+
+  /**
+   * Initiate a refund for a payment
+   * @param paymentId Payment ID
+   * @param createRefundDto Refund details
+   * @returns Refund details
+   */
+  @Post("/:paymentId/refund")
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: "Initiate a refund for a payment" })
+  @ApiParam({ name: "paymentId", description: "Payment ID" })
   @ApiResponse({
     status: 200,
     description: "Refund initiated successfully",
-    schema: {
-      type: "object",
-      properties: { payment: { $ref: "#/components/schemas/Payment" } },
-    },
   })
-  @ApiResponse({ status: 403, description: "Forbidden - admin only operation" })
+  @ApiResponse({ status: 400, description: "Bad request" })
   @ApiResponse({ status: 404, description: "Payment not found" })
   async initiateRefund(
-    @Param("id") id: string,
-    @Query("amount") amount?: number,
-    @Query("reason") reason?: string,
-  ): Promise<Payment> {
-    return await this.paymentService.initiateRefund(id, amount, reason || "");
+    @Param("paymentId") paymentId: string,
+    @Body() createRefundDto: CreateRefundDto,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ) {
+    // Only admins can initiate refunds
+    if (user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException("Only admins can initiate refunds");
+    }
+
+    return await this.refundService.initiateRefund(paymentId, createRefundDto);
   }
 }

@@ -85,6 +85,53 @@ export const getPaymentById = async (
 };
 
 /**
+ * Gets payment status with webhook processing information
+ * @param id - Payment ID
+ * @returns Payment status with webhook and enrollment information
+ */
+export const getPaymentStatus = async (
+  id: string
+): Promise<
+  ApiClientResponse<{
+    id: string;
+    status: string;
+    providerStatus?: string;
+    clientVerified: boolean;
+    webhookProcessed: boolean;
+    enrollmentStatus?: string;
+    userId: string;
+  }>
+> => {
+  const response = await apiClient<{
+    id: string;
+    status: string;
+    providerStatus?: string;
+    metadata?: Record<string, unknown>;
+    userId: string;
+    enrollment?: {
+      status: string;
+    };
+  }>(`${PAYMENT_BASE_PATH}/${id}/status`);
+
+  if (!response.data) {
+    throw new Error('Payment status not found');
+  }
+
+  return {
+    ...response,
+    data: {
+      id: response.data.id,
+      status: response.data.status,
+      providerStatus: response.data.providerStatus,
+      clientVerified: response.data.metadata?.clientVerified === true,
+      webhookProcessed: response.data.metadata?.webhookProcessed === true,
+      enrollmentStatus: response.data.enrollment?.status,
+      userId: response.data.userId,
+    },
+  };
+};
+
+/**
  * Gets all payments for the current user
  * @param params - Query parameters for filtering and pagination
  * @returns Paginated list of payments

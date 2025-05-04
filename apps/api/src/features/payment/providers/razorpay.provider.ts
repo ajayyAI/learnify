@@ -8,18 +8,20 @@ import {
 } from "razorpay/dist/utils/razorpay-utils";
 import {
   CreateOrderParams,
-  RazorpayOrder,
-  RazorpayPayment,
-  RazorpayRefund,
-  VerifyPaymentParams,
-} from "../types/razorpay.types";
+  PaymentDetails,
+  PaymentOrder,
+  PaymentProvider,
+  RefundDetails,
+  VerifySignatureParams,
+} from "../interfaces";
 
 /**
- * Service for interacting with Razorpay payment gateway
+ * Razorpay payment provider implementation
+ * Handles all direct interactions with Razorpay API
  */
 @Injectable()
-export class RazorpayService {
-  private readonly logger = new Logger(RazorpayService.name);
+export class RazorpayProvider implements PaymentProvider {
+  private readonly logger = new Logger(RazorpayProvider.name);
   private readonly razorpay: Razorpay;
   private readonly webhookSecret: string;
   private readonly keyId: string;
@@ -54,7 +56,7 @@ export class RazorpayService {
    * @param params Order creation parameters
    * @returns The created Razorpay order
    */
-  async createOrder(params: CreateOrderParams): Promise<RazorpayOrder> {
+  async createOrder(params: CreateOrderParams): Promise<PaymentOrder> {
     this.logger.log(`Creating Razorpay order for amount ${params.amount}`);
 
     try {
@@ -77,19 +79,15 @@ export class RazorpayService {
 
       this.logger.debug(`Razorpay order created: ${order.id}`);
 
-      // Map to our type
+      // Map to our standardized interface
       return {
         id: order.id,
-        entity: order.entity,
-        amount: Number(order.amount),
-        amount_paid: Number(order.amount_paid),
-        amount_due: Number(order.amount_due),
+        amount: Number(order.amount) / 100, // Convert paise back to rupees
         currency: order.currency,
-        receipt: order.receipt,
         status: order.status,
-        attempts: order.attempts,
+        receipt: order.receipt,
         notes: this.convertNotesToStringRecord(order.notes),
-        created_at: order.created_at,
+        createdAt: order.created_at,
       };
     } catch (error) {
       this.logger.error(
@@ -101,11 +99,39 @@ export class RazorpayService {
   }
 
   /**
+   * Fetch an existing order from Razorpay
+   * @param orderId Razorpay order ID
+   * @returns Order details
+   */
+  async fetchOrder(orderId: string): Promise<PaymentOrder> {
+    try {
+      this.logger.log(`Fetching Razorpay order: ${orderId}`);
+      const order = await this.razorpay.orders.fetch(orderId);
+
+      return {
+        id: order.id,
+        amount: Number(order.amount) / 100, // Convert paise back to rupees
+        currency: order.currency,
+        status: order.status,
+        receipt: order.receipt,
+        notes: this.convertNotesToStringRecord(order.notes),
+        createdAt: order.created_at,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to fetch Razorpay order ${orderId}: ${error instanceof Error ? error.message : "Unknown error"}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw error;
+    }
+  }
+
+  /**
    * Verify a Razorpay payment signature
    * @param params Payment verification parameters
    * @returns Boolean indicating if signature is valid
    */
-  verifyPaymentSignature(params: VerifyPaymentParams): boolean {
+  verifyPaymentSignature(params: VerifySignatureParams): boolean {
     if (!(params.orderId && params.paymentId && params.signature)) {
       this.logger.warn(
         "Payment verification failed: Missing required parameters",
@@ -116,8 +142,8 @@ export class RazorpayService {
     try {
       const isValid = validatePaymentVerification(
         {
-          payment_id: params.paymentId,
           order_id: params.orderId,
+          payment_id: params.paymentId,
         },
         params.signature,
         this.keySecret,
@@ -132,7 +158,7 @@ export class RazorpayService {
       return isValid;
     } catch (error) {
       this.logger.error(
-        `Payment signature verification failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        `Error verifying payment signature: ${error instanceof Error ? error.message : "Unknown error"}`,
         error instanceof Error ? error.stack : undefined,
       );
       return false;
@@ -148,15 +174,13 @@ export class RazorpayService {
   verifyWebhookSignature(body: string, signature: string): boolean {
     if (!this.webhookSecret) {
       this.logger.error(
-        "Webhook verification failed: Webhook secret not configured",
+        "Cannot verify webhook: RAZORPAY_WEBHOOK_SECRET not configured",
       );
       return false;
     }
 
-    if (!(body && signature)) {
-      this.logger.warn(
-        "Webhook verification failed: Missing body or signature",
-      );
+    if (!signature) {
+      this.logger.warn("Missing webhook signature");
       return false;
     }
 
@@ -168,15 +192,13 @@ export class RazorpayService {
       );
 
       if (!isValid) {
-        this.logger.warn(
-          `Webhook signature verification failed for signature: ${signature.substring(0, 10)}...`,
-        );
+        this.logger.warn("Invalid webhook signature");
       }
 
       return isValid;
     } catch (error) {
       this.logger.error(
-        `Webhook signature verification failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        `Error verifying webhook signature: ${error instanceof Error ? error.message : "Unknown error"}`,
         error instanceof Error ? error.stack : undefined,
       );
       return false;
@@ -188,48 +210,27 @@ export class RazorpayService {
    * @param paymentId Razorpay payment ID
    * @returns Payment details
    */
-  async fetchPayment(paymentId: string): Promise<RazorpayPayment> {
-    if (!paymentId) {
-      throw new Error("Payment ID is required");
-    }
-
+  async fetchPayment(paymentId: string): Promise<PaymentDetails> {
     try {
-      this.logger.log(`Fetching payment details for payment ID: ${paymentId}`);
+      this.logger.log(`Fetching Razorpay payment: ${paymentId}`);
       const payment = await this.razorpay.payments.fetch(paymentId);
 
-      // Map to our RazorpayPayment interface
+      // Map to our standardized interface
       return {
         id: payment.id,
-        entity: payment.entity,
-        amount: Number(payment.amount),
+        orderId: payment.order_id,
+        amount: Number(payment.amount) / 100, // Convert paise back to rupees
         currency: payment.currency,
         status: payment.status,
-        order_id: payment.order_id,
-        invoice_id: payment.invoice_id,
-        international: Boolean(payment.international),
         method: payment.method,
-        amount_refunded: Number(payment.amount_refunded || 0),
-        refund_status: payment.refund_status,
-        captured: Boolean(payment.captured),
-        description: payment.description,
-        card_id: payment.card_id,
-        bank: payment.bank,
-        wallet: payment.wallet,
-        vpa: payment.vpa,
-        email: payment.email || "",
-        contact: String(payment.contact || ""),
-        fee: Number(payment.fee || 0),
-        tax: Number(payment.tax || 0),
-        error_code: payment.error_code,
-        error_description: payment.error_description,
-        error_source: payment.error_source,
-        error_step: payment.error_step,
-        error_reason: payment.error_reason,
-        created_at: payment.created_at,
+        email: payment.email,
+        contact: String(payment.contact),
+        createdAt: payment.created_at,
+        notes: this.convertNotesToStringRecord(payment.notes || {}),
       };
     } catch (error) {
       this.logger.error(
-        `Failed to fetch payment ${paymentId}: ${error instanceof Error ? error.message : "Unknown error"}`,
+        `Failed to fetch Razorpay payment ${paymentId}: ${error instanceof Error ? error.message : "Unknown error"}`,
         error instanceof Error ? error.stack : undefined,
       );
       throw error;
@@ -247,7 +248,7 @@ export class RazorpayService {
     paymentId: string,
     amount?: number,
     notes?: Record<string, string>,
-  ): Promise<RazorpayRefund> {
+  ): Promise<RefundDetails> {
     try {
       this.logger.log(
         `Initiating refund for payment ${paymentId}${
@@ -281,19 +282,14 @@ export class RazorpayService {
       // Return properly typed refund object
       return {
         id: razorpayRefund.id,
-        entity: razorpayRefund.entity,
-        amount: Number(razorpayRefund.amount),
+        paymentId: razorpayRefund.payment_id,
+        amount: Number(razorpayRefund.amount) / 100, // Convert paise back to rupees
         currency: razorpayRefund.currency,
-        payment_id: razorpayRefund.payment_id,
+        status: razorpayRefund.status,
         notes: razorpayRefund.notes
           ? this.convertNotesToStringRecord(razorpayRefund.notes)
           : {},
-        receipt: razorpayRefund.receipt,
-        created_at: razorpayRefund.created_at,
-        batch_id: razorpayRefund.batch_id,
-        status: razorpayRefund.status,
-        speed_processed: razorpayRefund.speed_processed,
-        speed_requested: razorpayRefund.speed_requested,
+        createdAt: razorpayRefund.created_at,
       };
     } catch (error) {
       this.logger.error(
@@ -309,7 +305,7 @@ export class RazorpayService {
    * @param paymentId Payment ID
    * @returns List of refunds
    */
-  async getPaymentRefunds(paymentId: string): Promise<RazorpayRefund[]> {
+  async getPaymentRefunds(paymentId: string): Promise<RefundDetails[]> {
     try {
       this.logger.log(`Fetching refunds for payment ${paymentId}`);
       const refunds =
@@ -318,19 +314,14 @@ export class RazorpayService {
       // Map and return typed refunds
       return (refunds?.items || []).map((refund) => ({
         id: refund.id,
-        entity: refund.entity,
-        amount: Number(refund.amount),
+        paymentId: refund.payment_id,
+        amount: Number(refund.amount) / 100, // Convert paise back to rupees
         currency: refund.currency,
-        payment_id: refund.payment_id,
+        status: refund.status,
         notes: refund.notes
           ? this.convertNotesToStringRecord(refund.notes)
           : {},
-        receipt: refund.receipt,
-        created_at: refund.created_at,
-        batch_id: refund.batch_id,
-        status: refund.status,
-        speed_processed: refund.speed_processed,
-        speed_requested: refund.speed_requested,
+        createdAt: refund.created_at,
       }));
     } catch (error) {
       this.logger.error(

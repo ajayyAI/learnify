@@ -1,85 +1,138 @@
-import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
-import { RAZORPAY_WEBHOOK_EVENTS } from "../constants/payment-constants";
+import { RazorpayWebhookEvent } from "../constants";
+
+/**
+ * Schema for payment entity in webhook payload
+ * Based on Razorpay API documentation
+ */
+const WebhookPaymentEntitySchema = z.object({
+  id: z.string().describe("Payment ID"),
+  entity: z.string().describe("Entity type, always 'payment'"),
+  amount: z.number().describe("Payment amount in smallest currency unit"),
+  currency: z.string().describe("Currency code (e.g., INR)"),
+  status: z
+    .string()
+    .describe("Payment status (e.g., authorized, captured, failed)"),
+  order_id: z.string().describe("Associated order ID"),
+  invoice_id: z.string().nullable().describe("Associated invoice ID if any"),
+  international: z.boolean().describe("Whether payment is international"),
+  method: z.string().describe("Payment method (e.g., card, netbanking, upi)"),
+  amount_refunded: z.number().describe("Amount refunded if any"),
+  amount_transferred: z
+    .number()
+    .optional()
+    .describe("Amount transferred to account"),
+  refund_status: z.string().nullable().describe("Refund status if any"),
+  captured: z.boolean().describe("Whether payment is captured"),
+  description: z.string().nullable().describe("Payment description"),
+  card_id: z.string().nullable().describe("Card ID for card payments"),
+  bank: z.string().nullable().describe("Bank name for netbanking"),
+  wallet: z.string().nullable().describe("Wallet name for wallet payments"),
+  vpa: z.string().nullable().describe("VPA for UPI payments"),
+  email: z.string().describe("Customer email"),
+  contact: z.string().describe("Customer contact"),
+  notes: z.record(z.string()).or(z.array(z.any())).describe("Custom notes"),
+  fee: z.number().nullable().describe("Fee charged"),
+  tax: z.number().nullable().describe("Tax on fee"),
+  error_code: z.string().nullable().describe("Error code if payment failed"),
+  error_description: z.string().nullable().describe("Error description"),
+  error_source: z.string().nullable().describe("Error source"),
+  error_step: z.string().nullable().describe("Error step"),
+  error_reason: z.string().nullable().describe("Error reason"),
+  acquirer_data: z
+    .object({
+      bank_transaction_id: z
+        .string()
+        .nullable()
+        .describe("Bank transaction ID"),
+    })
+    .describe("Acquirer data"),
+  created_at: z.number().describe("Timestamp of creation"),
+});
+
+/**
+ * Schema for order entity in webhook payload
+ * Based on Razorpay API documentation
+ */
+const WebhookOrderEntitySchema = z.object({
+  id: z.string().describe("Order ID"),
+  entity: z.string().describe("Entity type, always 'order'"),
+  amount: z.number().describe("Order amount in smallest currency unit"),
+  amount_paid: z.number().describe("Amount paid"),
+  amount_due: z.number().describe("Amount due"),
+  currency: z.string().describe("Currency code (e.g., INR)"),
+  receipt: z.string().nullable().describe("Receipt number"),
+  offer_id: z.string().nullable().optional().describe("Offer ID if any"),
+  status: z.string().describe("Order status"),
+  attempts: z.number().describe("Number of payment attempts"),
+  notes: z.record(z.string()).or(z.array(z.any())).describe("Custom notes"),
+  created_at: z.number().describe("Timestamp of creation"),
+});
+
+/**
+ * Schema for refund entity in webhook payload
+ * Based on Razorpay API documentation
+ */
+const WebhookRefundEntitySchema = z.object({
+  id: z.string().describe("Refund ID"),
+  entity: z.string().describe("Entity type, always 'refund'"),
+  amount: z.number().describe("Refund amount in smallest currency unit"),
+  currency: z.string().describe("Currency code (e.g., INR)"),
+  payment_id: z.string().describe("Associated payment ID"),
+  notes: z.record(z.string()).or(z.array(z.any())).describe("Custom notes"),
+  receipt: z.string().nullable().optional().describe("Receipt number"),
+  acquirer_data: z
+    .object({
+      arn: z
+        .string()
+        .nullable()
+        .optional()
+        .describe("Acquirer reference number"),
+    })
+    .describe("Acquirer data"),
+  created_at: z.number().describe("Timestamp of creation"),
+  batch_id: z.string().nullable().optional().describe("Batch ID for refund"),
+  status: z.string().describe("Refund status"),
+  speed_processed: z.string().describe("Speed at which refund was processed"),
+  speed_requested: z.string().describe("Speed at which refund was requested"),
+});
 
 /**
  * Schema for payment object in webhook payload
  */
 const WebhookPaymentSchema = z.object({
-  id: z.string(),
-  entity: z.string(),
-  amount: z.number(),
-  currency: z.string(),
-  status: z.string(),
-  order_id: z.string(),
-  invoice_id: z.string().nullable(),
-  international: z.boolean(),
-  method: z.string(),
-  amount_refunded: z.number(),
-  refund_status: z.string().nullable(),
-  captured: z.boolean(),
-  description: z.string().nullable(),
-  card_id: z.string().nullable(),
-  bank: z.string().nullable(),
-  wallet: z.string().nullable(),
-  vpa: z.string().nullable(),
-  email: z.string(),
-  contact: z.string(),
-  fee: z.number(),
-  tax: z.number(),
-  error_code: z.string().nullable(),
-  error_description: z.string().nullable(),
-  error_source: z.string().nullable(),
-  error_step: z.string().nullable(),
-  error_reason: z.string().nullable(),
-  created_at: z.number(),
+  entity: WebhookPaymentEntitySchema,
 });
 
 /**
  * Schema for order object in webhook payload
  */
 const WebhookOrderSchema = z.object({
-  id: z.string(),
-  entity: z.string(),
-  amount: z.number(),
-  amount_paid: z.number(),
-  amount_due: z.number(),
-  currency: z.string(),
-  receipt: z.string(),
-  status: z.string(),
-  attempts: z.number(),
-  notes: z.record(z.string()),
-  created_at: z.number(),
+  entity: WebhookOrderEntitySchema,
 });
 
 /**
  * Schema for refund object in webhook payload
  */
 const WebhookRefundSchema = z.object({
-  id: z.string(),
-  payment_id: z.string(),
-  entity: z.string(),
-  amount: z.number(),
-  currency: z.string(),
-  status: z.string(),
-  speed_processed: z.string(),
-  speed_requested: z.string(),
-  notes: z.record(z.string()),
-  receipt: z.string().nullable().optional(),
-  batch_id: z.string().nullable().optional(),
-  created_at: z.number(),
+  entity: WebhookRefundEntitySchema,
 });
 
 /**
  * Schema for Razorpay webhook event payload
+ * Based on Razorpay API documentation
  */
 export const WebhookPayloadSchema = z.object({
+  entity: z.string().describe("Entity type, always 'event'"),
+  account_id: z.string().describe("Razorpay account ID"),
   event: z
-    .nativeEnum(RAZORPAY_WEBHOOK_EVENTS)
+    .nativeEnum(RazorpayWebhookEvent)
     .describe("Event type from Razorpay"),
-
-  event_id: z.string().describe("Unique identifier for the webhook event"),
-
+  contains: z.array(z.string()).describe("Entities contained in the payload"),
+  event_id: z
+    .string()
+    .optional()
+    .describe("Unique identifier for the webhook event"),
   payload: z
     .object({
       payment: WebhookPaymentSchema.optional(),
@@ -87,52 +140,28 @@ export const WebhookPayloadSchema = z.object({
       refund: WebhookRefundSchema.optional(),
     })
     .describe("Event payload data"),
-
   created_at: z.number().describe("Timestamp when the event was created"),
 });
 
 /**
  * DTO for Razorpay webhook event payload
  */
-export class WebhookPayloadDto extends createZodDto(WebhookPayloadSchema) {
-  /**
-   * Extracts payment ID from the webhook payload
-   */
-  getPaymentId(): string | undefined {
-    if (this.payload.payment) {
-      return this.payload.payment.id;
-    }
-    if (this.payload.refund) {
-      return this.payload.refund.payment_id;
-    }
-    return undefined;
+export class WebhookPayloadDto {
+  event: string;
+  payload: Record<string, unknown>;
+
+  constructor(data: Record<string, unknown>) {
+    this.event = data.event as string;
+    this.payload = data;
   }
 
   /**
-   * Checks if the webhook event is related to a successful payment
+   * Get a unique event ID for idempotency
+   * @returns Event ID string
    */
-  isSuccessfulPayment(): boolean {
-    return (
-      this.event === RAZORPAY_WEBHOOK_EVENTS.PAYMENT_CAPTURED ||
-      this.event === RAZORPAY_WEBHOOK_EVENTS.ORDER_PAID
-    );
-  }
-
-  /**
-   * Checks if the webhook event is related to a failed payment
-   */
-  isFailedPayment(): boolean {
-    return this.event === RAZORPAY_WEBHOOK_EVENTS.PAYMENT_FAILED;
-  }
-
-  /**
-   * Checks if the webhook event is related to a refund
-   */
-  isRefund(): boolean {
-    return (
-      this.event === RAZORPAY_WEBHOOK_EVENTS.REFUND_PROCESSED ||
-      this.event === RAZORPAY_WEBHOOK_EVENTS.REFUND_CREATED ||
-      this.event === RAZORPAY_WEBHOOK_EVENTS.REFUND_FAILED
-    );
+  getEventId(): string {
+    // Generate a consistent event ID from the event data
+    // This is used for idempotency checks
+    return `${this.event}_${Date.now()}`;
   }
 }

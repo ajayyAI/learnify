@@ -1,34 +1,45 @@
+import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Module } from "@nestjs/common";
 import { PaymentController } from "./payment.controller";
-import { PaymentService } from "./payment.service";
-import { PaymentManagementService } from "./services/payment-management.service";
-import { PaymentOperationsService } from "./services/payment-operations.service";
-import { PaymentRefundService } from "./services/payment-refund.service";
-import { PaymentWebhookService } from "./services/payment-webhook.service";
-import { RazorpayService } from "./services/razorpay.service";
-import { PaymentValidationHelper } from "./utils/payment-validation.helper";
+import { RazorpayProvider } from "./providers/razorpay.provider";
+import { WebhookEventRepository } from "./repositories/webhook-event.repository";
+import { PaymentLifecycleService } from "./services/payment-lifecycle.service";
+import { RefundService } from "./services/refund.service";
+import { WebhookHandlerService } from "./services/webhook-handler.service";
 import { PriceCalculationHelper } from "./utils/price-calculation.helper";
 
 /**
  * Module for handling payment operations
+ * Implements best practices for payment processing with webhooks as source of truth
  */
 @Module({
   controllers: [PaymentController],
   providers: [
-    // Main facade service
-    PaymentService,
+    // Database
+    PrismaService,
 
-    // Specialized services
-    PaymentOperationsService,
-    PaymentManagementService,
-    PaymentRefundService,
-    PaymentWebhookService,
+    // Core services
+    PaymentLifecycleService,
+    {
+      provide: WebhookHandlerService,
+      useClass: WebhookHandlerService,
+    },
+
+    // Refund services
+    {
+      provide: RefundService,
+      useClass: RefundService,
+    },
+
+    // Payment providers
+    RazorpayProvider,
+
+    // Repositories
+    WebhookEventRepository,
 
     // Utilities and helpers
-    RazorpayService,
     PriceCalculationHelper,
-    PaymentValidationHelper,
   ],
-  exports: [PaymentService],
+  exports: [PaymentLifecycleService, WebhookHandlerService, RefundService],
 })
 export class PaymentModule {}

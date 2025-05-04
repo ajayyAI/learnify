@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 
 /**
@@ -29,97 +29,39 @@ export class PriceCalculationHelper {
   }
 
   /**
-   * Calculate the current price of a course considering sales
-   * @param course Course with price information
+   * Calculate the current price of a course with comprehensive validation
+   * @param course Course pricing information
    * @returns Current price with standardized precision
+   * @throws BadRequestException for invalid pricing configurations
    */
   calculateCurrentPrice(course: {
     price: Prisma.Decimal;
     salePrice?: Prisma.Decimal;
     salePriceEndDate?: Date;
   }): Prisma.Decimal {
-    // Check if sale price is valid
-    if (
-      course.salePrice &&
-      course.salePriceEndDate &&
-      new Date() < course.salePriceEndDate
-    ) {
+    // Validate base price
+    if (course.price == null || course.price.lt(0)) {
+      throw new BadRequestException("Invalid course price configuration");
+    }
+
+    // Early return if no sale price
+    if (!course.salePrice) {
+      return this.standardizePrecision(course.price);
+    }
+
+    // Validate sale price
+    if (course.salePrice.lte(0) || course.salePrice.gte(course.price)) {
+      return this.standardizePrecision(course.price);
+    }
+
+    // Check sale validity
+    const isSaleActive =
+      !course.salePriceEndDate || new Date() < course.salePriceEndDate;
+
+    if (isSaleActive) {
       return this.standardizePrecision(course.salePrice);
     }
 
     return this.standardizePrecision(course.price);
-  }
-
-  /**
-   * Apply discount to a price
-   * @param price Base price
-   * @param discountAmount Amount to discount
-   * @returns Price after discount with standardized precision
-   */
-  applyDiscount(
-    price: Prisma.Decimal,
-    discountAmount?: Prisma.Decimal,
-  ): Prisma.Decimal {
-    if (!discountAmount || discountAmount.equals(new Prisma.Decimal(0))) {
-      return this.standardizePrecision(price);
-    }
-
-    const discountedPrice = price.sub(discountAmount);
-    return this.standardizePrecision(
-      discountedPrice.lt(new Prisma.Decimal(0))
-        ? new Prisma.Decimal(0)
-        : discountedPrice,
-    );
-  }
-
-  /**
-   * Calculate tax for a price
-   * @param price Base price
-   * @param taxRate Tax rate (e.g., 0.18 for 18%)
-   * @returns Tax amount with standardized precision
-   */
-  calculateTax(price: Prisma.Decimal, taxRate: number): Prisma.Decimal {
-    return this.standardizePrecision(price.mul(new Prisma.Decimal(taxRate)));
-  }
-
-  /**
-   * Sum multiple decimal values with consistent precision
-   * @param values Array of decimal values to sum
-   * @returns Sum with standardized precision
-   */
-  sumValues(values: Prisma.Decimal[]): Prisma.Decimal {
-    if (!values || values.length === 0) {
-      return new Prisma.Decimal(0);
-    }
-
-    const sum = values.reduce(
-      (total, current) => total.add(current || new Prisma.Decimal(0)),
-      new Prisma.Decimal(0),
-    );
-
-    return this.standardizePrecision(sum);
-  }
-
-  /**
-   * Convert a decimal to sanitized fixed-point string for safe display
-   * @param value Decimal value to convert
-   * @returns String representation with fixed precision
-   */
-  toDisplayString(value: Prisma.Decimal): string {
-    return this.standardizePrecision(value).toFixed(this.DEFAULT_PRECISION);
-  }
-
-  /**
-   * Convert a raw number or string to a standardized Decimal
-   * @param value Raw value to convert
-   * @returns Standardized Decimal
-   */
-  toDecimal(value: number | string): Prisma.Decimal {
-    try {
-      const decimal = new Prisma.Decimal(value);
-      return this.standardizePrecision(decimal);
-    } catch (_error) {
-      return new Prisma.Decimal(0);
-    }
   }
 }
