@@ -14,7 +14,7 @@ interface CourseStatsProps {
 export const CourseStats = ({ slug }: CourseStatsProps) => {
   const { data: course, isLoading } = useCourseBySlug({
     slug,
-    options: { includeRelations: false },
+    options: { includeRelations: true },
   });
 
   if (isLoading || !course) {
@@ -56,7 +56,10 @@ export const CourseStats = ({ slug }: CourseStatsProps) => {
 
         <div className="flex flex-col items-center">
           <Users className="h-5 w-5 text-muted-foreground" />
-          <span className="font-semibold text-foreground">
+          <span
+            className="font-semibold text-foreground"
+            suppressHydrationWarning
+          >
             {course.enrollmentCount
               ? course.enrollmentCount.toLocaleString()
               : '0'}

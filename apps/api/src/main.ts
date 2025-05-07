@@ -10,10 +10,9 @@ import { setupApiDocumentation } from "./docs";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    bufferLogs: true,
     rawBody: true,
+    bufferLogs: true,
   });
-
   app.set("trust proxy", true);
 
   // Use Pino Logger

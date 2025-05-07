@@ -1,5 +1,6 @@
 import { CurrentUser, Public, Roles } from "@/core/decorators";
 import {
+  BadRequestException,
   Body,
   Controller,
   ForbiddenException,
@@ -138,7 +139,13 @@ export class PaymentController {
     @Headers(WEBHOOK_HEADERS.SIGNATURE) signature: string,
     @Req() request: RawBodyRequest<Request>,
   ) {
-    const rawBody = request.rawBody?.toString() || "";
+    if (!request.rawBody) {
+      throw new BadRequestException(
+        "Raw body is required for webhook processing",
+      );
+    }
+
+    const rawBody = request.rawBody.toString();
 
     if (!signature) {
       throw new UnauthorizedException("Missing signature header");
@@ -153,7 +160,7 @@ export class PaymentController {
 
   /**
    * Get payment status by ID
-   * Provides detailed status information including webhook confirmation status
+   * This endpoint is polled by the client to check payment status
    */
   @Get(":id/status")
   @Roles(
@@ -173,16 +180,21 @@ export class PaymentController {
     @Param("id") id: string,
     @CurrentUser() user: { id: string; role: UserRole },
   ) {
-    const status = await this.paymentLifecycleService.getPaymentStatus(id);
+    try {
+      // Get payment status from service
+      const status = await this.paymentLifecycleService.getPaymentStatus(id);
 
-    // If not admin, check if payment belongs to the user
-    if (user.role !== UserRole.ADMIN && status.userId !== user.id) {
-      throw new UnauthorizedException(
-        "You do not have permission to access this payment",
-      );
+      // Check user permissions
+      if (user.role !== UserRole.ADMIN && status.userId !== user.id) {
+        throw new UnauthorizedException(
+          "You do not have permission to access this payment",
+        );
+      }
+
+      return status;
+    } catch (error) {
+      throw error;
     }
-
-    return status;
   }
 
   /**

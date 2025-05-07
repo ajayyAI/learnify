@@ -18,7 +18,7 @@ interface WhatYoullLearnCardProps {
 export const WhatYoullLearnCard: FC<WhatYoullLearnCardProps> = ({ slug }) => {
   const { data: course, isLoading } = useCourseBySlug({
     slug,
-    options: { includeRelations: false },
+    options: { includeRelations: true },
   });
 
   if (isLoading || !course) {

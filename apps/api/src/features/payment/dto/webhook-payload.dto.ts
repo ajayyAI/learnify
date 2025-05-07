@@ -149,10 +149,12 @@ export const WebhookPayloadSchema = z.object({
 export class WebhookPayloadDto {
   event: string;
   payload: Record<string, unknown>;
+  private readonly eventId?: string;
 
   constructor(data: Record<string, unknown>) {
     this.event = data.event as string;
     this.payload = data;
+    this.eventId = data.event_id as string;
   }
 
   /**
@@ -160,8 +162,39 @@ export class WebhookPayloadDto {
    * @returns Event ID string
    */
   getEventId(): string {
-    // Generate a consistent event ID from the event data
-    // This is used for idempotency checks
+    // Use the event_id if provided by Razorpay (preferred for idempotency)
+    if (this.eventId) {
+      return this.eventId;
+    }
+
+    // For payment events, use payment ID as part of the event ID
+    if (this.event.startsWith("payment.") && this.payload.payment) {
+      // biome-ignore  lint/suspicious/noExplicitAny: <explanation>
+      const payment = (this.payload.payment as any)?.entity;
+      if (payment?.id) {
+        return `${this.event}_${payment.id}`;
+      }
+    }
+
+    // For order events, use order ID as part of the event ID
+    if (this.event.startsWith("order.") && this.payload.order) {
+      // biome-ignore  lint/suspicious/noExplicitAny: <explanation>
+      const order = (this.payload.order as any)?.entity;
+      if (order?.id) {
+        return `${this.event}_${order.id}`;
+      }
+    }
+
+    // For refund events, use refund ID as part of the event ID
+    if (this.event.startsWith("refund.") && this.payload.refund) {
+      // biome-ignore  lint/suspicious/noExplicitAny: <explanation>
+      const refund = (this.payload.refund as any)?.entity;
+      if (refund?.id) {
+        return `${this.event}_${refund.id}`;
+      }
+    }
+
+    // Fallback to timestamp-based ID (less reliable for idempotency)
     return `${this.event}_${Date.now()}`;
   }
 }

@@ -6,32 +6,68 @@ import { useAuthModalContext } from '@/providers/auth-modal-provider';
 import { Loader2Icon } from 'lucide-react';
 import Script from 'next/script';
 import type React from 'react';
-import { type JSX, useCallback } from 'react';
+import type { ReactNode } from 'react';
+import { type ButtonHTMLAttributes, useCallback } from 'react';
 
 /**
  * Define Razorpay types for TypeScript
  */
 declare global {
   interface Window {
-    // biome-ignore lint/suspicious/noExplicitAny: Razorpay doesn't have official TypeScript definitions
-    Razorpay?: any;
+    Razorpay?: {
+      new (options: RazorpayOptions): RazorpayInstance;
+    };
+  }
+
+  interface RazorpayOptions {
+    key: string | undefined;
+    amount: number;
+    currency: string;
+    name: string;
+    description: string;
+    order_id: string;
+    handler: (response: RazorpayResponse) => void;
+    prefill?: {
+      name?: string;
+      email?: string;
+      contact?: string;
+    };
+    theme?: {
+      color: string;
+    };
+    modal?: {
+      ondismiss: () => void;
+    };
+  }
+
+  interface RazorpayInstance {
+    open: () => void;
+    on: (event: string, callback: () => void) => void;
+  }
+
+  interface RazorpayResponse {
+    razorpay_payment_id: string;
+    razorpay_order_id: string;
+    razorpay_signature: string;
   }
 }
 
 /**
  * Props for the PaymentButton component
  */
-interface PaymentButtonProps {
+interface PaymentButtonProps
+  extends Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    'onClick' | 'disabled' | 'aria-label'
+  > {
   /** ID of the course to purchase */
   courseId: string;
   /** Slug of the course for redirection after payment */
   courseSlug: string;
   /** Size of the button */
   size?: 'sm' | 'lg' | 'default' | 'icon';
-  /** Additional CSS classes */
-  className?: string;
   /** Button content */
-  children?: React.ReactNode;
+  children?: ReactNode;
 }
 
 /**
@@ -51,7 +87,8 @@ export const PaymentButton = ({
   size = 'lg',
   className = '',
   children = 'Enroll Now',
-}: PaymentButtonProps): JSX.Element => {
+  ...props
+}: PaymentButtonProps): React.ReactElement => {
   const { requireAuth } = useAuthModalContext();
 
   // Use our payment hook to handle all payment logic
@@ -59,6 +96,7 @@ export const PaymentButton = ({
     isLoading,
     isVerifying,
     isPolling,
+    isInitiating,
     initiatePayment,
     checkRazorpayReady,
   } = usePayment(courseSlug);
@@ -87,38 +125,48 @@ export const PaymentButton = ({
     await initiatePayment(courseId);
   }, [courseId, courseSlug, requireAuth, checkRazorpayReady, initiatePayment]);
 
+  // Determine button state
+  const isDisabled = isLoading || isVerifying || isPolling || isInitiating;
+
+  // Get button text based on current state
+  const getButtonText = (): ReactNode => {
+    if (isVerifying) return 'Verifying...';
+    if (isPolling) return 'Confirming...';
+    if (isInitiating) return 'Processing...';
+    if (isLoading) return 'Processing...';
+    return children;
+  };
+
+  // Get aria-label for accessibility
+  const getAriaLabel = (): string => {
+    if (isVerifying) return 'Verifying payment...';
+    if (isPolling) return 'Confirming enrollment...';
+    if (isInitiating || isLoading) return 'Processing payment...';
+    return 'Enroll in this course';
+  };
+
   return (
     <>
       <Script
         id="razorpay-checkout-script"
         src="https://checkout.razorpay.com/v1/checkout.js"
+        strategy="lazyOnload"
       />
       <GradientButton
         onClick={handlePayment}
-        disabled={isLoading || isVerifying || isPolling}
+        disabled={isDisabled}
         size={size}
         className={className}
-        aria-label={
-          isLoading
-            ? 'Processing payment...'
-            : isVerifying
-              ? 'Verifying payment...'
-              : isPolling
-                ? 'Confirming enrollment...'
-                : 'Enroll in this course'
-        }
+        aria-label={getAriaLabel()}
+        {...props}
       >
-        {isLoading || isVerifying || isPolling ? (
+        {isDisabled ? (
           <>
             <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-            {isVerifying
-              ? 'Verifying...'
-              : isPolling
-                ? 'Confirming...'
-                : 'Processing...'}
+            {getButtonText()}
           </>
         ) : (
-          children
+          getButtonText()
         )}
       </GradientButton>
     </>

@@ -3,7 +3,6 @@ import { ConfigService } from "@nestjs/config";
 import { toNodeHandler } from "better-auth/node";
 import compression from "compression";
 import cookieParser from "cookie-parser";
-import { json, urlencoded } from "express";
 import helmet from "helmet";
 import type { Config } from "./core/config/validation.schema";
 import { AuthService } from "./features/auth/auth.service";
@@ -49,10 +48,6 @@ export const setupMiddleware = (app: INestApplication) => {
   const expressApp = app.getHttpAdapter().getInstance();
   const authService = app.get(AuthService);
   expressApp.all("/api/auth/*", toNodeHandler(authService.auth));
-
-  // Body parsers
-  app.use(json({ limit: "10mb" }));
-  app.use(urlencoded({ extended: true, limit: "10mb" }));
 
   return app;
 };

@@ -11,7 +11,7 @@ interface CourseRequirementsProps {
 export const CourseRequirements: FC<CourseRequirementsProps> = ({ slug }) => {
   const { data: course, isLoading } = useCourseBySlug({
     slug,
-    options: { includeRelations: false },
+    options: { includeRelations: true },
   });
 
   if (isLoading || !course) {

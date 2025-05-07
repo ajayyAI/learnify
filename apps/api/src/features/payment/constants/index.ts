@@ -23,17 +23,14 @@ export enum WebhookProcessingStatus {
 
 /**
  * Webhook event types from Razorpay
- * These are the events we handle in our application
+ * These are the essential events we handle according to Razorpay best practices
  */
 export enum RazorpayWebhookEvent {
-  PAYMENT_AUTHORIZED = "payment.authorized",
   PAYMENT_CAPTURED = "payment.captured",
   PAYMENT_FAILED = "payment.failed",
   ORDER_PAID = "order.paid",
-  REFUND_CREATED = "refund.created",
   REFUND_PROCESSED = "refund.processed",
   REFUND_FAILED = "refund.failed",
-  REFUND_SPEED_CHANGED = "refund.speed_changed",
 }
 
 /**

@@ -6,7 +6,12 @@ import {
 import { PaymentProvider as PaymentProviderEnum } from "@prisma/client";
 import { RazorpayWebhookEvent, WebhookProcessingStatus } from "../constants";
 import { WebhookPayloadDto } from "../dto";
-import { PaymentProvider, WebhookPayload } from "../interfaces";
+import {
+  OrderEntity,
+  PaymentEntity,
+  PaymentProvider,
+  RefundEntity,
+} from "../interfaces";
 import { RazorpayProvider } from "../providers/razorpay.provider";
 import { WebhookEventRepository } from "../repositories/webhook-event.repository";
 import { PaymentLifecycleService } from "./payment-lifecycle.service";
@@ -43,6 +48,7 @@ export class WebhookHandlerService {
    * @param provider Payment provider
    * @returns Processing result
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity : <explanation>
   async processWebhook(
     signature: string,
     rawBody: string,
@@ -50,27 +56,37 @@ export class WebhookHandlerService {
   ): Promise<{ message: string }> {
     this.logger.log(`Processing webhook from ${provider}`);
 
-    // Validate provider and signature
-    this.validateProviderAndSignature(provider, rawBody, signature);
-
-    // Parse and validate webhook data
-    const webhookData = new WebhookPayloadDto(JSON.parse(rawBody));
-
-    // Get event ID and check for duplicate processing
-    const eventId = webhookData.getEventId();
-    const processingStatus = await this.checkEventProcessingStatus(
-      eventId,
-      webhookData.event,
-    );
-
-    if (processingStatus === "already-processed") {
-      return { message: "Webhook already processed" };
-    }
-
-    // Process the webhook based on provider
     try {
+      // Validate provider and signature
+      this.validateProviderAndSignature(provider, rawBody, signature);
+
+      // Parse and validate webhook data
+      const webhookData = new WebhookPayloadDto(JSON.parse(rawBody));
+
+      // Get event ID and check for duplicate processing
+      const eventId = webhookData.getEventId();
+      const eventType = webhookData.event;
+
+      this.logger.log(`Webhook event: ${eventType}, ID: ${eventId}`);
+
+      // Check if this event has already been processed
+      const processingStatus = await this.checkEventProcessingStatus(
+        eventId,
+        eventType,
+      );
+
+      if (processingStatus === "already-processed") {
+        this.logger.log(`Webhook already processed: ${eventId}`);
+        return { message: "Webhook already processed" };
+      }
+
+      // Process the webhook based on provider
       if (provider === PaymentProviderEnum.RAZORPAY) {
         await this.processRazorpayWebhook(webhookData);
+      } else {
+        throw new BadRequestException(
+          `Unsupported payment provider: ${provider}`,
+        );
       }
 
       // Mark webhook as processed in the database
@@ -85,11 +101,39 @@ export class WebhookHandlerService {
         error instanceof Error ? error.stack : undefined,
       );
 
-      // Mark webhook as failed in the database
-      await this.webhookEventRepository.markAsFailed(
-        eventId,
-        error instanceof Error ? error.message : "Unknown error",
-      );
+      // If we have an event ID, try to mark it as failed
+      if (rawBody) {
+        try {
+          const webhookData = new WebhookPayloadDto(JSON.parse(rawBody));
+          const eventId = webhookData.getEventId();
+          const eventType = webhookData.event;
+
+          // First, ensure the webhook event exists in the database
+          const existingEvent =
+            await this.webhookEventRepository.findById(eventId);
+
+          if (!existingEvent) {
+            // Create the webhook event before marking it as failed
+            await this.webhookEventRepository.create({
+              id: eventId,
+              event: eventType,
+              payload: JSON.stringify({ eventId, eventType }),
+            });
+          }
+
+          // Now we can safely mark it as failed
+          await this.webhookEventRepository.markAsFailed(
+            eventId,
+            error instanceof Error ? error.message : "Unknown error",
+          );
+        } catch (parseError) {
+          this.logger.error(
+            `Failed to parse webhook data for failure tracking: ${
+              parseError instanceof Error ? parseError.message : "Unknown error"
+            }`,
+          );
+        }
+      }
 
       // Rethrow as BadRequest or InternalServerError based on error type
       if (error instanceof BadRequestException) {
@@ -115,14 +159,16 @@ export class WebhookHandlerService {
     // Get provider implementation
     const providerImpl = this.providerMap.get(provider);
     if (!providerImpl) {
-      throw new BadRequestException(`Provider ${provider} not implemented`);
+      throw new BadRequestException(
+        `Unsupported payment provider: ${provider}`,
+      );
     }
 
     // Verify webhook signature
     const isValid = providerImpl.verifyWebhookSignature(rawBody, signature);
     if (!isValid) {
       this.logger.warn(`Invalid webhook signature from ${provider}`);
-      throw new BadRequestException("Invalid signature");
+      throw new BadRequestException("Invalid webhook signature");
     }
   }
 
@@ -136,30 +182,32 @@ export class WebhookHandlerService {
     eventId: string,
     eventType: string,
   ): Promise<"new" | "retry" | "already-processed"> {
-    // Check for duplicate event processing (database-backed)
+    // Check if event exists in the database
     const existingEvent = await this.webhookEventRepository.findById(eventId);
 
-    if (existingEvent) {
-      if (existingEvent.status === WebhookProcessingStatus.PROCESSED) {
-        this.logger.log(`Webhook event ${eventId} already processed`);
-        return "already-processed";
-      }
-
-      if (existingEvent.status === WebhookProcessingStatus.FAILED) {
-        // If the event previously failed, we'll retry processing it
-        this.logger.log(`Retrying previously failed webhook event ${eventId}`);
-        return "retry";
-      }
-    } else {
-      // Store the webhook event in the database
+    if (!existingEvent) {
+      // Create a new event record
       await this.webhookEventRepository.create({
         id: eventId,
         event: eventType,
         payload: JSON.stringify({ eventId, eventType }),
       });
+      return "new";
     }
 
-    return "new";
+    // If event exists and is already processed, return early
+    if (existingEvent.status === WebhookProcessingStatus.PROCESSED) {
+      return "already-processed";
+    }
+
+    // If event exists but failed, update the attempts
+    // We don't need to increment attempts here as markAsFailed will do that
+    await this.webhookEventRepository.markAsFailed(
+      eventId,
+      "Retrying previously failed webhook",
+    );
+
+    return "retry";
   }
 
   /**
@@ -177,15 +225,14 @@ export class WebhookHandlerService {
 
     // Handle different webhook event types
     switch (eventType) {
-      case RazorpayWebhookEvent.PAYMENT_AUTHORIZED:
       case RazorpayWebhookEvent.PAYMENT_CAPTURED:
-        await this.handlePaymentSuccess(payload, eventId);
+        await this.handlePaymentCaptured(payload, eventId);
+        break;
+      case RazorpayWebhookEvent.ORDER_PAID:
+        await this.handleOrderPaid(payload, eventId);
         break;
       case RazorpayWebhookEvent.PAYMENT_FAILED:
         await this.handlePaymentFailure(payload, eventId);
-        break;
-      case RazorpayWebhookEvent.REFUND_CREATED:
-        await this.handleRefundCreated(payload, eventId);
         break;
       case RazorpayWebhookEvent.REFUND_PROCESSED:
         await this.handleRefundProcessed(payload, eventId);
@@ -200,43 +247,137 @@ export class WebhookHandlerService {
   }
 
   /**
-   * Handle successful payment webhooks
+   * Handle payment captured webhooks
    * @param payload Webhook payload
    * @param eventId Webhook event ID
    */
-  private async handlePaymentSuccess(
+  private async handlePaymentCaptured(
     payload: Record<string, unknown>,
     eventId: string,
   ): Promise<void> {
-    const payment = payload.payment as WebhookPayload["payment"];
+    // Razorpay webhooks have a nested structure with payment in the payload
+    const paymentData = payload.payload
+      ? (payload.payload as Record<string, unknown>).payment
+      : null;
 
-    if (!payment) {
-      this.logger.warn("Payment success webhook with missing payment data");
+    if (!paymentData || typeof paymentData !== "object") {
+      this.logger.warn("Payment captured webhook with missing payment data");
       throw new BadRequestException("Missing payment data in webhook payload");
     }
 
     try {
-      // Extract order ID from payment
-      const orderId = payment.entity.order_id;
+      const payment = paymentData as PaymentEntity;
 
-      if (!orderId) {
-        this.logger.warn("Payment success webhook with missing order ID");
-        throw new BadRequestException("Missing order ID in webhook payload");
+      if (!payment.entity || typeof payment.entity !== "object") {
+        throw new BadRequestException("Invalid payment entity structure");
+      }
+
+      const paymentEntity = payment.entity;
+      const orderId = paymentEntity.order_id;
+      const paymentId = paymentEntity.id;
+
+      if (!(orderId && paymentId)) {
+        throw new BadRequestException(
+          "Missing order_id or payment_id in webhook payload",
+        );
       }
 
       // Process the payment captured event
       await this.paymentLifecycleService.processPaymentCaptured(
         orderId,
-        payment.entity.id,
+        paymentId,
         eventId,
       );
 
       this.logger.log(
-        `Successfully processed payment success webhook for order ${orderId}`,
+        `Successfully processed payment captured webhook for order ${orderId}, payment ${paymentId}`,
       );
     } catch (error) {
       this.logger.error(
-        `Failed to process payment success webhook: ${error instanceof Error ? error.message : "Unknown error"}`,
+        `Failed to process payment captured webhook: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Handle order paid webhooks
+   * @param payload Webhook payload
+   * @param eventId Webhook event ID
+   */
+  private async handleOrderPaid(
+    payload: Record<string, unknown>,
+    eventId: string,
+  ): Promise<void> {
+    // Razorpay webhooks have a nested structure with payment and order in the payload
+    const payloadData = payload.payload as Record<string, unknown> | undefined;
+    if (!payloadData) {
+      this.logger.warn("Order paid webhook with missing payload data");
+      throw new BadRequestException("Missing payload data in webhook");
+    }
+
+    const paymentData = payloadData.payment;
+    const orderData = payloadData.order;
+
+    if (
+      !(paymentData && orderData) ||
+      typeof paymentData !== "object" ||
+      typeof orderData !== "object"
+    ) {
+      throw new BadRequestException("Invalid payment or order data structure");
+    }
+
+    try {
+      const payment = paymentData as PaymentEntity;
+      const order = orderData as OrderEntity;
+
+      if (
+        !(payment.entity && order.entity) ||
+        typeof payment.entity !== "object" ||
+        typeof order.entity !== "object"
+      ) {
+        throw new BadRequestException(
+          "Invalid payment or order entity structure",
+        );
+      }
+
+      const paymentEntity = payment.entity;
+      const orderEntity = order.entity;
+      const orderId = orderEntity.id;
+      const paymentId = paymentEntity.id;
+
+      if (!(orderId && paymentId)) {
+        throw new BadRequestException(
+          "Missing order_id or payment_id in webhook payload",
+        );
+      }
+
+      // Verify order status is 'paid'
+      if (orderEntity.status !== "paid") {
+        this.logger.warn(
+          `Order ${orderId} is not in 'paid' status: ${orderEntity.status}`,
+        );
+        return;
+      }
+
+      // Process the order paid event (similar to payment captured)
+      await this.paymentLifecycleService.processPaymentCaptured(
+        orderId,
+        paymentId,
+        eventId,
+      );
+
+      this.logger.log(
+        `Successfully processed order paid webhook for order ${orderId}, payment ${paymentId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to process order paid webhook: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`,
         error instanceof Error ? error.stack : undefined,
       );
       throw error;
@@ -252,87 +393,56 @@ export class WebhookHandlerService {
     payload: Record<string, unknown>,
     eventId: string,
   ): Promise<void> {
-    const payment = payload.payment as WebhookPayload["payment"];
+    // Razorpay webhooks have a nested structure with payment in the payload
+    const paymentData = payload.payload
+      ? (payload.payload as Record<string, unknown>).payment
+      : null;
 
-    if (!payment) {
+    if (!paymentData || typeof paymentData !== "object") {
       this.logger.warn("Payment failed webhook with missing payment data");
       throw new BadRequestException("Missing payment data in webhook payload");
     }
 
     try {
-      // Extract order ID from payment
-      const orderId = payment.entity.order_id;
+      const payment = paymentData as PaymentEntity;
 
-      if (!orderId) {
-        this.logger.warn("Payment failed webhook with missing order ID");
-        throw new BadRequestException("Missing order ID in webhook payload");
+      if (!payment.entity || typeof payment.entity !== "object") {
+        throw new BadRequestException("Invalid payment entity structure");
       }
+
+      const paymentEntity = payment.entity;
+      const orderId = paymentEntity.order_id;
+      const paymentId = paymentEntity.id;
+
+      if (!(orderId && paymentId)) {
+        throw new BadRequestException(
+          "Missing order_id or payment_id in webhook payload",
+        );
+      }
+
+      // Extract failure details
+      const failureDetails = {
+        errorCode: paymentEntity.error_code,
+        errorDescription: paymentEntity.error_description,
+        errorSource: paymentEntity.error_source,
+        errorStep: paymentEntity.error_step,
+        errorReason: paymentEntity.error_reason,
+      };
 
       // Process the payment failed event
       await this.paymentLifecycleService.processPaymentFailed(
         orderId,
-        payment.entity.id,
-        eventId,
-        {
-          error: payment.entity.error_code,
-          description: payment.entity.error_description,
-          reason: payment.entity.error_reason,
-          source: payment.entity.error_source,
-          step: payment.entity.error_step,
-        },
-      );
-
-      this.logger.log(
-        `Successfully processed payment failed webhook for order ${orderId}`,
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to process payment failed webhook: ${error instanceof Error ? error.message : "Unknown error"}`,
-        error instanceof Error ? error.stack : undefined,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Handle refund created webhooks
-   * @param payload Webhook payload
-   * @param eventId Webhook event ID
-   */
-  private async handleRefundCreated(
-    payload: Record<string, unknown>,
-    eventId: string,
-  ): Promise<void> {
-    const refund = payload.refund as WebhookPayload["refund"];
-    const payment = payload.payment as WebhookPayload["payment"];
-
-    if (!(refund && payment)) {
-      this.logger.warn(
-        "Refund created webhook with missing refund or payment data",
-      );
-      throw new BadRequestException(
-        "Missing refund or payment data in webhook payload",
-      );
-    }
-
-    try {
-      const paymentId = payment.entity.id;
-      const refundId = refund.entity.id;
-
-      // Process the refund created event
-      await this.refundService.processRefundCreated(
         paymentId,
-        refundId,
         eventId,
-        refund.entity,
+        failureDetails,
       );
 
       this.logger.log(
-        `Successfully processed refund created webhook for payment ${paymentId}, refund ${refundId}`,
+        `Successfully processed payment failed webhook for order ${orderId}, payment ${paymentId}`,
       );
     } catch (error) {
       this.logger.error(
-        `Failed to process refund created webhook: ${
+        `Failed to process payment failed webhook: ${
           error instanceof Error ? error.message : "Unknown error"
         }`,
         error instanceof Error ? error.stack : undefined,
@@ -350,19 +460,38 @@ export class WebhookHandlerService {
     payload: Record<string, unknown>,
     eventId: string,
   ): Promise<void> {
-    const refund = payload.refund as WebhookPayload["refund"];
-    const payment = payload.payment as WebhookPayload["payment"];
+    // Razorpay webhooks have a nested structure with refund and payment in the payload
+    const payloadData = payload.payload as Record<string, unknown> | undefined;
+    if (!payloadData) {
+      this.logger.warn("Refund processed webhook with missing payload data");
+      throw new BadRequestException("Missing payload data in webhook");
+    }
 
-    if (!(refund && payment)) {
-      this.logger.warn(
-        "Refund processed webhook with missing refund or payment data",
-      );
-      throw new BadRequestException(
-        "Missing refund or payment data in webhook payload",
-      );
+    const refundData = payloadData.refund;
+    const paymentData = payloadData.payment;
+
+    if (
+      !(refundData && paymentData) ||
+      typeof refundData !== "object" ||
+      typeof paymentData !== "object"
+    ) {
+      throw new BadRequestException("Invalid refund or payment data structure");
     }
 
     try {
+      const refund = refundData as RefundEntity;
+      const payment = paymentData as PaymentEntity;
+
+      if (
+        !(refund.entity && payment.entity) ||
+        typeof refund.entity !== "object" ||
+        typeof payment.entity !== "object"
+      ) {
+        throw new BadRequestException(
+          "Invalid refund or payment entity structure",
+        );
+      }
+
       const paymentId = payment.entity.id;
       const refundId = refund.entity.id;
 
@@ -397,19 +526,38 @@ export class WebhookHandlerService {
     payload: Record<string, unknown>,
     eventId: string,
   ): Promise<void> {
-    const refund = payload.refund as WebhookPayload["refund"];
-    const payment = payload.payment as WebhookPayload["payment"];
+    // Razorpay webhooks have a nested structure with refund and payment in the payload
+    const payloadData = payload.payload as Record<string, unknown> | undefined;
+    if (!payloadData) {
+      this.logger.warn("Refund failed webhook with missing payload data");
+      throw new BadRequestException("Missing payload data in webhook");
+    }
 
-    if (!(refund && payment)) {
-      this.logger.warn(
-        "Refund failed webhook with missing refund or payment data",
-      );
-      throw new BadRequestException(
-        "Missing refund or payment data in webhook payload",
-      );
+    const refundData = payloadData.refund;
+    const paymentData = payloadData.payment;
+
+    if (
+      !(refundData && paymentData) ||
+      typeof refundData !== "object" ||
+      typeof paymentData !== "object"
+    ) {
+      throw new BadRequestException("Invalid refund or payment data structure");
     }
 
     try {
+      const refund = refundData as RefundEntity;
+      const payment = paymentData as PaymentEntity;
+
+      if (
+        !(refund.entity && payment.entity) ||
+        typeof refund.entity !== "object" ||
+        typeof payment.entity !== "object"
+      ) {
+        throw new BadRequestException(
+          "Invalid refund or payment entity structure",
+        );
+      }
+
       const paymentId = payment.entity.id;
       const refundId = refund.entity.id;
 

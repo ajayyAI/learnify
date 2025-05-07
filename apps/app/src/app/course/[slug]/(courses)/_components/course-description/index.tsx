@@ -13,7 +13,7 @@ interface CourseDescriptionProps {
 export const CourseDescription: FC<CourseDescriptionProps> = ({ slug }) => {
   const { data: course, isLoading } = useCourseBySlug({
     slug,
-    options: { includeRelations: false },
+    options: { includeRelations: true },
   });
 
   if (isLoading || !course) {

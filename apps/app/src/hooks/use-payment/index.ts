@@ -1,53 +1,158 @@
 'use client';
 
-import { useSession } from '@/lib/auth-client';
 import {
+  type PaymentStatusResponse,
+  type PaymentVerificationRequest,
   getPaymentStatus,
-  initiatePayment,
-  verifyPayment,
+  initiatePayment as initiatePaymentApi,
+  verifyPayment as verifyPaymentApi,
 } from '@/services/payment-service';
 import { toast } from '@learnify/design-system/components/ui/sonner';
+import { EnrollmentStatus, PaymentStatus } from '@learnify/types';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * Razorpay response interface
+ * Simple logger utility to avoid direct console usage
+ * Only logs in non-production environments
  */
-interface RazorpayResponse {
-  razorpay_payment_id: string;
-  razorpay_order_id: string;
-  razorpay_signature: string;
+const logger = {
+  error: (message: string, error?: unknown): void => {
+    if (process.env.NODE_ENV !== 'production') {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.error(message, error);
+    }
+  },
+  warn: (message: string, error?: unknown): void => {
+    if (process.env.NODE_ENV !== 'production') {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.warn(message, error);
+    }
+  },
+};
+
+/**
+ * Configuration options for the payment hook
+ */
+interface PaymentConfig {
+  /** Maximum number of polling attempts */
+  maxPollingAttempts: number;
+  /** Initial polling interval in milliseconds */
+  initialPollingInterval: number;
+  /** Maximum polling interval in milliseconds */
+  maxPollingInterval: number;
+  /** Backoff factor for exponential backoff */
+  backoffFactor: number;
+  /** Maximum consecutive errors before stopping polling */
+  maxConsecutiveErrors: number;
 }
 
 /**
- * Payment hook for handling Razorpay integration with webhook-based verification
+ * Payment hook state
  */
-export const usePayment = (courseSlug: string) => {
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isVerifying, setIsVerifying] = useState<boolean>(false);
-  const [isPolling, setIsPolling] = useState<boolean>(false);
-  const [isRazorpayLoaded, setIsRazorpayLoaded] = useState<boolean>(false);
-  const [paymentId, setPaymentId] = useState<string | null>(null);
-  const router = useRouter();
-  const { data: session } = useSession();
+interface PaymentState {
+  /** Whether payment is being initiated */
+  isInitiating: boolean;
+  /** Whether payment is being verified */
+  isVerifying: boolean;
+  /** Whether payment status is being polled */
+  isPolling: boolean;
+  /** Whether any payment operation is in progress */
+  isLoading: boolean;
+  /** Current payment ID being processed */
+  currentPaymentId: string | null;
+  /** Current payment status */
+  paymentStatus: PaymentStatusResponse | null;
+}
 
-  // Check if Razorpay is already available in the window object
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.Razorpay) {
-      setIsRazorpayLoaded(true);
+/**
+ * Default configuration for payment polling
+ */
+const DEFAULT_CONFIG: PaymentConfig = {
+  maxPollingAttempts: 15,
+  initialPollingInterval: 2000,
+  maxPollingInterval: 10000,
+  backoffFactor: 1.5,
+  maxConsecutiveErrors: 3,
+};
+
+/**
+ * Hook for handling payment operations
+ * @param courseSlug - Course slug for redirection after payment
+ * @param config - Optional configuration for polling behavior
+ */
+export const usePayment = (
+  courseSlug: string,
+  config: Partial<PaymentConfig> = {}
+) => {
+  const router = useRouter();
+
+  // Merge default config with user-provided config
+  const paymentConfig = { ...DEFAULT_CONFIG, ...config };
+
+  // Payment state
+  const [state, setState] = useState<PaymentState>({
+    isInitiating: false,
+    isVerifying: false,
+    isPolling: false,
+    isLoading: false,
+    currentPaymentId: null,
+    paymentStatus: null,
+  });
+
+  // Refs for polling control
+  const pollingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const attemptCountRef = useRef<number>(0);
+  const consecutiveErrorsRef = useRef<number>(0);
+
+  /**
+   * Clean up polling resources
+   */
+  const cleanupPolling = useCallback(() => {
+    if (pollingTimeoutRef.current) {
+      clearTimeout(pollingTimeoutRef.current);
+      pollingTimeoutRef.current = null;
     }
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+
+    attemptCountRef.current = 0;
+    consecutiveErrorsRef.current = 0;
   }, []);
 
   /**
-   * Show error toast with appropriate message
+   * Reset all payment state
+   */
+  const resetState = useCallback(() => {
+    cleanupPolling();
+    setState({
+      isInitiating: false,
+      isVerifying: false,
+      isPolling: false,
+      isLoading: false,
+      currentPaymentId: null,
+      paymentStatus: null,
+    });
+  }, [cleanupPolling]);
+
+  /**
+   * Update specific payment state properties
+   */
+  const updateState = useCallback((updates: Partial<PaymentState>) => {
+    setState((prev) => ({ ...prev, ...updates }));
+  }, []);
+
+  /**
+   * Show error toast with consistent formatting
    */
   const showErrorToast = useCallback(
     (error: unknown, message: string): void => {
       // Log error for debugging
-      if (process.env.NODE_ENV !== 'production') {
-        // biome-ignore lint/suspicious/noConsole: Error logging for debugging
-        console.error(message, error);
-      }
+      logger.error(message, error);
 
       // Show error message
       toast.error(
@@ -61,321 +166,410 @@ export const usePayment = (courseSlug: string) => {
   );
 
   /**
-   * Check if Razorpay is loaded and ready
+   * Check if Razorpay is ready to use
    */
   const checkRazorpayReady = useCallback((): boolean => {
-    if (
-      !isRazorpayLoaded &&
-      typeof window !== 'undefined' &&
-      !window.Razorpay
-    ) {
-      toast.warning('Payment gateway is loading.', {
-        description: 'Please wait a moment and try again.',
-        duration: 3000,
+    if (typeof window === 'undefined' || !window.Razorpay) {
+      toast.error('Payment gateway not loaded', {
+        description: 'Please refresh the page and try again',
       });
       return false;
     }
     return true;
-  }, [isRazorpayLoaded]);
+  }, []);
+
+  /**
+   * Check if payment is complete based on status
+   */
+  const isPaymentComplete = useCallback(
+    (status: PaymentStatusResponse): boolean => {
+      return (
+        (status.status === PaymentStatus.COMPLETED ||
+          status.providerStatus === 'captured') &&
+        status.webhookProcessed &&
+        status.enrollmentStatus === EnrollmentStatus.ACTIVE
+      );
+    },
+    []
+  );
+
+  /**
+   * Handle successful payment completion
+   */
+  const handlePaymentSuccess = useCallback(() => {
+    cleanupPolling();
+    updateState({
+      isPolling: false,
+      isVerifying: false,
+      isLoading: false,
+    });
+
+    toast.success('Payment confirmed!', {
+      description: 'You have been enrolled in the course.',
+      duration: 5000,
+    });
+
+    router.push(`/course/${courseSlug}`);
+    router.refresh();
+  }, [cleanupPolling, courseSlug, router, updateState]);
+
+  /**
+   * Handle payment failure
+   */
+  const handlePaymentFailure = useCallback(() => {
+    cleanupPolling();
+    updateState({
+      isPolling: false,
+      isVerifying: false,
+      isLoading: false,
+    });
+
+    toast.error('Payment failed', {
+      description: 'Your payment was declined or failed to process.',
+      duration: 5000,
+    });
+  }, [cleanupPolling, updateState]);
+
+  /**
+   * Handle pending payment state
+   */
+  const handlePendingPayment = useCallback(
+    (status: PaymentStatusResponse) => {
+      cleanupPolling();
+      updateState({
+        isPolling: false,
+        isVerifying: false,
+        isLoading: false,
+      });
+
+      const message =
+        status.clientVerified && !status.webhookProcessed
+          ? 'Your payment is being processed. You will be enrolled shortly.'
+          : 'Payment status is being confirmed. Please check back in a few minutes.';
+
+      toast.info('Payment processing', {
+        description: message,
+        duration: 8000,
+      });
+    },
+    [cleanupPolling, updateState]
+  );
+
+  /**
+   * Verify payment with backend after Razorpay callback
+   */
+  const verifyPayment = useCallback(
+    async (data: PaymentVerificationRequest): Promise<string | null> => {
+      updateState({ isVerifying: true });
+
+      try {
+        const response = await verifyPaymentApi(data);
+        if (!response.success || !response.data) {
+          throw new Error('Payment verification failed');
+        }
+        return response.data.id;
+      } catch (error) {
+        showErrorToast(error, 'Payment verification failed');
+        updateState({ isVerifying: false, isLoading: false });
+        return null;
+      }
+    },
+    [showErrorToast, updateState]
+  );
+
+  /**
+   * Fetch current payment status from API
+   */
+  const fetchPaymentStatus = useCallback(
+    async (paymentId: string): Promise<PaymentStatusResponse | null> => {
+      // Create new abort controller for this request
+      abortControllerRef.current = new AbortController();
+
+      try {
+        const response = await getPaymentStatus(paymentId);
+
+        if (!response.success || !response.data) {
+          throw new Error('Failed to fetch payment status');
+        }
+
+        // Reset error counter on successful fetch
+        consecutiveErrorsRef.current = 0;
+
+        return response.data;
+      } catch (error) {
+        // Ignore aborted requests
+        if (error instanceof Error && error.name === 'AbortError') {
+          return null;
+        }
+
+        // Increment consecutive error counter
+        consecutiveErrorsRef.current++;
+
+        // Only show error toast if we've hit the threshold
+        if (
+          consecutiveErrorsRef.current >= paymentConfig.maxConsecutiveErrors
+        ) {
+          showErrorToast(error, 'Failed to check payment status');
+        } else {
+          logger.warn('Payment status check failed, retrying...', error);
+        }
+
+        return null;
+      }
+    },
+    [paymentConfig.maxConsecutiveErrors, showErrorToast]
+  );
 
   /**
    * Poll for payment status updates
    * This is necessary because payment completion happens asynchronously via webhooks
    */
   const pollPaymentStatus = useCallback(
-    async (id: string, maxAttempts = 10): Promise<void> => {
-      if (!id) return;
+    async (paymentId: string): Promise<void> => {
+      if (!paymentId) return;
 
-      setIsPolling(true);
-      let attempts = 0;
-      let isEnrolled = false;
+      // Update state to indicate polling has started
+      updateState({
+        isPolling: true,
+        currentPaymentId: paymentId,
+      });
 
-      // Define payment status type for better type safety
-      type PaymentStatus = {
-        id: string;
-        status: string;
-        providerStatus?: string;
-        clientVerified: boolean;
-        webhookProcessed: boolean;
-        enrollmentStatus?: string;
-        userId: string;
-      };
+      // Reset attempt counter
+      attemptCountRef.current = 0;
 
-      // Check if payment is complete and enrollment is active
-      const checkPaymentComplete = (status: PaymentStatus): boolean =>
-        (status.status === 'COMPLETED' ||
-          status.providerStatus === 'captured') &&
-        status.webhookProcessed &&
-        status.enrollmentStatus === 'ACTIVE';
+      // Check initial status before starting polling
+      try {
+        const initialStatus = await fetchPaymentStatus(paymentId);
 
-      // Handle successful payment completion
-      const handleSuccess = (): void => {
-        setIsPolling(false);
-        setIsVerifying(false);
-        isEnrolled = true;
-
-        toast.success('Payment confirmed!', {
-          description: 'You have been enrolled in the course.',
-          duration: 5000,
-        });
-
-        router.push(`/course/${courseSlug}`);
-        router.refresh();
-      };
-
-      // Handle payment failure
-      const handleFailure = (): void => {
-        setIsPolling(false);
-        setIsVerifying(false);
-        throw new Error('Payment failed or was declined');
-      };
-
-      // Handle pending payment status after max attempts
-      const handlePending = (status: PaymentStatus): void => {
-        setIsPolling(false);
-
-        if (status.clientVerified && !status.webhookProcessed) {
-          toast.info('Your payment is being processed.', {
-            description: 'You will be enrolled shortly.',
-            duration: 8000,
-          });
-        } else {
-          toast.info('Payment status is being confirmed.', {
-            description: 'Please check back in a few minutes.',
-            duration: 8000,
-          });
-        }
-
-        setIsVerifying(false);
-      };
-
-      // Fetch current payment status from API
-      const fetchPaymentStatus = async (): Promise<PaymentStatus | null> => {
-        try {
-          const response = await getPaymentStatus(id);
-
-          if (!response || !response.data) {
-            throw new Error('Failed to fetch payment status');
-          }
-
-          return response.data;
-        } catch (error) {
-          showErrorToast(error, 'Failed to check payment status');
-          return null;
-        }
-      };
-
-      // Process a single poll attempt
-      const processPollAttempt = async (): Promise<boolean> => {
-        const status = await fetchPaymentStatus();
-
-        if (!status) {
-          setIsPolling(false);
-          setIsVerifying(false);
-          return false;
-        }
-
-        // Check for completed payment
-        if (checkPaymentComplete(status)) {
-          handleSuccess();
-          return false;
-        }
-
-        // Check for failed payment
-        if (status.status === 'FAILED') {
-          handleFailure();
-          return false;
-        }
-
-        // Check if we've reached max attempts
-        if (++attempts >= maxAttempts) {
-          handlePending(status);
-          return false;
-        }
-
-        // Continue polling
-        return true;
-      };
-
-      // Main polling loop
-      const poll = async (): Promise<void> => {
-        const shouldContinue = await processPollAttempt();
-
-        if (!shouldContinue) {
+        // If payment is already complete, handle success and exit
+        if (initialStatus && isPaymentComplete(initialStatus)) {
+          handlePaymentSuccess();
           return;
         }
 
-        // Wait before next poll
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        // Store the initial status
+        updateState({ paymentStatus: initialStatus });
 
-        // Continue polling
-        await poll();
-      };
-
-      try {
-        await poll();
-      } finally {
-        // If enrolled successfully, we're done
-        if (isEnrolled) {
-          setIsLoading(false);
-        } else {
-          // If we got here, polling completed without enrollment confirmation
-          setIsLoading(false);
-        }
-      }
-    },
-    [courseSlug, router, showErrorToast]
-  );
-
-  /**
-   * Handle payment verification after user completes payment
-   */
-  const handlePaymentVerification = useCallback(
-    async (response: RazorpayResponse): Promise<void> => {
-      setIsVerifying(true);
-
-      try {
-        // Show immediate feedback
-        toast.loading('Verifying your payment...', {
-          id: 'payment-verification',
-        });
-
-        // Verify payment with backend
-        const verificationResponse = await verifyPayment({
-          razorpayOrderId: response.razorpay_order_id,
-          razorpayPaymentId: response.razorpay_payment_id,
-          razorpaySignature: response.razorpay_signature,
-        });
-
-        if (!verificationResponse || !verificationResponse.data) {
-          toast.dismiss('payment-verification');
-          throw new Error('Payment verification failed');
-        }
-
-        // Get the payment ID from the verification response
-        const verifiedPaymentId = verificationResponse.data.id;
-
-        // Store payment ID for status polling if not already set
-        if (!paymentId && verifiedPaymentId) {
-          setPaymentId(verifiedPaymentId);
-        }
-
-        // Update toast to show we're waiting for confirmation
-        toast.success('Payment received! Confirming enrollment...', {
-          id: 'payment-verification',
-          duration: 5000,
-        });
-
-        // Start polling for payment status updates
-        // This is necessary because the actual payment confirmation happens via webhooks
-        const idToUse = paymentId || verifiedPaymentId;
-        if (idToUse) {
-          await pollPaymentStatus(idToUse);
-        } else {
-          throw new Error('No payment ID available for status polling');
-        }
+        // Start polling if payment is not complete
+        pollNextAttempt(paymentId);
       } catch (error) {
-        toast.dismiss('payment-verification');
-        showErrorToast(error, 'Payment verification failed');
-        setIsVerifying(false);
-        setIsLoading(false);
+        showErrorToast(error, 'Error checking payment status');
+        updateState({
+          isPolling: false,
+          isVerifying: false,
+          isLoading: false,
+        });
       }
     },
-    [paymentId, pollPaymentStatus, showErrorToast]
+    [
+      fetchPaymentStatus,
+      handlePaymentSuccess,
+      isPaymentComplete,
+      showErrorToast,
+      updateState,
+    ]
   );
 
   /**
-   * Configure and open Razorpay payment modal
+   * Schedule the next polling attempt with exponential backoff
    */
-  const openRazorpayModal = useCallback(
-    (
-      razorpay: {
-        orderId: string;
-        amount: number;
-        currency: string;
-      },
-      course: {
-        id: string;
-        title: string;
-        price: number;
-      },
-      id: string
-    ): void => {
-      // Store payment ID for status polling
-      setPaymentId(id);
+  const pollNextAttempt = useCallback(
+    async (paymentId: string) => {
+      // Check if we've reached max attempts
+      if (attemptCountRef.current >= paymentConfig.maxPollingAttempts) {
+        const finalStatus = await fetchPaymentStatus(paymentId);
 
-      // Configure Razorpay options
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: razorpay.amount,
-        currency: razorpay.currency,
-        name: 'Learnify',
-        description: `Enrollment for ${course.title}`,
-        order_id: razorpay.orderId,
-        retry: {
-          enabled: true,
-        },
-        handler: handlePaymentVerification,
-        prefill: {
-          name: session?.user?.name || '',
-          email: session?.user?.email || '',
-          contact: '',
-        },
-        theme: {
-          color: '#6e2fdc',
-        },
-        modal: {
-          ondismiss: () => {
-            // Only reset loading if we're not in verification phase
-            if (!isVerifying) {
-              setIsLoading(false);
-            }
-          },
-        },
-      };
+        if (finalStatus) {
+          handlePendingPayment(finalStatus);
+        } else {
+          updateState({
+            isPolling: false,
+            isVerifying: false,
+            isLoading: false,
+          });
+        }
+        return;
+      }
 
-      // Create new Razorpay instance and open payment modal
-      // biome-ignore lint/suspicious/noExplicitAny: Razorpay doesn't have official TypeScript definitions
-      const razorpayInstance = new (window.Razorpay as any)(options);
-      razorpayInstance.open();
+      // Increment attempt counter
+      attemptCountRef.current++;
+
+      // Calculate delay with exponential backoff and jitter
+      const baseDelay = Math.min(
+        paymentConfig.initialPollingInterval *
+          paymentConfig.backoffFactor ** (attemptCountRef.current - 1),
+        paymentConfig.maxPollingInterval
+      );
+      const jitter = baseDelay * 0.2 * (Math.random() * 2 - 1);
+      const delay = Math.floor(baseDelay + jitter);
+
+      // Schedule next poll
+      pollingTimeoutRef.current = setTimeout(async () => {
+        // Fetch current status
+        const status = await fetchPaymentStatus(paymentId);
+
+        // Update state with latest status
+        if (status) {
+          updateState({ paymentStatus: status });
+        }
+
+        // Process the status
+        if (!status) {
+          // Too many consecutive errors, stop polling
+          if (
+            consecutiveErrorsRef.current >= paymentConfig.maxConsecutiveErrors
+          ) {
+            updateState({
+              isPolling: false,
+              isVerifying: false,
+              isLoading: false,
+            });
+            return;
+          }
+
+          // Continue polling on error
+          pollNextAttempt(paymentId);
+        } else if (isPaymentComplete(status)) {
+          // Payment complete, handle success
+          handlePaymentSuccess();
+        } else if (status.status === PaymentStatus.FAILED) {
+          // Payment failed
+          handlePaymentFailure();
+        } else {
+          // Payment still pending, continue polling
+          pollNextAttempt(paymentId);
+        }
+      }, delay);
     },
-    [session?.user, isVerifying, handlePaymentVerification]
+    [
+      fetchPaymentStatus,
+      handlePaymentFailure,
+      handlePaymentSuccess,
+      handlePendingPayment,
+      isPaymentComplete,
+      paymentConfig.backoffFactor,
+      paymentConfig.initialPollingInterval,
+      paymentConfig.maxConsecutiveErrors,
+      paymentConfig.maxPollingAttempts,
+      paymentConfig.maxPollingInterval,
+      updateState,
+    ]
   );
 
   /**
-   * Initiate payment for a course
+   * Initiate payment process
    */
-  const initiatePaymentProcess = useCallback(
+  const initiatePayment = useCallback(
     async (courseId: string): Promise<void> => {
-      setIsLoading(true);
+      updateState({
+        isInitiating: true,
+        isLoading: true,
+      });
 
       try {
-        // Initiate payment with backend
-        const response = await initiatePayment(courseId);
+        // Step 1: Initiate payment with backend
+        const paymentResponse = await initiatePaymentApi(courseId);
 
-        if (!response || !response.data) {
+        if (!paymentResponse.success || !paymentResponse.data) {
           throw new Error('Failed to initiate payment');
         }
 
-        const { razorpay, course, paymentId } = response.data;
+        // Extract payment details from response
+        const { razorpay } = paymentResponse.data;
 
-        // Open Razorpay payment modal
-        openRazorpayModal(razorpay, course, paymentId);
+        // Verify Razorpay is loaded
+        if (!window.Razorpay) {
+          throw new Error('Payment gateway not loaded');
+        }
+
+        // Step 2: Open Razorpay payment modal
+        const razorpayOptions = {
+          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          amount: razorpay.amount,
+          currency: razorpay.currency,
+          name: 'learnify.io',
+          description: 'Course Enrollment',
+          order_id: razorpay.orderId,
+          handler: async (response: {
+            razorpay_payment_id: string;
+            razorpay_order_id: string;
+            razorpay_signature: string;
+          }) => {
+            // Step 3: Verify payment with backend
+            const verifiedPaymentId = await verifyPayment({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+
+            updateState({ isInitiating: false });
+
+            // Step 4: Poll for webhook confirmation if verification succeeded
+            if (verifiedPaymentId) {
+              await pollPaymentStatus(verifiedPaymentId);
+            } else {
+              updateState({ isLoading: false });
+            }
+          },
+          prefill: {
+            name: '',
+            email: '',
+            contact: '',
+          },
+          theme: {
+            color: '#3182CE',
+          },
+          modal: {
+            ondismiss: () => {
+              updateState({
+                isInitiating: false,
+                isLoading: false,
+              });
+            },
+          },
+        };
+
+        // Create and open Razorpay instance
+        const razorpayInstance = new window.Razorpay(razorpayOptions);
+        razorpayInstance.open();
+
+        // Handle payment cancellation
+        razorpayInstance.on('payment.cancel', () => {
+          updateState({
+            isInitiating: false,
+            isLoading: false,
+          });
+        });
       } catch (error) {
-        showErrorToast(error, 'Payment failed');
-        setIsLoading(false);
+        updateState({
+          isInitiating: false,
+          isLoading: false,
+        });
+        showErrorToast(error, 'Failed to initiate payment');
       }
     },
-    [openRazorpayModal, showErrorToast]
+    [pollPaymentStatus, showErrorToast, updateState, verifyPayment]
   );
 
+  // Clean up polling on unmount
+  useEffect(() => {
+    return () => {
+      cleanupPolling();
+    };
+  }, [cleanupPolling]);
+
   return {
-    isLoading,
-    isVerifying,
-    isPolling,
-    isRazorpayLoaded,
-    initiatePayment: initiatePaymentProcess,
+    // State
+    isInitiating: state.isInitiating,
+    isVerifying: state.isVerifying,
+    isPolling: state.isPolling,
+    isLoading: state.isLoading,
+    paymentStatus: state.paymentStatus,
+
+    // Actions
+    initiatePayment,
     checkRazorpayReady,
+    cancelPayment: resetState,
   };
 };
 

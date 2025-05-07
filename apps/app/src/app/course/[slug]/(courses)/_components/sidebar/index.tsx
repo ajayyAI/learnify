@@ -1,7 +1,6 @@
 'use client';
 
 import { GlassModal } from '@/components/global/glass-modal';
-import { GradientButton } from '@/components/global/gradient-button';
 import { VideoPlayer } from '@/components/global/video-player';
 import { useCourseBySlug } from '@/hooks/course';
 import { PlayCircle } from '@/icons';
@@ -9,10 +8,8 @@ import { calculateDiscountPercentage } from '@/lib/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
-import { CourseAccessStatus, type TransformedCourse } from '@learnify/types';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import { PaymentButton } from '../payment-button';
+import { EnrollmentButton } from '../enrollment-button';
 import CourseIncludes from './course-includes';
 
 interface CourseSidebarProps {
@@ -21,11 +18,9 @@ interface CourseSidebarProps {
 }
 
 export function CourseSidebar({ slug, className }: CourseSidebarProps) {
-  const router = useRouter();
-
   const { data: course, isLoading } = useCourseBySlug({
     slug,
-    options: { includeRelations: false },
+    options: { includeRelations: true },
   });
 
   if (isLoading || !course) {
@@ -161,27 +156,12 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
         </div>
 
         <div className="space-y-4">
-          {(course as TransformedCourse).accessStatus ===
-          CourseAccessStatus.ENROLLED ? (
-            <GradientButton
-              size="lg"
-              className="text-xl"
-              onClick={() => {
-                router.push(`/course/${course.slug}/lecture`);
-              }}
-            >
-              Watch Now
-            </GradientButton>
-          ) : (
-            <PaymentButton
-              courseId={course.id}
-              courseSlug={slug}
-              size="lg"
-              className="text-xl"
-            >
-              Enroll Now
-            </PaymentButton>
-          )}
+          <EnrollmentButton
+            courseId={course.id}
+            courseSlug={slug}
+            size="lg"
+            className="text-xl"
+          />
 
           <div className="flex flex-row items-center justify-center gap-2">
             <input

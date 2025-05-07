@@ -1,22 +1,33 @@
 import { apiClient } from '@/lib/api/api-client';
 import type { ApiClientResponse } from '@/lib/api/types';
+import type { EnrollmentStatus, PaymentStatus } from '@learnify/types';
 
 export const PAYMENT_BASE_PATH = '/api/v1/payments';
 
-// Payment interfaces based on the Prisma schema
+/**
+ * Payment metadata keys
+ */
+export enum PaymentMetadataKey {
+  CLIENT_VERIFIED = 'clientVerified',
+  WEBHOOK_PROCESSED = 'webhookProcessed',
+}
+
+/**
+ * Base payment response interface
+ */
 export interface PaymentResponse {
   id: string;
   userId: string;
   courseId?: string;
-  amount: number;
+  amount: string;
   currency: string;
   provider: string;
   providerPaymentId?: string;
-  status: string;
+  status: PaymentStatus;
   paymentType: string;
   metadata?: Record<string, unknown>;
   receiptUrl?: string;
-  refundedAmount?: number;
+  refundedAmount?: string;
   refundReason?: string;
   createdAt: string;
   updatedAt: string;
@@ -24,10 +35,34 @@ export interface PaymentResponse {
   refundedAt?: string;
 }
 
-// Type alias for immutability
-type ReadonlyPayment = Readonly<PaymentResponse>;
+/**
+ * Type alias for immutability
+ */
+export type ReadonlyPayment = Readonly<PaymentResponse>;
 
-// Payment initialization response type
+/**
+ * Payment status response interface
+ */
+export interface PaymentStatusResponse {
+  id: string;
+  userId: string;
+  status: PaymentStatus;
+  providerStatus?: string;
+  clientVerified: boolean;
+  webhookProcessed: boolean;
+  enrollmentStatus?: EnrollmentStatus;
+  amount: string;
+  currency: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string;
+  courseId?: string;
+  providerPaymentId?: string;
+}
+
+/**
+ * Payment initialization response type
+ */
 export interface PaymentInitResponse {
   paymentId: string;
   enrollmentId: string;
@@ -44,115 +79,104 @@ export interface PaymentInitResponse {
 }
 
 /**
- * Initiates a payment for a course
- * @param courseId - Course ID to purchase
- * @returns Payment initialization data with Razorpay order details
+ * Payment verification request interface
+ * Includes index signature to make it compatible with Record<string, unknown>
  */
-export const initiatePayment = async (
-  courseId: string
-): Promise<ApiClientResponse<PaymentInitResponse>> => {
-  return await apiClient<PaymentInitResponse>(PAYMENT_BASE_PATH, {
-    method: 'POST',
-    body: { courseId },
-  });
-};
-
-/**
- * Verifies a payment after Razorpay callback
- * @param verificationData - Payment verification data from Razorpay
- * @returns Verified payment details
- */
-export const verifyPayment = async (verificationData: {
+export interface PaymentVerificationRequest {
   razorpayOrderId: string;
   razorpayPaymentId: string;
   razorpaySignature: string;
-}): Promise<ApiClientResponse<ReadonlyPayment>> => {
-  return await apiClient<ReadonlyPayment>(`${PAYMENT_BASE_PATH}/verify`, {
-    method: 'POST',
-    body: verificationData,
-  });
-};
+  [key: string]: unknown;
+}
 
 /**
- * Gets payment details by ID
- * @param id - Payment ID
- * @returns Payment details
+ * Payment service for handling all payment-related API calls
  */
-export const getPaymentById = async (
-  id: string
-): Promise<ApiClientResponse<ReadonlyPayment>> => {
-  return await apiClient<ReadonlyPayment>(`${PAYMENT_BASE_PATH}/${id}`);
+export const paymentService = {
+  /**
+   * Initiates a payment for a course
+   * @param courseId - Course ID to purchase
+   * @returns Payment initialization data with Razorpay order details
+   */
+  initiatePayment: async (
+    courseId: string
+  ): Promise<ApiClientResponse<PaymentInitResponse>> => {
+    return await apiClient<PaymentInitResponse>(PAYMENT_BASE_PATH, {
+      method: 'POST',
+      body: { courseId },
+    });
+  },
+
+  /**
+   * Verifies a payment after Razorpay callback
+   * @param verificationData - Payment verification data from Razorpay
+   * @returns Verified payment details
+   */
+  verifyPayment: async (
+    verificationData: PaymentVerificationRequest
+  ): Promise<ApiClientResponse<ReadonlyPayment>> => {
+    return await apiClient<ReadonlyPayment>(`${PAYMENT_BASE_PATH}/verify`, {
+      method: 'POST',
+      body: verificationData,
+    });
+  },
+
+  /**
+   * Gets payment details by ID
+   * @param id - Payment ID
+   * @returns Payment details
+   */
+  getPaymentById: async (
+    id: string
+  ): Promise<ApiClientResponse<ReadonlyPayment>> => {
+    return await apiClient<ReadonlyPayment>(`${PAYMENT_BASE_PATH}/${id}`);
+  },
+
+  /**
+   * Gets payment status with webhook processing information
+   * @param id - Payment ID
+   * @returns Payment status with webhook and enrollment information
+   */
+  getPaymentStatus: async (
+    id: string
+  ): Promise<ApiClientResponse<PaymentStatusResponse>> => {
+    return await apiClient<PaymentStatusResponse>(
+      `${PAYMENT_BASE_PATH}/${id}/status`
+    );
+  },
+
+  /**
+   * Gets all payments for the current user
+   * @param params - Query parameters for filtering and pagination
+   * @returns Paginated list of payments
+   */
+  getUserPayments: async (params?: {
+    page?: number;
+    limit?: number;
+    status?: PaymentStatus;
+  }): Promise<
+    ApiClientResponse<{
+      items: ReadonlyPayment[];
+      pagination: {
+        totalItems: number;
+        itemCount: number;
+        itemsPerPage: number;
+        totalPages: number;
+        currentPage: number;
+      };
+    }>
+  > => {
+    return await apiClient(`${PAYMENT_BASE_PATH}`, {
+      params,
+    });
+  },
 };
 
-/**
- * Gets payment status with webhook processing information
- * @param id - Payment ID
- * @returns Payment status with webhook and enrollment information
- */
-export const getPaymentStatus = async (
-  id: string
-): Promise<
-  ApiClientResponse<{
-    id: string;
-    status: string;
-    providerStatus?: string;
-    clientVerified: boolean;
-    webhookProcessed: boolean;
-    enrollmentStatus?: string;
-    userId: string;
-  }>
-> => {
-  const response = await apiClient<{
-    id: string;
-    status: string;
-    providerStatus?: string;
-    metadata?: Record<string, unknown>;
-    userId: string;
-    enrollment?: {
-      status: string;
-    };
-  }>(`${PAYMENT_BASE_PATH}/${id}/status`);
-
-  if (!response.data) {
-    throw new Error('Payment status not found');
-  }
-
-  return {
-    ...response,
-    data: {
-      id: response.data.id,
-      status: response.data.status,
-      providerStatus: response.data.providerStatus,
-      clientVerified: response.data.metadata?.clientVerified === true,
-      webhookProcessed: response.data.metadata?.webhookProcessed === true,
-      enrollmentStatus: response.data.enrollment?.status,
-      userId: response.data.userId,
-    },
-  };
-};
-
-/**
- * Gets all payments for the current user
- * @param params - Query parameters for filtering and pagination
- * @returns Paginated list of payments
- */
-export const getUserPayments = async (params?: {
-  page?: number;
-  limit?: number;
-  status?: string;
-}): Promise<
-  ApiClientResponse<{
-    items: ReadonlyPayment[];
-    pagination: {
-      totalItems: number;
-      itemCount: number;
-      itemsPerPage: number;
-      totalPages: number;
-      currentPage: number;
-    };
-  }>
-> => {
-  return await apiClient(`${PAYMENT_BASE_PATH}`, {
-    params,
-  });
-};
+// Export individual functions for backward compatibility
+export const {
+  initiatePayment,
+  verifyPayment,
+  getPaymentById,
+  getPaymentStatus,
+  getUserPayments,
+} = paymentService;

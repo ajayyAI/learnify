@@ -639,85 +639,79 @@ export class PaymentLifecycleService {
    * @returns Payment status details
    */
   async getPaymentStatus(paymentId: string) {
-    const payment = await this.prisma.payment.findUnique({
-      where: { id: paymentId },
-      include: {
-        enrollment: true,
-      },
-    });
+    try {
+      const payment = await this.prisma.payment.findUnique({
+        where: { id: paymentId },
+        include: {
+          enrollment: true,
+        },
+      });
 
-    if (!payment) {
-      throw new NotFoundException(`Payment with ID ${paymentId} not found`);
-    }
+      if (!payment) {
+        throw new NotFoundException(`Payment with ID ${paymentId} not found`);
+      }
 
-    // If payment is pending but client verified, check with provider
-    if (
-      payment.status === PaymentStatus.PENDING &&
-      payment.providerPaymentId &&
-      (payment.metadata as PaymentMetadata)?.[PAYMENT_METADATA.CLIENT_VERIFIED]
-    ) {
-      try {
-        const provider = this.getProvider(payment.provider);
-        const paymentDetails = await provider.fetchPayment(
-          payment.providerPaymentId,
-        );
-
-        // Return enhanced status info
-        return {
-          id: payment.id,
-          status: payment.status,
-          providerStatus: paymentDetails.status,
-          clientVerified: true,
-          webhookProcessed: (payment.metadata as PaymentMetadata)?.[
-            PAYMENT_METADATA.WEBHOOK_PROCESSED
-          ],
-          enrollmentStatus: payment.enrollment?.status,
-          amount: payment.amount,
-          currency: payment.currency,
-          createdAt: payment.createdAt,
-          updatedAt: payment.updatedAt,
-          completedAt: payment.completedAt,
-          userId: payment.userId,
-        };
-      } catch (_error) {
-        // If provider check fails, return basic status
-        return {
-          id: payment.id,
-          userId: payment.userId,
-          status: payment.status,
-          clientVerified: (payment.metadata as PaymentMetadata)?.[
+      // Base response object with all common fields
+      const baseResponse = {
+        id: payment.id,
+        userId: payment.userId,
+        status: payment.status,
+        clientVerified: Boolean(
+          (payment.metadata as PaymentMetadata)?.[
             PAYMENT_METADATA.CLIENT_VERIFIED
           ],
-          webhookProcessed: (payment.metadata as PaymentMetadata)?.[
+        ),
+        webhookProcessed: Boolean(
+          (payment.metadata as PaymentMetadata)?.[
             PAYMENT_METADATA.WEBHOOK_PROCESSED
           ],
-          enrollmentStatus: payment.enrollment?.status,
-          amount: payment.amount,
-          currency: payment.currency,
-          createdAt: payment.createdAt,
-          updatedAt: payment.updatedAt,
-          completedAt: payment.completedAt,
-        };
-      }
-    }
+        ),
+        enrollmentStatus: payment.enrollment?.status,
+        amount: payment.amount,
+        currency: payment.currency,
+        createdAt: payment.createdAt,
+        updatedAt: payment.updatedAt,
+        completedAt: payment.completedAt,
+        courseId: payment.courseId,
+        providerPaymentId: payment.providerPaymentId,
+      };
 
-    // Return basic status for non-pending or non-verified payments
-    return {
-      id: payment.id,
-      status: payment.status,
-      clientVerified: (payment.metadata as PaymentMetadata)?.[
-        PAYMENT_METADATA.CLIENT_VERIFIED
-      ],
-      webhookProcessed: (payment.metadata as PaymentMetadata)?.[
-        PAYMENT_METADATA.WEBHOOK_PROCESSED
-      ],
-      enrollmentStatus: payment.enrollment?.status,
-      amount: payment.amount,
-      currency: payment.currency,
-      createdAt: payment.createdAt,
-      updatedAt: payment.updatedAt,
-      completedAt: payment.completedAt,
-    };
+      // If payment is pending but client verified, check with provider
+      if (
+        payment.status === PaymentStatus.PENDING &&
+        payment.providerPaymentId &&
+        (payment.metadata as PaymentMetadata)?.[
+          PAYMENT_METADATA.CLIENT_VERIFIED
+        ]
+      ) {
+        try {
+          const provider = this.getProvider(payment.provider);
+          const paymentDetails = await provider.fetchPayment(
+            payment.providerPaymentId,
+          );
+
+          // Return enhanced status info with provider details
+          return {
+            ...baseResponse,
+            providerStatus: paymentDetails.status,
+          };
+        } catch (error) {
+          this.logger.warn(
+            `Failed to fetch payment details from provider for payment ${paymentId}: ${
+              error instanceof Error ? error.message : "Unknown error"
+            }`,
+          );
+
+          // Return base response without provider details
+          return baseResponse;
+        }
+      }
+
+      // Return base response for non-pending or non-verified payments
+      return baseResponse;
+    } catch (error) {
+      throw error;
+    }
   }
 
   /**
