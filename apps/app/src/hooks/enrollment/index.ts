@@ -2,7 +2,10 @@
 
 import { ENROLLMENT_KEYS } from '@/constants/queries';
 import type { PaginationMeta } from '@/lib/api/types';
-import { getMyEnrollments } from '@/services/enrollment-service';
+import {
+  getAllEnrollments,
+  getMyEnrollments,
+} from '@/services/enrollment-service';
 import type { EnrolledCourseWithDetails } from '@/types';
 import { type QueryKey, useQuery } from '@tanstack/react-query';
 
@@ -38,6 +41,39 @@ export const useMyEnrollments = (params?: {
     queryKey: myEnrollmentsQueryKey(params),
     queryFn: async () => {
       const response = await getMyEnrollments(params);
+
+      if (!response.success || !response.data) {
+        throw new Error(response.error ?? 'Failed to fetch enrollments');
+      }
+
+      return {
+        enrollments: response.data.items,
+        pagination: response.data.pagination,
+      };
+    },
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
+  });
+};
+
+export const useGetAllEnrollments = (params?: {
+  skip?: number;
+  take?: number;
+  orderByField?:
+    | 'enrolledAt'
+    | 'lastAccessedAt'
+    | 'progressPercentage'
+    | 'updatedAt';
+  orderByDirection?: 'asc' | 'desc';
+  status?: string;
+}) => {
+  return useQuery<
+    { enrollments: EnrolledCourseWithDetails[]; pagination: PaginationMeta },
+    Error
+  >({
+    queryKey: params ? [...enrollmentsQueryKey, params] : enrollmentsQueryKey,
+    queryFn: async () => {
+      const response = await getAllEnrollments(params);
 
       if (!response.success || !response.data) {
         throw new Error(response.error ?? 'Failed to fetch enrollments');

@@ -90,6 +90,17 @@ export interface PaymentVerificationRequest {
 }
 
 /**
+ * Refund request interface
+ * Includes index signature to make it compatible with Record<string, unknown>
+ */
+export interface RefundRequest {
+  amount?: number;
+  reason: string;
+  instant?: boolean;
+  [key: string]: unknown;
+}
+
+/**
  * Payment service for handling all payment-related API calls
  */
 export const paymentService = {
@@ -170,6 +181,25 @@ export const paymentService = {
       params,
     });
   },
+
+  /**
+   * Initiates a refund for a payment
+   * @param paymentId - Payment ID to refund
+   * @param refundData - Refund details including reason, optional amount, and instant flag
+   * @returns Refund details
+   */
+  initiateRefund: async (
+    paymentId: string,
+    refundData: RefundRequest
+  ): Promise<ApiClientResponse<ReadonlyPayment>> => {
+    return await apiClient<ReadonlyPayment>(
+      `${PAYMENT_BASE_PATH}/${paymentId}/refund`,
+      {
+        method: 'POST',
+        body: refundData,
+      }
+    );
+  },
 };
 
 // Export individual functions for backward compatibility
@@ -179,4 +209,5 @@ export const {
   getPaymentById,
   getPaymentStatus,
   getUserPayments,
+  initiateRefund,
 } = paymentService;

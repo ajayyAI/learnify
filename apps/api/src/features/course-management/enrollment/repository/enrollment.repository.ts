@@ -165,7 +165,28 @@ export class EnrollmentRepository extends BaseRepository {
     const total = await this.prisma.enrollment.count({ where });
 
     // Define select object for included relations
-    const include: Prisma.EnrollmentInclude = {};
+    const include: Prisma.EnrollmentInclude = {
+      course: {
+        select: {
+          id: true,
+          title: true,
+        },
+      },
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+      payment: {
+        select: {
+          id: true,
+          status: true,
+          amount: true,
+        },
+      },
+    };
 
     if (includeCertificate) {
       include.certificate = {

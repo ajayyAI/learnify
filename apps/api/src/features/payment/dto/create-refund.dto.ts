@@ -5,12 +5,6 @@ import { z } from "zod";
  * Schema for creating a refund
  */
 export const CreateRefundSchema = z.object({
-  paymentId: z
-    .string()
-    .trim()
-    .min(1, { message: "Provider payment ID to refund is required" })
-    .describe("Provider payment ID to refund (e.g. pay_JE8DfUQxNhgVkM)"),
-
   amount: z
     .number()
     .min(1, { message: "Amount must be at least 1" })

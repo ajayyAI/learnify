@@ -5,6 +5,7 @@ import {
   type OnChangeFn,
   type PaginationState,
   type SortingState,
+  type Updater,
   type VisibilityState,
   flexRender,
   getCoreRowModel,
@@ -41,8 +42,12 @@ export function DataTable<TData, TValue>({
   onRowSelectionChange,
   serverPagination,
   onPaginationChange,
+  sorting: externalSorting,
+  onSortingChange,
 }: DataTableProps<TData, TValue>) {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [sorting, setSorting] = React.useState<SortingState>(
+    externalSorting || []
+  );
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
@@ -125,6 +130,18 @@ export function DataTable<TData, TValue>({
     return columns;
   }, [columns, showRowSelection]);
 
+  // Add a handler for sorting changes
+  const handleSortingChange = React.useCallback(
+    (updater: Updater<SortingState>) => {
+      setSorting(updater);
+      if (onSortingChange) {
+        onSortingChange(updater);
+      }
+    },
+    [onSortingChange]
+  );
+
+  // Update the useReactTable call to use the handler
   const table = useReactTable({
     data: memoizedData,
     columns: memoizedColumns,
@@ -143,7 +160,7 @@ export function DataTable<TData, TValue>({
       onRowSelectionChange?.(updatedRowSelection);
     },
     onPaginationChange: handlePaginationChange,
-    onSortingChange: setSorting,
+    onSortingChange: handleSortingChange,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),

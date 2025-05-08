@@ -2,6 +2,7 @@ import type {
   ColumnDef,
   PaginationState,
   RowSelectionState,
+  SortingState,
   Updater,
 } from '@tanstack/react-table';
 
@@ -45,4 +46,8 @@ export interface DataTableProps<TData, TValue> {
   serverPagination?: ServerPaginationState;
   /** Callback for when pagination changes */
   onPaginationChange?: (pagination: PaginationState) => void;
+  /** Sorting state for the table */
+  sorting?: SortingState;
+  /** Callback for when sorting changes */
+  onSortingChange?: (updater: Updater<SortingState>) => void;
 }

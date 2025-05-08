@@ -31,6 +31,18 @@ export interface EnrolledCourseWithDetails {
     averageRating: number;
     reviewCount: number;
   };
+
+  user: {
+    id: true;
+    name: true;
+    email: true;
+  };
+
+  payment?: {
+    id: string;
+    status: string;
+    amount: number;
+  };
 }
 
 /**
