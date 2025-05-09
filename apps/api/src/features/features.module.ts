@@ -5,6 +5,7 @@ import { CourseManagementModule } from "./course-management/course-management.mo
 import { InstructorModule } from "./course-management/instructor/instructor.module";
 import { HealthModule } from "./health/health.module";
 import { MuxModule } from "./mux/mux.module";
+import { NotificationModule } from "./notification/notification.module";
 import { PaymentModule } from "./payment/payment.module";
 import { S3Module } from "./s3/s3.module";
 import { UserModule } from "./user/user.module";
@@ -19,6 +20,7 @@ const FEATURE_MODULES = [
   MuxModule,
   PaymentModule,
   InstructorModule,
+  NotificationModule,
 ];
 
 @Module({

@@ -117,6 +117,11 @@ enum WebhookProcessingStatus {
   FAILED
 }
 
+enum CertificateStatus {
+  ISSUED
+  REVOKED
+}
+
 model User {
   id               String             @id @default(cuid())
   name             String
@@ -139,6 +144,7 @@ model User {
   completedLessons LessonProgress[]
   notifications    Notification[]
   payments         Payment[]
+  Certificate      Certificate[]
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
@@ -458,21 +464,31 @@ model CourseReview {
 }
 
 model Certificate {
-  id             String     @id @default(cuid())
-  enrollmentId   String     @unique
-  courseId       String
-  userId         String
-  certificateUrl String     @db.Text
-  serialNumber   String     @unique
-  metadata       Json?      @db.JsonB
-  enrollment     Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
-  course         Course     @relation(fields: [courseId], references: [id])
-  issuedAt       DateTime   @default(now())
-  expiresAt      DateTime?
+  id               String            @id @default(cuid())
+  enrollmentId     String            @unique
+  userId           String
+  courseId         String
+  serialNumber     String            @unique @default(cuid())
+  publicViewId     String            @unique @default(cuid())
+  verificationHash String            @db.Text
+  status           CertificateStatus @default(ISSUED)
+  issuedAt         DateTime          @default(now())
+  revokedAt        DateTime?
+  revocationReason String?           @db.Text
+  pdfGeneratedAt   DateTime?
+  pdfStorageKey    String?           @db.Text
+  metadata         Json?             @db.JsonB
+  enrollment       Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  course           Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
-  @@index([userId])
-  @@index([courseId])
+  @@index([userId, courseId])
   @@index([serialNumber])
+  @@index([publicViewId])
+  @@index([status])
+  @@index([courseId])
   @@map("certificate")
 }
 
