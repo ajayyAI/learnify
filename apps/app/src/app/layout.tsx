@@ -15,8 +15,9 @@ type RootLayoutProperties = {
 };
 
 const meta = {
-  title: 'Home',
-  description: 'Learn and grow with Learnify',
+  title: 'AI-Powered Learning Platform',
+  description:
+    'Learn and grow with expert-led AI-powered courses to upskill and future-proof your career. Start building skills that pay.',
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3005'
   ),

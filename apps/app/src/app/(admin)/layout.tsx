@@ -1,63 +1,42 @@
-'use client';
-
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from '@learnify/design-system/components/ui/sidebar';
-import { useCallback, useEffect, useState } from 'react';
+import { createMetadata } from '@learnify/seo/metadata';
+import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import type * as React from 'react';
 import AdminCheck from './_components/admin-check';
 import { BreadcrumbNav } from './_components/breadcrumb';
 import { AppSidebar } from './_components/sidebar';
 
-// Cookie name should match the one in the design system
-const SIDEBAR_COOKIE_NAME = 'sidebar_state';
+export const metadata: Metadata = createMetadata({
+  title: 'Admin Dashboard',
+  description: 'Learnify administration panel',
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    noarchive: true,
+    nosnippet: true,
+  },
+  openGraph: {
+    images: [
+      {
+        url: '/og-image-1.png',
+        width: 1200,
+        height: 630,
+        alt: 'Learnify Admin Dashboard',
+      },
+    ],
+  },
+});
 
-/**
- * Parse cookies efficiently using a single pass
- * @returns The parsed cookie object
- */
-function parseCookies(): Record<string, string> {
-  const cookies: Record<string, string> = {};
-  if (typeof document === 'undefined') return cookies;
-
-  document.cookie.split(';').forEach((cookie) => {
-    const [name, value] = cookie.trim().split('=');
-    if (name) cookies[name] = value || '';
-  });
-
-  return cookies;
-}
-
-const AdminLayout = ({ children }: { children: React.ReactNode }) => {
-  // Initialize with null to avoid hydration mismatch
-  const [defaultOpen, setDefaultOpen] = useState<boolean | null>(null);
-
-  // Read cookie on client-side only to avoid hydration mismatch
-  useEffect(() => {
-    const cookies = parseCookies();
-    const sidebarState = cookies[SIDEBAR_COOKIE_NAME];
-
-    // Default to expanded if no cookie exists or is set to true
-    setDefaultOpen(sidebarState !== 'false');
-  }, []);
-
-  // Memoize the minimal loading layout to prevent unnecessary re-renders
-  const loadingLayout = useCallback(
-    () => (
-      <div className="h-screen w-screen bg-background">
-        <AdminCheck />
-      </div>
-    ),
-    []
-  );
-
-  // Only render when we have determined the initial state
-  if (defaultOpen === null) {
-    return loadingLayout();
-  }
+const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
+  const cookieStore = await cookies();
+  const defaultOpen = cookieStore.get('sidebar_state')?.value === 'true';
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>

@@ -1,13 +1,31 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
 import { COURSE_KEYS } from '@/constants/queries';
 import { getAllCourses } from '@/services/course-service';
+import { createMetadata } from '@learnify/seo/metadata';
 import { PublishStatus } from '@learnify/types';
 import {
   HydrationBoundary,
   QueryClient,
   dehydrate,
 } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import CourseList from './_components/course-list';
+
+export const metadata: Metadata = createMetadata({
+  title: 'Browse Courses',
+  description:
+    'Explore our collection of AI-powered courses to upskill your career',
+  openGraph: {
+    images: [
+      {
+        url: '/og-image-1.png',
+        width: 1200,
+        height: 630,
+        alt: 'Learnify Courses',
+      },
+    ],
+  },
+});
 
 const CoursesPage = async () => {
   const client = new QueryClient();

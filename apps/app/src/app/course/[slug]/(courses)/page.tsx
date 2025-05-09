@@ -2,11 +2,13 @@ import BackdropGradient from '@/components/global/backdrop-gradient';
 import Navbar from '@/components/global/navbar';
 import { COURSE_KEYS } from '@/constants/queries';
 import { getCourseBySlug } from '@/services/course-service';
+import { createMetadata } from '@learnify/seo/metadata';
 import {
   HydrationBoundary,
   QueryClient,
   dehydrate,
 } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { CourseContent } from './_components/course-chapters';
 import { CourseDescription } from './_components/course-description';
@@ -76,5 +78,46 @@ const CoursePage = async ({ params }: CoursePageProps) => {
     </HydrationBoundary>
   );
 };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{
+    slug: string;
+  }>;
+}): Promise<Metadata> {
+  const hdrs = await headers();
+  const course = await getCourseBySlug(
+    (await params).slug,
+    { includeRelations: true },
+    { headers: { Cookie: hdrs.get('cookie') ?? '' } }
+  );
+
+  if (!course.success || !course.data) {
+    return createMetadata({
+      title: 'Learn. Grow. Succeed.',
+      description: 'Explore this premium AI-powered course',
+    });
+  }
+
+  return createMetadata({
+    title: `Course: ${course.data.title}`,
+    description:
+      course.data.subtitle || 'Explore this premium AI-powered course',
+    openGraph: {
+      title: `Course: ${course.data.title}`,
+      description:
+        course.data.subtitle || 'Premium AI-powered course on learnify',
+      images: [
+        {
+          url: course.data.thumbnailUrl || '/og-image-1.png',
+          width: 1200,
+          height: 630,
+          alt: `Course cover: ${course.data.title}`,
+        },
+      ],
+    },
+  });
+}
 
 export default CoursePage;

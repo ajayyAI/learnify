@@ -6,6 +6,23 @@ import { Input } from '@learnify/design-system/components/ui/input';
 import { Label } from '@learnify/design-system/components/ui/label';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { Textarea } from '@learnify/design-system/components/ui/textarea';
+import { createMetadata } from '@learnify/seo/metadata';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = createMetadata({
+  title: 'Contact Us',
+  description: 'Get in touch with the learnify team for support and inquiries',
+  openGraph: {
+    images: [
+      {
+        url: '/og-image-1.png',
+        width: 1200,
+        height: 630,
+        alt: 'Contact learnify',
+      },
+    ],
+  },
+});
 
 const ContactPage = () => {
   return (
