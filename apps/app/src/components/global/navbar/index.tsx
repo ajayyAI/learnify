@@ -12,6 +12,7 @@ import {
   SheetTrigger,
 } from '@learnify/design-system/components/ui/sheet';
 import { cn } from '@learnify/design-system/lib/utils';
+import { BookOpen } from 'lucide-react';
 import { MenuIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -55,7 +56,8 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
                     pathname === '/enrolled-courses' ? 'border-themeGray' : ''
                   )}
                 >
-                  My Learning
+                  <BookOpen className="h-4 w-4 md:hidden" />
+                  <span className="hidden md:inline">My Learning</span>
                 </Button>
               </Link>
               <UserWidget />

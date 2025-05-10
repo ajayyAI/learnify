@@ -1,4 +1,5 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
+import { Footer } from '@/components/global/footer';
 import Navbar from '@/components/global/navbar';
 import { COURSE_KEYS } from '@/constants/queries';
 import { getCourseBySlug } from '@/services/course-service';
@@ -75,6 +76,7 @@ const CoursePage = async ({ params }: CoursePageProps) => {
           </div>
         </div>
       </div>
+      <Footer />
     </HydrationBoundary>
   );
 };

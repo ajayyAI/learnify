@@ -28,7 +28,11 @@ export const metadata: Metadata = createMetadata({
 });
 
 const CoursePageLayout = ({ children }: CourseLayoutProps) => {
-  return <div className="relative flex flex-col">{children}</div>;
+  return (
+    <div className="flex min-h-screen flex-col">
+      <main>{children}</main>
+    </div>
+  );
 };
 
 export default CoursePageLayout;

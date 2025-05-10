@@ -53,11 +53,11 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
     );
 
     return (
-      <div className="sticky top-14 z-10">
+      <div className="sticky top-24 z-10">
         <div className="pointer-events-none absolute inset-0">
           <div
             className={cn(
-              'sticky top-14 w-full overflow-hidden rounded-xl border bg-black/30 opacity-40 shadow-xl blur-2xl',
+              'sticky top-24 w-full overflow-hidden rounded-xl border bg-black/30 opacity-40 shadow-xl blur-2xl',
               className
             )}
           >
@@ -68,7 +68,7 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
         <div className="relative z-10">
           <div
             className={cn(
-              'sticky top-14 w-full overflow-hidden rounded-xl border bg-black/30',
+              'sticky top-24 w-full overflow-hidden rounded-xl border bg-black/30',
               className
             )}
           >
@@ -183,11 +183,11 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
   );
 
   return (
-    <div className="sticky top-14 z-10">
+    <div className="sticky top-24 z-10">
       <div className="pointer-events-none absolute inset-0">
         <div
           className={cn(
-            'sticky top-14 w-full overflow-hidden rounded-xl border bg-black/30 opacity-40 shadow-xl blur-2xl',
+            'sticky top-24 w-full overflow-hidden rounded-xl border bg-black/30 opacity-40 shadow-xl blur-2xl',
             className
           )}
         >
@@ -198,7 +198,7 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
       <div className="relative z-10">
         <div
           className={cn(
-            'sticky top-14 w-full overflow-hidden rounded-xl border bg-black/30',
+            'sticky top-24 w-full overflow-hidden rounded-xl border bg-black/30',
             className
           )}
         >
