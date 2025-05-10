@@ -25,12 +25,14 @@ interface LectureLayoutProps {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const hdrs = await headers();
   const cookie = hdrs.get('cookie') ?? '';
 
-  const course = await getCourseMetadata(params.slug, {
+  const slug = (await params).slug;
+
+  const course = await getCourseMetadata(slug, {
     headers: { Cookie: cookie },
   });
 
