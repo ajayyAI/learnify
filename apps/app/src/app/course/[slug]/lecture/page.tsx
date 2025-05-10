@@ -3,6 +3,7 @@ import { getCourseStructure } from '@/services';
 import { QueryClient } from '@tanstack/react-query';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import LoadingSkelton from './[lectureId]/_components/loading-skelton';
 
 export default async function LecturePage({
   params,
@@ -31,5 +32,10 @@ export default async function LecturePage({
     return redirect(`/course/${slug}`);
   }
 
-  return redirect(`/course/${slug}/lecture/${firstLessonId}`);
+  return (
+    <>
+      <LoadingSkelton />
+      {redirect(`/course/${slug}/lecture/${firstLessonId}`)}
+    </>
+  );
 }
