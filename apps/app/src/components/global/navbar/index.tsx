@@ -46,7 +46,20 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
         )}
         <div className="col-start-3 flex flex-shrink-0 items-center gap-4">
           {user ? (
-            <UserWidget />
+            <>
+              <Link href="/enrolled-courses">
+                <Button
+                  variant="outline"
+                  className={cn(
+                    'rounded-md border bg-themeBlack px-3 py-2 font-medium text-sm text-white transition-colors duration-150 ease-in-out hover:bg-themeGray',
+                    pathname === '/enrolled-courses' ? 'border-themeGray' : ''
+                  )}
+                >
+                  My Learning
+                </Button>
+              </Link>
+              <UserWidget />
+            </>
           ) : (
             <Link href="/sign-in">
               <Button
