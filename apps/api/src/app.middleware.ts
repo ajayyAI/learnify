@@ -32,7 +32,7 @@ export const setupMiddleware = (app: INestApplication) => {
     origin:
       configService.get("NODE_ENV") === "production"
         ? corsOrigins
-        : ["http://localhost:3000", "http://localhost:3005"],
+        : ["http://localhost:3000"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
     allowedHeaders: [
