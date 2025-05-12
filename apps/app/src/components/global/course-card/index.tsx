@@ -31,7 +31,7 @@ const CourseCard = ({ course }: { course: Course }) => {
       <Card className="min-h-[320px] w-full overflow-hidden rounded-lg border bg-themeGray/30 shadow-md transition-shadow duration-300 hover:bg-themeGray/50 hover:shadow-lg">
         <div className="relative aspect-video w-full">
           <Image
-            src={course.thumbnailUrl || ''}
+            src={course.thumbnailUrl || '/images/course-placeholder.jpg'}
             alt={course.title}
             fill
             className="object-cover"
