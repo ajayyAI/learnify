@@ -36,10 +36,18 @@ export function Footer({ className }: React.HTMLAttributes<HTMLElement>) {
           </p>
 
           <div className="mt-4 flex gap-4">
-            <a href={siteConfig.links.ins}>
+            <a
+              href={siteConfig.links.ins}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Instagram className="size-6" />
             </a>
-            <a href={siteConfig.links.linkedin}>
+            <a
+              href={siteConfig.links.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Linkedin className="size-6" />
             </a>
           </div>
@@ -173,7 +181,7 @@ export function Footer({ className }: React.HTMLAttributes<HTMLElement>) {
               </li>
               <li>
                 <Link
-                  href="#"
+                  href="/cookie"
                   className="text-muted-foreground hover:text-foreground"
                 >
                   Cookie Policy

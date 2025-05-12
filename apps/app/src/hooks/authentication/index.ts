@@ -493,7 +493,6 @@ export const useAuthSocial = (
 
 export const useAuthSignOut = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
 
   const handleSignOut = async () => {
     try {
@@ -502,7 +501,9 @@ export const useAuthSignOut = () => {
         fetchOptions: {
           onSuccess: () => {
             toast.success('Signed out successfully');
-            router.push('/sign-in');
+
+            // Use window.location for a full page refresh to clear all React state
+            window.location.href = '/sign-in';
           },
           onError: (error) => {
             toast.error('Sign out failed', {

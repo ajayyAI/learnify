@@ -15,6 +15,7 @@ import type {
 } from '@learnify/types/dist/course/watching';
 import { AlertCircle, Loader2, LockIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentViewer } from '../document-viewer';
 import { NavigationOverlay } from '../navigation-overlay';
@@ -76,8 +77,10 @@ export const LectureMediaPlayer = ({
   onProgressUpdate,
   isFullscreen,
   onFullscreenChange,
+  courseSlug,
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 }: LectureMediaPlayerProps) => {
+  const router = useRouter();
   const lesson = lessonData;
   const [lastReportedPosition, setLastReportedPosition] = useState<number>(0);
   const [_progressUpdateInterval, setProgressUpdateInterval] =
@@ -268,7 +271,7 @@ export const LectureMediaPlayer = ({
           </p>
           <Button
             onClick={() => {
-              window.location.href = `/course/${lesson?.id.split('_')[0]}`;
+              router.push(`/course/${courseSlug}`);
             }}
             size="sm"
             className="mt-1 sm:mt-2"
