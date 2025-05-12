@@ -10,6 +10,7 @@
       "persistent": true          
     },
     "build": {
+      "cache": true,
       "dependsOn": ["^build", "test"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
