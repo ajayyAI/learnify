@@ -1,13 +1,10 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
 import { COURSE_KEYS } from '@/constants/queries';
 import { getAllCourses } from '@/services/course-service';
+import { getQueryClient } from '@/utils/get-query-client';
 import { createMetadata } from '@learnify/seo/metadata';
 import { PublishStatus } from '@learnify/types';
-import {
-  HydrationBoundary,
-  QueryClient,
-  dehydrate,
-} from '@tanstack/react-query';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import CourseList from './_components/course-list';
 
@@ -28,7 +25,7 @@ export const metadata: Metadata = createMetadata({
 });
 
 const CoursesPage = async () => {
-  const client = new QueryClient();
+  const client = getQueryClient();
   const params = { status: PublishStatus.PUBLISHED };
 
   const coursesPrefetchKey = [...COURSE_KEYS.lists(), params];

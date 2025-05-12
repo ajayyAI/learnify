@@ -3,12 +3,9 @@ import { Footer } from '@/components/global/footer';
 import Navbar from '@/components/global/navbar';
 import { COURSE_KEYS } from '@/constants/queries';
 import { getCourseBySlug } from '@/services/course-service';
+import { getQueryClient } from '@/utils/get-query-client';
 import { createMetadata } from '@learnify/seo/metadata';
-import {
-  HydrationBoundary,
-  QueryClient,
-  dehydrate,
-} from '@tanstack/react-query';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { CourseContent } from './_components/course-chapters';
@@ -27,14 +24,14 @@ interface CoursePageProps {
 }
 
 const CoursePage = async ({ params }: CoursePageProps) => {
-  const client = new QueryClient();
+  const queryClient = getQueryClient();
   const { slug } = await params;
 
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';
 
   const courseQueryKey = COURSE_KEYS.bySlugDetail(slug);
-  await client.prefetchQuery({
+  await queryClient.prefetchQuery({
     queryKey: courseQueryKey,
     queryFn: async () => {
       const res = await getCourseBySlug(
@@ -50,7 +47,7 @@ const CoursePage = async ({ params }: CoursePageProps) => {
   });
 
   return (
-    <HydrationBoundary state={dehydrate(client)}>
+    <HydrationBoundary state={dehydrate(queryClient)}>
       <BackdropGradient
         container="-z-10 fixed inset-0 overflow-hidden pointer-events-none"
         className="top-10 left-10 h-[420px] w-[420px] opacity-30"

@@ -4,7 +4,7 @@ import { GlassModal } from '@/components/global/glass-modal';
 import { VideoPlayer } from '@/components/global/video-player';
 import { useCourseBySlug } from '@/hooks/course';
 import { PlayCircle } from '@/icons';
-import { calculateDiscountPercentage } from '@/lib/utils';
+import { calculateDiscountPercentage } from '@/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';

@@ -1,5 +1,5 @@
 import { RatingStars } from '@/components/global/rating-star';
-import { formatDuration, getCourseLevelLabel } from '@/lib/utils';
+import { formatDuration, getCourseLevelLabel } from '@/utils';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import {
   Tooltip,

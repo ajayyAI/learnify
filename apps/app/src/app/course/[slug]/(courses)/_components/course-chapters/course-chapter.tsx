@@ -1,7 +1,7 @@
 'use client';
 
 import { useCourseBySlug } from '@/hooks/course';
-import { formatDuration } from '@/lib/utils';
+import { formatDuration } from '@/utils';
 import { Accordion } from '@learnify/design-system/components/ui/accordion';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';

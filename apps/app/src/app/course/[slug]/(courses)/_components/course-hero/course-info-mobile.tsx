@@ -3,7 +3,7 @@
 import { GlassModal } from '@/components/global/glass-modal';
 import { VideoPlayer } from '@/components/global/video-player';
 import { PlayCircle } from '@/icons';
-import { calculateDiscountPercentage } from '@/lib/utils';
+import { calculateDiscountPercentage } from '@/utils';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import type { Course, TransformedCourse } from '@learnify/types';
 import Image from 'next/image';

@@ -1,11 +1,8 @@
 import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import { getCourseMetadata, getCourseStructure } from '@/services';
+import { getQueryClient } from '@/utils/get-query-client';
 import { createMetadata } from '@learnify/seo/metadata';
-import {
-  HydrationBoundary,
-  QueryClient,
-  dehydrate,
-} from '@tanstack/react-query';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
@@ -65,7 +62,7 @@ export default async function LectureLayout({
 }: LectureLayoutProps) {
   const { slug } = await params;
 
-  const queryClient = new QueryClient();
+  const queryClient = getQueryClient();
 
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';

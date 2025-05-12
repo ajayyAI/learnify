@@ -1,6 +1,6 @@
 import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import { getCourseStructure } from '@/services';
-import { QueryClient } from '@tanstack/react-query';
+import { getQueryClient } from '@/utils/get-query-client';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import LoadingSkelton from './[lectureId]/_components/loading-skelton';
@@ -10,7 +10,7 @@ export default async function LecturePage({
 }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const cookie = (await headers()).get('cookie') ?? '';
-  const queryClient = new QueryClient();
+  const queryClient = getQueryClient();
 
   // biome-ignore lint/suspicious/noImplicitAnyLet: <explanation>
   // biome-ignore lint/suspicious/noEvolvingTypes: <explanation>

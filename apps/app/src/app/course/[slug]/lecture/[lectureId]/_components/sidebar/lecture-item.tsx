@@ -2,7 +2,7 @@
 
 import { DropDown } from '@/components/global/drop-down';
 import { useResourceDownload } from '@/hooks/resource';
-import { formatDuration } from '@/lib/utils';
+import { formatDuration } from '@/utils';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Checkbox } from '@learnify/design-system/components/ui/checkbox';
 import {
