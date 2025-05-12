@@ -1,7 +1,7 @@
 'use client';
 
-import { formatDuration } from '@/lib/utils';
 import type { EnrolledCourseWithDetails } from '@/types';
+import { formatDuration } from '@/utils';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import {
   Card,

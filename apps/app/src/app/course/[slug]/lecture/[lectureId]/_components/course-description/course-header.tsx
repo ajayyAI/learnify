@@ -1,5 +1,5 @@
 import { RatingStars } from '@/components/global/rating-star';
-import { formatDuration } from '@/lib/utils';
+import { formatDuration, getCourseLevelLabel } from '@/utils';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import {
   Tooltip,
@@ -86,8 +86,7 @@ export function CourseHeader({ course }: CourseHeaderProps) {
         <div className="flex items-center gap-1.5">
           <GraduationCap className="h-4 w-4 text-muted-foreground" />
           <span className="font-semibold text-foreground text-sm">
-            {course.level.charAt(0).toUpperCase() +
-              course.level.slice(1).toLowerCase()}
+            {getCourseLevelLabel(course.level)}
           </span>
         </div>
       </div>

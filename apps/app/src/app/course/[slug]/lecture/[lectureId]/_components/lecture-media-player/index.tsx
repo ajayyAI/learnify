@@ -15,6 +15,7 @@ import type {
 } from '@learnify/types/dist/course/watching';
 import { AlertCircle, Loader2, LockIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentViewer } from '../document-viewer';
 import { NavigationOverlay } from '../navigation-overlay';
@@ -76,8 +77,10 @@ export const LectureMediaPlayer = ({
   onProgressUpdate,
   isFullscreen,
   onFullscreenChange,
+  courseSlug,
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 }: LectureMediaPlayerProps) => {
+  const router = useRouter();
   const lesson = lessonData;
   const [lastReportedPosition, setLastReportedPosition] = useState<number>(0);
   const [_progressUpdateInterval, setProgressUpdateInterval] =
@@ -114,6 +117,37 @@ export const LectureMediaPlayer = ({
 
   const playerRef = useRef<VideoPlayerHandle>(null);
 
+  // Handle keyboard shortcuts for fullscreen toggle
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Only handle 'F' key press if not in an input field or textarea
+      const isInputActive =
+        document.activeElement instanceof HTMLInputElement ||
+        document.activeElement instanceof HTMLTextAreaElement;
+
+      // Toggle fullscreen with 'f' key (case insensitive)
+      if (
+        event.key.toLowerCase() === 'f' &&
+        onFullscreenChange &&
+        !isInputActive
+      ) {
+        // Prevent default behavior and stop propagation
+        event.preventDefault();
+        event.stopPropagation();
+
+        // Toggle fullscreen
+        onFullscreenChange(!isFullscreen);
+      }
+    };
+
+    // Only add the event listener if the component is mounted and visible
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, { capture: true });
+    };
+  }, [isFullscreen, onFullscreenChange]);
+
   // Handle content type transitions for fullscreen
   useEffect(() => {
     if (!lesson) return;
@@ -126,6 +160,11 @@ export const LectureMediaPlayer = ({
       // Set transitioning state to show loading indicator during content switch
       setIsContentTransitioning(true);
 
+      // If we're in fullscreen and changing content type, exit fullscreen first
+      if (isFullscreen && onFullscreenChange) {
+        onFullscreenChange(false);
+      }
+
       // Clear transitioning state after a short delay
       const timer = setTimeout(() => {
         setIsContentTransitioning(false);
@@ -136,7 +175,7 @@ export const LectureMediaPlayer = ({
 
     // Update previous content type
     setPreviousContentType(lesson.contentType);
-  }, [lesson, previousContentType]);
+  }, [lesson, previousContentType, isFullscreen, onFullscreenChange]);
 
   // Set up progress tracking for videos
   useEffect(() => {
@@ -232,7 +271,7 @@ export const LectureMediaPlayer = ({
           </p>
           <Button
             onClick={() => {
-              window.location.href = `/course/${lesson?.id.split('_')[0]}`;
+              router.push(`/course/${courseSlug}`);
             }}
             size="sm"
             className="mt-1 sm:mt-2"
@@ -355,12 +394,14 @@ export const LectureMediaPlayer = ({
         ref={playerRef}
         startTime={startTime}
         title={lesson.title}
+        autoPlay
       />
       <NavigationOverlay
         disableNext={disableNext}
         disablePrevious={disablePrevious}
         onNext={onNext}
         onPrevious={onPrevious}
+        alwaysVisible={true}
       />
     </div>
   );

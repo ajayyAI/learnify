@@ -19,3 +19,10 @@ export type User = {
   enrollmentCount: number;
   coursesCreated: number;
 };
+
+export enum UserRole {
+  ADMIN = 'ADMIN',
+  INSTRUCTOR = 'INSTRUCTOR',
+  STUDENT = 'STUDENT',
+  SUPPORT = 'SUPPORT',
+}

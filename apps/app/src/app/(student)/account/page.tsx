@@ -1,6 +1,7 @@
 import ProfileEditForm from '@/components/forms/profile';
 import { PROFILE_KEYS } from '@/constants/queries';
 import { getProfileDetails } from '@/services';
+import { getQueryClient } from '@/utils/get-query-client';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
   Card,
@@ -19,11 +20,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@learnify/design-system/components/ui/tooltip';
-import {
-  HydrationBoundary,
-  QueryClient,
-  dehydrate,
-} from '@tanstack/react-query';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
@@ -35,7 +32,7 @@ export default async function ProfilePage() {
   const response = await getProfileDetails({ cookie });
   if (!response.success || !response.data) redirect('/sign-in');
 
-  const queryClient = new QueryClient();
+  const queryClient = getQueryClient();
   queryClient.setQueryData(PROFILE_KEYS.detail(), response.data);
   const dehydratedState = dehydrate(queryClient);
 

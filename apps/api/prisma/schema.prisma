@@ -63,15 +63,6 @@ enum EnrollmentStatus {
   PENDING
 }
 
-enum QuestionType {
-  MULTIPLE_CHOICE
-  SINGLE_CHOICE
-  TRUE_FALSE
-  SHORT_ANSWER
-  ESSAY
-  MATCHING
-}
-
 enum PaymentProvider {
   STRIPE
   RAZORPAY
@@ -120,32 +111,42 @@ enum InstructorRole {
   TEACHING_ASSISTANT
 }
 
+enum WebhookProcessingStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum CertificateStatus {
+  ISSUED
+  REVOKED
+}
+
 model User {
-  id                String             @id @default(cuid())
-  name              String
-  email             String
-  emailVerified     Boolean
-  image             String?
-  role              UserRole           @default(STUDENT)
-  isActive          Boolean            @default(true)
-  bio               String?            @db.Text
-  headline          String?            @db.VarChar(150)
-  website           String?            @db.VarChar(255)
-  socialLinks       Json?              @db.JsonB
-  sessions          Session[]
-  accounts          Account[]
-  coursesCreated    Course[]           @relation("CourseCreator")
-  coursesTeaching   CourseInstructor[] @relation("InstructorCourses")
-  invitesSent       CourseInstructor[] @relation("InstructorInvitesSent")
-  enrollments       Enrollment[]
-  reviews           CourseReview[]
-  completedLessons  LessonProgress[]
-  discussions       Discussion[]
-  discussionReplies DiscussionReply[]
-  notifications     Notification[]
-  payments          Payment[]
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  id               String             @id @default(cuid())
+  name             String
+  email            String
+  emailVerified    Boolean
+  image            String?
+  role             UserRole           @default(STUDENT)
+  isActive         Boolean            @default(true)
+  bio              String?            @db.Text
+  headline         String?            @db.VarChar(150)
+  website          String?            @db.VarChar(255)
+  socialLinks      Json?              @db.JsonB
+  sessions         Session[]
+  accounts         Account[]
+  coursesCreated   Course[]           @relation("CourseCreator")
+  coursesTeaching  CourseInstructor[] @relation("InstructorCourses")
+  invitesSent      CourseInstructor[] @relation("InstructorInvitesSent")
+  enrollments      Enrollment[]
+  reviews          CourseReview[]
+  completedLessons LessonProgress[]
+  notifications    Notification[]
+  payments         Payment[]
+  Certificate      Certificate[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
   @@unique([email])
   @@index([role])
@@ -300,7 +301,6 @@ model Course {
   reviews             CourseReview[]
   certificates        Certificate[]
   payments            Payment[]
-  discussions         Discussion[]       @relation("CourseDiscussions")
   createdAt           DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
   publishedAt         DateTime?
@@ -401,7 +401,7 @@ model Enrollment {
   id                 String           @id @default(cuid())
   userId             String
   courseId           String
-  status             EnrollmentStatus @default(ACTIVE)
+  status             EnrollmentStatus @default(PENDING)
   progressPercentage Float            @default(0)
   lastLessonId       String?
   enrolledAt         DateTime         @default(now())
@@ -444,58 +444,6 @@ model LessonProgress {
   @@map("lesson_progress")
 }
 
-model Discussion {
-  id             String            @id @default(cuid())
-  title          String            @db.VarChar(200)
-  content        String            @db.Text
-  courseId       String?
-  userId         String
-  isPinned       Boolean           @default(false)
-  isLocked       Boolean           @default(false)
-  isPrivate      Boolean           @default(false)
-  isAnnouncement Boolean           @default(false)
-  viewCount      Int               @default(0)
-  replyCount     Int               @default(0)
-  lastActivityAt DateTime          @default(now())
-  course         Course?           @relation("CourseDiscussions", fields: [courseId], references: [id], onDelete: Cascade)
-  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  replies        DiscussionReply[]
-  tags           String[]          @default([])
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
-
-  @@index([courseId])
-  @@index([userId])
-  @@index([createdAt])
-  @@index([lastActivityAt])
-  @@index([isPrivate])
-  @@index([isAnnouncement])
-  @@map("discussion")
-}
-
-model DiscussionReply {
-  id                String            @id @default(cuid())
-  discussionId      String
-  content           String            @db.Text
-  userId            String
-  parentReplyId     String?
-  isInstructorReply Boolean           @default(false)
-  isAcceptedAnswer  Boolean           @default(false)
-  likeCount         Int               @default(0)
-  discussion        Discussion        @relation(fields: [discussionId], references: [id], onDelete: Cascade)
-  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parent            DiscussionReply?  @relation("ReplyThread", fields: [parentReplyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  replies           DiscussionReply[] @relation("ReplyThread")
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
-
-  @@index([discussionId])
-  @@index([userId])
-  @@index([parentReplyId])
-  @@index([isAcceptedAnswer])
-  @@map("discussion_reply")
-}
-
 model CourseReview {
   id           String   @id @default(cuid())
   courseId     String
@@ -516,21 +464,31 @@ model CourseReview {
 }
 
 model Certificate {
-  id             String     @id @default(cuid())
-  enrollmentId   String     @unique
-  courseId       String
-  userId         String
-  certificateUrl String     @db.Text
-  serialNumber   String     @unique
-  metadata       Json?      @db.JsonB
-  enrollment     Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
-  course         Course     @relation(fields: [courseId], references: [id])
-  issuedAt       DateTime   @default(now())
-  expiresAt      DateTime?
+  id               String            @id @default(cuid())
+  enrollmentId     String            @unique
+  userId           String
+  courseId         String
+  serialNumber     String            @unique @default(cuid())
+  publicViewId     String            @unique @default(cuid())
+  verificationHash String            @db.Text
+  status           CertificateStatus @default(ISSUED)
+  issuedAt         DateTime          @default(now())
+  revokedAt        DateTime?
+  revocationReason String?           @db.Text
+  pdfGeneratedAt   DateTime?
+  pdfStorageKey    String?           @db.Text
+  metadata         Json?             @db.JsonB
+  enrollment       Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  course           Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
-  @@index([userId])
-  @@index([courseId])
+  @@index([userId, courseId])
   @@index([serialNumber])
+  @@index([publicViewId])
+  @@index([status])
+  @@index([courseId])
   @@map("certificate")
 }
 
@@ -589,4 +547,22 @@ model Payment {
   @@index([providerCustomerId])
   @@index([paymentType])
   @@map("payment")
+}
+
+model WebhookEvent {
+  id            String                  @id
+  event         String
+  payload       String                  @db.Text
+  status        WebhookProcessingStatus @default(PENDING)
+  attempts      Int                     @default(0)
+  errorMessage  String?                 @db.Text
+  receivedAt    DateTime                @default(now())
+  processedAt   DateTime?
+  lastAttemptAt DateTime?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  @@index([event])
+  @@index([status])
+  @@map("webhook_event")
 }

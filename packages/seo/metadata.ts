@@ -7,7 +7,7 @@ type MetadataGenerator = Omit<Metadata, 'description' | 'title'> & {
   image?: string;
 };
 
-const applicationName = 'Learnify';
+const applicationName = 'learnify';
 const author: Metadata['authors'] = {
   name: 'Kasinath M S',
   url: 'https://kasinath.com/',

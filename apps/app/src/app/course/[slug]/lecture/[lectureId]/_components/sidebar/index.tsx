@@ -1,8 +1,8 @@
 'use client';
 
 import { useCourseWatching } from '@/hooks/course-watching';
-import { formatDuration, getVideoSectionTotalDuration } from '@/lib/utils';
 import { useLectureStore } from '@/store/lecture';
+import { formatDuration, getVideoSectionTotalDuration } from '@/utils';
 import {
   Accordion,
   AccordionContent,

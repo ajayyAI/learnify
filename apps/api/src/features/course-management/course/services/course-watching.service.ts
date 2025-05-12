@@ -718,7 +718,7 @@ export class CourseWatchingService {
    * @param userId - User ID (optional)
    * @returns Access status
    */
-  private async determineAccessStatus(
+  async determineAccessStatus(
     courseId: string,
     userId?: string,
   ): Promise<CourseAccessStatus> {

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { CategoryModule } from "./category/category.module";
 import { ChapterModule } from "./chapter/chapter.module";
 import { CourseModule } from "./course/course.module";
+import { DashboardModule } from "./dashboard/dashboard.module";
 import { EnrollmentModule } from "./enrollment/enrollment.module";
 import { LessonModule } from "./lesson/lesson.module";
 
@@ -12,6 +13,7 @@ import { LessonModule } from "./lesson/lesson.module";
     ChapterModule,
     LessonModule,
     EnrollmentModule,
+    DashboardModule,
   ],
   exports: [],
 })

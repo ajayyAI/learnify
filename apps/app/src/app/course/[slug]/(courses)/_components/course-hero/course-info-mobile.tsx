@@ -3,11 +3,11 @@
 import { GlassModal } from '@/components/global/glass-modal';
 import { VideoPlayer } from '@/components/global/video-player';
 import { PlayCircle } from '@/icons';
-import { calculateDiscountPercentage } from '@/lib/utils';
+import { calculateDiscountPercentage } from '@/utils';
 import { Badge } from '@learnify/design-system/components/ui/badge';
-import { Button } from '@learnify/design-system/components/ui/button';
 import type { Course, TransformedCourse } from '@learnify/types';
 import Image from 'next/image';
+import { EnrollmentButton } from '../enrollment-button';
 import CourseIncludes from '../sidebar/course-includes';
 
 interface MobileCourseInfoProps {
@@ -101,12 +101,12 @@ export const MobileCourseInfo = ({ course }: MobileCourseInfoProps) => {
         )}
       </div>
 
-      <Button
+      <EnrollmentButton
+        courseId={course.id}
+        courseSlug={typeof course.slug === 'string' ? course.slug : ''}
         size="lg"
-        className="w-full bg-gradient-to-r from-[#6e2fdc] to-[#af5bf7] font-bold text-lg text-white hover:from-[#6e2fdc]/95 hover:to-[#af5bf7]/95"
-      >
-        Enroll Now
-      </Button>
+        className="w-full text-lg"
+      />
 
       <CourseIncludes course={course} />
     </div>

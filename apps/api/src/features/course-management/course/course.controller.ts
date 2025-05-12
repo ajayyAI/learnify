@@ -34,6 +34,7 @@ import {
 } from "./dto";
 import { CourseOwnerGuard } from "./guards/course-owner.guard";
 import { CourseStatusResponse } from "./interfaces";
+import { CourseWatchingService } from "./services/course-watching.service";
 
 @ApiTags("courses")
 @Controller({
@@ -41,7 +42,10 @@ import { CourseStatusResponse } from "./interfaces";
   version: "1",
 })
 export class CourseController {
-  constructor(private readonly courseService: CourseService) {}
+  constructor(
+    private readonly courseService: CourseService,
+    private readonly courseWatchingService: CourseWatchingService,
+  ) {}
 
   @Post()
   @Roles(UserRole.ADMIN)
@@ -240,6 +244,7 @@ export class CourseController {
     @CurrentUser() user?: { id: string; role: UserRole },
   ) {
     const course = await this.courseService.findBySlug(slug, includeRelations);
+
     if (course.status !== PublishStatus.PUBLISHED) {
       if (!user) {
         throw new ForbiddenException("Access denied for non-published course");
@@ -250,7 +255,17 @@ export class CourseController {
       }
     }
 
-    return course;
+    // Determine access status if user is provided
+    const accessStatus = await this.courseWatchingService.determineAccessStatus(
+      course.id,
+      user?.id,
+    );
+
+    // Return course with access status
+    return {
+      ...course,
+      accessStatus,
+    };
   }
 
   @Patch(":id")

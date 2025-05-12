@@ -101,8 +101,8 @@ export const ADMIN_MENU: MenuProps[] = [
   },
   {
     id: 4,
-    label: 'Payments',
+    label: 'Enrollments',
     icon: <CreditCard />,
-    path: '/dashboard/payments',
+    path: '/dashboard/enrollments',
   },
 ];

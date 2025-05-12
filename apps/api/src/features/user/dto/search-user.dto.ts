@@ -5,7 +5,7 @@ export const SearchUserSchema = z
   .object({
     q: z
       .string()
-      .min(2, { message: "Search query must be at least 2 characters" })
+      .min(1, { message: "Search query must be at least 1 characters" })
       .optional(),
     skip: z.number().int().default(0),
     take: z.number().int().default(10),

@@ -18,14 +18,6 @@ export enum LessonAccessStatus {
 }
 
 /**
- * Enrollment status enum for watching experience
- */
-export enum EnrollmentStatus {
-  ENROLLED = 'ENROLLED',
-  NOT_ENROLLED = 'NOT_ENROLLED',
-}
-
-/**
  * Course metadata interface - lightweight course information
  */
 export interface CourseMetadata {

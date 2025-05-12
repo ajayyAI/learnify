@@ -1,6 +1,6 @@
 'use client';
 
-import { useUsersTable } from '@/hooks/dashboard';
+import { useRecentUsers } from '@/hooks/dashboard';
 import {
   Avatar,
   AvatarFallback,
@@ -18,8 +18,8 @@ import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 
 export const RecentUsers = () => {
-  const { data: users, isLoading, error } = useUsersTable();
-  const recentUsers = users || [];
+  const { data, isLoading, error } = useRecentUsers();
+  const recentUsers = data?.data || [];
 
   if (error) {
     return (

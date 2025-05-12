@@ -150,3 +150,55 @@ export const updateLastAccessedLesson = async (
     }
   );
 };
+
+export const getAllEnrollments = async (
+  params?: EnrollmentQueryParams,
+  headers?: HeadersInit
+): Promise<
+  ApiClientResponse<
+    TransformedPaginatedResponse<ReadonlyEnrolledCourseWithDetails>
+  >
+> => {
+  try {
+    const response = await apiClient<{
+      items: ReadonlyEnrolledCourseWithDetails[];
+      meta: {
+        pagination: TransformedPaginatedResponse<ReadonlyEnrolledCourseWithDetails>['pagination'];
+      };
+    }>(`${ENROLLMENT_BASE_PATH}`, {
+      params,
+      headers,
+    });
+
+    if (!response.success || !response.data) {
+      return {
+        data: null,
+        error: response.error,
+        status: response.status,
+        success: false,
+      };
+    }
+
+    return {
+      data: {
+        items: response.data.items,
+        pagination: response.data.meta?.pagination,
+      },
+      error: null,
+      status: response.status,
+      success: true,
+    };
+  } catch (error) {
+    toast.error('Failed to fetch your enrollments');
+
+    return {
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Failed to fetch your enrollments',
+      status: 500,
+      success: false,
+    };
+  }
+};

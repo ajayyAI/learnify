@@ -1,4 +1,4 @@
-import { formatDuration, getVideoSectionTotalDuration } from '@/lib/utils';
+import { formatDuration, getVideoSectionTotalDuration } from '@/utils';
 import {
   AccordionContent,
   AccordionItem,

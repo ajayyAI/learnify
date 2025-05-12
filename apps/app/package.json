@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3005",
+    "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
     "analyze": "ANALYZE=true pnpm build",
@@ -37,7 +37,7 @@
     "@tiptap/react": "^2.11.0",
     "@tiptap/starter-kit": "^2.11.0",
     "@types/lodash": "^4.17.16",
-    "better-auth": "^1.1.21",
+    "better-auth": "^1.2.7",
     "date-fns": "^4.1.0",
     "html-react-parser": "^5.2.2",
     "import-in-the-middle": "^1.12.0",

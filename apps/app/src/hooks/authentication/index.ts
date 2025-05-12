@@ -26,7 +26,30 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
-export const useAuthSignIn = () => {
+/**
+ * Authentication configuration options
+ */
+export interface AuthOptions {
+  /**
+   * Callback URL to redirect to after successful authentication
+   * If not provided, will use the current URL
+   */
+  callbackURL?: string;
+
+  /**
+   * Function to call after successful authentication
+   */
+  onSuccess?: () => void;
+
+  /**
+   * Whether to redirect after successful authentication
+   * If false, will not redirect and just call onSuccess
+   * @default true
+   */
+  shouldRedirect?: boolean;
+}
+
+export const useAuthSignIn = (options?: AuthOptions) => {
   const {
     register,
     formState: { errors },
@@ -47,7 +70,7 @@ export const useAuthSignIn = () => {
         {
           email,
           password,
-          callbackURL: getCallbackURL(),
+          callbackURL: getCallbackURL(options?.callbackURL),
         },
         {
           onRequest: () => {
@@ -59,9 +82,18 @@ export const useAuthSignIn = () => {
           onSuccess: () => {
             toast.success('Welcome back!');
             reset();
-            setTimeout(() => {
-              router.push('/');
-            }, 500);
+
+            // Handle success based on options
+            if (options?.onSuccess) {
+              options.onSuccess();
+            }
+
+            // Only redirect if shouldRedirect is true or not specified
+            if (options?.shouldRedirect !== false) {
+              setTimeout(() => {
+                router.push(options?.callbackURL || getCallbackURL('/'));
+              }, 500);
+            }
           },
           onError: (ctx) => {
             if (ctx.error.status === 403) {
@@ -97,7 +129,7 @@ export const useAuthSignIn = () => {
   };
 };
 
-export const useAuthSignUp = () => {
+export const useAuthSignUp = (options?: AuthOptions) => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { initVerification } = useAuthStore();
@@ -126,7 +158,7 @@ export const useAuthSignUp = () => {
           name: values.name,
           email: values.email,
           password: values.password,
-          callbackURL: getCallbackURL(),
+          callbackURL: getCallbackURL(options?.callbackURL),
           role: '',
         },
         {
@@ -139,6 +171,12 @@ export const useAuthSignUp = () => {
           onSuccess: () => {
             initVerification(values.email);
 
+            // Call onSuccess callback if provided
+            if (options?.onSuccess) {
+              options.onSuccess();
+            }
+
+            // Only redirect if shouldRedirect is true or not specified
             router.push('/verify-email');
             toast.success('Account created successfully', {
               description: 'Verification email has been sent to your inbox.',
@@ -162,8 +200,8 @@ export const useAuthSignUp = () => {
     errors: form.formState.errors,
     onSubmit,
     loading,
-    form,
     resetState,
+    form,
   };
 };
 
@@ -252,7 +290,7 @@ export const useVerification = () => {
   };
 };
 
-export const useAuthMagicLink = () => {
+export const useAuthMagicLink = (options?: AuthOptions) => {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -269,7 +307,7 @@ export const useAuthMagicLink = () => {
       await signIn.magicLink(
         {
           email: values.email,
-          callbackURL: getCallbackURL(),
+          callbackURL: getCallbackURL(options?.callbackURL),
         },
         {
           onError: (ctx) => {
@@ -278,6 +316,11 @@ export const useAuthMagicLink = () => {
           onSuccess: () => {
             setSent(true);
             toast.success('Magic link sent successfully! Check your email.');
+
+            // Call onSuccess callback if provided
+            if (options?.onSuccess) {
+              options.onSuccess();
+            }
           },
         }
       );
@@ -397,7 +440,10 @@ export const useAuthResetPassword = (token: string) => {
   };
 };
 
-export const useAuthSocial = (provider: SocialProvider) => {
+export const useAuthSocial = (
+  provider: SocialProvider,
+  options?: AuthOptions
+) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -407,7 +453,7 @@ export const useAuthSocial = (provider: SocialProvider) => {
       await signIn.social(
         {
           provider,
-          callbackURL: getCallbackURL(),
+          callbackURL: getCallbackURL(options?.callbackURL),
         },
         {
           onRequest: () => {
@@ -447,7 +493,6 @@ export const useAuthSocial = (provider: SocialProvider) => {
 
 export const useAuthSignOut = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
 
   const handleSignOut = async () => {
     try {
@@ -456,7 +501,9 @@ export const useAuthSignOut = () => {
         fetchOptions: {
           onSuccess: () => {
             toast.success('Signed out successfully');
-            router.push('/sign-in');
+
+            // Use window.location for a full page refresh to clear all React state
+            window.location.href = '/sign-in';
           },
           onError: (error) => {
             toast.error('Sign out failed', {
@@ -482,13 +529,24 @@ export const useAuthSignOut = () => {
 
 // * utils * //
 const getCallbackURL = (path = ''): string => {
-  const origin = window.location.origin;
-  const normalizedPath = path
-    ? path.startsWith('/')
-      ? path
-      : `/${path}`
-    : '/';
-  return `${origin}${normalizedPath}`;
+  if (typeof window === 'undefined') {
+    return path || '/';
+  }
+
+  // If path is provided, use it
+  if (path) {
+    // Check if it's a full URL or just a path
+    if (path.startsWith('http')) {
+      return path;
+    }
+
+    // Otherwise, it's a path, so normalize it
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    return `${window.location.origin}${normalizedPath}`;
+  }
+
+  // If no path is provided, use the current URL
+  return window.location.href;
 };
 
 const handleAuthError = (error: unknown) => {

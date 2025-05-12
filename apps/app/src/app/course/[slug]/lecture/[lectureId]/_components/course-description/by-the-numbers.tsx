@@ -1,4 +1,4 @@
-import { formatDuration, getCourseLevelLabel } from '@/lib/utils';
+import { formatDuration, getCourseLevelLabel } from '@/utils';
 import type { CourseDetails, CourseStructure } from '@learnify/types';
 import {
   BookOpen,

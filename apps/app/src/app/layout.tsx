@@ -1,5 +1,6 @@
 import './web.css';
 import '@learnify/design-system/styles/globals.css';
+import { AuthModalProvider } from '@/providers/auth-modal-provider';
 import { ReactQueryProvider } from '@/providers/react-query';
 import { SessionProvider } from '@/providers/session-provider';
 import { DesignSystemProvider } from '@learnify/design-system';
@@ -14,10 +15,11 @@ type RootLayoutProperties = {
 };
 
 const meta = {
-  title: 'Home',
-  description: 'Learn and grow with Learnify',
+  title: 'AI-Powered Learning Platform',
+  description:
+    'Learn and grow with expert-led AI-powered courses to upskill and future-proof your career. Start building skills that pay.',
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3005'
+    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
   ),
 };
 
@@ -31,11 +33,13 @@ export default function RootLayout({ children }: RootLayoutProperties) {
       suppressHydrationWarning
     >
       <body>
-        <DesignSystemProvider>
-          <ReactQueryProvider>
-            <SessionProvider>{children}</SessionProvider>
-          </ReactQueryProvider>
-        </DesignSystemProvider>
+        <AuthModalProvider>
+          <DesignSystemProvider>
+            <ReactQueryProvider>
+              <SessionProvider>{children}</SessionProvider>
+            </ReactQueryProvider>
+          </DesignSystemProvider>
+        </AuthModalProvider>
       </body>
     </html>
   );

@@ -1,4 +1,4 @@
-import { formatDuration } from '@/lib/utils';
+import { formatDuration } from '@/utils';
 import type { Course, TransformedCourse } from '@learnify/types';
 import {
   BookOpen,

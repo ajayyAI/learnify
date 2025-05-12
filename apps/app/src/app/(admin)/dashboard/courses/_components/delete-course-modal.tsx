@@ -1,15 +1,17 @@
 'use client';
 
 import { GlassModal } from '@/components/global/glass-modal';
+import { COURSE_KEYS } from '@/constants/queries';
 import { useDeleteCourse } from '@/hooks/course';
 import { Button } from '@learnify/design-system/components/ui/button';
 import type { Course } from '@learnify/types';
+import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 type DeleteCourseModalProps = {
   course: Course;
-  id?: string;
+  id: string;
 };
 
 export const DeleteCourseModal = ({
@@ -17,8 +19,13 @@ export const DeleteCourseModal = ({
   id,
 }: Readonly<DeleteCourseModalProps>) => {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
   const { deleteCourse, isDeleting } = useDeleteCourse({
-    onSuccess: () => setOpen(false),
+    onSuccess: () => {
+      setOpen(false);
+      queryClient.invalidateQueries({ queryKey: COURSE_KEYS.lists() });
+      queryClient.invalidateQueries({ queryKey: COURSE_KEYS.admin.lists() });
+    },
   });
 
   const handleDelete = () => {

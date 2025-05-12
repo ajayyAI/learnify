@@ -1,10 +1,9 @@
 import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import { getCourseMetadata, getCourseStructure } from '@/services';
-import {
-  HydrationBoundary,
-  QueryClient,
-  dehydrate,
-} from '@tanstack/react-query';
+import { getQueryClient } from '@/utils/get-query-client';
+import { createMetadata } from '@learnify/seo/metadata';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import LectureNav from './[lectureId]/_components/lecture-nav';
@@ -20,13 +19,50 @@ interface LectureLayoutProps {
  * Layout for the lecture section
  * Handles course data prefetching and provides the navigation header
  */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const hdrs = await headers();
+  const cookie = hdrs.get('cookie') ?? '';
+
+  const slug = (await params).slug;
+
+  const course = await getCourseMetadata(slug, {
+    headers: { Cookie: cookie },
+  });
+
+  if (!course.success || !course.data) {
+    return createMetadata({
+      title: 'Lecture',
+      description: 'Continue learning with this premium course lecture',
+    });
+  }
+
+  return createMetadata({
+    title: `Lecture: ${course.data.title}`,
+    description: `Continue learning "${course.data.title}" - Premium AI-powered course`,
+    openGraph: {
+      images: [
+        {
+          url: course.data.thumbnailUrl || '/og-image-1.png',
+          width: 1200,
+          height: 630,
+          alt: course.data.title,
+        },
+      ],
+    },
+  });
+}
+
 export default async function LectureLayout({
   children,
   params,
 }: LectureLayoutProps) {
   const { slug } = await params;
 
-  const queryClient = new QueryClient();
+  const queryClient = getQueryClient();
 
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';

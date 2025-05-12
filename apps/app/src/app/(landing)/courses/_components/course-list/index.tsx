@@ -9,13 +9,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 const CourseList = () => {
-  const { data, error, isLoading } = useCourses({
+  const { data, error, isLoading, isPending } = useCourses({
     status: PublishStatus.PUBLISHED,
   });
   const courses = data?.courses || [];
   const router = useRouter();
 
-  if (isLoading) {
+  if (isPending || (isLoading && !data)) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <h1 className="pb-5 font-bold text-2xl sm:text-4xl">

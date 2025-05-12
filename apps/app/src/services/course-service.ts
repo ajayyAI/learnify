@@ -6,6 +6,7 @@ import type {
 } from '@/lib/api/types';
 import type { CourseQueryParams } from '@/types';
 import type { Course, TransformedCourse } from '@learnify/types';
+import { unstable_cache } from 'next/cache';
 import { COURSE_BASE_PATH } from './constants';
 
 // Type aliases for immutability, consistent with the category service
@@ -20,40 +21,59 @@ type ReadonlyCourseFormValues = Readonly<CourseCreateFormValues>;
 export const getAllCourses = async (
   params?: CourseQueryParams
 ): Promise<ApiClientResponse<TransformedPaginatedResponse<ReadonlyCourse>>> => {
-  try {
-    const response = await apiClient<{
-      items: ReadonlyCourse[];
-      meta: {
-        pagination: TransformedPaginatedResponse<ReadonlyCourse>['pagination'];
-      };
-    }>(COURSE_BASE_PATH, { params });
+  // Create a cache key based on the query parameters
+  const cacheKey = `all-courses-${JSON.stringify(params || {})}`;
 
-    if (response.data) {
-      return {
-        data: {
-          items: response.data?.items,
-          pagination: response.data?.meta?.pagination,
-        },
-        error: null,
-        status: response.status,
-        success: true,
-      };
+  return await unstable_cache(
+    async () => {
+      try {
+        const response = await apiClient<{
+          items: ReadonlyCourse[];
+          meta: {
+            pagination: TransformedPaginatedResponse<ReadonlyCourse>['pagination'];
+          };
+        }>(COURSE_BASE_PATH, {
+          params,
+          // Use force-cache for Next.js fetch caching
+          cache: 'force-cache',
+        });
+
+        if (response.data) {
+          return {
+            data: {
+              items: response.data?.items,
+              pagination: response.data?.meta?.pagination,
+            },
+            error: null,
+            status: response.status,
+            success: true,
+          };
+        }
+
+        return {
+          data: null,
+          error: response.error,
+          status: response.status,
+          success: false,
+        };
+      } catch (error) {
+        return {
+          data: null,
+          error:
+            error instanceof Error ? error.message : 'Failed to fetch courses',
+          status: 500,
+          success: false,
+        };
+      }
+    },
+    [cacheKey],
+    {
+      // Cache for 5 minutes (300 seconds)
+      revalidate: 300,
+      // Tag for cache invalidation
+      tags: ['courses'],
     }
-
-    return {
-      data: null,
-      error: response.error,
-      status: response.status,
-      success: false,
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : 'Failed to fetch courses',
-      status: 500,
-      success: false,
-    };
-  }
+  )();
 };
 
 /**
@@ -66,11 +86,24 @@ export const getCourseById = async (
   id: string,
   { includeRelations = false }: { includeRelations?: boolean }
 ): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}`, {
-    params: {
-      includeRelations,
+  return await unstable_cache(
+    async () => {
+      return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}`, {
+        params: {
+          includeRelations,
+        },
+        // Use force-cache for Next.js fetch caching
+        cache: 'force-cache',
+      });
     },
-  });
+    [`course-by-id-${id}-${includeRelations}`],
+    {
+      // Cache for 5 minutes (300 seconds)
+      revalidate: 300,
+      // Tags for cache invalidation
+      tags: [`course-${id}`, 'courses'],
+    }
+  )();
 };
 
 /**
@@ -85,15 +118,30 @@ export const getCourseBySlug = async (
   { includeRelations = false }: { includeRelations?: boolean } = {},
   requestOptions?: { headers?: Record<string, string> }
 ): Promise<ApiClientResponse<Course | TransformedCourse>> => {
-  return await apiClient<Course | TransformedCourse>(
-    `${COURSE_BASE_PATH}/slug/${slug}`,
+  // Use unstable_cache to cache the result with a tag for invalidation
+  return await unstable_cache(
+    async () => {
+      return await apiClient<Course | TransformedCourse>(
+        `${COURSE_BASE_PATH}/slug/${slug}`,
+        {
+          params: {
+            includeRelations,
+          },
+          headers: requestOptions?.headers,
+          // Use force-cache for Next.js fetch caching
+          cache: 'force-cache',
+        }
+      );
+    },
+    // Cache key includes all parameters that affect the result
+    [`course-by-slug-${slug}-${includeRelations}`],
     {
-      params: {
-        includeRelations,
-      },
-      headers: requestOptions?.headers,
+      // Cache for 5 minutes (300 seconds)
+      revalidate: 300,
+      // Tags for cache invalidation
+      tags: [`course-${slug}`, 'courses'],
     }
-  );
+  )();
 };
 
 /**
@@ -107,10 +155,18 @@ export const createCourse = async (
     'title' | 'categoryId' | 'subtitle' | 'level'
   >
 ): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  return await apiClient<ReadonlyCourse>(COURSE_BASE_PATH, {
+  // For mutations, we use no-store to ensure we're not using cached data
+  const response = await apiClient<ReadonlyCourse>(COURSE_BASE_PATH, {
     method: 'POST',
     body: data,
+    cache: 'no-store',
   });
+
+  // Invalidate the courses cache tag after creating a new course
+  // This would be implemented when Next.js provides an API for this
+  // Currently, we would use revalidatePath or revalidateTag in a route handler
+
+  return response;
 };
 
 /**
@@ -123,10 +179,21 @@ export const updateCourse = async (
   id: string,
   data: Partial<ReadonlyCourseFormValues>
 ): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}`, {
-    method: 'PATCH',
-    body: data,
-  });
+  // For mutations, we use no-store to ensure we're not using cached data
+  const response = await apiClient<ReadonlyCourse>(
+    `${COURSE_BASE_PATH}/${id}`,
+    {
+      method: 'PATCH',
+      body: data,
+      cache: 'no-store',
+    }
+  );
+
+  // Invalidate the course and courses cache tags after updating
+  // This would be implemented when Next.js provides an API for this
+  // Currently, we would use revalidatePath or revalidateTag in a route handler
+
+  return response;
 };
 
 /**

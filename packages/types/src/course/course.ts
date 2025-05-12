@@ -1,4 +1,5 @@
 import type { Resource } from './resource';
+import type { CourseAccessStatus } from './watching';
 
 export enum CourseLevel {
   BEGINNER = 'BEGINNER',
@@ -248,6 +249,7 @@ export interface TransformedCourse
   documentLessonCount?: number;
   totalVideoSeconds?: number;
   chapters?: CourseChapterWithLessons[];
+  accessStatus?: CourseAccessStatus;
 }
 
 /**

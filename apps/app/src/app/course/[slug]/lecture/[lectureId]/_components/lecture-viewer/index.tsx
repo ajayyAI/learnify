@@ -109,6 +109,9 @@ export default function LectureViewer({
       } else {
         htmlElement.classList.remove('fullscreen-active');
       }
+
+      // Force document body to be non-scrollable in fullscreen mode
+      document.body.style.overflow = fullscreenState ? 'hidden' : '';
     },
     [isSidebarOpen, setFullscreen]
   );
@@ -116,14 +119,31 @@ export default function LectureViewer({
   // Handle keyboard shortcuts for fullscreen
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      // Only handle 'F' key press if not in an input field or textarea
+      const isInputActive =
+        document.activeElement instanceof HTMLInputElement ||
+        document.activeElement instanceof HTMLTextAreaElement;
+
       // F key for fullscreen toggle
-      if (event.key === 'f' || event.key === 'F') {
+      if ((event.key === 'f' || event.key === 'F') && !isInputActive) {
+        event.preventDefault();
         setFullscreen(!isFullscreen);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen, setFullscreen]);
+
+  // Ensure fullscreen is properly exited on component unmount
+  useEffect(() => {
+    return () => {
+      if (isFullscreen) {
+        setFullscreen(false);
+        document.documentElement.classList.remove('fullscreen-active');
+        document.body.style.overflow = '';
+      }
+    };
   }, [isFullscreen, setFullscreen]);
 
   // Show loading state while course data is being fetched

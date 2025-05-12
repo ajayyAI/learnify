@@ -1,3 +1,21 @@
+import { createMetadata } from '@learnify/seo/metadata';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = createMetadata({
+  title: 'Authentication',
+  description: 'Sign in or create your learnify account',
+  openGraph: {
+    images: [
+      {
+        url: '/og-image-1.png',
+        width: 1200,
+        height: 630,
+        alt: 'learnify Authentication',
+      },
+    ],
+  },
+});
+
 import BackdropGradient from '@/components/global/backdrop-gradient';
 import ProgressiveImage from '@/components/global/progressive-image';
 import { Button } from '@learnify/design-system/components/ui/button';

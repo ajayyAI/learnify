@@ -1,16 +1,23 @@
 'use client';
 
 import { GlassModal } from '@/components/global/glass-modal';
+import { COURSE_KEYS } from '@/constants/queries';
 import { useCreateCourse } from '@/hooks/course';
 import { Button } from '@learnify/design-system/components/ui/button';
+import { useQueryClient } from '@tanstack/react-query';
 import { FolderPlus } from 'lucide-react';
 import { useState } from 'react';
 import { CourseCreateForm } from './forms';
 
 export const AddCourseModal = () => {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
   const { handleSubmit, isPending } = useCreateCourse({
-    onSuccess: () => setOpen(false),
+    onSuccess: () => {
+      setOpen(false);
+      queryClient.invalidateQueries({ queryKey: COURSE_KEYS.lists() });
+      queryClient.invalidateQueries({ queryKey: COURSE_KEYS.admin.lists() });
+    },
   });
 
   return (

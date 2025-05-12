@@ -1,24 +1,25 @@
+import { BaseRepository } from "@/core/repositories/base.repository";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
   BadRequestException,
   Injectable,
-  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import type { User } from "@learnify/types";
 import { SearchUserDto } from "./dto/search-user.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
+import { UpdateUserDto } from "./dto/update-user.dto";
 
 @Injectable()
-export class UserService {
-  private readonly logger = new Logger(UserService.name);
-
-  constructor(private readonly prisma: PrismaService) {}
+export class UserService extends BaseRepository {
+  constructor(private readonly prisma: PrismaService) {
+    super("UserService");
+  }
 
   /**
    * Search users by name or email
    */
-  async search(dto: SearchUserDto): Promise<User[]> {
+  async search(dto: SearchUserDto): Promise<Partial<User>[]> {
     const { q, skip, take } = dto;
     const skipVal = skip ?? 0;
     const takeVal = take ?? 10;
@@ -44,7 +45,6 @@ export class UserService {
         image: true,
         role: true,
         isActive: true,
-        emailVerified: true,
         bio: true,
         headline: true,
         website: true,
@@ -62,7 +62,6 @@ export class UserService {
       image: u.image,
       role: u.role,
       isActive: u.isActive,
-      emailVerified: u.emailVerified,
       bio: u.bio,
       headline: u.headline,
       website: u.website,
@@ -215,6 +214,131 @@ export class UserService {
       headline: updatedUser.headline,
       website: updatedUser.website,
       socialLinks: (updatedUser.socialLinks ?? {}) as Record<string, string>,
+      createdAt: updatedUser.createdAt.toISOString(),
+      updatedAt: updatedUser.updatedAt.toISOString(),
+      enrollmentCount: updatedUser._count.enrollments,
+      coursesCreated: updatedUser._count.coursesCreated,
+    };
+  }
+
+  /**
+   * Get all users for admin dashboard with pagination
+   * @param skip Number of records to skip
+   * @param take Number of records to return
+   * @returns Paginated response of users
+   */
+  async getAllUsers(skip?: number, take?: number) {
+    const skipVal = skip ? Number.parseInt(String(skip), 10) : 0;
+    const takeVal = take ? Number.parseInt(String(take), 10) : 10;
+
+    this.logger.log(`Getting all users: skip=${skipVal}, take=${takeVal}`);
+
+    const [users, totalItems] = await Promise.all([
+      this.prisma.user.findMany({
+        skip: skipVal,
+        take: takeVal,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          image: true,
+          role: true,
+          isActive: true,
+          emailVerified: true,
+          bio: true,
+          headline: true,
+          website: true,
+          socialLinks: true,
+          createdAt: true,
+          updatedAt: true,
+          _count: { select: { enrollments: true, coursesCreated: true } },
+        },
+      }),
+      this.prisma.user.count(),
+    ]);
+
+    const mappedUsers = users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      image: u.image,
+      role: u.role,
+      isActive: u.isActive,
+      emailVerified: u.emailVerified,
+      bio: u.bio,
+      headline: u.headline,
+      website: u.website,
+      socialLinks: (u.socialLinks ?? {}) as Record<string, string>,
+      createdAt: u.createdAt.toISOString(),
+      updatedAt: u.updatedAt.toISOString(),
+      enrollmentCount: u._count.enrollments,
+      coursesCreated: u._count.coursesCreated,
+    }));
+
+    return this.createPaginatedResult(mappedUsers, totalItems, {
+      skip: skipVal,
+      take: takeVal,
+    });
+  }
+
+  /**
+   * Update user by ID (admin only)
+   * @param userId User ID
+   * @param dto Update user DTO
+   * @returns Updated user
+   */
+  async updateUser(userId: string, dto: UpdateUserDto): Promise<User> {
+    // Check if user exists
+    const existingUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    if (!existingUser) {
+      throw new NotFoundException(`User with ID ${userId} not found`);
+    }
+
+    // Prevent changing ADMIN role - this check is no longer needed as we've excluded
+    if (existingUser.role === "ADMIN" && dto.role) {
+      throw new BadRequestException("Cannot change role of an admin user");
+    }
+
+    // Update user in database
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...dto,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        role: true,
+        isActive: true,
+        emailVerified: true,
+        bio: true,
+        headline: true,
+        website: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: { select: { enrollments: true, coursesCreated: true } },
+      },
+    });
+
+    // Return user with properly typed role
+    return {
+      id: updatedUser.id,
+      name: updatedUser.name,
+      email: updatedUser.email,
+      image: updatedUser.image,
+      role: updatedUser.role,
+      isActive: updatedUser.isActive,
+      emailVerified: updatedUser.emailVerified,
+      bio: updatedUser.bio,
+      headline: updatedUser.headline,
+      website: updatedUser.website,
       createdAt: updatedUser.createdAt.toISOString(),
       updatedAt: updatedUser.updatedAt.toISOString(),
       enrollmentCount: updatedUser._count.enrollments,

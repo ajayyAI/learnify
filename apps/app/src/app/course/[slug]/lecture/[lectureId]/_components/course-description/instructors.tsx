@@ -1,7 +1,6 @@
 import { HtmlParser } from '@/components/global/html-parser';
 import { UserAvatar } from '@/components/global/user-widget/user';
 import { Badge } from '@learnify/design-system/components/ui/badge';
-import { cn } from '@learnify/design-system/lib/utils';
 import type { CourseDetails } from '@learnify/types';
 import type { FC } from 'react';
 
@@ -61,13 +60,7 @@ export const CourseInstructors: FC<CourseInstructorsProps> = ({ course }) => {
 
                 {hasBio && (
                   <div className="mt-3">
-                    <div
-                      className={cn(
-                        'prose prose-sm dark:prose-invert max-w-none',
-                        'prose-p:text-muted-foreground prose-p:leading-relaxed',
-                        'prose-a:text-purple-600 dark:prose-a:text-purple-400'
-                      )}
-                    >
+                    <div className="text-muted-foreground text-sm">
                       <HtmlParser html={instructor.instructor.bio || ''} />
                     </div>
                   </div>

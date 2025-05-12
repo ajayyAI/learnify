@@ -33,7 +33,7 @@ export const GlassModal = ({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
         className={cn(
-          'backdrop--blur__safari border-themeGray bg-themeGray bg-opacity-20 bg-clip-padding p-4 backdrop-blur-3xl backdrop-filter sm:p-6 md:max-w-3xl md:p-8 lg:max-w-4xl lg:p-10',
+          'backdrop--blur__safari max-w-2xl border-themeGray bg-themeGray bg-opacity-20 bg-clip-padding p-4 backdrop-blur-3xl backdrop-filter sm:p-6 md:p-8 lg:p-10',
           className
         )}
       >

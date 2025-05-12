@@ -14,6 +14,24 @@ import {
   TabsList,
   TabsTrigger,
 } from '@learnify/design-system/components/ui/tabs';
+import { createMetadata } from '@learnify/seo/metadata';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = createMetadata({
+  title: 'About Us',
+  description:
+    'Learn about learnify and our mission to provide AI-powered learning',
+  openGraph: {
+    images: [
+      {
+        url: '/og-image-1.png',
+        width: 1200,
+        height: 630,
+        alt: 'About learnify',
+      },
+    ],
+  },
+});
 
 const AboutPage = () => {
   return (

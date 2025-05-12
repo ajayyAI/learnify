@@ -1,3 +1,5 @@
+'use client';
+
 import SignUpForm from '@/components/forms/sign-up';
 import { GoogleAuthButton } from '@/components/global/google-oauth-button';
 import { Separator } from '@learnify/design-system/components/ui/separator';

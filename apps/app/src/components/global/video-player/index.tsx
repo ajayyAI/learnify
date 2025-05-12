@@ -110,8 +110,17 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     // Toggle fullscreen using screenfull
     const toggleFullscreen = useCallback(async () => {
       if (fullscreenSupported) {
-        // Use await to ensure the promise resolves
-        await nativeToggleFullscreen();
+        try {
+          // Use await to ensure the promise resolves
+          await nativeToggleFullscreen();
+        } catch (_error) {
+          // If native fullscreen fails, fall back to our custom implementation
+          if (onFullscreenChange) {
+            onFullscreenChange(!isFullscreenActive);
+          } else {
+            storeSetFullscreen(!isFullscreenActive);
+          }
+        }
       } else if (onFullscreenChange) {
         // Fallback for unsupported browsers
         onFullscreenChange(!isFullscreenActive);
@@ -137,11 +146,21 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         if (isFullscreen) {
           // Use enterFullscreen directly instead of toggle
           nativeToggleFullscreen().catch(() => {
-            // Silent catch - we don't want to disrupt the user experience
+            // If native fullscreen fails, at least ensure our state is consistent
+            if (onFullscreenChange) {
+              onFullscreenChange(false);
+            } else {
+              storeSetFullscreen(false);
+            }
           });
         } else if (!isFullscreen && nativeFullscreen) {
           exitFullscreen().catch(() => {
-            // Silent catch - we don't want to disrupt the user experience
+            // If exiting fails, ensure our state is consistent
+            if (onFullscreenChange) {
+              onFullscreenChange(true);
+            } else {
+              storeSetFullscreen(true);
+            }
           });
         }
       }
@@ -151,6 +170,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       nativeToggleFullscreen,
       exitFullscreen,
       fullscreenSupported,
+      onFullscreenChange,
+      storeSetFullscreen,
     ]);
 
     const handleError = useCallback(
@@ -192,8 +213,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       play: async () => {
         try {
           await playerRef.current?.play();
-        } catch (err) {
-          handleError(err);
+        } catch (error) {
+          handleError(error);
         }
       },
       pause: () => playerRef.current?.pause(),

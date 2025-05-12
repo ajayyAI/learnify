@@ -1,8 +1,8 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
 import { ENROLLMENT_KEYS } from '@/constants/queries';
 import { getMyEnrollments } from '@/services/enrollment-service';
+import { getQueryClient } from '@/utils/get-query-client';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
-import { QueryClient } from '@tanstack/react-query';
 import { headers } from 'next/headers';
 import { EnrolledCoursesList } from './_components/enrolled-courses-list';
 
@@ -13,7 +13,7 @@ import { EnrolledCoursesList } from './_components/enrolled-courses-list';
  */
 export default async function EnrolledCoursesPage() {
   // Prefetch enrollments data on the server
-  const queryClient = new QueryClient();
+  const queryClient = getQueryClient();
 
   // Create a query key for my enrollments with status filter
   const params = { status: 'ACTIVE' };
