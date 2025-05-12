@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@logtail/next": "^0.1.7",
-    "@sentry/nextjs": "^8.50.0",
+    "@sentry/nextjs": "^8.55.0",
     "react": "^19.0.0"
   },
   "devDependencies": {
