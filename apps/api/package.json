@@ -100,13 +100,10 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)sx?$": [
-        "ts-jest",
-        {
-          "tsconfig": "tsconfig.json",
-          "isolatedModules": true
-        }
-      ]
+      "^.+\\.tsx?$": ["ts-jest", {
+        "tsconfig": "tsconfig.json",
+        "isolatedModules": true
+      }]
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"
