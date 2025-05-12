@@ -1,5 +1,5 @@
 import { StarIcon } from 'lucide-react';
-import type * as React from 'react';
+import type React from 'react';
 
 export interface RatingStarsProps {
   rating: number;

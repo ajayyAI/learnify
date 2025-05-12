@@ -1,6 +1,6 @@
 import { Footer } from '@/components/global/footer';
 import Navbar from '@/components/global/navbar';
-import type * as React from 'react';
+import type React from 'react';
 
 const LandingPageLayout = ({ children }: { children: React.ReactNode }) => {
   return (

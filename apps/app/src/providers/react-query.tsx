@@ -1,6 +1,6 @@
 'use client';
 
-import type * as React from 'react';
+import type React from 'react';
 
 import { getQueryClient } from '@/utils/get-query-client';
 import { QueryClientProvider } from '@tanstack/react-query';

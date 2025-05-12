@@ -5,7 +5,7 @@ import {
   useUpdateChapter,
 } from '@/hooks/course-chapters';
 import { useCallback } from 'react';
-import type * as React from 'react';
+import type React from 'react';
 import type { Chapter } from '../types';
 
 interface UseChapterActionsProps {

@@ -22,7 +22,7 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { Card } from '@learnify/design-system/components/ui/card';
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
-import type * as React from 'react';
+import type React from 'react';
 
 type Props = {
   children: React.ReactNode;

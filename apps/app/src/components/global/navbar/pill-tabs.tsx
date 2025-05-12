@@ -2,7 +2,7 @@
 
 import { cn } from '@learnify/design-system/lib/utils';
 import { motion } from 'motion/react';
-import * as React from 'react';
+import React from 'react';
 
 type TabItemType = {
   id: string;

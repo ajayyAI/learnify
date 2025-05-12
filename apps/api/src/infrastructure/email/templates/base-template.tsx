@@ -7,9 +7,7 @@ import {
   Section,
   Text,
 } from "@react-email/components";
-// biome-ignore lint/style/noNamespaceImport: <explanation>
-// biome-ignore lint/correctness/noUnusedImports: <explanation>
-import * as React from "react";
+import React from "react";
 
 interface BaseTemplateProps {
   children?: React.ReactNode;

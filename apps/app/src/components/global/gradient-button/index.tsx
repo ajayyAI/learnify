@@ -2,7 +2,7 @@
 
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
-import type * as React from 'React';
+import type React from 'React';
 import type { ButtonHTMLAttributes } from 'react';
 
 interface GradientButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

@@ -7,7 +7,7 @@ import {
 import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import type * as React from 'react';
+import type React from 'react';
 import AdminCheck from './_components/admin-check';
 import { BreadcrumbNav } from './_components/breadcrumb';
 import { AppSidebar } from './_components/sidebar';

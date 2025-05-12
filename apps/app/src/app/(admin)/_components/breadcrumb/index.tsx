@@ -7,7 +7,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@learnify/design-system/components/ui/breadcrumb';
-import * as React from 'react';
+import React from 'react';
 import { useBreadcrumb } from './hooks';
 export function BreadcrumbNav() {
   const breadcrumbs = useBreadcrumb();

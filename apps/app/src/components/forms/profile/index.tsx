@@ -13,7 +13,7 @@ import {
 } from '@learnify/design-system/components/ui/card';
 import { Input } from '@learnify/design-system/components/ui/input';
 import { Label } from '@learnify/design-system/components/ui/label';
-import type * as React from 'react';
+import type React from 'react';
 import { AvatarUpload } from './avatar-upload';
 
 const ProfileEditForm: React.FC = () => {

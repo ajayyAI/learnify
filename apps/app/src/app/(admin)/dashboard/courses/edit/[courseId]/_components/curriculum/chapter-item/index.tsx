@@ -3,7 +3,7 @@
 import type { ContentType } from '@/types';
 import { Card } from '@learnify/design-system/components/ui/card';
 import { memo, useState } from 'react';
-import type * as React from 'react';
+import type React from 'react';
 import { z } from 'zod';
 import { SortableItem } from '../sortable-item';
 import type { Chapter, Lesson } from '../types';

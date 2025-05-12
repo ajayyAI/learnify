@@ -2,7 +2,7 @@ import {
   InputOTP,
   InputOTPSlot,
 } from '@learnify/design-system/components/ui/input-otp';
-import type * as React from 'react';
+import type React from 'react';
 
 type Props = {
   otp: string;

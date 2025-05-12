@@ -8,7 +8,7 @@ import {
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import { cn } from '@learnify/design-system/lib/utils';
 import type { JSX } from 'react';
-import type * as React from 'react';
+import type React from 'react';
 
 type DropDownProps = {
   title: string;

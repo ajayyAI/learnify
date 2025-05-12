@@ -2,7 +2,7 @@ import { Footer } from '@/components/global/footer';
 import Navbar from '@/components/global/navbar';
 import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
-import type * as React from 'react';
+import type React from 'react';
 
 export const metadata: Metadata = createMetadata({
   title: 'My Account',

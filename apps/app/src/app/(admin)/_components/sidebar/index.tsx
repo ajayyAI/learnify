@@ -7,7 +7,7 @@ import {
   SidebarHeader,
   SidebarRail,
 } from '@learnify/design-system/components/ui/sidebar';
-import type * as React from 'react';
+import type React from 'react';
 import { NavHeader } from './nav-header';
 import { NavItems } from './nav-items';
 import { NavUser } from './nav-user';

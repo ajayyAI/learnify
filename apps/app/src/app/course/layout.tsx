@@ -1,6 +1,6 @@
 import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
-import type * as React from 'react';
+import type React from 'react';
 
 interface CourseLayoutProps {
   children: React.ReactNode;

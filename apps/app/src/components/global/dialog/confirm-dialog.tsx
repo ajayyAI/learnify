@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@learnify/design-system/components/ui/dialog';
 import { X } from 'lucide-react';
-import type * as React from 'react';
+import type React from 'react';
 
 type ConfirmationDialogProps = {
   open: boolean;

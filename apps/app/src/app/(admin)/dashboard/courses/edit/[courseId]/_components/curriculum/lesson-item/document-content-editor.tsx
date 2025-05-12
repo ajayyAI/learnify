@@ -5,7 +5,7 @@ import { ContentType } from '@/types';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo, useCallback, useState } from 'react';
-import type * as React from 'react';
+import type React from 'react';
 import { SortableItem } from '../sortable-item';
 import type { DocumentContentData, LessonItemProps } from '../types';
 

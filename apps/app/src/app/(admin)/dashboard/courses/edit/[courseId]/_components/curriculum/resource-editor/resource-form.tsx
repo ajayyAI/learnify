@@ -26,7 +26,7 @@ import {
 import { ResourceType } from '@learnify/types';
 import { Loader2, Plus, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type * as React from 'react';
+import type React from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import type { Resource } from '../types';

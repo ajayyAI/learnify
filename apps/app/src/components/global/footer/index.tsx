@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type * as React from 'react';
+import type React from 'react';
 
 import { LearnifyLogo } from '@/icons';
 import { Separator } from '@learnify/design-system/components/ui/separator';

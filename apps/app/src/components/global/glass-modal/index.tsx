@@ -7,7 +7,7 @@ import {
   DialogTrigger,
 } from '@learnify/design-system/components/ui/dialog';
 import { cn } from '@learnify/design-system/lib/utils';
-import type * as React from 'react';
+import type React from 'react';
 
 type GlassModalProps = {
   trigger: React.JSX.Element;

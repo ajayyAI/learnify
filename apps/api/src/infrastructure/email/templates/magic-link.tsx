@@ -1,7 +1,7 @@
 import { Button, Heading, Hr, Section, Text } from "@react-email/components";
 // biome-ignore lint/style/noNamespaceImport: <explanation>
 // biome-ignore lint/correctness/noUnusedImports: <explanation>
-import * as React from "react";
+import React from "react";
 import { BaseTemplate } from "./base-template";
 
 interface MagicLinkProps {

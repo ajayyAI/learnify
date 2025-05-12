@@ -4,7 +4,7 @@ import { RichTextEditor } from '@/components/global/rich-text-editor';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Check, CheckCircle2, GripVertical, X } from 'lucide-react';
 import { memo, useState } from 'react';
-import type * as React from 'react';
+import type React from 'react';
 import { z } from 'zod';
 import { SortableItem } from '../sortable-item';
 import type { LessonItemProps } from '../types';

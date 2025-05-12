@@ -6,7 +6,7 @@ import {
   SheetTrigger,
 } from '@learnify/design-system/components/ui/sheet';
 import { cn } from '@learnify/design-system/lib/utils';
-import type * as React from 'react';
+import type React from 'react';
 
 type GlassSheetProps = {
   children: React.ReactNode;

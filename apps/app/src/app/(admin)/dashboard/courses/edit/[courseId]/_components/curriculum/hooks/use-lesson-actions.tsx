@@ -8,7 +8,7 @@ import {
 import { ContentType } from '@/types';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { useCallback } from 'react';
-import type * as React from 'react';
+import type React from 'react';
 import type { Chapter, Lesson } from '../types';
 
 interface UseLessonActionsProps {
