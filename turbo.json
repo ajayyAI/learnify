@@ -4,6 +4,11 @@
   "ui": "tui",
   "envMode": "loose",
   "tasks": {
+    "start": {
+      "dependsOn": ["^start"],   
+      "cache": false,             
+      "persistent": true          
+    },
     "build": {
       "dependsOn": ["^build", "test"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]

@@ -4,6 +4,7 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
+    "start": "turbo start",
     "lint": "biome lint . && cd apps/api && biome lint .",
     "check": "biome check . && cd apps/api && biome check .",
     "check:fix": "biome check . --fix && cd apps/api && biome check . --fix",
