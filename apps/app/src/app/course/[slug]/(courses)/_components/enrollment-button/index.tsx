@@ -2,7 +2,7 @@
 
 import { GradientButton } from '@/components/global/gradient-button';
 import { useCourseBySlug, useCourseEnrollmentStatus } from '@/hooks/course';
-import { useSession } from '@/lib/auth-client';
+import { useSessionContext } from '@/providers/session-provider';
 import { CourseAccessStatus } from '@learnify/types';
 import { Loader2Icon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -28,10 +28,7 @@ export function EnrollmentButton({
 }: EnrollmentButtonProps) {
   const router = useRouter();
   const [isHydrated, setIsHydrated] = useState(false);
-  const { data: session, isPending: sessionPending } = useSession();
-
-  // Determine if user is authenticated
-  const isAuthenticated = sessionPending ? false : Boolean(session?.user);
+  const { isAuthenticated } = useSessionContext();
 
   // Mark component as hydrated after mount
   useEffect(() => {
