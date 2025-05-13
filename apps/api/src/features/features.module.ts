@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ScheduleModule } from "@nestjs/schedule";
 import { AssetModule } from "./assets/asset.module";
 import { AuthModule } from "./auth/auth.module";
 import { CourseManagementModule } from "./course-management/course-management.module";
@@ -26,7 +27,7 @@ const FEATURE_MODULES = [
 ];
 
 @Module({
-  imports: [...FEATURE_MODULES],
+  imports: [ScheduleModule.forRoot(), ...FEATURE_MODULES],
   exports: [...FEATURE_MODULES],
 })
 export class FeaturesModule {}
