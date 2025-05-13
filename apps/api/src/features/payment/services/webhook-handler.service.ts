@@ -1,14 +1,17 @@
+import { WebhookEventService } from "@/features/webhook/services/webhook-event.service";
 import { Injectable, Logger } from "@nestjs/common";
 import {
   BadRequestException,
   InternalServerErrorException,
 } from "@nestjs/common";
-import { PaymentProvider as PaymentProviderEnum } from "@prisma/client";
-import { RazorpayWebhookEvent, WebhookProcessingStatus } from "../constants";
+import {
+  PaymentProvider as PaymentProviderEnum,
+  WebhookProcessingStatus,
+} from "@prisma/client";
+import { RazorpayWebhookEvent } from "../constants";
 import { WebhookPayloadDto } from "../dto";
 import { PaymentEntity, PaymentProvider, RefundEntity } from "../interfaces";
 import { RazorpayProvider } from "../providers/razorpay.provider";
-import { WebhookEventRepository } from "../repositories/webhook-event.repository";
 import { PaymentLifecycleService } from "./payment-lifecycle.service";
 import { RefundService } from "./refund.service";
 
@@ -29,7 +32,7 @@ export class WebhookHandlerService {
     private readonly paymentLifecycleService: PaymentLifecycleService,
     private readonly refundService: RefundService,
     private readonly razorpayProvider: RazorpayProvider,
-    private readonly webhookEventRepository: WebhookEventRepository,
+    private readonly webhookEventService: WebhookEventService,
   ) {
     // Initialize provider map for extensibility
     this.providerMap = new Map();
@@ -75,6 +78,13 @@ export class WebhookHandlerService {
         return { message: "Webhook already processed" };
       }
 
+      // Create webhook event record if it doesn't exist
+      await this.webhookEventService.createOrGetEvent(
+        eventId,
+        eventType,
+        webhookData,
+      );
+
       // Process the webhook based on provider
       if (provider === PaymentProviderEnum.RAZORPAY) {
         await this.processRazorpayWebhook(webhookData);
@@ -85,7 +95,7 @@ export class WebhookHandlerService {
       }
 
       // Mark webhook as processed in the database
-      await this.webhookEventRepository.markAsProcessed(eventId);
+      await this.webhookEventService.markAsProcessed(eventId);
 
       return {
         message: `Webhook processed: ${webhookData.event}`,
@@ -105,19 +115,18 @@ export class WebhookHandlerService {
 
           // First, ensure the webhook event exists in the database
           const existingEvent =
-            await this.webhookEventRepository.findById(eventId);
+            await this.webhookEventService.findById(eventId);
 
           if (!existingEvent) {
-            // Create the webhook event before marking it as failed
-            await this.webhookEventRepository.create({
-              id: eventId,
-              event: eventType,
-              payload: JSON.stringify({ eventId, eventType }),
-            });
+            await this.webhookEventService.createOrGetEvent(
+              eventId,
+              eventType,
+              JSON.parse(rawBody),
+            );
           }
 
-          // Now we can safely mark it as failed
-          await this.webhookEventRepository.markAsFailed(
+          // Now mark it as failed
+          await this.webhookEventService.markAsFailed(
             eventId,
             error instanceof Error ? error.message : "Unknown error",
           );
@@ -175,33 +184,21 @@ export class WebhookHandlerService {
    */
   private async checkEventProcessingStatus(
     eventId: string,
-    eventType: string,
+    _eventType: string,
   ): Promise<"new" | "retry" | "already-processed"> {
-    // Check if event exists in the database
-    const existingEvent = await this.webhookEventRepository.findById(eventId);
+    // Check if this event has already been processed
+    const existingEvent = await this.webhookEventService.findById(eventId);
 
     if (!existingEvent) {
-      // Create a new event record
-      await this.webhookEventRepository.create({
-        id: eventId,
-        event: eventType,
-        payload: JSON.stringify({ eventId, eventType }),
-      });
       return "new";
     }
 
-    // If event exists and is already processed, return early
+    // If the event exists and has been processed, skip processing
     if (existingEvent.status === WebhookProcessingStatus.PROCESSED) {
       return "already-processed";
     }
 
-    // If event exists but failed, update the attempts
-    // We don't need to increment attempts here as markAsFailed will do that
-    await this.webhookEventRepository.markAsFailed(
-      eventId,
-      "Retrying previously failed webhook",
-    );
-
+    // If the event exists but hasn't been processed yet, retry processing
     return "retry";
   }
 

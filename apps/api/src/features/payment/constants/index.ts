@@ -12,16 +12,6 @@ export enum WebhookResponseStatus {
 }
 
 /**
- * Webhook processing status
- * Used to track the status of webhook processing in the database
- */
-export enum WebhookProcessingStatus {
-  PENDING = "PENDING",
-  PROCESSED = "PROCESSED",
-  FAILED = "FAILED",
-}
-
-/**
  * Webhook event types from Razorpay
  * These are the essential events we handle according to Razorpay best practices
  */

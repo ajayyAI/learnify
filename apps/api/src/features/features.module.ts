@@ -9,6 +9,7 @@ import { NotificationModule } from "./notification/notification.module";
 import { PaymentModule } from "./payment/payment.module";
 import { S3Module } from "./s3/s3.module";
 import { UserModule } from "./user/user.module";
+import { WebhookModule } from "./webhook/webhook.module";
 
 const FEATURE_MODULES = [
   HealthModule,
@@ -21,6 +22,7 @@ const FEATURE_MODULES = [
   PaymentModule,
   InstructorModule,
   NotificationModule,
+  WebhookModule,
 ];
 
 @Module({

@@ -1,4 +1,5 @@
 import { AssetStatusService } from "@/features/assets/services/asset-status.service";
+import { WebhookEventService } from "@/features/webhook/services/webhook-event.service";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { HeadersLike } from "@mux/mux-node/core.mjs";
 import { UnwrapWebhookEvent } from "@mux/mux-node/resources/webhooks.mjs";
@@ -11,7 +12,6 @@ import {
 } from "@nestjs/common";
 import { AssetStatus, Prisma, WebhookProcessingStatus } from "@prisma/client";
 import { MUX_EVENTS } from "../types/mux-events.enum";
-import { MuxWebhookEventService } from "./mux-webhook-event.service";
 import { MuxService } from "./mux.service";
 
 /**
@@ -28,7 +28,7 @@ export class MuxWebhookService {
     private readonly prisma: PrismaService,
     private readonly assetStatusService: AssetStatusService,
     private readonly muxService: MuxService,
-    private readonly webhookEventService: MuxWebhookEventService,
+    private readonly webhookEventService: WebhookEventService,
   ) {}
 
   /**

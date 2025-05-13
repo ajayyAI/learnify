@@ -1,8 +1,8 @@
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Module } from "@nestjs/common";
+import { WebhookModule } from "../webhook/webhook.module";
 import { PaymentController } from "./payment.controller";
 import { RazorpayProvider } from "./providers/razorpay.provider";
-import { WebhookEventRepository } from "./repositories/webhook-event.repository";
 import { PaymentLifecycleService } from "./services/payment-lifecycle.service";
 import { RefundService } from "./services/refund.service";
 import { WebhookHandlerService } from "./services/webhook-handler.service";
@@ -13,6 +13,7 @@ import { PriceCalculationHelper } from "./utils/price-calculation.helper";
  * Implements best practices for payment processing with webhooks as source of truth
  */
 @Module({
+  imports: [WebhookModule],
   controllers: [PaymentController],
   providers: [
     // Database
@@ -33,9 +34,6 @@ import { PriceCalculationHelper } from "./utils/price-calculation.helper";
 
     // Payment providers
     RazorpayProvider,
-
-    // Repositories
-    WebhookEventRepository,
 
     // Utilities and helpers
     PriceCalculationHelper,
