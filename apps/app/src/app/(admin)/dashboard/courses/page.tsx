@@ -3,11 +3,11 @@
 import { AddCourseModal } from '@/app/(admin)/dashboard/courses/_components/add-course-modal';
 import { courseColumns } from '@/app/(admin)/dashboard/courses/_components/course-columns';
 import { DataTable } from '@/components/global/data-table';
-import { useCourses } from '@/hooks/course';
+import { useCoursesAdmin } from '@/hooks/course';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 
 const CoursesPage = () => {
-  const { data: courses, isLoading } = useCourses();
+  const { data: courses, isLoading } = useCoursesAdmin();
 
   return (
     <div className="mx-auto w-full max-w-[100rem] space-y-6">

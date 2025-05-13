@@ -77,6 +77,52 @@ export const getAllCourses = async (
 };
 
 /**
+ * Retrieves all courses with pagination
+ * @param params - Pagination parameters
+ * @returns Paginated list of courses
+ */
+export const getCoursesAdmin = async (
+  params?: CourseQueryParams
+): Promise<ApiClientResponse<TransformedPaginatedResponse<ReadonlyCourse>>> => {
+  try {
+    const response = await apiClient<{
+      items: ReadonlyCourse[];
+      meta: {
+        pagination: TransformedPaginatedResponse<ReadonlyCourse>['pagination'];
+      };
+    }>(COURSE_BASE_PATH, {
+      params,
+    });
+
+    if (response.data) {
+      return {
+        data: {
+          items: response.data?.items,
+          pagination: response.data?.meta?.pagination,
+        },
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Failed to fetch courses',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+/**
  * Gets a course by its ID
  * @param id - Course ID
  * @param includeRelations - Whether to include relations
@@ -86,24 +132,11 @@ export const getCourseById = async (
   id: string,
   { includeRelations = false }: { includeRelations?: boolean }
 ): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  return await unstable_cache(
-    async () => {
-      return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}`, {
-        params: {
-          includeRelations,
-        },
-        // Use force-cache for Next.js fetch caching
-        cache: 'force-cache',
-      });
+  return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}`, {
+    params: {
+      includeRelations,
     },
-    [`course-by-id-${id}-${includeRelations}`],
-    {
-      // Cache for 5 minutes (300 seconds)
-      revalidate: 300,
-      // Tags for cache invalidation
-      tags: [`course-${id}`, 'courses'],
-    }
-  )();
+  });
 };
 
 /**
