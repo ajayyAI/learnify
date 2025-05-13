@@ -1,6 +1,7 @@
 import { formatDuration } from '@/utils';
 import type { Course, TransformedCourse } from '@learnify/types';
 import {
+  Award,
   BookOpen,
   Clock,
   Download,
@@ -58,6 +59,10 @@ const CourseIncludes = ({ course }: CourseIncludesProps) => {
         <li className="flex items-center gap-3">
           <Download className="h-4 w-4 text-gray-400" />
           <span>Downloadable resources</span>
+        </li>
+        <li className="flex items-center gap-3">
+          <Award className="h-4 w-4 text-gray-400" />
+          <span>Certificate of completion</span>
         </li>
       </ul>
     </div>

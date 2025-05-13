@@ -32,7 +32,12 @@ export const CourseDescription: FC<CourseDescriptionProps> = ({ slug }) => {
   return (
     <div>
       <h3 className="mb-4 font-bold text-2xl">Course Description</h3>
-      <ReadMore id="course-description">
+      <ReadMore
+        collapsedHeight={300}
+        moreLabel="Show more"
+        lessLabel="Show less"
+        id="course-description"
+      >
         <HtmlParser
           html={course.description || '<p>No description available.</p>'}
         />

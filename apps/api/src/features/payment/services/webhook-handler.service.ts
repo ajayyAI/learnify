@@ -6,12 +6,7 @@ import {
 import { PaymentProvider as PaymentProviderEnum } from "@prisma/client";
 import { RazorpayWebhookEvent, WebhookProcessingStatus } from "../constants";
 import { WebhookPayloadDto } from "../dto";
-import {
-  OrderEntity,
-  PaymentEntity,
-  PaymentProvider,
-  RefundEntity,
-} from "../interfaces";
+import { PaymentEntity, PaymentProvider, RefundEntity } from "../interfaces";
 import { RazorpayProvider } from "../providers/razorpay.provider";
 import { WebhookEventRepository } from "../repositories/webhook-event.repository";
 import { PaymentLifecycleService } from "./payment-lifecycle.service";
@@ -228,9 +223,6 @@ export class WebhookHandlerService {
       case RazorpayWebhookEvent.PAYMENT_CAPTURED:
         await this.handlePaymentCaptured(payload, eventId);
         break;
-      case RazorpayWebhookEvent.ORDER_PAID:
-        await this.handleOrderPaid(payload, eventId);
-        break;
       case RazorpayWebhookEvent.PAYMENT_FAILED:
         await this.handlePaymentFailure(payload, eventId);
         break;
@@ -295,87 +287,6 @@ export class WebhookHandlerService {
     } catch (error) {
       this.logger.error(
         `Failed to process payment captured webhook: ${
-          error instanceof Error ? error.message : "Unknown error"
-        }`,
-        error instanceof Error ? error.stack : undefined,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Handle order paid webhooks
-   * @param payload Webhook payload
-   * @param eventId Webhook event ID
-   */
-  private async handleOrderPaid(
-    payload: Record<string, unknown>,
-    eventId: string,
-  ): Promise<void> {
-    // Razorpay webhooks have a nested structure with payment and order in the payload
-    const payloadData = payload.payload as Record<string, unknown> | undefined;
-    if (!payloadData) {
-      this.logger.warn("Order paid webhook with missing payload data");
-      throw new BadRequestException("Missing payload data in webhook");
-    }
-
-    const paymentData = payloadData.payment;
-    const orderData = payloadData.order;
-
-    if (
-      !(paymentData && orderData) ||
-      typeof paymentData !== "object" ||
-      typeof orderData !== "object"
-    ) {
-      throw new BadRequestException("Invalid payment or order data structure");
-    }
-
-    try {
-      const payment = paymentData as PaymentEntity;
-      const order = orderData as OrderEntity;
-
-      if (
-        !(payment.entity && order.entity) ||
-        typeof payment.entity !== "object" ||
-        typeof order.entity !== "object"
-      ) {
-        throw new BadRequestException(
-          "Invalid payment or order entity structure",
-        );
-      }
-
-      const paymentEntity = payment.entity;
-      const orderEntity = order.entity;
-      const orderId = orderEntity.id;
-      const paymentId = paymentEntity.id;
-
-      if (!(orderId && paymentId)) {
-        throw new BadRequestException(
-          "Missing order_id or payment_id in webhook payload",
-        );
-      }
-
-      // Verify order status is 'paid'
-      if (orderEntity.status !== "paid") {
-        this.logger.warn(
-          `Order ${orderId} is not in 'paid' status: ${orderEntity.status}`,
-        );
-        return;
-      }
-
-      // Process the order paid event (similar to payment captured)
-      await this.paymentLifecycleService.processPaymentCaptured(
-        orderId,
-        paymentId,
-        eventId,
-      );
-
-      this.logger.log(
-        `Successfully processed order paid webhook for order ${orderId}, payment ${paymentId}`,
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to process order paid webhook: ${
           error instanceof Error ? error.message : "Unknown error"
         }`,
         error instanceof Error ? error.stack : undefined,
