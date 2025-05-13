@@ -1,6 +1,7 @@
 import { AppConfigService } from "@/core/config/config.service";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import Mux from "@mux/mux-node";
+import { HeadersLike } from "@mux/mux-node/core.mjs";
 import {
   Injectable,
   InternalServerErrorException,
@@ -26,6 +27,7 @@ export class MuxService implements OnModuleInit {
   private readonly logger: Logger = new Logger(MuxService.name);
   private readonly signingKey: string;
   private readonly signingKeySecret: string;
+  private readonly webhookSecret: string;
 
   constructor(
     private readonly configService: AppConfigService,
@@ -37,6 +39,11 @@ export class MuxService implements OnModuleInit {
     });
     this.signingKey = this.configService.get("MUX_SIGNING_KEY");
     this.signingKeySecret = this.configService.get("MUX_SIGNING_KEY_SECRET");
+
+    this.webhookSecret = this.configService.get("MUX_WEBHOOK_SECRET");
+    if (!this.webhookSecret) {
+      this.logger.warn("MUX_WEBHOOK_SECRET environment variable is not set");
+    }
   }
 
   /**
@@ -297,5 +304,82 @@ export class MuxService implements OnModuleInit {
     const width: number = options.width || 640;
     const format: string = options.format || "jpg";
     return `https://image.mux.com/${playbackId}/thumbnail.${format}?time=${time}&width=${width}`;
+  }
+
+  /**
+   * Verifies the webhook signature from Mux and unwraps the event payload.
+   * Uses the Mux SDK's unwrap method which handles both verification and parsing.
+   *
+   * @param body - The raw webhook payload as a string.
+   * @param headers - The headers from the request.
+   * @returns The verified and parsed webhook event if signature is valid.
+   * @throws Error if signature verification fails or payload is invalid.
+   */
+  public unwrapWebhookEvent(body: string, headers: HeadersLike) {
+    try {
+      if (!this.webhookSecret) {
+        this.logger.error("Webhook secret is not configured");
+        throw new Error("Webhook secret is not configured");
+      }
+
+      if (!headers) {
+        this.logger.error("Missing request headers");
+        throw new Error("Missing request headers");
+      }
+      // The unwrap method both verifies the signature and parses the event
+      return this.muxClient.webhooks.unwrap(body, headers, this.webhookSecret);
+    } catch (error) {
+      this.logger.error(
+        `Error processing webhook: ${error.message}`,
+        error.stack,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Verifies only the webhook signature from Mux without unwrapping the payload.
+   * This is useful when you need to verify the signature but handle parsing separately.
+   *
+   * @param body - The webhook payload as a string.
+   * @param signatureHeader - The signature header from the request.
+   * @returns True if the signature is valid, false otherwise.
+   */
+  public verifyWebhookSignature(
+    body: string,
+    signatureHeader: HeadersLike,
+  ): boolean {
+    try {
+      if (!(this.webhookSecret && signatureHeader)) {
+        this.logger.warn("Missing webhook secret or signature");
+        return false;
+      }
+
+      // Extract the signature value - the SDK expects the raw signature value, not an object
+      const signatureValue =
+        typeof signatureHeader === "string"
+          ? signatureHeader
+          : signatureHeader["mux-signature"] || "";
+
+      if (!signatureValue) {
+        this.logger.warn("Could not extract signature value from header");
+        return false;
+      }
+
+      // The verifySignature method doesn't return a boolean, it throws an error if validation fails
+      // So if it doesn't throw, we consider it valid
+      this.muxClient.webhooks.verifySignature(
+        body,
+        signatureValue,
+        this.webhookSecret,
+      );
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Error verifying webhook signature: ${error.message}`,
+        error.stack,
+      );
+      return false;
+    }
   }
 }

@@ -461,7 +461,6 @@ export function ThumbnailUpload({
               width={640}
               onError={() => {
                 dispatch({ type: 'SET_IMAGE_LOADING', payload: false });
-                toast.error('Failed to load thumbnail image');
               }}
               onLoad={() =>
                 dispatch({ type: 'SET_IMAGE_LOADING', payload: false })

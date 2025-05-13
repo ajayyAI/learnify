@@ -23,55 +23,46 @@ interface RequestWithRawBody extends ExpressRequest {
 })
 export class AppModule implements NestModule {
   private readonly logger = new Logger(AppModule.name);
+
   constructor(private readonly configService: AppConfigService) {}
 
   public configure(consumer: MiddlewareConsumer): void {
-    const apiPrefix: string = this.configService.get("API_PREFIX");
-    const apiVersion: string = this.configService.get("API_VERSION");
-    const controllerRelativePath = "payments/webhook";
+    const apiPrefix = this.configService.get("API_PREFIX");
+    const apiVersion = this.configService.get("API_VERSION");
 
-    const pathForWebhookMiddleware = `v${apiVersion}/${controllerRelativePath}`;
+    const webhookPaths = [
+      `v${apiVersion}/payments/webhook`,
+      `v${apiVersion}/mux/webhook`,
+    ];
 
-    const conceptualFullPath = `/${apiPrefix}/${pathForWebhookMiddleware}`;
+    webhookPaths.forEach((controllerRelativePath) => {
+      const conceptualFullPath = `/${apiPrefix}/${controllerRelativePath}`;
 
-    this.logger.log(
-      `[AppModule] Configuring specific JSON parsing middleware with raw body capture for POST requests to path segment: ${pathForWebhookMiddleware} (Conceptual full path: ${conceptualFullPath})`,
-    );
+      this.logger.log(
+        `[AppModule] Applying raw-body JSON middleware to POST ${conceptualFullPath}`,
+      );
 
-    consumer
-      .apply(
-        express.json({
-          limit: "50mb",
-          verify: (
-            req: RequestWithRawBody,
-            _res: ExpressResponse,
-            buf: Buffer,
-            _encoding: string,
-          ): void => {
-            this.logger.log(
-              `[AppModule - express.json - verify] Called for request to: ${req.originalUrl}. Content-Type: ${req.headers["content-type"] || "N/A"}`,
-            );
-
-            if (buf && buf.length > 0) {
+      consumer
+        .apply(
+          express.json({
+            limit: "50mb",
+            verify: (
+              req: RequestWithRawBody,
+              _res: ExpressResponse,
+              buf: Buffer,
+              _encoding: string,
+            ) => {
+              this.logger.log(
+                `[express.json.verify] ${req.method} ${req.originalUrl} — captured rawBody (${buf.length} bytes)`,
+              );
               req.rawBody = buf;
-              this.logger.log(
-                `[AppModule - express.json - verify] Raw body captured (length: ${buf.length}). Assigned to req.rawBody.`,
-              );
-            } else {
-              this.logger.log(
-                "[AppModule - express.json - verify] No buffer or empty buffer received in verify function.",
-              );
-            }
-          },
-        }),
-      )
-      .forRoutes({
-        path: pathForWebhookMiddleware,
-        method: RequestMethod.POST,
-      });
-
-    this.logger.log(
-      `[AppModule] Route-specific middleware for path segment '${pathForWebhookMiddleware}' (POST) configured and applied.`,
-    );
+            },
+          }),
+        )
+        .forRoutes({
+          path: controllerRelativePath,
+          method: RequestMethod.POST,
+        });
+    });
   }
 }
