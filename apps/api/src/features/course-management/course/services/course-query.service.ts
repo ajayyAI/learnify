@@ -150,7 +150,7 @@ export class CourseQueryService extends BaseRepository {
 
     // Define the query
     const query: Prisma.CourseFindUniqueArgs = {
-      where: { slug, deletedAt: null },
+      where: { slug, deletedAt: null, status: PublishStatus.PUBLISHED },
       select: baseSelect,
     };
 

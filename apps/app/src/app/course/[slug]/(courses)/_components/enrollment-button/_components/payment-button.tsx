@@ -99,7 +99,7 @@ export const PaymentButton = ({
     isInitiating,
     initiatePayment,
     checkRazorpayReady,
-  } = usePayment(courseSlug);
+  } = usePayment({ courseId, courseSlug });
 
   /**
    * Handle payment initiation when user clicks the button

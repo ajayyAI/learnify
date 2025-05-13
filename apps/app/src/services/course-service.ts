@@ -237,3 +237,34 @@ export const updateCourseStatus = async (
     body: { status },
   });
 };
+
+/**
+ * Gets the enrollment status for a course
+ * @param courseId - Course ID
+ * @param requestOptions - Optional request options including headers
+ * @returns Enrollment status for the authenticated user
+ */
+export const getCourseEnrollmentStatus = async (
+  courseId: string,
+  requestOptions?: { headers?: Record<string, string> }
+): Promise<ApiClientResponse<{ accessStatus: string }>> => {
+  // Skip if no courseId is provided
+  if (!courseId) {
+    return {
+      success: false,
+      data: null,
+      error: 'Course ID is required',
+      status: 400,
+    };
+  }
+
+  // This is not cached as it's user-specific and should always be fresh
+  return await apiClient<{ accessStatus: string }>(
+    `${COURSE_BASE_PATH}/${courseId}/enrollment-status`,
+    {
+      // Use no-store to ensure we always get fresh data
+      cache: 'no-store',
+      headers: requestOptions?.headers,
+    }
+  );
+};

@@ -1,6 +1,6 @@
 import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
 import type { CourseEditFormValues } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/schema';
-import { COURSE_KEYS } from '@/constants/queries';
+import { COURSE_KEYS, ENROLLMENT_STATUS_KEYS } from '@/constants/queries';
 import type { ApiClientResponse } from '@/lib/api/types';
 import type { PaginationMeta } from '@/lib/api/types';
 import {
@@ -9,16 +9,18 @@ import {
   getAllCourses,
   getCourseById,
   getCourseBySlug,
+  getCourseEnrollmentStatus,
   hardDeleteCourse,
   updateCourse,
   updateCourseStatus,
 } from '@/services';
 import type { CourseQueryParams } from '@/types';
 import { toast } from '@learnify/design-system/components/ui/sonner';
-import type {
-  Course,
-  PublishStatus,
-  TransformedCourse,
+import {
+  type Course,
+  CourseAccessStatus,
+  type PublishStatus,
+  type TransformedCourse,
 } from '@learnify/types';
 import {
   type QueryKey,
@@ -490,3 +492,69 @@ export const useUpdateCourseStatus = ({
   });
   return { updateStatus: mutate, isUpdating: isPending };
 };
+
+interface UseCourseEnrollmentStatusOptions {
+  enabled?: boolean;
+  staleTime?: number;
+  refetchOnWindowFocus?: boolean;
+  refetchOnMount?: boolean;
+  refetchOnReconnect?: boolean;
+  isAuthenticated?: boolean;
+}
+
+/**
+ * Hook to fetch the enrollment status for a course
+ * This is separate from the course data to allow for global caching of course data
+ * while still providing user-specific enrollment status
+ *
+ * @param courseId - The ID of the course to check enrollment status for
+ * @param options - Configuration options for the query
+ * @returns Query result with enrollment status data
+ */
+export function useCourseEnrollmentStatus(
+  courseId: string,
+  options: UseCourseEnrollmentStatusOptions = {}
+) {
+  const {
+    enabled = true,
+    staleTime = 1000 * 60, // 1 minute by default
+    refetchOnWindowFocus = true,
+    refetchOnMount = true,
+    refetchOnReconnect = true,
+    isAuthenticated = false,
+  } = options;
+
+  return useQuery({
+    queryKey: ENROLLMENT_STATUS_KEYS.detail(courseId),
+    queryFn: async () => {
+      try {
+        // Skip API call if courseId is empty or user is not authenticated
+        if (!courseId || !isAuthenticated) {
+          return { accessStatus: CourseAccessStatus.NOT_ENROLLED };
+        }
+
+        const response = await getCourseEnrollmentStatus(courseId);
+
+        if (!response.success || !response.data) {
+          return { accessStatus: CourseAccessStatus.NOT_ENROLLED };
+        }
+
+        return response.data;
+      } catch (_error) {
+        // If there's an error (like unauthorized), default to NOT_ENROLLED
+        return { accessStatus: CourseAccessStatus.NOT_ENROLLED };
+      }
+    },
+    // Only enable the query if courseId exists, user is authenticated, and the enabled option is true
+    enabled: enabled && Boolean(courseId) && isAuthenticated,
+    staleTime,
+    refetchOnWindowFocus,
+    refetchOnMount,
+    refetchOnReconnect,
+    // Retry failed queries a limited number of times
+    retry: 2,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    // Ensure we have a consistent cache time
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+}

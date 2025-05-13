@@ -1,8 +1,9 @@
 'use client';
 
 import { GradientButton } from '@/components/global/gradient-button';
-import { useCourseBySlug } from '@/hooks/course';
-import { CourseAccessStatus, type TransformedCourse } from '@learnify/types';
+import { useCourseBySlug, useCourseEnrollmentStatus } from '@/hooks/course';
+import { useSession } from '@/lib/auth-client';
+import { CourseAccessStatus } from '@learnify/types';
 import { Loader2Icon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -27,20 +28,32 @@ export function EnrollmentButton({
 }: EnrollmentButtonProps) {
   const router = useRouter();
   const [isHydrated, setIsHydrated] = useState(false);
+  const { data: session, isPending: sessionPending } = useSession();
+
+  // Determine if user is authenticated
+  const isAuthenticated = sessionPending ? false : Boolean(session?.user);
 
   // Mark component as hydrated after mount
   useEffect(() => {
     setIsHydrated(true);
   }, []);
 
-  // Fetch course data to check enrollment status
-  const { data: course, isLoading } = useCourseBySlug({
+  const { isLoading: isCourseLoading, data: course } = useCourseBySlug({
     slug: courseSlug,
-    options: { includeRelations: true },
+    options: { includeRelations: false },
   });
 
-  // Show loading state until hydration is complete
-  if (!isHydrated || isLoading) {
+  const { data: enrollmentData, isLoading: isEnrollmentLoading } =
+    useCourseEnrollmentStatus(course?.id || '', {
+      enabled: isHydrated,
+      isAuthenticated,
+      staleTime: isAuthenticated ? 30 * 1000 : 5 * 60 * 1000,
+    });
+
+  const isLoading =
+    !isHydrated || isCourseLoading || (isAuthenticated && isEnrollmentLoading);
+
+  if (isLoading) {
     return (
       <GradientButton
         size={size}
@@ -54,9 +67,9 @@ export function EnrollmentButton({
     );
   }
 
-  // If user is enrolled, show Watch Now button
   if (
-    (course as TransformedCourse).accessStatus === CourseAccessStatus.ENROLLED
+    isAuthenticated &&
+    enrollmentData?.accessStatus === CourseAccessStatus.ENROLLED
   ) {
     return (
       <GradientButton

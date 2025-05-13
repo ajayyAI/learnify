@@ -1,5 +1,6 @@
 import { CurrentUser, Public, Roles } from "@/core/decorators";
 import {
+  BadRequestException,
   Body,
   Controller,
   DefaultValuePipe,
@@ -241,31 +242,44 @@ export class CourseController {
     @Param("slug") slug: string,
     @Query("includeRelations", new DefaultValuePipe(false), ParseBoolPipe)
     includeRelations: boolean,
-    @CurrentUser() user?: { id: string; role: UserRole },
   ) {
-    const course = await this.courseService.findBySlug(slug, includeRelations);
+    return await this.courseService.findBySlug(slug, includeRelations);
+  }
 
-    if (course.status !== PublishStatus.PUBLISHED) {
-      if (!user) {
-        throw new ForbiddenException("Access denied for non-published course");
-      }
-      const isAdmin = user.role === UserRole.ADMIN;
-      if (!isAdmin) {
-        throw new ForbiddenException("Access denied for non-published course");
-      }
+  @Get(":courseId/enrollment-status")
+  @Roles(UserRole.ADMIN, UserRole.STUDENT, UserRole.INSTRUCTOR)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Get user enrollment status for a course" })
+  @ApiParam({ name: "courseId", description: "Course ID" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Enrollment status for the course",
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: "User not authenticated",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: "Invalid course ID",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: "Course not found",
+  })
+  async getEnrollmentStatus(
+    @Param("courseId") courseId: string,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ) {
+    if (!courseId) {
+      throw new BadRequestException("Course ID is required");
     }
-
-    // Determine access status if user is provided
     const accessStatus = await this.courseWatchingService.determineAccessStatus(
-      course.id,
-      user?.id,
+      courseId,
+      user.id,
     );
 
-    // Return course with access status
-    return {
-      ...course,
-      accessStatus,
-    };
+    return { accessStatus };
   }
 
   @Patch(":id")

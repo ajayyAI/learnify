@@ -90,7 +90,6 @@ export class CourseService {
    * Find course by slug
    * @param slug - Course slug
    * @param includeRelations - Whether to include related data
-   * @param userId - Optional user ID to fetch lesson completion status
    * @returns Course object
    */
   async findBySlug(slug: string, includeRelations = false) {

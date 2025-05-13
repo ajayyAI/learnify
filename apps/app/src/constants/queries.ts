@@ -22,6 +22,16 @@ export const COURSE_KEYS = {
 };
 
 /**
+ * Query keys for enrollment status queries
+ * Using a structured approach with functions to ensure proper key composition
+ */
+export const ENROLLMENT_STATUS_KEYS = {
+  all: ['courseEnrollmentStatus'] as const,
+  detail: (courseId: string) =>
+    [...ENROLLMENT_STATUS_KEYS.all, courseId] as const,
+};
+
+/**
  * Query keys for lesson-related queries
  */
 export const LESSON_KEYS = {

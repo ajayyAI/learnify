@@ -1,14 +1,18 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
 import { Footer } from '@/components/global/footer';
 import Navbar from '@/components/global/navbar';
-import { COURSE_KEYS } from '@/constants/queries';
-import { getCourseBySlug } from '@/services/course-service';
+import { COURSE_KEYS, ENROLLMENT_STATUS_KEYS } from '@/constants/queries';
+import {
+  getCourseBySlug,
+  getCourseEnrollmentStatus,
+} from '@/services/course-service';
 import { getQueryClient } from '@/utils/get-query-client';
 import { createMetadata } from '@learnify/seo/metadata';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { cache } from 'react';
+
 import { CourseContent } from './_components/course-chapters';
 import { CourseDescription } from './_components/course-description';
 import { CourseHero } from './_components/course-hero';
@@ -32,6 +36,7 @@ const prefetchCourseData = cache(async (slug: string, cookie: string) => {
   const queryClient = getQueryClientCached();
   const courseQueryKey = COURSE_KEYS.bySlugDetail(slug);
 
+  // Prefetch course data for client-side use
   await queryClient.prefetchQuery({
     queryKey: courseQueryKey,
     queryFn: async () => {
@@ -48,6 +53,33 @@ const prefetchCourseData = cache(async (slug: string, cookie: string) => {
     // Set staleTime to match our server-side cache duration (5 minutes)
     staleTime: 5 * 60 * 1000,
   });
+
+  // Get the course data to extract the ID for enrollment status
+  const courseData = queryClient.getQueryData<{ id: string }>(courseQueryKey);
+
+  // If we have a course ID, also prefetch the enrollment status
+  if (courseData?.id) {
+    // TODO: if only user is authenticated then only prefetch the enrollment status
+    await queryClient.prefetchQuery({
+      queryKey: ENROLLMENT_STATUS_KEYS.detail(courseData.id),
+      queryFn: async () => {
+        try {
+          const res = await getCourseEnrollmentStatus(courseData.id, {
+            headers: { Cookie: cookie },
+          });
+          if (!res.success || !res.data) {
+            return { accessStatus: 'NOT_ENROLLED' };
+          }
+          return res.data;
+        } catch (_) {
+          // Default to not enrolled on error (underscore indicates intentionally unused variable)
+          return { accessStatus: 'NOT_ENROLLED' };
+        }
+      },
+      // Shorter stale time for user-specific data
+      staleTime: 60 * 1000, // 1 minute
+    });
+  }
 
   return queryClient;
 });

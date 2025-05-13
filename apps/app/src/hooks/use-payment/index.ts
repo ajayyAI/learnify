@@ -1,5 +1,6 @@
 'use client';
 
+import { ENROLLMENT_STATUS_KEYS } from '@/constants/queries';
 import {
   type PaymentStatusResponse,
   type PaymentVerificationRequest,
@@ -9,6 +10,7 @@ import {
 } from '@/services/payment-service';
 import { toast } from '@learnify/design-system/components/ui/sonner';
 import { EnrollmentStatus, PaymentStatus } from '@learnify/types';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -76,16 +78,23 @@ const DEFAULT_CONFIG: PaymentConfig = {
   maxConsecutiveErrors: 3,
 };
 
+interface UsePaymentProps {
+  courseId: string;
+  courseSlug: string;
+}
+
 /**
  * Hook for handling payment operations
+ * @param courseId - Course ID for cache invalidation
  * @param courseSlug - Course slug for redirection after payment
  * @param config - Optional configuration for polling behavior
  */
 export const usePayment = (
-  courseSlug: string,
+  { courseId, courseSlug }: UsePaymentProps,
   config: Partial<PaymentConfig> = {}
 ) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   // Merge default config with user-provided config
   const paymentConfig = { ...DEFAULT_CONFIG, ...config };
@@ -209,9 +218,26 @@ export const usePayment = (
       duration: 5000,
     });
 
-    router.push(`/course/${courseSlug}`);
+    // Force refetch all enrollment status queries to ensure UI is updated
+    queryClient.invalidateQueries({
+      queryKey: ENROLLMENT_STATUS_KEYS.all,
+      // Force refetch to ensure we get fresh data
+      refetchType: 'all',
+    });
+
+    // Also invalidate the specific course enrollment status
+    if (courseId) {
+      queryClient.setQueryData(ENROLLMENT_STATUS_KEYS.detail(courseId), {
+        accessStatus: 'ENROLLED',
+      });
+    }
+
+    // Invalidate the router cache for the current route
     router.refresh();
-  }, [cleanupPolling, courseSlug, router, updateState]);
+
+    // Navigate to the lecture section using router.push
+    router.push(`/course/${courseSlug}/lecture`);
+  }, [cleanupPolling, courseId, courseSlug, queryClient, router, updateState]);
 
   /**
    * Handle payment failure
@@ -471,7 +497,9 @@ export const usePayment = (
         const paymentResponse = await initiatePaymentApi(courseId);
 
         if (!paymentResponse.success || !paymentResponse.data) {
-          throw new Error('Failed to initiate payment');
+          throw new Error(
+            paymentResponse.error || 'Failed to initiate payment'
+          );
         }
 
         // Extract payment details from response
