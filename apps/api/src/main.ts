@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { VersioningType } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -25,9 +24,6 @@ async function bootstrap() {
     type: VersioningType.URI,
     defaultVersion: configService.get("API_VERSION"),
   });
-
-  // Serve static files
-  app.useStaticAssets(join(__dirname, "..", "public"));
 
   // Setup middleware
   setupMiddleware(app);

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import {
   Logger,
   MiddlewareConsumer,
@@ -5,6 +6,7 @@ import {
   NestModule,
   RequestMethod,
 } from "@nestjs/common";
+import { ServeStaticModule } from "@nestjs/serve-static";
 import type {
   Request as ExpressRequest,
   Response as ExpressResponse,
@@ -19,7 +21,17 @@ interface RequestWithRawBody extends ExpressRequest {
 }
 
 @Module({
-  imports: [CoreModule, FeaturesModule],
+  imports: [
+    CoreModule,
+    FeaturesModule,
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, "..", "..", "public"),
+      exclude: ["/api/{*test}"],
+      serveStaticOptions: {
+        fallthrough: false,
+      },
+    }),
+  ],
 })
 export class AppModule implements NestModule {
   private readonly logger = new Logger(AppModule.name);
