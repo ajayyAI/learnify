@@ -219,45 +219,51 @@ const CompletionCheckbox = ({
   isCompleted?: boolean;
   isEnrolled?: boolean;
   onToggle?: () => void;
-}) => (
-  <TooltipProvider>
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span>
-          <Checkbox
-            checked={isCompleted}
-            onCheckedChange={() => {
-              if (isEnrolled && onToggle) {
-                onToggle();
+}) => {
+  const handleToggle = useCallback(() => {
+    if (isEnrolled && onToggle) {
+      onToggle();
+    }
+  }, [isEnrolled, onToggle]);
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span>
+            <Checkbox
+              checked={isCompleted}
+              onCheckedChange={handleToggle}
+              onClick={(e) => e.stopPropagation()}
+              disabled={!isEnrolled || !onToggle}
+              aria-label={
+                isCompleted ? 'Mark as incomplete' : 'Mark as complete'
               }
-            }}
-            onClick={(e) => e.stopPropagation()}
-            disabled={!isEnrolled || !onToggle}
-            aria-label={isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
-            className={cn(
-              'cursor-pointer',
-              'data-[state=checked]:bg-primary',
-              'data-[state=checked]:border-primary',
-              'data-[state=checked]:hover:bg-primary/80',
-              'focus-visible:ring-2',
-              'focus-visible:ring-primary',
-              'h-4',
-              'w-4',
-              !isEnrolled && 'cursor-not-allowed opacity-50'
-            )}
-          />
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="right" className="text-xs">
-        {isEnrolled
-          ? isCompleted
-            ? 'Mark as incomplete'
-            : 'Mark as complete'
-          : 'Enroll to track progress'}
-      </TooltipContent>
-    </Tooltip>
-  </TooltipProvider>
-);
+              className={cn(
+                'cursor-pointer',
+                'data-[state=checked]:bg-primary',
+                'data-[state=checked]:border-primary',
+                'data-[state=checked]:hover:bg-primary/80',
+                'focus-visible:ring-2',
+                'focus-visible:ring-primary',
+                'h-4',
+                'w-4',
+                !isEnrolled && 'cursor-not-allowed opacity-50'
+              )}
+            />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="right" className="text-xs">
+          {isEnrolled
+            ? isCompleted
+              ? 'Mark as incomplete'
+              : 'Mark as complete'
+            : 'Enroll to track progress'}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+};
 
 // Internal lecture item component
 const LectureItemInner = ({
@@ -272,8 +278,10 @@ const LectureItemInner = ({
   const isEnrolled = lesson.accessStatus === LessonAccessStatus.FULL_ACCESS;
   const isCompleted = lesson.progress?.isCompleted || false;
 
+  // Create a stable reference to the toggle handler with minimal dependencies
   const toggleCompletion = useCallback(() => {
     if (isEnrolled && onToggleCompletion) {
+      // Apply optimistic UI update immediately
       onToggleCompletion(lesson.id);
     }
   }, [isEnrolled, onToggleCompletion, lesson.id]);
@@ -346,12 +354,14 @@ const LectureItemInner = ({
   );
 };
 
-// Memoize, only re-render when id, isActive or completion status changes
+// Memoize with optimized comparison to prevent unnecessary re-renders
 export const LectureItem = memo(LectureItemInner, (prev, next) => {
+  // Only re-render if any of these critical props change
   return (
     prev.lesson?.id === next.lesson?.id &&
     prev.lesson.progress?.isCompleted === next.lesson.progress?.isCompleted &&
-    prev.isActive === next.isActive
+    prev.isActive === next.isActive &&
+    prev.onToggleCompletion === next.onToggleCompletion
   );
 });
 

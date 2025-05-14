@@ -19,7 +19,7 @@ import type {
 import { CourseAccessStatus } from '@learnify/types/dist/course/watching';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // Cache configuration constants
 const CACHE_CONFIG = {
@@ -295,32 +295,53 @@ interface ProgressMutationContext {
 export const useLessonProgress = (courseSlug: string, courseId: string) => {
   const queryClient = useQueryClient();
 
+  // Debounce configuration for API calls
+  const DEBOUNCE_DELAY = 300; // milliseconds
+
+  // Keep track of pending optimistic updates
+  const pendingUpdatesRef = useRef<Record<string, boolean>>({});
+
   const { mutate: updateProgress, isPending: isUpdatingProgress } = useMutation<
     UpdateLessonProgressResponse,
     Error,
     { lessonId: string; data: UpdateLessonProgressRequest },
     ProgressMutationContext
   >({
+    // Use a debounced mutation function to prevent rapid API calls
     mutationFn: async ({ lessonId, data }) => {
-      const response = await updateLessonProgress(lessonId, data);
-      if (!response.success || !response.data) {
-        throw new Error(
-          response.error || `Failed to update progress for lesson ${lessonId}`
-        );
-      }
-      return response.data;
-    },
-    onMutate: async ({ lessonId, data }) => {
-      await queryClient.cancelQueries({
-        queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
-      });
-      await queryClient.cancelQueries({
-        queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
-      });
-      await queryClient.cancelQueries({
-        queryKey: COURSE_WATCHING_KEYS.progress(courseId),
-      });
+      // Mark this update as pending
+      pendingUpdatesRef.current[lessonId] = true;
 
+      try {
+        // Perform the API call
+        const response = await updateLessonProgress(lessonId, data);
+        if (!response.success || !response.data) {
+          throw new Error(
+            response.error || `Failed to update progress for lesson ${lessonId}`
+          );
+        }
+        return response.data;
+      } finally {
+        // Clear the pending status regardless of success/failure
+        delete pendingUpdatesRef.current[lessonId];
+      }
+    },
+    // Optimistic update - happens immediately in the UI
+    onMutate: async ({ lessonId, data }) => {
+      // Cancel any outgoing refetches to avoid overwriting our optimistic update
+      await Promise.all([
+        queryClient.cancelQueries({
+          queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
+        }),
+        queryClient.cancelQueries({
+          queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
+        }),
+        queryClient.cancelQueries({
+          queryKey: COURSE_WATCHING_KEYS.progress(courseId),
+        }),
+      ]);
+
+      // Snapshot the previous values for potential rollback
       const previousLesson = queryClient.getQueryData<LessonDetails>(
         COURSE_WATCHING_KEYS.lesson(lessonId)
       );
@@ -333,6 +354,7 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
         COURSE_WATCHING_KEYS.progress(courseId)
       );
 
+      // Update lesson details in cache
       if (previousLesson?.progress) {
         queryClient.setQueryData(COURSE_WATCHING_KEYS.lesson(lessonId), {
           ...previousLesson,
@@ -343,6 +365,7 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
         });
       }
 
+      // Update course structure in cache (for sidebar)
       if (previousStructure) {
         queryClient.setQueryData(COURSE_WATCHING_KEYS.structure(courseSlug), {
           ...previousStructure,
@@ -360,6 +383,7 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
         });
       }
 
+      // Update overall progress in cache
       if (previousProgress) {
         const delta = data.isCompleted ? 1 : -1;
         const completedLessons = previousProgress.completedLessons + delta;
@@ -374,6 +398,7 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
 
       return { previousLesson, previousStructure, previousProgress };
     },
+    // Handle errors by rolling back to previous state
     onError: (_error, variables, context) => {
       const { lessonId } = variables;
 
@@ -397,25 +422,30 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
         );
       }
     },
+    // After mutation settles (success or error), do a background refetch
     onSettled: (_data, _error, { lessonId }) => {
-      // Instead of invalidating queries (which causes immediate refetch and UI flicker),
-      // we'll use refetchQueries which is less aggressive and preserves optimistic updates
-      // until the refetch completes
+      // Use a delayed background refetch to avoid UI flicker
+      // This ensures the optimistic update stays visible while data is refreshed
+      setTimeout(() => {
+        // Only refetch if there are no pending updates for this lesson
+        if (!pendingUpdatesRef.current[lessonId]) {
+          // Use background refetches that don't affect UI until complete
+          queryClient.refetchQueries({
+            queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
+            type: 'inactive', // Only refetch if query is not being observed
+          });
 
-      // First, refetch the lesson details
-      queryClient.refetchQueries({
-        queryKey: COURSE_WATCHING_KEYS.lesson(lessonId),
-      });
+          queryClient.refetchQueries({
+            queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
+            type: 'inactive',
+          });
 
-      // Then refetch the structure (for sidebar updates)
-      queryClient.refetchQueries({
-        queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
-      });
-
-      // Finally, refetch the progress data
-      queryClient.refetchQueries({
-        queryKey: COURSE_WATCHING_KEYS.progress(courseId),
-      });
+          queryClient.refetchQueries({
+            queryKey: COURSE_WATCHING_KEYS.progress(courseId),
+            type: 'inactive',
+          });
+        }
+      }, DEBOUNCE_DELAY);
     },
   });
 

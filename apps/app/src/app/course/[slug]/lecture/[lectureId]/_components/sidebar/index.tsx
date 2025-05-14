@@ -12,7 +12,9 @@ import {
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
+import type { CourseStructure } from '@learnify/types/dist/course/watching';
 import { X } from 'lucide-react';
+import { useRef } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { LectureItem } from './lecture-item';
 
@@ -64,26 +66,39 @@ export const LectureSidebar = ({
     [setOpenSections]
   );
 
-  // Handle lesson completion toggle
+  // Create a stable reference to the structure to avoid dependency issues
+  const structureRef = useRef<CourseStructure | null | undefined>(structure);
+
+  // Update the ref when structure changes
+  useEffect(() => {
+    structureRef.current = structure;
+  }, [structure]);
+
+  // Handle lesson completion toggle with optimized dependencies
   const handleToggleCompletion = useCallback(
     (lessonId: string) => {
       if (!updateLessonProgress) return;
 
-      // Find the lesson
-      const lesson = structure?.chapters
+      // Use the ref to access the latest structure without creating a dependency
+      const currentStructure = structureRef.current;
+
+      // Find the lesson with proper typing
+      const lesson = currentStructure?.chapters
         ?.flatMap((c) => c.lessons)
         .find((l) => l.id === lessonId);
+
       if (!lesson) return;
 
       // Toggle completion status
       const newCompletionStatus = !(lesson.progress?.isCompleted || false);
 
-      // Update progress
+      // Immediately apply optimistic update to the UI
+      // This ensures the checkbox state changes instantly without waiting for the API
       updateLessonProgress(lessonId, {
         isCompleted: newCompletionStatus,
       });
     },
-    [structure?.chapters, updateLessonProgress]
+    [updateLessonProgress]
   );
 
   // Handle lecture change
