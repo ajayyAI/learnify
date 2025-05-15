@@ -9,7 +9,7 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { UserRole } from "@prisma/client";
-import { EnhancedAssetCleanupService } from "../services/enhanced-asset-cleanup.service";
+import { AssetCleanupService } from "../services/cleanup/asset-cleanup.service";
 
 /**
  * Request DTO for manual asset cleanup
@@ -80,9 +80,7 @@ class ManualAssetCleanupResponseDto {
 export class AssetCleanupController {
   private readonly logger = new Logger(AssetCleanupController.name);
 
-  constructor(
-    private readonly assetCleanupService: EnhancedAssetCleanupService,
-  ) {}
+  constructor(private readonly assetCleanupService: AssetCleanupService) {}
 
   /**
    * Manually trigger asset cleanup process
@@ -110,13 +108,13 @@ export class AssetCleanupController {
       enableS3Deletion,
     } = request;
 
-    const result = await this.assetCleanupService.manualCleanup(
+    const result = await this.assetCleanupService.manualCleanup({
       pendingAssetRetentionHours,
       failedAssetRetentionDays,
       deletedAssetRetentionDays,
       orphanedAssetRetentionDays,
       enableS3Deletion,
-    );
+    });
 
     const totalProcessed =
       result.stalePendingCount +
