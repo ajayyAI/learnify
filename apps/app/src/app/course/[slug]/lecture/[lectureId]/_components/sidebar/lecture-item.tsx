@@ -356,13 +356,26 @@ const LectureItemInner = ({
 
 // Memoize with optimized comparison to prevent unnecessary re-renders
 export const LectureItem = memo(LectureItemInner, (prev, next) => {
-  // Only re-render if any of these critical props change
-  return (
-    prev.lesson?.id === next.lesson?.id &&
-    prev.lesson.progress?.isCompleted === next.lesson.progress?.isCompleted &&
-    prev.isActive === next.isActive &&
-    prev.onToggleCompletion === next.onToggleCompletion
-  );
+  // Only re-render if these critical props haven't changed
+  // Note: We're checking for equality, so return false when we SHOULD re-render
+  
+  // Different lesson ID - should re-render
+  if (prev.lesson?.id !== next.lesson?.id) return false;
+  
+  // Different active state - should re-render
+  if (prev.isActive !== next.isActive) return false;
+  
+  // Different completion state - should re-render
+  // Need to handle cases where one might be undefined and the other false
+  const prevCompleted = prev.lesson.progress?.isCompleted || false;
+  const nextCompleted = next.lesson.progress?.isCompleted || false;
+  if (prevCompleted !== nextCompleted) return false;
+  
+  // Different handler - should re-render
+  if (prev.onToggleCompletion !== next.onToggleCompletion) return false;
+  
+  // No changes that require re-render
+  return true;
 });
 
 LectureItemInner.displayName = 'LectureItem';

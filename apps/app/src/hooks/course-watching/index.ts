@@ -300,6 +300,20 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
 
   // Keep track of pending optimistic updates
   const pendingUpdatesRef = useRef<Record<string, boolean>>({});
+  
+  // Track if we've initialized the cache
+  const isCacheInitializedRef = useRef<boolean>(false);
+  
+  // Initialize cache reference when structure data is available
+  useEffect(() => {
+    const structureData = queryClient.getQueryData<CourseStructure>(
+      COURSE_WATCHING_KEYS.structure(courseSlug)
+    );
+    
+    if (structureData && !isCacheInitializedRef.current) {
+      isCacheInitializedRef.current = true;
+    }
+  }, [courseSlug, queryClient]);
 
   const { mutate: updateProgress, isPending: isUpdatingProgress } = useMutation<
     UpdateLessonProgressResponse,
@@ -328,6 +342,21 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
     },
     // Optimistic update - happens immediately in the UI
     onMutate: async ({ lessonId, data }) => {
+      // Wait for cache initialization if needed
+      if (!isCacheInitializedRef.current) {
+        // Force a synchronous query fetch if cache isn't initialized yet
+        try {
+          await queryClient.fetchQuery({
+            queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
+            staleTime: 0,
+          });
+          isCacheInitializedRef.current = true;
+        } catch (error) {
+          // biome-ignore lint/suspicious/noConsole: <explanation>
+          console.error('Failed to initialize cache:', error);
+        }
+      }
+      
       // Cancel any outgoing refetches to avoid overwriting our optimistic update
       await Promise.all([
         queryClient.cancelQueries({
@@ -355,11 +384,11 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
       );
 
       // Update lesson details in cache
-      if (previousLesson?.progress) {
+      if (previousLesson) {
         queryClient.setQueryData(COURSE_WATCHING_KEYS.lesson(lessonId), {
           ...previousLesson,
           progress: {
-            ...previousLesson.progress,
+            ...previousLesson.progress || {},
             isCompleted: data.isCompleted,
           },
         });
@@ -372,15 +401,27 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
           chapters: previousStructure.chapters.map((c) => ({
             ...c,
             lessons: c.lessons.map((l) =>
-              l.id === lessonId && l.progress
+              l.id === lessonId
                 ? {
                     ...l,
-                    progress: { ...l.progress, isCompleted: data.isCompleted },
+                    progress: { 
+                      ...l.progress || {}, 
+                      isCompleted: data.isCompleted 
+                    },
                   }
                 : l
             ),
           })),
         });
+        
+        // Force a cache update notification to trigger re-renders
+        setTimeout(() => {
+          queryClient.invalidateQueries({
+            queryKey: COURSE_WATCHING_KEYS.structure(courseSlug),
+            exact: true,
+            refetchType: 'none', // Don't actually refetch, just invalidate
+          });
+        }, 0);
       }
 
       // Update overall progress in cache

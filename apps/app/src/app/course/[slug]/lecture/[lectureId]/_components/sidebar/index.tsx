@@ -91,6 +91,10 @@ export const LectureSidebar = ({
 
       // Toggle completion status
       const newCompletionStatus = !(lesson.progress?.isCompleted || false);
+      
+      // Force a state update to trigger re-render immediately
+      // This creates an optimistic UI update before the API call completes
+      setOpenSections([...openSections]);
 
       // Immediately apply optimistic update to the UI
       // This ensures the checkbox state changes instantly without waiting for the API
@@ -98,7 +102,7 @@ export const LectureSidebar = ({
         isCompleted: newCompletionStatus,
       });
     },
-    [updateLessonProgress]
+    [updateLessonProgress, openSections, setOpenSections]
   );
 
   // Handle lecture change
