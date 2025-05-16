@@ -235,8 +235,32 @@ export const usePayment = (
     // Invalidate the router cache for the current route
     router.refresh();
 
+    // Get course data for celebration modal
+    const courseData = queryClient.getQueryData<{ title: string }>([
+      'course',
+      'detail',
+      courseSlug,
+    ]);
+
+    // Dispatch event to show celebration modal
+    // Using a custom event allows us to communicate with the provider
+    // without direct import dependencies
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('payment:success', {
+          detail: {
+            courseTitle: courseData?.title || 'this course',
+            courseSlug,
+          },
+        })
+      );
+    }
+
     // Navigate to the lecture section using router.push
-    router.push(`/course/${courseSlug}/lecture`);
+    // We delay this slightly to ensure the celebration modal appears first
+    setTimeout(() => {
+      router.push(`/course/${courseSlug}/lecture`);
+    }, 300);
   }, [cleanupPolling, courseId, courseSlug, queryClient, router, updateState]);
 
   /**

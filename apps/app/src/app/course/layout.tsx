@@ -1,3 +1,4 @@
+import { PaymentCelebrationProvider } from '@/providers/payment-celebration-provider';
 import { createMetadata } from '@learnify/seo/metadata';
 import type { Metadata } from 'next';
 import type React from 'react';
@@ -30,7 +31,9 @@ export const metadata: Metadata = createMetadata({
 const CoursePageLayout = ({ children }: CourseLayoutProps) => {
   return (
     <div className="flex min-h-screen flex-col">
-      <main>{children}</main>
+      <PaymentCelebrationProvider>
+        <main>{children}</main>
+      </PaymentCelebrationProvider>
     </div>
   );
 };

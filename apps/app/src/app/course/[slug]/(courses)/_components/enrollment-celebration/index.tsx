@@ -17,7 +17,6 @@ interface CourseEnrollmentCelebrationProps {
  * when a user successfully enrolls in a course
  */
 export const CourseEnrollmentCelebration = ({
-  courseTitle,
   onClose,
   onStartLearning,
 }: CourseEnrollmentCelebrationProps): JSX.Element => {
@@ -64,6 +63,13 @@ export const CourseEnrollmentCelebration = ({
     return undefined;
   }, [confettiRecycle]);
 
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, []);
+
   // Handle close with animation
   const handleClose = useCallback(() => {
     setShowConfetti(false);
@@ -86,22 +92,21 @@ export const CourseEnrollmentCelebration = ({
           width={dimensions.width}
           height={dimensions.height}
           recycle={confettiRecycle}
-          numberOfPieces={200}
-          tweenDuration={5000}
-          gravity={0.1}
-          initialVelocityY={10}
+          numberOfPieces={500}
+          tweenDuration={7000}
+          gravity={0.2}
+          wind={0.05}
+          initialVelocityY={15}
           confettiSource={{
-            x: dimensions.width / 2,
-            y: dimensions.height / 2,
-            w: 0,
+            x: 0,
+            y: 0,
+            w: dimensions.width,
             h: 0,
           }}
           colors={[
             '#6e2fdc', // Primary purple
             '#af5bf7', // Secondary purple
             '#f3f4f6', // Light gray
-            '#fbbf24', // Yellow
-            '#34d399', // Green
           ]}
         />
       )}
@@ -110,8 +115,8 @@ export const CourseEnrollmentCelebration = ({
         className={cn(
           'relative mx-4 max-w-md rounded-xl bg-background p-6 shadow-lg transition-all duration-500',
           animationComplete ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
-          'border border-purple-100 bg-gradient-to-br from-white to-white',
-          'dark:border-purple-900/20 dark:from-gray-900 dark:to-gray-900'
+          'border border-border',
+          'dark:border-border dark:bg-background'
         )}
       >
         <div className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br from-[rgba(110,47,220,0.08)] to-transparent opacity-50" />
@@ -146,12 +151,13 @@ export const CourseEnrollmentCelebration = ({
           </div>
         </div>
 
-        <h2 className="mb-2 text-center font-bold text-2xl">Welcome Aboard!</h2>
+        <h2 className="mb-2 text-center font-bold text-2xl">
+          Congratulations! 🎉
+        </h2>
 
         <p className="mb-6 text-center text-muted-foreground">
-          You've successfully enrolled in{' '}
-          <span className="font-semibold text-foreground">{courseTitle}</span>.
-          Your learning journey begins now!
+          You're now part of something special. Get ready to unlock new skills
+          and achieve great things!
         </p>
 
         <div className="flex flex-col gap-3 sm:flex-row">
