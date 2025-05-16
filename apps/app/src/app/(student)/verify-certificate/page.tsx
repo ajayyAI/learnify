@@ -1,6 +1,7 @@
 'use client';
 
 import { useCertificateVerification } from '@/hooks/certificate';
+import { useDebounce } from '@/hooks/use-debounce';
 import { getPublicCertificatePdfUrl } from '@/services/certificate-service';
 import { Button } from '@learnify/design-system/components/ui/button';
 import {
@@ -20,7 +21,7 @@ import {
   XCircleIcon,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 
 /**
  * Search form for certificate verification
@@ -263,29 +264,56 @@ function VerificationResult({
 }
 
 /**
- * Main verification page component
+ * Client component that uses searchParams
  */
-export default function VerifyCertificatePage() {
+function CertificateSearchParamsHandler({
+  onIdFound,
+}: {
+  onIdFound: (id: string) => void;
+}) {
   const searchParams = useSearchParams();
-  const [verificationId, setVerificationId] = useState<string>('');
-  const [isSerial, setIsSerial] = useState<boolean>(false);
 
   // Extract ID from URL query parameters
   useEffect(() => {
     const id = searchParams.get('id');
     if (id) {
-      setVerificationId(id);
-      setIsSerial(false);
+      onIdFound(id);
     }
-  }, [searchParams]);
+  }, [searchParams, onIdFound]);
 
-  // Prepare verification parameters based on ID type
+  return null; // This component doesn't render anything
+}
+
+/**
+ * Main verification page component
+ */
+export default function VerifyCertificatePage() {
+  const [verificationId, setVerificationId] = useState<string>('');
+  const [isSerial, setIsSerial] = useState<boolean>(false);
+  const [isTyping, setIsTyping] = useState<boolean>(false);
+
+  // Debounce the verification ID to prevent unnecessary API calls while typing
+  const debouncedVerificationId = useDebounce<string>(verificationId, 500);
+
+  // Handle ID found in search params
+  const handleIdFound = (id: string) => {
+    setVerificationId(id);
+    setIsSerial(false);
+  };
+
+  // Handle input change with typing indicator
+  const handleInputChange = (value: string) => {
+    setIsTyping(true);
+    setVerificationId(value);
+  };
+
+  // Prepare verification parameters based on ID type and use debounced value
   const verificationParams = isSerial
-    ? { serialNumber: verificationId || undefined }
-    : { publicViewId: verificationId || undefined };
+    ? { serialNumber: debouncedVerificationId || undefined }
+    : { publicViewId: debouncedVerificationId || undefined };
 
   // Only enable the query when we have a verification ID
-  const _enabled = !!verificationId; // Prefixed with underscore to indicate intentional unused variable
+  const _enabled = !!debouncedVerificationId; // Prefixed with underscore to indicate intentional unused variable
 
   const {
     data: verificationResult,
@@ -303,6 +331,13 @@ export default function VerifyCertificatePage() {
     }
   }, [error]);
 
+  // Reset typing indicator when debounced value changes
+  useEffect(() => {
+    if (isTyping && debouncedVerificationId === verificationId) {
+      setIsTyping(false);
+    }
+  }, [debouncedVerificationId, verificationId, isTyping]);
+
   const handleVerify = () => {
     if (!verificationId.trim()) {
       toast.error('Please enter a certificate ID or serial number');
@@ -313,6 +348,11 @@ export default function VerifyCertificatePage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      {/* Wrap the component that uses useSearchParams in Suspense */}
+      <Suspense>
+        <CertificateSearchParamsHandler onIdFound={handleIdFound} />
+      </Suspense>
+
       <div className="mb-8 text-center">
         <h1 className="mb-2 font-bold text-3xl">Verify Certificate</h1>
         <p className="text-muted-foreground">
@@ -323,16 +363,16 @@ export default function VerifyCertificatePage() {
 
       <CertificateSearchForm
         verificationId={verificationId}
-        setVerificationId={setVerificationId}
+        setVerificationId={handleInputChange}
         isSerial={isSerial}
         setIsSerial={setIsSerial}
         handleVerify={handleVerify}
-        isLoading={isLoading}
+        isLoading={isLoading || isTyping}
       />
 
-      {isLoading && <VerificationSkeleton />}
+      {(isLoading || isTyping) && <VerificationSkeleton />}
 
-      {!isLoading && verificationResult && (
+      {!isLoading && !isTyping && verificationResult && (
         <VerificationResult verificationResult={verificationResult} />
       )}
     </div>
