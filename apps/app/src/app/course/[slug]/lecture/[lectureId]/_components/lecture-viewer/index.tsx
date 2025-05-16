@@ -1,10 +1,12 @@
 'use client';
 
+import { CourseCompletionCelebration } from '@/components/global/course-completion-celebration';
 import { useCourseWatching } from '@/hooks/course-watching';
 import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import { ChevronLeft } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { CourseDescription } from '../course-description';
 import { LectureMediaPlayer } from '../lecture-media-player';
@@ -28,6 +30,8 @@ export default function LectureViewer({
   initialLectureId,
 }: LectureViewerProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const router = useRouter();
 
   // Use Zustand store for fullscreen state
   const { isFullscreen, setFullscreen } = useLectureStore();
@@ -59,6 +63,10 @@ export default function LectureViewer({
 
     // Progress utilities
     updateLessonProgress,
+
+    // Course completion celebration
+    showCompletionCelebration,
+    handleCloseCompletionCelebration,
   } = useCourseWatching(slug, initialLectureId);
 
   // Handle previous lecture navigation
@@ -146,6 +154,12 @@ export default function LectureViewer({
     };
   }, [isFullscreen, setFullscreen]);
 
+  const handleViewCertificate = useCallback(() => {
+    if (!metadata) return;
+    router.push('/certificates');
+    handleCloseCompletionCelebration();
+  }, [metadata, router, handleCloseCompletionCelebration]);
+
   // Show loading state while course data is being fetched
   if (isLoading) {
     return <LoadingSkelton />;
@@ -168,6 +182,14 @@ export default function LectureViewer({
   // Render the lecture viewing interface
   return (
     <div className="flex h-screen flex-col bg-background lg:flex-row">
+      {/* Course Completion Celebration */}
+      {showCompletionCelebration && metadata && (
+        <CourseCompletionCelebration
+          courseTitle={metadata.title}
+          onClose={handleCloseCompletionCelebration}
+          onViewCertificate={handleViewCertificate}
+        />
+      )}
       {/* Mobile Header with Sidebar Toggle - Hide when in fullscreen mode */}
       {!isFullscreen && !isSidebarOpen && (
         <Button

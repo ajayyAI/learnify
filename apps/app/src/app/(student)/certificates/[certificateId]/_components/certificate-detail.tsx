@@ -11,7 +11,6 @@ import { toast } from '@learnify/design-system/components/ui/sonner';
 import { DownloadIcon, Loader2Icon, ShareIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { CertificateStatusBadge } from '../../_components/certificate-status-badge';
 
 interface CertificateDetailProps {
   certificateId: string;
@@ -38,18 +37,36 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
   const [refreshCounter, setRefreshCounter] = useState(0);
 
   const [imageUrl, setImageUrl] = useState('');
+  const [isImageLoading, setIsImageLoading] = useState(true);
 
   useEffect(() => {
     if (certificate) {
+      setIsImageLoading(true);
       setImageUrl(getCertificateImageUrl(certificate.id, true, true));
     }
   }, [certificate]);
 
   useEffect(() => {
     if (certificate && refreshCounter > 0) {
+      setIsImageLoading(true);
       setImageUrl(getCertificateImageUrl(certificate.id, true, true));
     }
   }, [refreshCounter, certificate]);
+
+  const handleImageLoad = () => {
+    setIsImageLoading(false);
+  };
+
+  const handleImageError = () => {
+    setIsImageLoading(false);
+    toast.error('Unable to load certificate image. Please try refreshing.', {
+      duration: 5000,
+      action: {
+        label: 'Refresh',
+        onClick: refreshCertificateImage,
+      },
+    });
+  };
 
   // Function to refresh the certificate image
   const refreshCertificateImage = () => {
@@ -100,12 +117,7 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="font-bold text-3xl">Certificate</h1>
-        <CertificateStatusBadge
-          status={certificate.status}
-          className="text-sm"
-        />
       </div>
-
       <div className="mb-6 flex flex-wrap justify-end gap-4">
         <Button
           variant="default"
@@ -158,7 +170,7 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
           {certificate ? (
             <div className="certificate-preview-container mx-auto">
               <div
-                className="certificate-frame relative mx-auto overflow-hidden rounded-md border border-gray-200 bg-white shadow-md"
+                className="certificate-frame relative mx-auto overflow-hidden rounded-md border border-border bg-card shadow-md"
                 style={{
                   maxWidth: '100%',
                   height: 'auto',
@@ -170,6 +182,11 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
                   className="certificate-content flex h-full w-full items-center justify-center"
                 >
                   <div className="flex h-full w-full items-center justify-center">
+                    {isImageLoading && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <Loader2Icon className="h-8 w-8 animate-spin text-primary/50" />
+                      </div>
+                    )}
                     {/* biome-ignore lint/nursery/noImgElement: Using img element for CORS compatibility */}
                     <img
                       key={`certificate-image-${refreshCounter}`}
@@ -179,20 +196,10 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
                       }
                       alt={`Certificate for ${certificate.courseTitle}`}
                       className="max-h-full max-w-full object-contain"
-                      style={{ display: 'block' }}
+                      style={{ display: isImageLoading ? 'none' : 'block' }}
                       crossOrigin="use-credentials"
-                      onError={() => {
-                        toast.error(
-                          'Unable to load certificate image. Please try refreshing.',
-                          {
-                            duration: 5000,
-                            action: {
-                              label: 'Refresh',
-                              onClick: refreshCertificateImage,
-                            },
-                          }
-                        );
-                      }}
+                      onLoad={handleImageLoad}
+                      onError={handleImageError}
                     />
                   </div>
                 </div>

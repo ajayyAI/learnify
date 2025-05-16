@@ -68,6 +68,7 @@ export class CertificateController {
    */
   @Get("/:id")
   @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
   @ApiOperation({
     summary: "Get certificate by ID",
   })
@@ -87,7 +88,7 @@ export class CertificateController {
     const certificate = await this.certificateService.getCertificateById(id);
 
     // Only allow access to certificate owner or admins
-    if (certificate.id !== user.id && user.role !== UserRole.ADMIN) {
+    if (certificate.userId !== user.id && user.role !== UserRole.ADMIN) {
       throw new ForbiddenException(
         "You do not have permission to access this certificate",
       );
@@ -101,6 +102,7 @@ export class CertificateController {
    */
   @Get("/user/certificates")
   @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
   @ApiOperation({
     summary: "Get all certificates for the current user",
   })

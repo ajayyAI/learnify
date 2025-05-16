@@ -27,10 +27,15 @@ const CACHE_CONFIG = {
   METADATA_STALE_TIME: 10 * 60 * 1000, // 10 minutes
   STRUCTURE_STALE_TIME: 5 * 60 * 1000, // 5 minutes
   LESSON_STALE_TIME: 5 * 60 * 1000, // 5 minutes
-  PROGRESS_STALE_TIME: 2 * 60 * 1000, // 2 minutes
+  PROGRESS_STALE_TIME: 1 * 60 * 1000, // 1 minute
 
   // Progress update debounce
   PROGRESS_UPDATE_DEBOUNCE: 2000, // 2 seconds
+};
+
+// Local storage keys
+const STORAGE_KEYS = {
+  COMPLETION_CELEBRATION_SHOWN: 'learnify_course_completion_shown', // Format: courseId_userId
 };
 
 /**
@@ -300,16 +305,16 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
 
   // Keep track of pending optimistic updates
   const pendingUpdatesRef = useRef<Record<string, boolean>>({});
-  
+
   // Track if we've initialized the cache
   const isCacheInitializedRef = useRef<boolean>(false);
-  
+
   // Initialize cache reference when structure data is available
   useEffect(() => {
     const structureData = queryClient.getQueryData<CourseStructure>(
       COURSE_WATCHING_KEYS.structure(courseSlug)
     );
-    
+
     if (structureData && !isCacheInitializedRef.current) {
       isCacheInitializedRef.current = true;
     }
@@ -356,7 +361,7 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
           console.error('Failed to initialize cache:', error);
         }
       }
-      
+
       // Cancel any outgoing refetches to avoid overwriting our optimistic update
       await Promise.all([
         queryClient.cancelQueries({
@@ -388,7 +393,7 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
         queryClient.setQueryData(COURSE_WATCHING_KEYS.lesson(lessonId), {
           ...previousLesson,
           progress: {
-            ...previousLesson.progress || {},
+            ...(previousLesson.progress || {}),
             isCompleted: data.isCompleted,
           },
         });
@@ -404,16 +409,16 @@ export const useLessonProgress = (courseSlug: string, courseId: string) => {
               l.id === lessonId
                 ? {
                     ...l,
-                    progress: { 
-                      ...l.progress || {}, 
-                      isCompleted: data.isCompleted 
+                    progress: {
+                      ...(l.progress || {}),
+                      isCompleted: data.isCompleted,
                     },
                   }
                 : l
             ),
           })),
         });
-        
+
         // Force a cache update notification to trigger re-renders
         setTimeout(() => {
           queryClient.invalidateQueries({
@@ -559,6 +564,56 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     metadata?.id || ''
   );
 
+  // Course completion celebration state
+  const [showCompletionCelebration, setShowCompletionCelebration] =
+    useState(false);
+  const previousProgressRef = useRef<UserProgress | null>(null);
+  const celebrationShownRef = useRef<boolean>(false);
+  const celebrationCheckedRef = useRef<boolean>(false);
+
+  // Handle course completion celebration
+  useEffect(() => {
+    // Only proceed if we have valid progress data and user is enrolled
+    if (!progress || !metadata?.id || !isEnrolled) {
+      return;
+    }
+
+    const courseId = metadata.id;
+    const storageKey = `${STORAGE_KEYS.COMPLETION_CELEBRATION_SHOWN}_${courseId}`;
+
+    // Check if we've already shown the celebration for this course
+    if (typeof window !== 'undefined' && !celebrationCheckedRef.current) {
+      const hasShownCelebration = localStorage.getItem(storageKey) === 'true';
+      celebrationShownRef.current = hasShownCelebration;
+      celebrationCheckedRef.current = true; // Mark as checked to avoid repeated localStorage reads
+    }
+
+    // If course is 100% complete and we haven't shown the celebration yet
+    const isComplete = progress.progressPercentage === 100;
+
+    // Only show celebration if:
+    // 1. Course is complete (100% progress)
+    // 2. We haven't shown the celebration yet in this session or previous sessions
+    // Note: We've simplified the logic to ensure it works reliably
+    if (isComplete && !celebrationShownRef.current) {
+      setShowCompletionCelebration(true);
+      celebrationShownRef.current = true;
+
+      // Save to localStorage to prevent showing again
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(storageKey, 'true');
+      }
+    }
+
+    // Update the previous progress ref
+    previousProgressRef.current = progress;
+  }, [progress, metadata?.id, isEnrolled]);
+
+  // Handle closing the celebration
+  const handleCloseCompletionCelebration = useCallback(() => {
+    setShowCompletionCelebration(false);
+  }, []);
+
   // Compute the effective lectureId to use for UI
   const lectureIdToUse = navigation.activeLectureId || initialLectureId;
 
@@ -585,6 +640,10 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     lessonDetails: currentLessonDetails,
     isLessonLoading,
     lessonError,
+
+    // Course completion celebration
+    showCompletionCelebration,
+    handleCloseCompletionCelebration,
 
     // Navigation utilities
     ...navigation,

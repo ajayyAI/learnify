@@ -91,7 +91,7 @@ export const LectureSidebar = ({
 
       // Toggle completion status
       const newCompletionStatus = !(lesson.progress?.isCompleted || false);
-      
+
       // Force a state update to trigger re-render immediately
       // This creates an optimistic UI update before the API call completes
       setOpenSections([...openSections]);
