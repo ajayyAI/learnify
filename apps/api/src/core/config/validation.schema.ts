@@ -35,6 +35,8 @@ export const validationSchema = z.object({
   RAZORPAY_KEY_ID: z.string(),
   RAZORPAY_KEY_SECRET: z.string(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+
+  ORGANIZATION_NAME: z.string().default("learnify.io"),
 });
 
 export type Config = z.infer<typeof validationSchema>;

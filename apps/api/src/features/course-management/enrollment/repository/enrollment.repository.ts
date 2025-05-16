@@ -346,6 +346,10 @@ export class EnrollmentRepository extends BaseRepository {
 
     if (status) {
       where.status = status;
+    } else {
+      where.status = {
+        in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED],
+      };
     }
 
     // Count total matching enrollments

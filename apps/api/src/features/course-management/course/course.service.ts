@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Course } from "@prisma/client";
-import { PaginatedResponse } from "@learnify/types";
+import { CourseAccessStatus, PaginatedResponse } from "@learnify/types";
 import {
   CourseQueryDto,
   CreateCourseDto,
@@ -174,5 +174,15 @@ export class CourseService {
       `Updating course ${id} status to ${statusUpdateDto.status}`,
     );
     return await this.courseStatusService.updateStatus(id, statusUpdateDto);
+  }
+
+  async courseEnrollmentStatus(
+    courseId: string,
+    userId: string,
+  ): Promise<CourseAccessStatus> {
+    return await this.courseStatusService.courseEnrollmentStatus(
+      courseId,
+      userId,
+    );
   }
 }

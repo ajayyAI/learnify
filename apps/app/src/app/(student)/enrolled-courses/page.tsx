@@ -12,11 +12,9 @@ import { EnrolledCoursesList } from './_components/enrolled-courses-list';
  * Uses server-side data prefetching for optimal performance
  */
 export default async function EnrolledCoursesPage() {
-  // Prefetch enrollments data on the server
   const queryClient = getQueryClient();
 
-  // Create a query key for my enrollments with status filter
-  const params = { status: 'ACTIVE' };
+  const params = {};
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';
   const myEnrollmentsQueryKey = [...ENROLLMENT_KEYS.lists(), 'my', params];

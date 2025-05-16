@@ -35,7 +35,6 @@ import {
 } from "./dto";
 import { CourseOwnerGuard } from "./guards/course-owner.guard";
 import { CourseStatusResponse } from "./interfaces";
-import { CourseWatchingService } from "./services/course-watching.service";
 
 @ApiTags("courses")
 @Controller({
@@ -43,10 +42,7 @@ import { CourseWatchingService } from "./services/course-watching.service";
   version: "1",
 })
 export class CourseController {
-  constructor(
-    private readonly courseService: CourseService,
-    private readonly courseWatchingService: CourseWatchingService,
-  ) {}
+  constructor(private readonly courseService: CourseService) {}
 
   @Post()
   @Roles(UserRole.ADMIN)
@@ -274,7 +270,7 @@ export class CourseController {
     if (!courseId) {
       throw new BadRequestException("Course ID is required");
     }
-    const accessStatus = await this.courseWatchingService.determineAccessStatus(
+    const accessStatus = await this.courseService.courseEnrollmentStatus(
       courseId,
       user.id,
     );

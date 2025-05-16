@@ -6,7 +6,13 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { Course, Prisma, PublishStatus } from "@prisma/client";
+import {
+  Course,
+  EnrollmentStatus,
+  Prisma,
+  PublishStatus,
+} from "@prisma/client";
+import { CourseAccessStatus } from "@learnify/types";
 import {
   ERROR_MESSAGES,
   INCLUDE_OPTIONS,
@@ -36,6 +42,33 @@ export class CourseStatusService {
     private readonly prisma: PrismaService,
     private readonly validationService: CourseValidationService,
   ) {}
+
+  async courseEnrollmentStatus(
+    courseId: string,
+    userId: string,
+  ): Promise<CourseAccessStatus> {
+    if (!userId) {
+      return CourseAccessStatus.NOT_ENROLLED;
+    }
+    const enrollment = await this.prisma.enrollment.findFirst({
+      where: {
+        userId,
+        courseId,
+        status: {
+          in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED],
+        },
+      },
+    });
+
+    if (!enrollment) {
+      return CourseAccessStatus.NOT_ENROLLED;
+    }
+
+    return enrollment.status === EnrollmentStatus.COMPLETED ||
+      enrollment.status === EnrollmentStatus.ACTIVE
+      ? CourseAccessStatus.ENROLLED
+      : CourseAccessStatus.NOT_ENROLLED;
+  }
 
   /**
    * Update course status (publish/unpublish/archive)

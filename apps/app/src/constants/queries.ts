@@ -91,3 +91,23 @@ export const PROFILE_KEYS = {
   detail: () => [...PROFILE_KEYS.all(), 'detail'] as const,
   avatar: () => [...PROFILE_KEYS.all(), 'avatar'] as const,
 };
+
+/**
+ * Query keys for certificate-related queries
+ * Structured to optimize caching and invalidation strategies
+ */
+export const CERTIFICATE_KEYS = {
+  all: ['certificates'] as const,
+  lists: () => [...CERTIFICATE_KEYS.all, 'list'] as const,
+  details: () => [...CERTIFICATE_KEYS.all, 'detail'] as const,
+  detail: (id: string) => [...CERTIFICATE_KEYS.details(), id] as const,
+  publicView: (publicViewId: string) =>
+    [...CERTIFICATE_KEYS.all, 'public', publicViewId] as const,
+  verify: {
+    all: () => [...CERTIFICATE_KEYS.all, 'verify'] as const,
+    bySerial: (serialNumber: string) =>
+      [...CERTIFICATE_KEYS.verify.all(), 'serial', serialNumber] as const,
+    byPublicId: (publicViewId: string) =>
+      [...CERTIFICATE_KEYS.verify.all(), 'public', publicViewId] as const,
+  },
+};

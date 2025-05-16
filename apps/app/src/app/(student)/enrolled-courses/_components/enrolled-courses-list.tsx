@@ -8,7 +8,7 @@ import { EnrolledCourseCard } from './enrolled-course-card';
 import { EnrolledCoursesSkeleton } from './enrolled-courses-skeleton';
 
 export function EnrolledCoursesList() {
-  const { data, error, isLoading } = useMyEnrollments({ status: 'ACTIVE' });
+  const { data, error, isLoading } = useMyEnrollments({});
 
   if (isLoading) {
     return <EnrolledCoursesSkeleton />;

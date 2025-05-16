@@ -470,24 +470,21 @@ model Certificate {
   courseId         String
   serialNumber     String            @unique @default(cuid())
   publicViewId     String            @unique @default(cuid())
-  verificationHash String            @db.Text
   status           CertificateStatus @default(ISSUED)
   issuedAt         DateTime          @default(now())
-  revokedAt        DateTime?
   revocationReason String?           @db.Text
-  pdfGeneratedAt   DateTime?
   pdfStorageKey    String?           @db.Text
-  metadata         Json?             @db.JsonB
+  recipientName    String            @db.VarChar(255)
+  courseTitle      String            @db.VarChar(255)
+  completionDate   DateTime
+  issuerName       String            @db.VarChar(255)
   enrollment       Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   user             User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   course           Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
 
   @@index([userId, courseId])
-  @@index([serialNumber])
-  @@index([publicViewId])
   @@index([status])
+  @@index([userId])
   @@index([courseId])
   @@map("certificate")
 }

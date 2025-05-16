@@ -1,5 +1,6 @@
 import { AppConfigService } from "@/core/config/config.service";
 import { ERROR_MESSAGES } from "@/features/assets/constants";
+import { CertificateService } from "@/features/certificate/certificate.service";
 import { getThumbnailUrl } from "@/infrastructure/assets/asset-url.utils";
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import {
@@ -37,6 +38,7 @@ export class CourseWatchingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: AppConfigService,
+    private readonly certificateService: CertificateService,
   ) {}
 
   /**
@@ -260,7 +262,7 @@ export class CourseWatchingService {
     slug: string,
     userId?: string,
   ): Promise<CourseStructure> {
-    // Fetch course basic info
+    // Fetch course basic info with optimized select
     const course = await this.prisma.course.findUnique({
       where: { slug },
       select: {
@@ -270,6 +272,7 @@ export class CourseWatchingService {
     });
 
     if (!course) {
+      this.logger.warn(`Course with slug ${slug} not found`);
       throw new NotFoundException(`Course with slug ${slug} not found`);
     }
 
@@ -277,17 +280,24 @@ export class CourseWatchingService {
     if (course.status !== PublishStatus.PUBLISHED) {
       // Only allow admin users to access unpublished courses
       if (!userId) {
+        this.logger.debug(
+          `Unauthorized access attempt to unpublished course ${slug}`,
+        );
         throw new ForbiddenException(
           `Course with slug ${slug} is not published`,
         );
       }
 
+      // Optimize query to only select the role field
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
       });
 
       if (!user || user.role !== UserRole.ADMIN) {
+        this.logger.debug(
+          `Non-admin user ${userId} attempted to access unpublished course ${slug}`,
+        );
         throw new ForbiddenException(
           `Course with slug ${slug} is not published`,
         );
@@ -308,6 +318,9 @@ export class CourseWatchingService {
         where: {
           userId,
           courseId: course.id,
+          status: {
+            in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED],
+          },
         },
         include: {
           lessonProgress: true,
@@ -315,7 +328,6 @@ export class CourseWatchingService {
       });
     }
 
-    // Fetch chapters and lessons
     const chapters = await this.prisma.courseChapter.findMany({
       where: {
         courseId: course.id,
@@ -329,6 +341,11 @@ export class CourseWatchingService {
         displayOrder: true,
         description: true,
         lessons: {
+          where: {
+            ...(userId && course.status === PublishStatus.PUBLISHED
+              ? { status: PublishStatus.PUBLISHED }
+              : {}),
+          },
           orderBy: {
             displayOrder: "asc",
           },
@@ -339,6 +356,7 @@ export class CourseWatchingService {
             durationSeconds: true,
             isFreePreview: true,
             contentType: true,
+            status: true,
             resources: isEnrolled
               ? {
                   select: {
@@ -356,13 +374,11 @@ export class CourseWatchingService {
     });
 
     // Process chapters and lessons with access control
-    const chaptersWithAccessControl: ChapterSummary[] = chapters.map(
-      (chapter) => ({
-        id: chapter.id,
-        title: chapter.title,
-        displayOrder: chapter.displayOrder,
-        description: chapter.description,
-        lessons: chapter.lessons.map((lesson) => {
+    // Filter out chapters with no published lessons for non-admin users
+    const chaptersWithAccessControl: ChapterSummary[] = chapters
+      .map((chapter) => {
+        // Process lessons with access control
+        const processedLessons = chapter.lessons.map((lesson) => {
           const lessonAccessStatus = this.determineLessonAccessStatus(
             lesson.isFreePreview,
             accessStatus,
@@ -398,9 +414,26 @@ export class CourseWatchingService {
                 }
               : undefined,
           };
-        }),
-      }),
-    );
+        });
+
+        return {
+          id: chapter.id,
+          title: chapter.title,
+          displayOrder: chapter.displayOrder,
+          description: chapter.description,
+          lessons: processedLessons,
+        };
+      })
+      // Filter out chapters with no lessons for non-admin users
+      .filter((chapter) => {
+        // Always show chapters with lessons
+        if (chapter.lessons.length > 0) {
+          return true;
+        }
+
+        // If no lessons, only show to admin users
+        return false;
+      });
 
     return {
       courseId: course.id,
@@ -415,50 +448,95 @@ export class CourseWatchingService {
    * @param userId - User ID (optional)
    * @returns Detailed lesson information
    */
+  /**
+   * Get detailed lesson information with optimized queries
+   * @param lessonId - Lesson ID
+   * @param userId - User ID (optional)
+   * @returns Detailed lesson information
+   */
   async getLessonDetails(
     lessonId: string,
     userId?: string,
   ): Promise<LessonDetails> {
-    // Fetch lesson data
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
-      select: {
-        id: true,
-        title: true,
-        displayOrder: true,
-        durationSeconds: true,
-        isFreePreview: true,
-        contentType: true,
-        mediaAssetId: true,
-        mediaAsset: {
-          select: {
-            id: true,
-            muxPlaybackId: true,
-            status: true,
+    try {
+      const lesson = await this.prisma.lesson.findUnique({
+        where: { id: lessonId },
+        select: {
+          id: true,
+          title: true,
+          displayOrder: true,
+          durationSeconds: true,
+          isFreePreview: true,
+          contentType: true,
+          mediaAssetId: true,
+          mediaAsset: {
+            select: {
+              id: true,
+              muxPlaybackId: true,
+              status: true,
+            },
+          },
+          content: true,
+          resources: {
+            select: {
+              id: true,
+              assetId: true,
+              externalUrl: true,
+              resourceType: true,
+              title: true,
+            },
+          },
+          chapter: {
+            select: {
+              courseId: true,
+            },
           },
         },
-        content: true,
-        resources: {
-          select: {
-            id: true,
-            assetId: true,
-            externalUrl: true,
-            resourceType: true,
-            title: true,
-          },
-        },
-        chapter: {
-          select: {
-            courseId: true,
-          },
-        },
-      },
-    });
+      });
 
-    if (!lesson) {
-      throw new NotFoundException("Lesson not found");
+      if (!lesson) {
+        this.logger.warn(`Lesson not found: ${lessonId}`);
+        throw new NotFoundException("Lesson not found");
+      }
+
+      return this.processLessonDetails(lesson, userId);
+    } catch (error) {
+      this.logger.error(
+        `Error fetching lesson details for ${lessonId}: ${error.message}`,
+      );
+      throw error;
     }
+  }
 
+  /**
+   * Process lesson details and apply access control
+   * Extracted to a separate method for better code organization
+   * @param lesson - Raw lesson data
+   * @param userId - User ID (optional)
+   * @returns Processed lesson details
+   */
+  private async processLessonDetails(
+    lesson: {
+      id: string;
+      title: string;
+      displayOrder: number;
+      durationSeconds: number | null;
+      isFreePreview: boolean;
+      contentType: ContentType;
+      mediaAssetId: string | null;
+      mediaAsset: { id: string; muxPlaybackId: string; status: string } | null;
+      content: unknown;
+      resources: Array<{
+        id: string;
+        assetId: string | null;
+        externalUrl: string | null;
+        resourceType: string;
+        title: string;
+      }>;
+      chapter: { courseId: string };
+    },
+    userId?: string,
+  ): Promise<LessonDetails> {
     const courseId = lesson.chapter.courseId;
 
     // Check user enrollment and access status
@@ -478,7 +556,9 @@ export class CourseWatchingService {
         where: {
           userId,
           courseId,
-          status: EnrollmentStatus.ACTIVE,
+          status: {
+            in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED],
+          },
         },
         select: {
           id: true,
@@ -553,7 +633,9 @@ export class CourseWatchingService {
       where: {
         userId,
         courseId,
-        status: EnrollmentStatus.ACTIVE,
+        status: {
+          in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED],
+        },
       },
       select: {
         id: true,
@@ -611,36 +693,47 @@ export class CourseWatchingService {
    * @param data - Progress data
    * @returns Updated progress
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async updateLessonProgress(
     lessonId: string,
     userId: string,
     data: UpdateLessonProgressRequest,
   ): Promise<UpdateLessonProgressResponse> {
     // Find the lesson and its course
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
-      select: {
-        id: true,
-        chapter: {
-          select: {
-            courseId: true,
+    let courseId: string;
+
+    try {
+      // This query is optimized to only select the fields we need
+      const lesson = await this.prisma.lesson.findUnique({
+        where: { id: lessonId },
+        select: {
+          id: true,
+          chapter: {
+            select: {
+              courseId: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    if (!lesson) {
-      throw new NotFoundException("Lesson not found");
+      if (!lesson) {
+        throw new NotFoundException("Lesson not found");
+      }
+
+      courseId = lesson.chapter.courseId;
+    } catch (error) {
+      this.logger.error(`Error finding lesson ${lessonId}: ${error.message}`);
+      throw error;
     }
-
-    const courseId = lesson.chapter.courseId;
 
     // Check if user is enrolled in the course
     const enrollment = await this.prisma.enrollment.findFirst({
       where: {
         userId,
         courseId,
-        status: EnrollmentStatus.ACTIVE,
+        status: {
+          in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED],
+        },
       },
     });
 
@@ -648,7 +741,46 @@ export class CourseWatchingService {
       throw new UnauthorizedException("User is not enrolled in this course");
     }
 
-    // Update or create lesson progress
+    // Prepare update data to avoid unnecessary field updates
+    const updateData: Record<string, unknown> = {};
+
+    if (data.isCompleted !== undefined) {
+      updateData.isCompleted = data.isCompleted;
+      if (data.isCompleted) {
+        updateData.completedAt = new Date();
+      }
+    }
+
+    if (data.lastPositionSeconds !== undefined) {
+      updateData.lastPositionSeconds = data.lastPositionSeconds;
+    }
+
+    if (data.progressPercentage !== undefined) {
+      updateData.progressPercentage = data.progressPercentage;
+    }
+
+    if (data.timeSpentSeconds !== undefined) {
+      updateData.timeSpentSeconds = { increment: data.timeSpentSeconds };
+    }
+
+    if (data.watchedSeconds !== undefined) {
+      updateData.watchedSeconds = { increment: data.watchedSeconds };
+    }
+
+    // Create data with defaults for new records
+    const createData = {
+      enrollmentId: enrollment.id,
+      lessonId,
+      userId,
+      isCompleted: data.isCompleted ?? false,
+      lastPositionSeconds: data.lastPositionSeconds || 0,
+      progressPercentage: data.progressPercentage || 0,
+      timeSpentSeconds: data.timeSpentSeconds || 0,
+      watchedSeconds: data.watchedSeconds || 0,
+      ...(data.isCompleted ? { completedAt: new Date() } : {}),
+    };
+
+    // Update or create lesson progress with optimized data
     const progress = await this.prisma.lessonProgress.upsert({
       where: {
         enrollmentId_lessonId: {
@@ -656,35 +788,8 @@ export class CourseWatchingService {
           lessonId,
         },
       },
-      update: {
-        ...(data.isCompleted !== undefined && {
-          isCompleted: data.isCompleted,
-        }),
-        ...(data.lastPositionSeconds !== undefined && {
-          lastPositionSeconds: data.lastPositionSeconds,
-        }),
-        ...(data.progressPercentage !== undefined && {
-          progressPercentage: data.progressPercentage,
-        }),
-        ...(data.timeSpentSeconds !== undefined && {
-          timeSpentSeconds: { increment: data.timeSpentSeconds },
-        }),
-        ...(data.watchedSeconds !== undefined && {
-          watchedSeconds: { increment: data.watchedSeconds },
-        }),
-        ...(data.isCompleted && { completedAt: new Date() }),
-      },
-      create: {
-        enrollmentId: enrollment.id,
-        lessonId,
-        userId,
-        isCompleted: data.isCompleted ?? false,
-        lastPositionSeconds: data.lastPositionSeconds || 0,
-        progressPercentage: data.progressPercentage || 0,
-        timeSpentSeconds: data.timeSpentSeconds || 0,
-        watchedSeconds: data.watchedSeconds || 0,
-        ...(data.isCompleted && { completedAt: new Date() }),
-      },
+      update: updateData,
+      create: createData,
       select: {
         id: true,
         isCompleted: true,
@@ -726,12 +831,16 @@ export class CourseWatchingService {
       return CourseAccessStatus.NOT_ENROLLED;
     }
 
+    // Optimize query to only select id field since we only need to check existence
     const enrollment = await this.prisma.enrollment.findFirst({
       where: {
         userId,
         courseId,
-        status: EnrollmentStatus.ACTIVE,
+        status: {
+          in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED],
+        },
       },
+      select: { id: true },
     });
 
     return enrollment
@@ -762,13 +871,16 @@ export class CourseWatchingService {
    * Update enrollment progress based on lesson progress
    * @param enrollmentId - Enrollment ID
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   private async updateEnrollmentProgress(enrollmentId: string): Promise<void> {
-    // Get enrollment with course and lesson progress
+    // Get enrollment with course and lesson progress in a single query
     const enrollment = await this.prisma.enrollment.findUnique({
       where: { id: enrollmentId },
       select: {
         id: true,
         courseId: true,
+        userId: true,
+        status: true,
         completedAt: true,
         lessonProgress: {
           select: {
@@ -779,9 +891,13 @@ export class CourseWatchingService {
       },
     });
 
-    if (!enrollment) return;
+    if (!enrollment) {
+      this.logger.warn(`Enrollment not found for id: ${enrollmentId}`);
+      return;
+    }
 
     // Get total lesson count for the course
+    // Only count published lessons to ensure accurate progress calculation
     const totalLessons = await this.prisma.lesson.count({
       where: {
         chapter: {
@@ -804,17 +920,104 @@ export class CourseWatchingService {
 
     // Determine if course is completed
     const isCompleted = progressPercentage === 100;
+    const wasAlreadyCompleted = enrollment.completedAt !== null;
+    const shouldMarkAsCompleted = isCompleted && !wasAlreadyCompleted;
 
-    // Update enrollment
+    // Check if we have a certificate for this enrollment
+    // Use findUnique with the proper unique constraint if possible for better performance
+    // If there's no unique constraint on enrollmentId, findFirst is fine
+    const certificate = await this.prisma.certificate.findFirst({
+      where: { enrollmentId: enrollment.id },
+      select: { id: true },
+    });
+
+    const hasCertificate = !!certificate;
+
+    // Handle case where a course was previously completed but new lessons were added
+    // or user unchecked some lessons - but ONLY if no certificate was issued
+    const shouldReactivate =
+      wasAlreadyCompleted && !isCompleted && !hasCertificate;
+
+    // If there's a certificate, we'll track the new progress percentage but won't change completion status
+    const statusUpdate = hasCertificate
+      ? {} // Don't change status if certificate exists
+      : {
+          status: isCompleted
+            ? EnrollmentStatus.COMPLETED
+            : EnrollmentStatus.ACTIVE,
+        };
+
+    const completedAtUpdate = hasCertificate
+      ? {} // Don't change completedAt if certificate exists
+      : shouldMarkAsCompleted
+        ? { completedAt: new Date() }
+        : shouldReactivate
+          ? { completedAt: null }
+          : {};
+
+    // Prepare update data - only include fields that need to be updated
+    const updateData = {
+      progressPercentage,
+      lastAccessedAt: new Date(),
+      ...statusUpdate,
+      ...completedAtUpdate,
+    };
+
+    // Update enrollment with optimized data
     await this.prisma.enrollment.update({
       where: { id: enrollmentId },
-      data: {
-        progressPercentage,
-        lastAccessedAt: new Date(),
-        ...(isCompleted && !enrollment.completedAt
-          ? { completedAt: new Date() }
-          : {}),
-      },
+      data: updateData,
     });
+
+    // Add a log entry if we're preserving completion status due to certificate
+    if (wasAlreadyCompleted && !isCompleted && hasCertificate) {
+      this.logger.log(
+        `Preserving COMPLETED status for enrollment ${enrollmentId} despite progress change because certificate exists`,
+      );
+    }
+
+    // If course is newly completed, check if certificate exists and issue one if not
+    if (shouldMarkAsCompleted) {
+      await this.checkAndIssueCertificate(enrollmentId);
+    }
+  }
+
+  /**
+   * Check if a certificate should be issued and issue it if needed
+   * @param enrollmentId - Enrollment ID
+   */
+  /**
+   * Check if a certificate should be issued and issue it if needed
+   * Uses a try-catch to prevent certificate errors from affecting the enrollment update process
+   * @param enrollmentId - Enrollment ID
+   */
+  private async checkAndIssueCertificate(enrollmentId: string): Promise<void> {
+    try {
+      // First check if a certificate already exists to avoid unnecessary processing
+      const existingCertificate = await this.prisma.certificate.findFirst({
+        where: { enrollmentId },
+        select: { id: true },
+      });
+
+      if (existingCertificate) {
+        this.logger.debug(
+          `Certificate already exists for enrollment ${enrollmentId}`,
+        );
+        return;
+      }
+
+      // Use the certificate service to issue the certificate
+      // This avoids duplicating logic and ensures consistent certificate generation
+      await this.certificateService.checkAndIssueCertificate(enrollmentId);
+      this.logger.log(
+        `Certificate check completed for enrollment ${enrollmentId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Error checking/issuing certificate for enrollment ${enrollmentId}: ${error.message}`,
+        error.stack,
+      );
+      // Don't throw the error to prevent it from affecting the enrollment update process
+    }
   }
 }

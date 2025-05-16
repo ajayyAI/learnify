@@ -43,6 +43,17 @@ export class ApiResponseInterceptor<T>
     const ctx = context.switchToHttp();
     const request = ctx.getRequest<Request>();
     const response = ctx.getResponse<Response>();
+    const handler = context.getHandler();
+
+    // Check if this endpoint should skip the response interceptor
+    const skipResponseInterceptor = Reflect.getMetadata(
+      "skipResponseInterceptor",
+      handler,
+    );
+    if (skipResponseInterceptor) {
+      // Skip transformation for endpoints that need to return raw data
+      return next.handle();
+    }
 
     const requestId = setupRequestTracking(request, response);
     const startTime = Date.now();

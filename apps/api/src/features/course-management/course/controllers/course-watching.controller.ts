@@ -30,7 +30,7 @@ import {
 } from "../interfaces/watching.interface";
 import { CourseWatchingService } from "../services/course-watching.service";
 
-@ApiTags("Course Watching")
+@ApiTags("course Watching")
 @Controller({
   path: "courses",
   version: "1",
