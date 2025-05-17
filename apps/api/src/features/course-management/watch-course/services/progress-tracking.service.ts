@@ -267,7 +267,7 @@ export class ProgressTrackingService {
         });
 
         // Update enrollment progress within the same transaction
-        await this.updateEnrollmentProgress(enrollment.id, tx);
+        await this.updateEnrollmentProgress(enrollment.id, lessonId, tx);
 
         return {
           id: progress.id,
@@ -385,10 +385,12 @@ export class ProgressTrackingService {
   /**
    * Update enrollment progress based on lesson progress
    * @param enrollmentId - Enrollment ID
+   * @param currentLessonId - Current lesson ID being accessed
    * @param prismaClient - Optional Prisma client for transactions
    */
   async updateEnrollmentProgress(
     enrollmentId: string,
+    currentLessonId?: string,
     prismaClient?: Prisma.TransactionClient,
   ): Promise<void> {
     // Use provided transaction client or default prisma client
@@ -456,6 +458,7 @@ export class ProgressTrackingService {
       const updateData = {
         progressPercentage,
         lastAccessedAt: new Date(),
+        ...(currentLessonId ? { lastLessonId: currentLessonId } : {}),
         ...statusUpdate,
         ...completedAtUpdate,
       };

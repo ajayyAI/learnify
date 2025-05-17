@@ -150,6 +150,15 @@ export class LessonDetailsService {
             },
           },
         });
+
+        // Update lastLessonId in enrollment to track the most recently accessed lesson
+        await this.prisma.enrollment.update({
+          where: { id: enrollment.id },
+          data: {
+            lastLessonId: lesson.id,
+            lastAccessedAt: new Date(),
+          },
+        });
       }
     }
 
