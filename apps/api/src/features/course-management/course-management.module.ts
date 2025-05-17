@@ -5,6 +5,7 @@ import { CourseModule } from "./course/course.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { EnrollmentModule } from "./enrollment/enrollment.module";
 import { LessonModule } from "./lesson/lesson.module";
+import { WatchCourseModule } from "./watch-course/watch-course.module";
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { LessonModule } from "./lesson/lesson.module";
     LessonModule,
     EnrollmentModule,
     DashboardModule,
+    WatchCourseModule,
   ],
   exports: [],
 })

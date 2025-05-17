@@ -19,7 +19,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { UserRole } from "@prisma/client";
-import { UpdateLessonProgressDto } from "../dto/update-lesson-progress.dto";
+import { UpdateLessonProgressDto } from "./dto/update-lesson-progress.dto";
 import {
   CourseDetails,
   CourseMetadata,
@@ -27,16 +27,16 @@ import {
   LessonDetails,
   UpdateLessonProgressResponse,
   UserProgress,
-} from "../interfaces/watching.interface";
-import { CourseWatchingService } from "../services/course-watching.service";
+} from "./interfaces/watching.interface";
+import { WatchCourseService } from "./watch-course.service";
 
 @ApiTags("course Watching")
 @Controller({
   path: "courses",
   version: "1",
 })
-export class CourseWatchingController {
-  constructor(private readonly courseWatchingService: CourseWatchingService) {}
+export class WatchCourseController {
+  constructor(private readonly courseWatchingService: WatchCourseService) {}
 
   /**
    * Get course metadata - lightweight course information
