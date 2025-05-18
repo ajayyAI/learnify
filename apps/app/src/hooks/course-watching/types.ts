@@ -12,18 +12,3 @@ export interface ProgressMutationContext {
   previousStructure?: CourseStructure;
   previousProgress?: UserProgress;
 }
-
-/**
- * Type for lesson summary with chapter information
- */
-export interface EnhancedLessonSummary {
-  id: string;
-  title: string;
-  chapterId: string;
-  chapterTitle: string;
-  progress?: {
-    isCompleted: boolean;
-  };
-  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-  [key: string]: any; // For other properties from the original lesson
-}

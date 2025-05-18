@@ -8,11 +8,8 @@ import {
   type CourseAccessStatus,
   LessonAccessStatus,
 } from '@learnify/types';
-import type { UpdateLessonProgressRequest } from '@learnify/types/dist/course/watching';
-import type {
-  LessonDetails,
-  LessonSummary,
-} from '@learnify/types/dist/course/watching';
+import type { UpdateLessonProgressRequest } from '@learnify/types';
+import type { LessonDetails, LessonSummary } from '@learnify/types';
 import { AlertCircle, Loader2, LockIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';

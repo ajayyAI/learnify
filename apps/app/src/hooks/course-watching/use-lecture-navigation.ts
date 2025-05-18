@@ -1,9 +1,8 @@
 'use client';
 
-import type { CourseStructure } from '@learnify/types/dist/course/watching';
+import type { CourseStructure, LessonSummary } from '@learnify/types';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
-import type { EnhancedLessonSummary } from './types';
 
 /**
  * Hook for navigating between lectures with optimized client-side navigation
@@ -21,7 +20,7 @@ export const useLectureNavigation = (
   const [isNavigating, setIsNavigating] = useState(false);
 
   // Find current lecture index in the flattened structure
-  const flattenedLectures = useMemo((): EnhancedLessonSummary[] => {
+  const flattenedLectures = useMemo((): LessonSummary[] => {
     if (!structure?.chapters) return [];
     return structure.chapters.flatMap((chapter) =>
       chapter.lessons.map((lesson) => ({
