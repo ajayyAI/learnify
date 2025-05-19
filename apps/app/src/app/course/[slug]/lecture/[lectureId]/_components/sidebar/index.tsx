@@ -1,7 +1,7 @@
 'use client';
 
 import { useCourseWatching } from '@/hooks/course-watching';
-import { useLectureStore } from '@/store/lecture';
+import { useLectureUIStore } from '@/store/lecture';
 import { formatDuration, getVideoSectionTotalDuration } from '@/utils';
 import {
   Accordion,
@@ -47,14 +47,14 @@ export const LectureSidebar = ({
   }, [structure?.chapters, activeLectureId]);
 
   // Track which sections are open
-  const openSections = useLectureStore((state) => state.openSections);
-  const setOpenSections = useLectureStore((state) => state.setOpenSections);
+  const openSections = useLectureUIStore((state) => state.openSections);
+  const setOpenSections = useLectureUIStore((state) => state.setOpenSections);
 
   // Auto-open the active chapter on navigation; preserve manual toggles
   useEffect(() => {
     if (!activeChapterId) return;
     const { openSections: curr, setOpenSections: update } =
-      useLectureStore.getState();
+      useLectureUIStore.getState();
     if (!curr.includes(activeChapterId)) {
       update([...curr, activeChapterId]);
     }

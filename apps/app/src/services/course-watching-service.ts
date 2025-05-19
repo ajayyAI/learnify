@@ -115,11 +115,18 @@ export const updateLessonProgress = async (
   lessonId: string,
   data: UpdateLessonProgressRequest
 ): Promise<ApiClientResponse<UpdateLessonProgressResponse>> => {
-  return await apiClient<UpdateLessonProgressResponse>(
-    `${COURSE_BASE_PATH}/lesson/${lessonId}/progress`,
-    {
-      method: 'PATCH',
-      body: data as Record<string, unknown>,
-    }
-  );
+  try {
+    const response = await apiClient<UpdateLessonProgressResponse>(
+      `${COURSE_BASE_PATH}/lesson/${lessonId}/progress`,
+      {
+        method: 'PATCH',
+        body: data as Record<string, unknown>,
+      }
+    );
+    return response;
+  } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: <explanation>
+    console.error('❌ API ERROR:', error);
+    throw error;
+  }
 };

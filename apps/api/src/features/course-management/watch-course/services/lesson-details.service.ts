@@ -184,7 +184,8 @@ export class LessonDetailsService {
       durationSeconds: lesson.durationSeconds,
       isFreePreview: lesson.isFreePreview,
       contentType: lesson.contentType,
-      mediaAsset: lesson.mediaAsset,
+      mediaAsset:
+        accessStatus === CourseAccessStatus.ENROLLED ? lesson.mediaAsset : null,
       content,
       resources: shouldIncludeResources ? lesson.resources : [],
       accessStatus: lessonAccessStatus,

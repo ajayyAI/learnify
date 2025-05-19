@@ -2,9 +2,10 @@
 
 import { CourseCompletionCelebration } from '@/components/global/course-completion-celebration';
 import { useCourseWatching } from '@/hooks/course-watching';
-import { useLectureStore } from '@/store/lecture';
+import { useLectureUIStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
+import { CourseAccessStatus } from '@learnify/types/dist';
 import { ChevronLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -23,7 +24,6 @@ interface LectureViewerProps {
  * Handles course data loading, navigation, and rendering of lecture content
  * Uses optimized API endpoints for better performance
  */
-
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 export default function LectureViewer({
   slug,
@@ -34,7 +34,12 @@ export default function LectureViewer({
   const router = useRouter();
 
   // Use Zustand store for fullscreen state
-  const { isFullscreen, setFullscreen } = useLectureStore();
+  const {
+    isFullscreen,
+    setFullscreen,
+    toggleSidebar: toggleSidebarState,
+    setSidebarOpen,
+  } = useLectureUIStore();
 
   const {
     // Course data
@@ -85,8 +90,9 @@ export default function LectureViewer({
 
   // Toggle sidebar visibility on mobile
   const toggleSidebar = useCallback(() => {
+    toggleSidebarState();
     setIsSidebarOpen((prev) => !prev);
-  }, []);
+  }, [toggleSidebarState]);
 
   // Close sidebar when pressing Escape key
   useEffect(() => {
@@ -108,48 +114,17 @@ export default function LectureViewer({
       // When entering fullscreen, close sidebar if open
       if (fullscreenState && isSidebarOpen) {
         setIsSidebarOpen(false);
+        setSidebarOpen(false);
       }
-
-      // Toggle fullscreen-active class on html element
-      const htmlElement = document.documentElement;
-      if (fullscreenState) {
-        htmlElement.classList.add('fullscreen-active');
-      } else {
-        htmlElement.classList.remove('fullscreen-active');
-      }
-
-      // Force document body to be non-scrollable in fullscreen mode
-      document.body.style.overflow = fullscreenState ? 'hidden' : '';
     },
-    [isSidebarOpen, setFullscreen]
+    [isSidebarOpen, setFullscreen, setSidebarOpen]
   );
-
-  // Handle keyboard shortcuts for fullscreen
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Only handle 'F' key press if not in an input field or textarea
-      const isInputActive =
-        document.activeElement instanceof HTMLInputElement ||
-        document.activeElement instanceof HTMLTextAreaElement;
-
-      // F key for fullscreen toggle
-      if ((event.key === 'f' || event.key === 'F') && !isInputActive) {
-        event.preventDefault();
-        setFullscreen(!isFullscreen);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen, setFullscreen]);
 
   // Ensure fullscreen is properly exited on component unmount
   useEffect(() => {
     return () => {
       if (isFullscreen) {
         setFullscreen(false);
-        document.documentElement.classList.remove('fullscreen-active');
-        document.body.style.overflow = '';
       }
     };
   }, [isFullscreen, setFullscreen]);
@@ -238,7 +213,7 @@ export default function LectureViewer({
                 isNavigating={isNavigating}
                 lectureId={lectureIdToUse || ''}
                 courseSlug={slug}
-                isEnrolled={accessStatus === 'ENROLLED'}
+                isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
                 onPrevious={onPrevious}
                 onNext={onNext}
                 disablePrevious={!hasPrevious}
@@ -249,7 +224,6 @@ export default function LectureViewer({
                 nextLessonData={nextLessonSummary}
                 prevLessonData={prevLessonSummary}
                 onProgressUpdate={updateLessonProgress}
-                accessStatus={accessStatus}
                 isFullscreen={isFullscreen}
                 onFullscreenChange={handleFullscreenChange}
               />

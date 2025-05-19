@@ -2,170 +2,151 @@
 
 import { HtmlParser } from '@/components/global/html-parser';
 import { useScreenfull } from '@/hooks/fullscreen';
-import { useLectureStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
-import { Maximize2, Minimize2 } from 'lucide-react';
-import { useCallback, useEffect, useRef } from 'react';
+import { Check, Maximize2, Minimize2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavigationOverlay } from '../navigation-overlay';
+import type { DocumentViewerProps } from '../types';
 
-interface DocumentViewerProps {
-  content: string;
-  onPrevious: () => void;
-  onNext: () => void;
-  disablePrevious: boolean;
-  disableNext: boolean;
-  onProgressUpdate?: (data: {
-    isCompleted: boolean;
-    progressPercentage: number;
-  }) => void;
-  isEnrolled?: boolean;
-  isCompleted?: boolean;
-  lessonTitle?: string;
-  isFullscreen?: boolean;
-  onFullscreenChange?: (isFullscreen: boolean) => void;
-}
-
+/**
+ * DocumentViewer component for rendering document content with progress tracking
+ */
 export const DocumentViewer = ({
   content,
   onPrevious,
   onNext,
   disablePrevious,
   disableNext,
-  onProgressUpdate,
-  isEnrolled = false,
-  isCompleted = false,
   lessonTitle = '',
   isFullscreen,
   onFullscreenChange,
+  onProgressUpdate,
+  isCompleted = false,
 }: DocumentViewerProps) => {
-  const progressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const hasUpdatedProgressRef = useRef<boolean>(false);
+  // Content ref for potential scroll position management
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [isMarkedComplete, setIsMarkedComplete] = useState(isCompleted);
 
-  // Use Zustand store for fullscreen state
-  const { setFullscreen: storeSetFullscreen } = useLectureStore();
-
-  // Use screenfull hook for native fullscreen handling
+  // Use the existing useScreenfull hook directly for better browser compatibility
   const {
-    elementRef: containerRef,
-    isFullscreen: nativeFullscreen,
-    toggleFullscreen: nativeToggleFullscreen,
+    elementRef: fullscreenRef,
+    isFullscreen: fullscreenState,
+    toggleFullscreen,
+    enterFullscreen,
     exitFullscreen,
     fullscreenSupported,
   } = useScreenfull({
-    onFullscreenChange: (fullscreenState) => {
-      // Sync with store or props
-      if (onFullscreenChange) {
-        onFullscreenChange(fullscreenState);
-      } else {
-        storeSetFullscreen(fullscreenState);
-      }
-    },
+    onFullscreenChange,
     onError: (_error) => {
-      // Silent error handling - we don't want to disrupt the user experience
-      // with fullscreen errors, but we might want to log them in production
+      // Silently handle fullscreen errors without disrupting user experience
+      // This could be connected to an error tracking service in production
     },
   });
 
-  // Use either prop-based or native fullscreen state
-  const isFullscreenActive =
-    isFullscreen !== undefined ? isFullscreen : nativeFullscreen;
-
-  // Handle fullscreen toggle with native API
-  const toggleFullscreen = useCallback(async () => {
-    if (fullscreenSupported) {
-      // Use await to ensure the promise resolves
-      await nativeToggleFullscreen();
-    } else if (onFullscreenChange) {
-      // Fallback for unsupported browsers
-      onFullscreenChange(!isFullscreenActive);
-    } else {
-      // Last resort fallback to store
-      storeSetFullscreen(!isFullscreenActive);
-    }
-  }, [
-    fullscreenSupported,
-    nativeToggleFullscreen,
-    isFullscreenActive,
-    onFullscreenChange,
-    storeSetFullscreen,
-  ]);
-
-  // Sync external fullscreen state with native state
+  // Sync external fullscreen state with hook state if provided
   useEffect(() => {
     if (
       isFullscreen !== undefined &&
-      isFullscreen !== nativeFullscreen &&
+      isFullscreen !== fullscreenState &&
       fullscreenSupported
     ) {
       if (isFullscreen) {
-        // Use enterFullscreen directly instead of toggle
-        nativeToggleFullscreen().catch(() => {
-          // Silent catch - we don't want to disrupt the user experience
+        enterFullscreen().catch(() => {
+          // Silent error handling
         });
-      } else if (!isFullscreen && nativeFullscreen) {
+      } else if (fullscreenState) {
         exitFullscreen().catch(() => {
-          // Silent catch - we don't want to disrupt the user experience
+          // Silent error handling
         });
       }
     }
   }, [
     isFullscreen,
-    nativeFullscreen,
-    nativeToggleFullscreen,
+    fullscreenState,
+    enterFullscreen,
     exitFullscreen,
     fullscreenSupported,
   ]);
 
-  // Track document viewing progress with debouncing on 5s view
-  const updateProgress = useCallback(() => {
-    // Skip if not enrolled, no update function, already completed, or already updated
-    if (
-      !onProgressUpdate ||
-      !isEnrolled ||
-      isCompleted ||
-      hasUpdatedProgressRef.current
-    ) {
-      return;
+  // Use either prop-based or hook-based fullscreen state
+  const isFullscreenActive =
+    isFullscreen !== undefined ? isFullscreen : fullscreenState;
+
+  // Handle document completion
+  const handleMarkComplete = useCallback(() => {
+    if (onProgressUpdate && !isMarkedComplete) {
+      onProgressUpdate();
+      setIsMarkedComplete(true);
     }
+  }, [onProgressUpdate, isMarkedComplete]);
 
-    // Clear any existing timeout
-    if (progressTimeoutRef.current) {
-      clearTimeout(progressTimeoutRef.current);
-    }
-
-    // Set a new timeout to update progress after 5 seconds
-    progressTimeoutRef.current = setTimeout(() => {
-      // Update progress with the backend
-      onProgressUpdate({
-        isCompleted: true,
-        progressPercentage: 100,
-      });
-
-      // Mark as updated locally
-      hasUpdatedProgressRef.current = true;
-    }, 5000);
-  }, [onProgressUpdate, isEnrolled, isCompleted]);
-
-  // Start progress tracking when component mounts or when lesson changes
+  // Reset state when lesson changes
   useEffect(() => {
-    // Reset the progress update flag when the lesson changes
-    hasUpdatedProgressRef.current = isCompleted;
+    setIsMarkedComplete(isCompleted);
+  }, [isCompleted]);
 
-    // Start progress tracking
-    updateProgress();
+  // Keyboard shortcuts handler
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      // Only process if we're not in an input field or textarea
+      const target = event.target as HTMLElement;
+      const isInput =
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable;
 
-    // Clean up on unmount or lesson change
-    return () => {
-      if (progressTimeoutRef.current) {
-        clearTimeout(progressTimeoutRef.current);
+      if (isInput) return;
+
+      // Fullscreen toggle with 'f' key
+      if (event.key.toLowerCase() === 'f' && fullscreenSupported) {
+        event.preventDefault();
+        toggleFullscreen();
       }
+
+      // Navigation with arrow keys
+      if (event.key === 'ArrowLeft' && onPrevious && !disablePrevious) {
+        event.preventDefault();
+        onPrevious();
+      } else if (event.key === 'ArrowRight' && onNext && !disableNext) {
+        event.preventDefault();
+        onNext();
+      }
+
+      // Mark as complete with 'c' key
+      if (
+        event.key.toLowerCase() === 'c' &&
+        !isMarkedComplete &&
+        onProgressUpdate
+      ) {
+        event.preventDefault();
+        handleMarkComplete();
+      }
+    },
+    [
+      toggleFullscreen,
+      onPrevious,
+      onNext,
+      disablePrevious,
+      disableNext,
+      onProgressUpdate,
+      isMarkedComplete,
+      handleMarkComplete,
+      fullscreenSupported,
+    ]
+  );
+
+  // Add keyboard event listeners
+  useEffect(() => {
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [updateProgress, isCompleted]);
+  }, [handleKeyDown]);
 
   return (
     <div
-      ref={containerRef}
+      ref={fullscreenRef}
       className={cn(
         'w-full',
         'aspect-video',
@@ -186,8 +167,21 @@ export const DocumentViewer = ({
         alwaysVisible={true}
       />
 
-      {/* Fullscreen Toggle Button - Moved to bottom right */}
-      <div className="absolute right-4 bottom-4 z-40">
+      {/* Control Buttons */}
+      <div className="absolute right-4 bottom-4 z-40 flex items-center gap-2">
+        {/* Mark complete button */}
+        {!isMarkedComplete && (
+          <Button
+            variant="outline"
+            onClick={handleMarkComplete}
+            className="hidden h-8 items-center rounded-full border-0 bg-white/15 px-3 text-white hover:bg-white/25 hover:text-white sm:flex sm:h-10"
+            size="sm"
+            title="Mark as completed"
+          >
+            <Check className="mr-1 h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="text-xs sm:text-sm">Mark complete</span>
+          </Button>
+        )}
         <Button
           variant="outline"
           onClick={toggleFullscreen}
@@ -210,6 +204,7 @@ export const DocumentViewer = ({
             'mx-auto flex w-full max-w-4xl flex-col px-16 pt-12 pb-24',
             isFullscreenActive ? 'px-20 pt-16' : 'px-16 pt-12'
           )}
+          ref={contentRef}
         >
           {/* Lesson Title */}
           {lessonTitle && (

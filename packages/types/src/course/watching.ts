@@ -152,6 +152,7 @@ export interface LessonDetails {
   content?: {
     format?: string;
     body?: string;
+    readingTimeMinutes?: number;
   } | null;
   resources?: ResourceData[];
   accessStatus: LessonAccessStatus;

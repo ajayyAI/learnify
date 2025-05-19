@@ -1,22 +1,38 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
-interface LectureState {
-  openSections: string[];
-  setOpenSections: (sections: string[]) => void;
-  /** Fullscreen state */
+export interface LectureUIState {
+  // UI state
   isFullscreen: boolean;
-  /** Toggle fullscreen state */
-  toggleFullscreen: () => void;
-  /** Set fullscreen state explicitly */
+  isSidebarOpen: boolean;
+  openSections: string[];
+
+  // Actions
   setFullscreen: (value: boolean) => void;
+  toggleFullscreen: () => void;
+  setSidebarOpen: (value: boolean) => void;
+  toggleSidebar: () => void;
+  setOpenSections: (sections: string[]) => void;
 }
 
-export const useLectureStore = create<LectureState>((set) => ({
-  openSections: [],
-  setOpenSections: (sections) => set({ openSections: sections }),
-  // Fullscreen state management
-  isFullscreen: false,
-  toggleFullscreen: () =>
-    set((state) => ({ isFullscreen: !state.isFullscreen })),
-  setFullscreen: (value) => set({ isFullscreen: value }),
-}));
+export const useLectureUIStore = create<LectureUIState>()(
+  persist(
+    (set) => ({
+      isFullscreen: false,
+      isSidebarOpen: false,
+      openSections: [],
+
+      setFullscreen: (value) => set({ isFullscreen: value }),
+      toggleFullscreen: () =>
+        set((state) => ({ isFullscreen: !state.isFullscreen })),
+      setSidebarOpen: (value) => set({ isSidebarOpen: value }),
+      toggleSidebar: () =>
+        set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
+      setOpenSections: (sections) => set({ openSections: sections }),
+    }),
+    {
+      name: 'lecture-ui-state',
+      partialize: (state) => ({ openSections: state.openSections }),
+    }
+  )
+);

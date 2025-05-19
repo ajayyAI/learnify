@@ -181,6 +181,9 @@ export interface UserProgress {
   enrolledAt?: string;
   completedAt?: string | null;
   expiresAt?: string | null;
+  totalWatchedSeconds?: number;
+  totalTimeSpentSeconds?: number;
+  engagementRate?: number;
 }
 
 /**

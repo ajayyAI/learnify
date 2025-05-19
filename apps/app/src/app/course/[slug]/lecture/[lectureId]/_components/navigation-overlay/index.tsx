@@ -1,6 +1,6 @@
 'use client';
 
-import { useLectureStore } from '@/store/lecture';
+import { useLectureUIStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -24,7 +24,7 @@ export const NavigationOverlay = ({
   className,
 }: NavigationOverlayProps) => {
   // Use Zustand store to detect fullscreen state
-  const { isFullscreen } = useLectureStore();
+  const { isFullscreen } = useLectureUIStore();
 
   // Track if we're in a fullscreen context
   const [isInFullscreenContext, setIsInFullscreenContext] = useState(false);

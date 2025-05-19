@@ -17,3 +17,11 @@ export { useUserProgress } from './use-user-progress';
 export { useLectureNavigation } from './use-lecture-navigation';
 export { useLessonProgress } from './use-lesson-progress';
 export { useCourseWatching } from './use-course-watching';
+
+// Re-export progress tracking types and constants
+export {
+  PROGRESS_THRESHOLD,
+  MIN_POSITION_TO_RESUME,
+  MAX_POSITION_AGE_MS,
+  DOCUMENT_COMPLETION_TIME_SECONDS,
+} from './progress-tracking';

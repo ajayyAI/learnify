@@ -165,14 +165,14 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     ...navigation,
 
     // Progress utilities
-    updateLessonProgress: (
-      lessonId: string,
-      data: UpdateLessonProgressRequest
-    ) => {
-      if (isEnrolled) {
-        updateProgress({ lessonId, data });
-      }
-    },
+    updateLessonProgress: useCallback(
+      (lessonId: string, data: UpdateLessonProgressRequest) => {
+        if (isEnrolled) {
+          updateProgress({ lessonId, data });
+        }
+      },
+      [isEnrolled, updateProgress]
+    ),
     isUpdatingProgress,
 
     // Lecture ID management

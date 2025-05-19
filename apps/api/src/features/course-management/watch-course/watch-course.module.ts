@@ -3,10 +3,15 @@ import { PrismaModule } from "@/infrastructure/prisma/prisma.module";
 import { Module } from "@nestjs/common";
 import {
   AccessControlService,
+  CertificateHandlingService,
   CourseMetadataService,
   CourseStructureService,
+  EnrollmentProgressCalculationService,
+  LessonAccessService,
   LessonDetailsService,
+  LessonProgressValidationService,
   ProgressTrackingService,
+  UserProgressService,
 } from "./services";
 import { WatchCourseController } from "./watch-course.controller";
 import { WatchCourseService } from "./watch-course.service";
@@ -24,6 +29,11 @@ import { WatchCourseService } from "./watch-course.service";
     LessonDetailsService,
     ProgressTrackingService,
     CourseMetadataService,
+    LessonProgressValidationService,
+    EnrollmentProgressCalculationService,
+    CertificateHandlingService,
+    LessonAccessService,
+    UserProgressService,
   ],
   exports: [WatchCourseService],
 })
