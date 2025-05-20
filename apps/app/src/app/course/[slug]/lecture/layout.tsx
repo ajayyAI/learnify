@@ -1,5 +1,9 @@
 import { COURSE_WATCHING_KEYS } from '@/constants/queries';
-import { getCourseMetadata, getCourseStructure } from '@/services';
+import {
+  getCourseDetails,
+  getCourseMetadata,
+  getCourseStructure,
+} from '@/services';
 import { getQueryClient } from '@/utils/get-query-client';
 import { TooltipProvider } from '@learnify/design-system/components/ui/tooltip';
 import { createMetadata } from '@learnify/seo/metadata';
@@ -96,12 +100,31 @@ export default async function LectureLayout({
     },
   });
 
+  // Prefetch course description for faster loading
+  await queryClient.prefetchQuery({
+    queryKey: COURSE_WATCHING_KEYS.details(slug),
+    queryFn: async () => {
+      const res = await getCourseDetails(slug, {
+        headers: { Cookie: cookie },
+      });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || 'Failed to fetch course details');
+      }
+      return res.data;
+    },
+  });
+
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <TooltipProvider>
-        <div className="relative flex flex-col">
-          <LectureNav slug={slug} />
-          {children}
+        <div className="relative flex h-screen flex-col">
+          {/* Navigation header */}
+          <div className="flex-shrink-0">
+            <LectureNav slug={slug} />
+          </div>
+
+          {/* Main content area */}
+          <div className="relative flex flex-1 overflow-hidden">{children}</div>
         </div>
       </TooltipProvider>
     </HydrationBoundary>

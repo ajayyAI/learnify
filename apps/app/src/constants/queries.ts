@@ -81,6 +81,8 @@ export const COURSE_WATCHING_KEYS = {
     [...COURSE_WATCHING_KEYS.all, 'video-data', lessonId] as const,
   videoPreview: (lessonId: string) =>
     [...COURSE_WATCHING_KEYS.all, 'video-preview', lessonId] as const,
+  lessonDetails: (lessonId: string) =>
+    [...COURSE_WATCHING_KEYS.all, 'lesson-details', lessonId] as const,
 };
 
 /**

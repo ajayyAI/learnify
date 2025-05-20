@@ -1,3 +1,4 @@
+import MillionLint from '@million/lint';
 import withPlaiceholder from '@plaiceholder/next';
 import { config, withAnalyzer } from '@learnify/next-config';
 import { withSentry } from '@learnify/observability/next-config';
@@ -15,4 +16,7 @@ if (process.env.ANALYZE === 'true') {
   nextConfig = withAnalyzer(nextConfig);
 }
 
-export default withPlaiceholder(nextConfig);
+export default MillionLint.next({
+  enabled: false,
+  rsc: true,
+})(withPlaiceholder(nextConfig));

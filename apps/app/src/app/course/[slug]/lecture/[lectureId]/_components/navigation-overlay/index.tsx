@@ -13,6 +13,7 @@ interface NavigationOverlayProps {
   disableNext?: boolean;
   alwaysVisible?: boolean;
   className?: string;
+  isVideo?: boolean;
 }
 
 // Type for document with vendor-prefixed fullscreen APIs
@@ -72,6 +73,7 @@ export const NavigationOverlay = ({
   disableNext = false,
   alwaysVisible = false,
   className,
+  isVideo = false,
 }: NavigationOverlayProps) => {
   const { isFullscreen } = useLectureUIStore();
   const { isInFullscreenContext } = useFullscreenDetection();
@@ -120,7 +122,11 @@ export const NavigationOverlay = ({
         'pointer-events-none absolute inset-0 flex items-center justify-between',
         'transition-opacity duration-300 ease-in-out',
         useFullscreenStyling ? 'z-[9999]' : 'z-20',
-        alwaysVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+        isVideo
+          ? 'opacity-0 group-hover:opacity-100'
+          : alwaysVisible
+            ? 'opacity-100'
+            : 'opacity-0 group-hover:opacity-100',
         className
       )}
     >

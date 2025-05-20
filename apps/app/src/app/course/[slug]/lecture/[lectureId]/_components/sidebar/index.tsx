@@ -19,6 +19,7 @@ import type {
 import { X } from 'lucide-react';
 import { useRef } from 'react';
 import { memo, useCallback, useEffect, useMemo } from 'react';
+import { ScrollbarStyles } from '../scrollbar-styles';
 import { LectureItem } from './lecture-item';
 
 interface LectureSidebarProps {
@@ -71,7 +72,7 @@ const SidebarHeader = memo(function SidebarHeader({
           className="h-8 w-8 rounded-full"
           onClick={onClose}
         >
-          <X className="h-4 w-4" />
+          <X className="flex h-4 w-4 sm:hidden" />
           <span className="sr-only">Close sidebar</span>
         </Button>
       )}
@@ -207,35 +208,7 @@ const Chapter = memo(function Chapter({
   );
 });
 
-// Custom scrollbar styles component for better code organization
-const SidebarScrollbarStyles = memo(function SidebarScrollbarStyles() {
-  return (
-    <style jsx global>{`
-      /* Production-standard scrollbar styling for sidebar */
-      .sidebar-scrollbar {
-        scrollbar-width: thin;
-        scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
-      }
-      
-      .sidebar-scrollbar::-webkit-scrollbar {
-        width: 8px;
-      }
-      
-      .sidebar-scrollbar::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      
-      .sidebar-scrollbar::-webkit-scrollbar-thumb {
-        background-color: rgba(255, 255, 255, 0.1);
-        border-radius: 4px;
-      }
-      
-      .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-        background-color: rgba(255, 255, 255, 0.2);
-      }
-    `}</style>
-  );
-});
+// Using the unified ScrollbarStyles component instead of a sidebar-specific one
 
 // Main lecture sidebar component
 export const LectureSidebar = memo(function LectureSidebar({
@@ -370,7 +343,7 @@ export const LectureSidebar = memo(function LectureSidebar({
         </Accordion>
       </div>
 
-      <SidebarScrollbarStyles />
+      <ScrollbarStyles variant="dark" width={8} />
     </div>
   );
 });

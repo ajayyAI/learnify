@@ -115,6 +115,7 @@ export const VideoContent = memo(function VideoContent({
         onNext={onNext}
         onPrevious={onPrevious}
         alwaysVisible={true}
+        isVideo={true}
       />
     </div>
   );

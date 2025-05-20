@@ -17,6 +17,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/error-message": "^2.0.1",
     "@hookform/resolvers": "^3.10.0",
+    "@million/lint": "^1.0.14",
     "@mux/mux-player-react": "^3.2.4",
     "@plaiceholder/next": "^3.0.0",
     "@sentry/nextjs": "^8.55.0",

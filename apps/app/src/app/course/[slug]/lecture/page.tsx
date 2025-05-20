@@ -5,6 +5,9 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import LoadingSkelton from './[lectureId]/_components/loading-skelton';
 
+/**
+ * Main lecture page that redirects to the first lecture
+ */
 export default async function LecturePage({
   params,
 }: { params: Promise<{ slug: string }> }) {

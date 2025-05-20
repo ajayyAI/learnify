@@ -3,113 +3,45 @@
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import { X } from 'lucide-react';
-import { type JSX, useCallback, useEffect, useState } from 'react';
-import ReactConfetti from 'react-confetti';
+import dynamic from 'next/dynamic';
+import { type JSX, memo, useCallback, useEffect, useState } from 'react';
 
 interface CourseCompletionCelebrationProps {
   courseTitle: string;
   onClose: () => void;
   onViewCertificate?: () => void;
+  show: boolean;
 }
 
-/**
- * A celebration component that displays confetti and a congratulatory message
- * when a user completes a course
- */
-export const CourseCompletionCelebration = ({
-  courseTitle,
-  onClose,
-  onViewCertificate,
-}: CourseCompletionCelebrationProps): JSX.Element => {
-  const [dimensions, setDimensions] = useState({
-    width: typeof window !== 'undefined' ? window.innerWidth : 0,
-    height: typeof window !== 'undefined' ? window.innerHeight : 0,
-  });
-  const [showConfetti, setShowConfetti] = useState(true);
-  const [confettiRecycle, setConfettiRecycle] = useState(true);
-  const [animationComplete, setAnimationComplete] = useState(false);
+const Confetti = dynamic(
+  () => import('react-confetti').then((mod) => mod.default),
+  { ssr: false }
+);
 
-  // Update dimensions on window resize
-  useEffect(() => {
-    const handleResize = (): void => {
-      setDimensions({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Stop confetti recycling after 5 seconds
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setConfettiRecycle(false);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Hide confetti after it stops
-  useEffect(() => {
-    if (!confettiRecycle) {
-      const timer = setTimeout(() => {
-        setShowConfetti(false);
-        setAnimationComplete(true);
-      }, 3000);
-
+const CelebrationContent = memo(
+  ({
+    courseTitle,
+    onClose,
+    onViewCertificate,
+    onAnimationComplete,
+  }: {
+    courseTitle: string;
+    onClose: () => void;
+    onViewCertificate?: () => void;
+    onAnimationComplete: () => void;
+  }) => {
+    useEffect(() => {
+      const timer = setTimeout(onAnimationComplete, 100);
       return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [confettiRecycle]);
+    }, [onAnimationComplete]);
 
-  // Handle close with animation
-  const handleClose = useCallback(() => {
-    setShowConfetti(false);
-    setTimeout(onClose, 300);
-  }, [onClose]);
-
-  // Handle view certificate button click
-  const handleViewCertificate = useCallback(() => {
-    if (onViewCertificate) {
-      onViewCertificate();
-    } else {
-      handleClose();
-    }
-  }, [onViewCertificate, handleClose]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      {showConfetti && (
-        <ReactConfetti
-          width={dimensions.width}
-          height={dimensions.height}
-          recycle={confettiRecycle}
-          numberOfPieces={500}
-          gravity={0.15}
-          colors={[
-            '#6e2fdc', // Primary purple
-            '#af5bf7', // Secondary purple
-            '#f3f4f6', // Light gray
-            '#fbbf24', // Yellow
-            '#34d399', // Green
-            '#60a5fa', // Blue
-          ]}
-        />
-      )}
-
-      <div
-        className={cn(
-          'relative mx-4 max-w-md rounded-xl bg-background p-6 shadow-lg transition-opacity duration-300',
-          animationComplete ? 'opacity-100' : 'opacity-0'
-        )}
-      >
+    return (
+      <div className="relative mx-4 max-w-md animate-fade-in rounded-xl bg-background p-6 opacity-0 shadow-lg">
         <Button
           variant="ghost"
           size="icon"
           className="absolute top-2 right-2 h-8 w-8 rounded-full"
-          onClick={handleClose}
+          onClick={onClose}
           aria-label="Close celebration"
         >
           <X className="h-4 w-4" />
@@ -149,15 +81,10 @@ export const CourseCompletionCelebration = ({
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             className={cn(
-              'bg-gradient-to-r',
-              'flex-1',
-              'from-purple-600',
-              'hover:from-purple-700',
-              'hover:to-purple-500',
-              'text-white',
-              'to-purple-400'
+              'flex-1 bg-gradient-to-r from-purple-600 to-purple-400 text-white',
+              'hover:from-purple-700 hover:to-purple-500'
             )}
-            onClick={handleClose}
+            onClick={onClose}
           >
             Continue Learning
           </Button>
@@ -165,12 +92,104 @@ export const CourseCompletionCelebration = ({
           <Button
             variant="outline"
             className="flex-1"
-            onClick={handleViewCertificate}
+            onClick={onViewCertificate || onClose}
           >
             View Certificate
           </Button>
         </div>
       </div>
-    </div>
-  );
-};
+    );
+  }
+);
+
+CelebrationContent.displayName = 'CelebrationContent';
+
+export const CourseCompletionCelebration = memo(
+  ({
+    courseTitle,
+    onClose,
+    onViewCertificate,
+    show,
+  }: CourseCompletionCelebrationProps): JSX.Element | null => {
+    const [dimensions, setDimensions] = useState({
+      width: typeof window !== 'undefined' ? window.innerWidth : 0,
+      height: typeof window !== 'undefined' ? window.innerHeight : 0,
+    });
+
+    const [isVisible, setIsVisible] = useState(false);
+    const [showConfetti, setShowConfetti] = useState(false);
+
+    // Handle window resize
+    useEffect(() => {
+      if (!show) return;
+
+      const handleResize = () => {
+        setDimensions({
+          width: window.innerWidth,
+          height: window.innerHeight,
+        });
+      };
+
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }, [show]);
+
+    // Handle show/hide animation
+    useEffect(() => {
+      if (show) {
+        setIsVisible(true);
+        setShowConfetti(true);
+      } else {
+        setIsVisible(false);
+        setShowConfetti(false);
+      }
+    }, [show]);
+
+    const handleAnimationComplete = useCallback(() => {
+      if (!show) {
+        setShowConfetti(false);
+      }
+    }, [show]);
+
+    if (!isVisible && !showConfetti) return null;
+
+    return (
+      <div
+        className={cn(
+          'fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm',
+          !show && 'pointer-events-none'
+        )}
+      >
+        {showConfetti && (
+          <Confetti
+            width={dimensions.width}
+            height={dimensions.height}
+            recycle={show}
+            numberOfPieces={show ? 500 : 0}
+            gravity={0.15}
+            colors={[
+              '#6e2fdc',
+              '#af5bf7',
+              '#f3f4f6',
+              '#fbbf24',
+              '#34d399',
+              '#60a5fa',
+            ]}
+            onConfettiComplete={() => setShowConfetti(show)}
+          />
+        )}
+
+        {isVisible && (
+          <CelebrationContent
+            courseTitle={courseTitle}
+            onClose={onClose}
+            onViewCertificate={onViewCertificate}
+            onAnimationComplete={handleAnimationComplete}
+          />
+        )}
+      </div>
+    );
+  }
+);
+
+CourseCompletionCelebration.displayName = 'CourseCompletionCelebration';
