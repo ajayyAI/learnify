@@ -4,7 +4,7 @@ import { useLectureUIStore } from '@/store/lecture';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 interface NavigationOverlayProps {
   onPrevious: () => void;
@@ -15,6 +15,56 @@ interface NavigationOverlayProps {
   className?: string;
 }
 
+// Type for document with vendor-prefixed fullscreen APIs
+type DocumentWithFullscreen = Document & {
+  webkitFullscreenElement?: Element | null;
+  mozFullScreenElement?: Element | null;
+  msFullscreenElement?: Element | null;
+};
+
+// Custom hook for fullscreen detection
+const useFullscreenDetection = () => {
+  const [isInFullscreenContext, setIsInFullscreenContext] = useState(false);
+
+  // Fullscreen change handler
+  const handleFullscreenChange = useCallback(() => {
+    const doc = document as DocumentWithFullscreen;
+    const isFullscreenActive = Boolean(
+      document.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement
+    );
+    setIsInFullscreenContext(isFullscreenActive);
+  }, []);
+
+  // Set up event listeners
+  useEffect(() => {
+    // Initial check
+    handleFullscreenChange();
+
+    // Add event listeners
+    const events = [
+      'fullscreenchange',
+      'webkitfullscreenchange',
+      'mozfullscreenchange',
+      'MSFullscreenChange',
+    ] as const;
+
+    events.forEach((event) => {
+      document.addEventListener(event, handleFullscreenChange);
+    });
+
+    return () => {
+      events.forEach((event) => {
+        document.removeEventListener(event, handleFullscreenChange);
+      });
+    };
+  }, [handleFullscreenChange]);
+
+  return { isInFullscreenContext };
+};
+
 export const NavigationOverlay = ({
   onPrevious,
   onNext,
@@ -23,63 +73,52 @@ export const NavigationOverlay = ({
   alwaysVisible = false,
   className,
 }: NavigationOverlayProps) => {
-  // Use Zustand store to detect fullscreen state
   const { isFullscreen } = useLectureUIStore();
-
-  // Track if we're in a fullscreen context
-  const [isInFullscreenContext, setIsInFullscreenContext] = useState(false);
-
-  // Detect fullscreen state from browser
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      const isFullscreenActive = Boolean(
-        document.fullscreenElement ||
-          // @ts-ignore - Vendor prefixed properties
-          document.webkitFullscreenElement ||
-          // @ts-ignore - Vendor prefixed properties
-          document.mozFullScreenElement ||
-          // @ts-ignore - Vendor prefixed properties
-          document.msFullscreenElement
-      );
-      setIsInFullscreenContext(isFullscreenActive);
-    };
-
-    // Initial check
-    handleFullscreenChange();
-
-    // Add event listeners
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
-
-    return () => {
-      // Clean up
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      document.removeEventListener(
-        'webkitfullscreenchange',
-        handleFullscreenChange
-      );
-      document.removeEventListener(
-        'mozfullscreenchange',
-        handleFullscreenChange
-      );
-      document.removeEventListener(
-        'MSFullscreenChange',
-        handleFullscreenChange
-      );
-    };
-  }, []);
-
-  // Determine if we should use fullscreen styling
+  const { isInFullscreenContext } = useFullscreenDetection();
   const useFullscreenStyling = isFullscreen || isInFullscreenContext;
+
+  // Memoize button props to prevent unnecessary re-renders
+  const buttonBaseProps = useMemo(
+    () => ({
+      variant: 'outline' as const,
+      className:
+        'flex items-center justify-center rounded-full transition-all duration-200 ease-in-out',
+    }),
+    []
+  );
+
+  const buttonSizeProps = useMemo(
+    () => ({
+      className: 'h-7 w-7 sm:h-10 sm:w-10',
+    }),
+    []
+  );
+
+  const buttonStateProps = useMemo(
+    () => ({
+      disabled: {
+        className: 'opacity-40 cursor-not-allowed hover:scale-100',
+      },
+      enabled: {
+        className:
+          'opacity-90 hover:scale-105 hover:bg-purple-600/80 hover:text-white',
+      },
+    }),
+    []
+  );
+
+  const buttonStyleProps = useMemo(
+    () => ({
+      className: 'border-0 bg-purple-600/90 p-0 text-white',
+    }),
+    []
+  );
 
   return (
     <div
       className={cn(
         'pointer-events-none absolute inset-0 flex items-center justify-between',
         'transition-opacity duration-300 ease-in-out',
-        // Ensure the overlay is above content
         useFullscreenStyling ? 'z-[9999]' : 'z-20',
         alwaysVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
         className
@@ -87,23 +126,22 @@ export const NavigationOverlay = ({
     >
       <div
         className={cn(
-          'pointer-events-auto pl-4',
-          alwaysVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
-          'transition-opacity duration-300'
+          'pointer-events-auto pl-4 transition-opacity duration-300',
+          !alwaysVisible && 'opacity-0 group-hover:opacity-100'
         )}
       >
         <Button
-          variant="outline"
+          {...buttonBaseProps}
           onClick={onPrevious}
           disabled={disablePrevious}
           className={cn(
-            'flex h-7 w-7 items-center justify-center rounded-full sm:h-10 sm:w-10',
-            'border-0 bg-purple-600/90 p-0 text-white',
-            'transition-all duration-200 ease-in-out',
-            'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
-            'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
-            disablePrevious ? 'opacity-40' : 'opacity-90',
-            // Make buttons more visible in fullscreen
+            buttonBaseProps.className,
+            buttonSizeProps.className,
+            buttonStyleProps.className,
+            disablePrevious
+              ? buttonStateProps.disabled.className
+              : buttonStateProps.enabled.className,
+            'focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2',
             useFullscreenStyling && 'shadow-lg'
           )}
           aria-label="Previous lesson"
@@ -114,23 +152,22 @@ export const NavigationOverlay = ({
 
       <div
         className={cn(
-          'pointer-events-auto pr-4',
-          alwaysVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
-          'transition-opacity duration-300'
+          'pointer-events-auto pr-4 transition-opacity duration-300',
+          !alwaysVisible && 'opacity-0 group-hover:opacity-100'
         )}
       >
         <Button
-          variant="outline"
+          {...buttonBaseProps}
           onClick={onNext}
           disabled={disableNext}
           className={cn(
-            'flex h-7 w-7 items-center justify-center rounded-full sm:h-10 sm:w-10',
-            'border-0 bg-purple-600/90 p-0 text-white',
-            'transition-all duration-200 ease-in-out',
-            'hover:scale-105 hover:bg-purple-600/80 hover:text-white',
-            'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
-            disableNext ? 'opacity-40' : 'opacity-90',
-            // Make buttons more visible in fullscreen
+            buttonBaseProps.className,
+            buttonSizeProps.className,
+            buttonStyleProps.className,
+            disableNext
+              ? buttonStateProps.disabled.className
+              : buttonStateProps.enabled.className,
+            'focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2',
             useFullscreenStyling && 'shadow-lg'
           )}
           aria-label="Next lesson"

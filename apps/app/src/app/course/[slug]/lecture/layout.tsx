@@ -1,6 +1,7 @@
 import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import { getCourseMetadata, getCourseStructure } from '@/services';
 import { getQueryClient } from '@/utils/get-query-client';
+import { TooltipProvider } from '@learnify/design-system/components/ui/tooltip';
 import { createMetadata } from '@learnify/seo/metadata';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
@@ -97,10 +98,12 @@ export default async function LectureLayout({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <div className="relative flex flex-col">
-        <LectureNav slug={slug} />
-        {children}
-      </div>
+      <TooltipProvider>
+        <div className="relative flex flex-col">
+          <LectureNav slug={slug} />
+          {children}
+        </div>
+      </TooltipProvider>
     </HydrationBoundary>
   );
 }

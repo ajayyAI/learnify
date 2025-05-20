@@ -12,6 +12,7 @@ import {
 } from '@learnify/design-system/components/ui/popover';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
+import { memo } from 'react';
 
 interface LectureNavProps {
   slug: string;
@@ -19,10 +20,73 @@ interface LectureNavProps {
 
 /**
  * Navigation bar for the lecture viewing experience
+ * Optimized with memoization for better performance
  */
-export default function LectureNav({ slug }: LectureNavProps) {
-  const { user } = useSession();
+// Progress circle component
+const ProgressCircle = memo(({ percentage }: { percentage: number }) => (
+  <div className="h-6 w-6 sm:h-8 sm:w-8">
+    <svg
+      viewBox="0 0 36 36"
+      role="img"
+      aria-label="Course progress"
+      className="h-6 w-6 rotate-[-90deg] sm:h-8 sm:w-8"
+    >
+      <title>Course progress</title>
+      <circle
+        cx="18"
+        cy="18"
+        r="16"
+        className="text-gray-200"
+        strokeWidth="4"
+        stroke="currentColor"
+        fill="none"
+      />
+      <circle
+        cx="18"
+        cy="18"
+        r="16"
+        stroke="#9333EA"
+        strokeWidth="4"
+        strokeDasharray={`${percentage}, 100`}
+        fill="none"
+      />
+    </svg>
+  </div>
+));
 
+ProgressCircle.displayName = 'ProgressCircle';
+
+// Progress popover component
+const ProgressPopover = memo(
+  ({ completed, total }: { completed: number; total: number }) => (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          className="p-2 text-white hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0"
+          aria-label="Your progress"
+        >
+          <span className="hidden text-sm md:inline">Your progress</span>
+          <ChevronDown className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        sideOffset={4}
+        align="end"
+        className="w-48 rounded-2xl p-4 text-foreground"
+      >
+        <p className="text-foreground text-sm">
+          {completed} of {total} complete
+        </p>
+      </PopoverContent>
+    </Popover>
+  )
+);
+
+ProgressPopover.displayName = 'ProgressPopover';
+
+const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
+  const { user } = useSession();
   const { metadata, progress, isLoading, error } = useCourseWatching(slug);
 
   const courseTitle = metadata?.title || 'Course';
@@ -65,59 +129,8 @@ export default function LectureNav({ slug }: LectureNavProps) {
       <div className="flex items-center gap-4">
         {!isLoading && !error && user && (
           <div className="flex items-center gap-0">
-            {/* Enlarged circle progress */}
-            <div className="h-6 w-6 sm:h-8 sm:w-8">
-              <svg
-                viewBox="0 0 36 36"
-                role="img"
-                aria-label="Course progress"
-                className="h-6 w-6 rotate-[-90deg] sm:h-8 sm:w-8"
-              >
-                <title>Course progress</title>
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="16"
-                  className="text-gray-200"
-                  strokeWidth="4"
-                  stroke="currentColor"
-                  fill="none"
-                />
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="16"
-                  stroke="#9333EA" /* Direct hex color for purple-600 */
-                  strokeWidth="4"
-                  strokeDasharray={`${percentage}, 100`}
-                  fill="none"
-                />
-              </svg>
-            </div>
-            {/* Dropdown trigger */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="p-2 text-white hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0"
-                  aria-label="Your progress"
-                >
-                  <span className="hidden text-sm md:inline">
-                    Your progress
-                  </span>
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                sideOffset={4}
-                align="end"
-                className="w-48 rounded-2xl p-4 text-foreground"
-              >
-                <p className="text-foreground text-sm">
-                  {completed} of {total} complete
-                </p>
-              </PopoverContent>
-            </Popover>
+            <ProgressCircle percentage={percentage} />
+            <ProgressPopover completed={completed} total={total} />
           </div>
         )}
         {user ? (
@@ -130,4 +143,6 @@ export default function LectureNav({ slug }: LectureNavProps) {
       </div>
     </div>
   );
-}
+});
+
+export default LectureNav;

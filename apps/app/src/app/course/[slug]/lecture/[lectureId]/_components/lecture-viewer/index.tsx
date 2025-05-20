@@ -1,18 +1,19 @@
 'use client';
 
-import { CourseCompletionCelebration } from '@/components/global/course-completion-celebration';
 import { useCourseWatching } from '@/hooks/course-watching';
 import { useLectureUIStore } from '@/store/lecture';
-import { Button } from '@learnify/design-system/components/ui/button';
-import { cn } from '@learnify/design-system/lib/utils';
-import { CourseAccessStatus } from '@learnify/types/dist';
-import { ChevronLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
-import { CourseDescription } from '../course-description';
-import { LectureMediaPlayer } from '../lecture-media-player';
+import { memo, useCallback, useEffect, useState } from 'react';
+
+import type { CourseAccessStatus } from '@learnify/types';
+import type { LessonDetails } from '@learnify/types';
+// Import smaller components
 import LoadingSkelton from '../loading-skelton';
-import { LectureSidebar } from '../sidebar';
+import { CompletionCelebration } from './components/completion-celebration';
+import { ErrorState } from './components/error-state';
+import { MainContent } from './components/main-content';
+import { MobileSidebarToggle } from './components/mobile-sidebar-toggle';
+import { SidebarContainer } from './components/sidebar-container';
 
 interface LectureViewerProps {
   slug: string;
@@ -24,13 +25,8 @@ interface LectureViewerProps {
  * Handles course data loading, navigation, and rendering of lecture content
  * Uses optimized API endpoints for better performance
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-export default function LectureViewer({
-  slug,
-  initialLectureId,
-}: LectureViewerProps) {
+function LectureViewer({ slug, initialLectureId }: LectureViewerProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
   const router = useRouter();
 
   // Use Zustand store for fullscreen state
@@ -143,14 +139,12 @@ export default function LectureViewer({
   // Show error state if course data fetching fails
   if (error || !metadata) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <div className="text-center">
-          <h2 className="mb-4 font-bold text-2xl">Failed to load course</h2>
-          <p className="text-muted-foreground">
-            {error?.message || 'An error occurred while loading the course.'}
-          </p>
-        </div>
-      </div>
+      <ErrorState
+        error={
+          error ||
+          new Error('An error occurred while loading the course information.')
+        }
+      />
     );
   }
 
@@ -158,128 +152,63 @@ export default function LectureViewer({
   return (
     <div className="flex h-screen flex-col bg-background lg:flex-row">
       {/* Course Completion Celebration */}
-      {showCompletionCelebration && metadata && (
-        <CourseCompletionCelebration
-          courseTitle={metadata.title}
-          onClose={handleCloseCompletionCelebration}
-          onViewCertificate={handleViewCertificate}
-        />
-      )}
+      <CompletionCelebration
+        showCompletionCelebration={showCompletionCelebration}
+        courseTitle={metadata.title}
+        onClose={handleCloseCompletionCelebration}
+        onViewCertificate={handleViewCertificate}
+      />
+
       {/* Mobile Header with Sidebar Toggle - Hide when in fullscreen mode */}
       {!isFullscreen && !isSidebarOpen && (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleSidebar}
-          className="-translate-y-1/2 fixed top-1/2 right-0 z-50 h-10 w-8 rounded-l-full bg-primary hover:bg-primary/90 lg:hidden"
-          aria-label={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-        >
-          <ChevronLeft
-            className={cn(
-              'h-6 w-6 text-primary-foreground transition-transform',
-              isSidebarOpen && 'rotate-180'
-            )}
-          />
-        </Button>
+        <MobileSidebarToggle
+          isSidebarOpen={isSidebarOpen}
+          toggleSidebar={toggleSidebar}
+        />
       )}
 
       {/* Main Content */}
-      <div
-        className={cn(
-          'flex flex-1 flex-col',
-          isFullscreen && 'fixed inset-0 z-50 bg-black'
-        )}
-      >
-        {/* Media Player Container */}
-        <div
-          className={cn(
-            'bg-background py-4',
-            isFullscreen && 'flex h-full items-center justify-center p-0'
-          )}
-        >
-          <div
-            className={cn(
-              'mx-auto px-4',
-              isFullscreen ? 'h-full w-full' : 'max-w-6xl'
-            )}
-          >
-            <div
-              className={cn(
-                'overflow-hidden',
-                !isFullscreen && 'rounded-xl shadow-lg'
-              )}
-            >
-              <LectureMediaPlayer
-                isNavigating={isNavigating}
-                lectureId={lectureIdToUse || ''}
-                courseSlug={slug}
-                isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
-                onPrevious={onPrevious}
-                onNext={onNext}
-                disablePrevious={!hasPrevious}
-                disableNext={!hasNext}
-                lessonData={lessonDetails}
-                isLoading={isLessonLoading}
-                error={lessonError}
-                nextLessonData={nextLessonSummary}
-                prevLessonData={prevLessonSummary}
-                onProgressUpdate={updateLessonProgress}
-                isFullscreen={isFullscreen}
-                onFullscreenChange={handleFullscreenChange}
-              />
-            </div>
-          </div>
-        </div>
+      <MainContent
+        isFullscreen={isFullscreen}
+        isNavigating={isNavigating}
+        lectureId={lectureIdToUse || ''}
+        courseSlug={slug}
+        accessStatus={accessStatus as CourseAccessStatus}
+        onPrevious={onPrevious}
+        onNext={onNext}
+        hasPrevious={hasPrevious}
+        hasNext={hasNext}
+        lessonDetails={lessonDetails as LessonDetails}
+        isLessonLoading={isLessonLoading}
+        lessonError={lessonError}
+        nextLessonSummary={nextLessonSummary}
+        prevLessonSummary={prevLessonSummary}
+        updateLessonProgress={updateLessonProgress}
+        handleFullscreenChange={handleFullscreenChange}
+      />
 
-        {/* Course Description - Hide when in fullscreen mode */}
-        {!isFullscreen && (
-          <div className="mx-auto w-full max-w-6xl px-4 py-6">
-            <CourseDescription slug={slug} />
-          </div>
-        )}
-      </div>
-
-      {/* Sidebar - Desktop (fixed width) & Mobile (slide-in) - Hide when in fullscreen mode */}
+      {/* Sidebar - Desktop & Mobile - Hide when in fullscreen mode */}
       {!isFullscreen && (
-        <div
-          className={cn(
-            // Mobile styles
-            'fixed inset-y-0 right-0 z-40 h-full w-[320px] transform overflow-hidden border-white/10 border-t border-l bg-background transition-transform duration-300 ease-in-out lg:translate-x-0',
-            isSidebarOpen ? 'translate-x-0' : 'translate-x-full',
-            // Desktop styles
-            'lg:relative lg:inset-auto lg:block lg:h-screen lg:w-[380px] lg:flex-shrink-0 lg:transform-none xl:w-[420px]'
-          )}
-        >
-          <LectureSidebar
-            slug={slug}
-            activeLectureId={lectureIdToUse ?? ''}
-            onLectureChange={(lectureId) => {
-              handleLectureChange(lectureId);
-              // Close sidebar on mobile after navigation
-              if (window.innerWidth < 1024) {
-                setIsSidebarOpen(false);
-              }
-            }}
-            onClose={isSidebarOpen ? toggleSidebar : undefined}
-          />
-        </div>
-      )}
-
-      {/* Backdrop for mobile sidebar - Hide when in fullscreen mode */}
-      {isSidebarOpen && !isFullscreen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden"
-          onClick={toggleSidebar}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              toggleSidebar();
+        <SidebarContainer
+          slug={slug}
+          activeLectureId={lectureIdToUse ?? ''}
+          isSidebarOpen={isSidebarOpen}
+          toggleSidebar={toggleSidebar}
+          onLectureChange={(lectureId) => {
+            handleLectureChange(lectureId);
+            // Close sidebar on mobile after navigation
+            if (window.innerWidth < 1024) {
+              setIsSidebarOpen(false);
             }
           }}
-          role="button"
-          tabIndex={0}
-          aria-label="Close sidebar"
         />
       )}
     </div>
   );
 }
+
+/**
+ * Optimized LectureViewer component with memoization
+ * This prevents unnecessary re-renders when parent components change
+ */
+export default memo(LectureViewer);

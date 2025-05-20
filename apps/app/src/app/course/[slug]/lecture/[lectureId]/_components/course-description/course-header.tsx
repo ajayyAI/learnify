@@ -4,7 +4,6 @@ import { Badge } from '@learnify/design-system/components/ui/badge';
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from '@learnify/design-system/components/ui/tooltip';
 import type { CourseDetails } from '@learnify/types';
@@ -16,21 +15,27 @@ import {
   Subtitles,
   Users,
 } from 'lucide-react';
+import { memo, useMemo } from 'react';
 
 interface CourseHeaderProps {
   course: CourseDetails;
 }
 
-export function CourseHeader({ course }: CourseHeaderProps) {
-  const lastUpdateDate = course.lastContentUpdateAt
-    ? new Date(course.lastContentUpdateAt)
-    : new Date();
+export const CourseHeader = memo(function CourseHeader({
+  course,
+}: CourseHeaderProps) {
+  // Memoize date formatting to prevent recalculation on re-renders
+  const formattedDate = useMemo(() => {
+    const lastUpdateDate = course.lastContentUpdateAt
+      ? new Date(course.lastContentUpdateAt)
+      : new Date();
 
-  const formattedDate = lastUpdateDate.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+    return lastUpdateDate.toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }, [course.lastContentUpdateAt]);
 
   return (
     <div className="space-y-4">
@@ -93,17 +98,15 @@ export function CourseHeader({ course }: CourseHeaderProps) {
 
       {/* Last Updated and Language */}
       <div className="flex flex-wrap gap-4 text-muted-foreground text-sm">
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger className="flex cursor-help items-center gap-1.5">
-              <Info className="h-3.5 w-3.5" />
-              <span>Last updated {formattedDate}</span>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Course content was last updated on this date</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger className="flex cursor-help items-center gap-1.5">
+            <Info className="h-3.5 w-3.5" />
+            <span>Last updated {formattedDate}</span>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Course content was last updated on this date</p>
+          </TooltipContent>
+        </Tooltip>
 
         <div className="flex items-center gap-1.5">
           <Globe className="h-3.5 w-3.5" />
@@ -127,4 +130,4 @@ export function CourseHeader({ course }: CourseHeaderProps) {
       </div>
     </div>
   );
-}
+});

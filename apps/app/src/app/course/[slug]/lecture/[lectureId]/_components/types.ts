@@ -5,20 +5,6 @@ import type {
 } from '@learnify/types';
 
 /**
- * Progress tracking data for a lesson
- */
-export interface LessonProgress {
-  /** Last playback position in seconds */
-  lastPosition: number;
-  /** Total time spent on this lesson in seconds */
-  timeSpent: number;
-  /** Whether the lesson is completed */
-  isCompleted: boolean;
-  /** Timestamp of the last update */
-  lastUpdated: number;
-}
-
-/**
  * Progress update request with additional fields
  */
 export interface ProgressUpdateData extends UpdateLessonProgressRequest {

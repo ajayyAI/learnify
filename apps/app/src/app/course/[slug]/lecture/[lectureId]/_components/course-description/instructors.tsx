@@ -2,16 +2,22 @@ import { HtmlParser } from '@/components/global/html-parser';
 import { UserAvatar } from '@/components/global/user-widget/user';
 import { Badge } from '@learnify/design-system/components/ui/badge';
 import type { CourseDetails } from '@learnify/types';
-import type { FC } from 'react';
+import { memo, useMemo } from 'react';
 
 interface CourseInstructorsProps {
   course: CourseDetails;
 }
 
-export const CourseInstructors: FC<CourseInstructorsProps> = ({ course }) => {
-  if (!course) return null;
+export const CourseInstructors = memo(function CourseInstructors({
+  course,
+}: CourseInstructorsProps) {
+  // Memoize instructors to prevent unnecessary re-renders - moved before conditional return
+  const instructors = useMemo(
+    () => course?.instructors || [],
+    [course?.instructors]
+  );
 
-  const instructors = course.instructors || [];
+  if (!course) return null;
 
   if (instructors.length === 0) {
     return (
@@ -26,6 +32,7 @@ export const CourseInstructors: FC<CourseInstructorsProps> = ({ course }) => {
   return (
     <div className="space-y-8">
       {instructors.map((instructor) => {
+        // Pre-compute bio check without useMemo to avoid conditional hook calls
         const hasBio =
           !!instructor.instructor.bio &&
           instructor.instructor.bio !== '<p></p>';
@@ -72,4 +79,4 @@ export const CourseInstructors: FC<CourseInstructorsProps> = ({ course }) => {
       })}
     </div>
   );
-};
+});

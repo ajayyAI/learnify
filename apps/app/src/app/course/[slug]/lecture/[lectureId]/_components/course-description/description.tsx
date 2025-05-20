@@ -2,14 +2,20 @@
 
 import { HtmlParser } from '@/components/global/html-parser';
 import type { CourseDetails } from '@learnify/types';
+import { memo, useMemo } from 'react';
 
 interface DescriptionProps {
   course: CourseDetails;
 }
 
-export function Description({ course }: DescriptionProps) {
-  const hasDescription =
-    !!course.description && course.description !== '<p></p>';
+export const Description = memo(function Description({
+  course,
+}: DescriptionProps) {
+  // Memoize the description check to prevent recalculation on re-renders
+  const hasDescription = useMemo(
+    () => !!course.description && course.description !== '<p></p>',
+    [course.description]
+  );
 
   return (
     <div>
@@ -25,4 +31,4 @@ export function Description({ course }: DescriptionProps) {
       )}
     </div>
   );
-}
+});

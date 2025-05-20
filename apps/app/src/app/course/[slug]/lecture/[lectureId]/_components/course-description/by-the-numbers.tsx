@@ -9,55 +9,75 @@ import {
   Users,
   Video,
 } from 'lucide-react';
+import { memo, useMemo } from 'react';
 
 interface ByTheNumbersProps {
   course: CourseDetails;
   chapters: CourseStructure['chapters'];
 }
 
-export function ByTheNumbers({ course, chapters }: ByTheNumbersProps) {
-  const totalLectures = chapters.reduce(
-    (acc, chapter) => acc + (chapter.lessons?.length || 0),
-    0
+export const ByTheNumbers = memo(function ByTheNumbers({
+  course,
+  chapters,
+}: ByTheNumbersProps) {
+  // Memoize total lectures calculation to prevent recalculation on re-renders
+  const totalLectures = useMemo(
+    () =>
+      chapters.reduce(
+        (acc, chapter) => acc + (chapter.lessons?.length || 0),
+        0
+      ),
+    [chapters]
   );
 
-  const stats = [
-    {
-      icon: <GraduationCap className="h-6 w-6 text-purple-500" />,
-      label: 'Skill Level',
-      value: getCourseLevelLabel(course.level),
-    },
-    {
-      icon: <Users className="h-6 w-6 text-purple-500" />,
-      label: 'Students',
-      value: course.enrollmentCount?.toLocaleString() || '0',
-    },
-    {
-      icon: <Languages className="h-6 w-6 text-purple-500" />,
-      label: 'Language',
-      value: course.language === 'en' ? 'English' : course.language,
-    },
-    {
-      icon: <Layers className="h-6 w-6 text-purple-500" />,
-      label: 'Chapters',
-      value: course.chapterCount.toString(),
-    },
-    {
-      icon: <BookOpen className="h-6 w-6 text-purple-500" />,
-      label: 'Lectures',
-      value: totalLectures.toString(),
-    },
-    {
-      icon: <Video className="h-6 w-6 text-purple-500" />,
-      label: 'Video Content',
-      value: formatDuration(course.durationSeconds),
-    },
-    {
-      icon: <Clock className="h-6 w-6 text-purple-500" />,
-      label: 'Total Duration',
-      value: formatDuration(course.durationSeconds),
-    },
-  ];
+  // Memoize stats array to prevent recreation on re-renders
+  const stats = useMemo(
+    () => [
+      {
+        icon: <GraduationCap className="h-6 w-6 text-purple-500" />,
+        label: 'Skill Level',
+        value: getCourseLevelLabel(course.level),
+      },
+      {
+        icon: <Users className="h-6 w-6 text-purple-500" />,
+        label: 'Students',
+        value: course.enrollmentCount?.toLocaleString() || '0',
+      },
+      {
+        icon: <Languages className="h-6 w-6 text-purple-500" />,
+        label: 'Language',
+        value: course.language === 'en' ? 'English' : course.language,
+      },
+      {
+        icon: <Layers className="h-6 w-6 text-purple-500" />,
+        label: 'Chapters',
+        value: course.chapterCount.toString(),
+      },
+      {
+        icon: <BookOpen className="h-6 w-6 text-purple-500" />,
+        label: 'Lectures',
+        value: totalLectures.toString(),
+      },
+      {
+        icon: <Video className="h-6 w-6 text-purple-500" />,
+        label: 'Video Content',
+        value: formatDuration(course.durationSeconds),
+      },
+      {
+        icon: <Clock className="h-6 w-6 text-purple-500" />,
+        label: 'Total Duration',
+        value: formatDuration(course.durationSeconds),
+      },
+    ],
+    [
+      course.level,
+      course.enrollmentCount,
+      course.language,
+      course.chapterCount,
+      totalLectures,
+      course.durationSeconds,
+    ]
+  );
 
   return (
     <div className="grid grid-cols-1 gap-y-4 sm:grid-cols-2 md:grid-cols-3">
@@ -74,4 +94,4 @@ export function ByTheNumbers({ course, chapters }: ByTheNumbersProps) {
       ))}
     </div>
   );
-}
+});
