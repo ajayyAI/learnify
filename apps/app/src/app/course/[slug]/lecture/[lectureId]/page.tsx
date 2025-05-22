@@ -68,7 +68,7 @@ function LecturePage() {
 
     // Course completion celebration
     showCompletionCelebration,
-    handleCloseCompletionCelebration,
+    handleCloseCelebration,
 
     // Course structure
     structure,
@@ -113,8 +113,8 @@ function LecturePage() {
   // Handle view certificate navigation
   const handleViewCertificate = useCallback(() => {
     router.push('/certificates');
-    handleCloseCompletionCelebration();
-  }, [router, handleCloseCompletionCelebration]);
+    handleCloseCelebration();
+  }, [router, handleCloseCelebration]);
 
   // Handle lecture selection
   const handleLectureChange = useCallback(
@@ -161,7 +161,7 @@ function LecturePage() {
       <CourseCompletionCelebration
         show={showCompletionCelebration}
         courseTitle={metadata.title}
-        onClose={handleCloseCompletionCelebration}
+        onClose={handleCloseCelebration}
         onViewCertificate={handleViewCertificate}
       />
 

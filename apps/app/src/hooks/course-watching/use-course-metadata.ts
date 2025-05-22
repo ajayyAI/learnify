@@ -3,7 +3,7 @@
 import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import { getCourseMetadata } from '@/services';
 import { useQuery } from '@tanstack/react-query';
-import { CACHE_CONFIG } from './constants';
+import { CACHE_CONFIG } from './progress-tracking/constants';
 
 /**
  * Hook for fetching course metadata

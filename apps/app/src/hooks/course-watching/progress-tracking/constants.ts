@@ -1,13 +1,19 @@
 /**
- * Constants for progress tracking
- */
-
-/**
  * Storage keys for persisted data
  */
 export const STORAGE_KEYS = {
   PROGRESS_DATA: 'learnify:progress-data',
   OFFLINE_UPDATES: 'learnify:offline-progress-updates',
+  COMPLETION_CELEBRATION_SHOWN: 'learnify:completion-celebration-shown',
+};
+
+export const CACHE_CONFIG = {
+  METADATA_STALE_TIME: 10 * 60 * 1000, // 10 minutes
+  STRUCTURE_STALE_TIME: 5 * 60 * 1000, // 5 minutes
+  LESSON_STALE_TIME: 5 * 60 * 1000, // 5 minutes
+  PROGRESS_STALE_TIME: 1 * 60 * 1000, // 1 minute
+
+  PROGRESS_UPDATE_DEBOUNCE: 2000, // 2 seconds
 };
 
 /**

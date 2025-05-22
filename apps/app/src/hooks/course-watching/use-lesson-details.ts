@@ -4,7 +4,7 @@ import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import { getLessonDetails } from '@/services';
 import type { LessonDetails } from '@learnify/types/dist/course/watching';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CACHE_CONFIG } from './constants';
+import { CACHE_CONFIG } from './progress-tracking/constants';
 
 /**
  * Hook for fetching detailed lesson information
