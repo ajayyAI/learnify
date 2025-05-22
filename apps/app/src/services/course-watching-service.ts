@@ -111,7 +111,7 @@ export const getUserProgress = async (
  * @param data - Progress update data
  * @returns Updated progress data
  */
-export const updateLessonProgress = async (
+export const updateProgress = async (
   lessonId: string,
   data: UpdateLessonProgressRequest
 ): Promise<ApiClientResponse<UpdateLessonProgressResponse>> => {

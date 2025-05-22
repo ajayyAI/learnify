@@ -1,5 +1,6 @@
 'use client';
 
+import { updateProgress } from '@/services';
 import type { ContentType } from '@learnify/types';
 import { API_CONFIG, STORAGE_KEYS } from './constants';
 import type {
@@ -206,29 +207,21 @@ export class ProgressApiClient {
 
   /**
    * Updates lesson progress
+   * Uses the course-watching-service for consistent API calls
    */
   private async updateLessonProgress(
     _courseId: string,
     lessonId: string,
     data: ProgressUpdateRequest
   ): Promise<{ success: boolean }> {
-    // Build the API URL
-    const apiUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/courses/lesson/${lessonId}/progress`;
-
-    const response = await fetch(apiUrl, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-      credentials: 'include',
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to update progress: ${response.statusText}`);
+    try {
+      await updateProgress(lessonId, data);
+      return { success: true };
+    } catch (error) {
+      throw new Error(
+        `Failed to update progress: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
-
-    return { success: true };
   }
 
   /**
