@@ -3,7 +3,6 @@
 import { useScreenfull } from '@/hooks/fullscreen';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { NavigationOverlay } from '../navigation-overlay';
-import type { DocumentViewerProps } from '../types';
 import {
   DocumentContainer,
   DocumentContent,
@@ -12,8 +11,29 @@ import {
 } from './components';
 
 /**
- * DocumentViewer component for rendering document content with progress tracking
- * Refactored into smaller, more maintainable components with proper memoization
+ * Props for the document viewer component
+ */
+export interface DocumentViewerProps {
+  /** HTML content to display */
+  content: string;
+  /** Title of the lesson */
+  lessonTitle?: string;
+
+  /* navigation / fullscreen flags */
+  isFullscreen?: boolean;
+  onFullscreenChange?: (isFs: boolean) => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  disablePrevious?: boolean;
+  disableNext?: boolean;
+
+  /** Completion */
+  isCompleted?: boolean;
+  onRequestComplete: () => void;
+}
+
+/**
+ * Pure UI component – progress logic now comes from parent.
  */
 export const DocumentViewer = memo(function DocumentViewer({
   content,
@@ -24,14 +44,13 @@ export const DocumentViewer = memo(function DocumentViewer({
   lessonTitle = '',
   isFullscreen,
   onFullscreenChange,
-  onProgressUpdate,
+  onRequestComplete,
   isCompleted = false,
 }: DocumentViewerProps) {
-  // Content ref for potential scroll position management
   const contentRef = useRef<HTMLDivElement>(null);
   const [isMarkedComplete, setIsMarkedComplete] = useState(isCompleted);
 
-  // Use the existing useScreenfull hook directly for better browser compatibility
+  /* ------------------------ fullscreen hook ------------------------ */
   const {
     elementRef: fullscreenRef,
     isFullscreen: fullscreenState,
@@ -39,97 +58,81 @@ export const DocumentViewer = memo(function DocumentViewer({
     enterFullscreen,
     exitFullscreen,
     fullscreenSupported,
-  } = useScreenfull({
-    onFullscreenChange,
-    onError: (_error) => {
-      // Silently handle fullscreen errors without disrupting user experience
-      // This could be connected to an error tracking service in production
-    },
-  });
+  } = useScreenfull({ onFullscreenChange });
 
-  // Sync external fullscreen state with hook state if provided
+  /* keep external state in sync */
   useEffect(() => {
     if (
       isFullscreen !== undefined &&
       isFullscreen !== fullscreenState &&
       fullscreenSupported
     ) {
-      if (isFullscreen) {
-        enterFullscreen().catch(() => {
-          // Silent error handling
-        });
-      } else if (fullscreenState) {
-        exitFullscreen().catch(() => {
-          // Silent error handling
-        });
-      }
+      // biome-ignore lint/suspicious/noEmptyBlockStatements: <explanation>
+      (isFullscreen ? enterFullscreen : exitFullscreen)().catch(() => {});
     }
   }, [
     isFullscreen,
     fullscreenState,
+    fullscreenSupported,
     enterFullscreen,
     exitFullscreen,
-    fullscreenSupported,
   ]);
 
-  // Use either prop-based or hook-based fullscreen state
-  const isFullscreenActive =
-    isFullscreen !== undefined ? isFullscreen : fullscreenState;
+  const isFs = isFullscreen ?? fullscreenState;
 
-  // Handle document completion
+  /* ------------------------ completion ------------------------ */
   const handleMarkComplete = useCallback(() => {
-    if (onProgressUpdate && !isMarkedComplete) {
-      onProgressUpdate();
+    // Only request completion if not already marked as complete
+    if (!isMarkedComplete) {
+      onRequestComplete();
       setIsMarkedComplete(true);
     }
-  }, [onProgressUpdate, isMarkedComplete]);
+  }, [isMarkedComplete, onRequestComplete]);
 
-  // Reset state when lesson changes
+  // Keep local state in sync with parent's completed state
   useEffect(() => {
-    setIsMarkedComplete(isCompleted);
-  }, [isCompleted]);
+    if (isCompleted !== isMarkedComplete) {
+      setIsMarkedComplete(isCompleted);
+    }
+  }, [isCompleted, isMarkedComplete]);
 
+  /* ------------------------ render ------------------------ */
   return (
-    <DocumentContainer
-      isFullscreenActive={isFullscreenActive}
-      fullscreenRef={fullscreenRef}
-    >
-      {/* Navigation Controls */}
+    <DocumentContainer isFullscreenActive={isFs} fullscreenRef={fullscreenRef}>
       <NavigationOverlay
-        onPrevious={onPrevious}
-        onNext={onNext}
+        // biome-ignore lint/suspicious/noEmptyBlockStatements: <explanation>
+        onPrevious={onPrevious ?? (() => {})}
+        // biome-ignore lint/suspicious/noEmptyBlockStatements: <explanation>
+        onNext={onNext ?? (() => {})}
         disablePrevious={disablePrevious}
         disableNext={disableNext}
-        alwaysVisible={true}
+        alwaysVisible
       />
 
-      {/* Control Buttons */}
       <DocumentControls
         isMarkedComplete={isMarkedComplete}
-        isFullscreenActive={isFullscreenActive}
+        isFullscreenActive={isFs}
         onMarkComplete={handleMarkComplete}
         onToggleFullscreen={toggleFullscreen}
       />
 
-      {/* Document Content */}
       <DocumentContent
         content={content}
         lessonTitle={lessonTitle}
-        isFullscreenActive={isFullscreenActive}
+        isFullscreenActive={isFs}
         contentRef={contentRef}
       />
 
-      {/* Keyboard Shortcuts Handler */}
       <KeyboardShortcuts
         toggleFullscreen={toggleFullscreen}
         onPrevious={onPrevious}
         onNext={onNext}
-        disablePrevious={disablePrevious}
-        disableNext={disableNext}
+        disablePrevious={!!disablePrevious}
+        disableNext={!!disableNext}
         handleMarkComplete={handleMarkComplete}
         isMarkedComplete={isMarkedComplete}
         fullscreenSupported={fullscreenSupported}
-        hasProgressUpdate={!!onProgressUpdate}
+        hasProgressUpdate
       />
     </DocumentContainer>
   );

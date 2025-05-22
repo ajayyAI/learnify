@@ -1,12 +1,11 @@
 'use client';
 
-import { useProgressTracking } from '@/hooks/course-watching/progress-tracking';
-import { DocumentUtils } from '@/hooks/course-watching/progress-tracking/document-utils';
-import { ProgressUpdateFormatter } from '@/hooks/course-watching/progress-tracking/progress-update-formatter';
+import { useProgress } from '@/hooks/course-watching/progress-tracking/context/progress-context';
+import { useProgressTracking } from '@/hooks/course-watching/progress-tracking/hooks';
 import { createAppError } from '@/utils/error-handling';
 import { ContentType, LessonAccessStatus } from '@learnify/types';
-import { memo, useEffect, useRef } from 'react';
-import type { LectureMediaPlayerProps } from '../types';
+import type { LessonDetails } from '@learnify/types';
+import { memo } from 'react';
 import {
   DocumentContent,
   ErrorState,
@@ -16,166 +15,103 @@ import {
 } from './components';
 
 /**
- * LectureMediaPlayer component handles rendering of video and document content
- * with proper progress tracking for both content types.
- *
- * This component has been refactored to use smaller, more maintainable components
- * while preserving type safety and functionality.
+ * Main exported component that serves as the entry point
+ * This component now only accepts the minimal props needed and relies on context for the rest
  */
+/**
+ * Type for the simplified props needed by LectureMediaPlayer
+ */
+interface SimplifiedLectureMediaPlayerProps {
+  isNavigating: boolean;
+  lessonData: LessonDetails | null;
+  isLoading: boolean;
+  error: Error | null;
+  courseSlug: string;
+}
+
 export const LectureMediaPlayer = memo(function LectureMediaPlayer({
-  lectureId,
-  isEnrolled,
   isNavigating,
-  onPrevious,
-  onNext,
-  disablePrevious,
-  disableNext,
   lessonData,
   isLoading,
   error: lessonError,
-  onProgressUpdate,
-  isFullscreen,
-  onFullscreenChange,
-  courseSlug,
-}: LectureMediaPlayerProps) {
-  const autoCompleteTimerRef = useRef<NodeJS.Timeout | null>(null);
+  courseSlug, // We still need courseSlug for the LockedContent component
+}: SimplifiedLectureMediaPlayerProps) {
+  return (
+    <LectureMediaPlayerContent
+      isNavigating={isNavigating}
+      lessonData={lessonData}
+      isLoading={isLoading}
+      lessonError={lessonError}
+      courseSlug={courseSlug}
+    />
+  );
+});
 
-  // Extract lesson data
-  const lesson = lessonData;
-
-  // Determine content type - these are not hooks, just variable assignments
-  const isVideo = lesson?.contentType === ContentType.VIDEO;
-  const isDocument = lesson?.contentType === ContentType.DOCUMENT;
-  const isFreePreview = lesson?.isFreePreview;
-  const isLocked = lesson?.accessStatus === LessonAccessStatus.LOCKED;
-  const isLessonCompleted = lesson?.progress?.isCompleted || false;
-
-  // Use progress tracking hook - always called unconditionally
-  const progressTracking = useProgressTracking({
-    lessonId: lectureId,
-    contentType: lesson?.contentType || ContentType.VIDEO,
-    isCompleted: isLessonCompleted,
-    isEnrolled,
-    onProgressUpdate,
-    courseId: courseSlug, // Pass courseId for sendBeacon API calls
-  });
-
-  // Document progress tracking effect - always called unconditionally
-  useEffect(() => {
-    // Clean up any existing timer
-    if (autoCompleteTimerRef.current) {
-      clearTimeout(autoCompleteTimerRef.current);
-      autoCompleteTimerRef.current = null;
-    }
-
-    // Only proceed for document content with enrolled users that haven't completed the lesson
-    if (
-      !isDocument ||
-      !isEnrolled ||
-      !lessonData?.content ||
-      isLessonCompleted
-    ) {
-      return;
-    }
-
-    // Get reading time (either from readingTimeMinutes or calculated from content)
-    const readingTimeMs = DocumentUtils.getReadingTimeMs(lessonData);
-
-    // Use the new adaptive auto-completion timer based on document length
-    const autoCompleteTime =
-      DocumentUtils.calculateAutoCompletionTime(readingTimeMs);
-
-    // Set up the auto-completion timer
-    autoCompleteTimerRef.current = setTimeout(() => {
-      if (onProgressUpdate) {
-        onProgressUpdate(
-          lectureId,
-          ProgressUpdateFormatter.formatDocumentCompletion()
-        );
-      }
-    }, autoCompleteTime);
-
-    return () => {
-      if (autoCompleteTimerRef.current) {
-        clearTimeout(autoCompleteTimerRef.current);
-        autoCompleteTimerRef.current = null;
-      }
-    };
-  }, [
-    isDocument,
-    isEnrolled,
-    isLessonCompleted,
-    lectureId,
-    lessonData,
-    onProgressUpdate,
-  ]);
-
-  // Calculate loading state
-  const showLoader = isLoading || isNavigating;
-
-  // Rendering logic with conditional returns
-  // Show locked content for non-enrolled users
-  if (isLocked && !isEnrolled) {
-    return <LockedContent courseSlug={courseSlug} />;
-  }
-
-  // Show loading state
-  if (showLoader || isLoading) {
-    return <LoadingState />;
-  }
-
-  // Error state
-  if (lessonError || !lesson) {
-    return <ErrorState error={lessonError} />;
-  }
-
-  // Document content rendering
-  if (isDocument) {
-    // Render document error state if content is missing
-    if (!lessonData?.content) {
+/**
+ * Content renderer component for both document and video content
+ */
+const ContentRenderer = memo(function ContentRenderer({
+  lesson,
+  lectureId,
+  isEnrolled,
+  isFreePreview,
+  contentType,
+  progress,
+  navigation,
+  fullscreen,
+}: {
+  lesson: LessonDetails;
+  lectureId: string;
+  isEnrolled: boolean;
+  isFreePreview: boolean;
+  contentType: ContentType;
+  progress: ReturnType<typeof useProgressTracking>;
+  navigation: {
+    onPrevious: () => void;
+    onNext: () => void;
+    disablePrevious: boolean;
+    disableNext: boolean;
+  };
+  fullscreen: {
+    isFullscreen: boolean;
+    onFullscreenChange: (isFullscreen: boolean) => void;
+  };
+}) {
+  // Document content
+  if (contentType === ContentType.DOCUMENT) {
+    if (!lesson.content) {
       return (
         <ErrorState
           error={createAppError(
-            'The document content could not be loaded. Please try again later.',
-            undefined,
-            'DOCUMENT_CONTENT_MISSING'
+            'The document content could not be loaded. Please try again later.'
           )}
           onRetry={() => window.location.reload()}
         />
       );
     }
 
-    // Render document content
     return (
       <DocumentContent
-        lessonData={lessonData}
+        lesson={lesson}
         lectureId={lectureId}
-        isFullscreen={isFullscreen}
-        onFullscreenChange={onFullscreenChange}
-        onPrevious={onPrevious}
-        onNext={onNext}
-        disablePrevious={disablePrevious}
-        disableNext={disableNext}
-        onProgressUpdate={onProgressUpdate}
+        progress={progress}
+        navigation={navigation}
+        fullscreen={fullscreen}
       />
     );
   }
 
-  // Video content rendering
-  if (isVideo && lesson) {
+  // Video content
+  if (contentType === ContentType.VIDEO) {
     return (
       <VideoContent
         lesson={lesson}
         lectureId={lectureId}
         isEnrolled={isEnrolled}
-        isFreePreview={isFreePreview || false}
-        isFullscreen={isFullscreen}
-        onFullscreenChange={onFullscreenChange}
-        onPrevious={onPrevious}
-        onNext={onNext}
-        disablePrevious={disablePrevious}
-        disableNext={disableNext}
-        progressTracking={progressTracking}
+        isFreePreview={isFreePreview}
+        progress={progress}
+        navigation={navigation}
+        fullscreen={fullscreen}
       />
     );
   }
@@ -188,6 +124,83 @@ export const LectureMediaPlayer = memo(function LectureMediaPlayer({
         undefined,
         'UNSUPPORTED_CONTENT_TYPE'
       )}
+    />
+  );
+});
+
+/**
+ * Main content component that handles the actual rendering logic
+ */
+
+/**
+ * Props for the internal content component
+ */
+interface LectureMediaPlayerContentProps {
+  isNavigating: boolean;
+  lessonData: LessonDetails | null;
+  isLoading: boolean;
+  lessonError: Error | null;
+  courseSlug: string;
+}
+
+const LectureMediaPlayerContent = memo(function LectureMediaPlayerContent({
+  isNavigating,
+  lessonData,
+  isLoading,
+  lessonError,
+  courseSlug,
+}: LectureMediaPlayerContentProps) {
+  // Get all values directly from the combined context
+  const {
+    courseId: effectiveCourseId,
+    lessonId: effectiveLessonId,
+    isEnrolled: effectiveIsEnrolled,
+    navigation: effectiveNavigation,
+    fullscreen: effectiveFullscreen,
+  } = useProgress();
+
+  // Basic lesson properties
+  const lesson = lessonData;
+  const contentType = lesson?.contentType ?? ContentType.DOCUMENT;
+  const isFreePreview = lesson?.isFreePreview ?? false;
+  const isLocked = lesson?.accessStatus === LessonAccessStatus.LOCKED;
+
+  // Loading state
+  const showLoader = isLoading || isNavigating;
+
+  // Content progress tracking
+  const content = lesson?.content?.body ?? '';
+
+  const progress = useProgressTracking({
+    courseId: effectiveCourseId,
+    lessonId: effectiveLessonId,
+    contentType,
+    content,
+    isEnrolled: effectiveIsEnrolled,
+    autoStart: false,
+  });
+
+  // Handle loading, error, and locked states
+  if (isLocked && !effectiveIsEnrolled)
+    return <LockedContent courseSlug={courseSlug} />;
+  if (showLoader) return <LoadingState />;
+  if (lessonError || !lesson) return <ErrorState error={lessonError || null} />;
+
+  // Use navigation and fullscreen directly from context
+  const navigationProps = effectiveNavigation;
+  const fullscreenProps = effectiveFullscreen;
+
+  // Render the appropriate content based on content type
+  return (
+    <ContentRenderer
+      lesson={lesson}
+      lectureId={effectiveLessonId}
+      isEnrolled={effectiveIsEnrolled}
+      isFreePreview={isFreePreview ?? false}
+      contentType={contentType}
+      progress={progress}
+      navigation={navigationProps}
+      fullscreen={fullscreenProps}
     />
   );
 });

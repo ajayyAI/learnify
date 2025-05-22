@@ -117,14 +117,14 @@ export default async function LectureLayout({
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <TooltipProvider>
-        <div className="relative flex h-screen flex-col">
+        <div className="flex h-screen flex-col">
           {/* Navigation header */}
           <div className="flex-shrink-0">
             <LectureNav slug={slug} />
           </div>
 
           {/* Main content area */}
-          <div className="relative flex flex-1 overflow-hidden">{children}</div>
+          <div className="flex flex-1 overflow-hidden">{children}</div>
         </div>
       </TooltipProvider>
     </HydrationBoundary>

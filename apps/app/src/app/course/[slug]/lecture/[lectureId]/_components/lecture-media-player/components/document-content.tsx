@@ -1,49 +1,37 @@
 'use client';
 
-import { ProgressUpdateFormatter } from '@/hooks/course-watching/progress-tracking/progress-update-formatter';
+import type { DocumentContentProps } from '@/hooks/course-watching';
 import { memo } from 'react';
 import { DocumentViewer } from '../../document-viewer';
-import type { DocumentContentProps } from '../types';
 
 /**
- * Document content component for the media player
+ * Thin wrapper for document content that uses the enhanced progress hook
  */
 export const DocumentContent = memo(function DocumentContent({
-  lessonData,
-  lectureId,
-  isFullscreen,
-  onFullscreenChange,
-  onPrevious,
-  onNext,
-  disablePrevious,
-  disableNext,
-  onProgressUpdate,
+  lesson,
+  progress,
+  navigation,
+  fullscreen,
 }: DocumentContentProps) {
-  if (!lessonData?.content) {
-    return null;
-  }
+  if (!lesson.content) return null;
 
   return (
-    <div className="transition-opacity duration-300">
+    <div
+      ref={progress.documentProps.ref}
+      onScroll={progress.documentProps.onScroll}
+      className="transition-opacity duration-300"
+    >
       <DocumentViewer
-        content={lessonData.content.body || ''}
-        disableNext={disableNext}
-        disablePrevious={disablePrevious}
-        lessonTitle={lessonData.title}
-        isFullscreen={isFullscreen}
-        onFullscreenChange={onFullscreenChange}
-        onNext={onNext}
-        onPrevious={onPrevious}
-        isCompleted={lessonData.progress?.isCompleted || false}
-        onProgressUpdate={() => {
-          // Manual completion - directly call the parent's progress update
-          if (onProgressUpdate && lessonData?.content) {
-            onProgressUpdate(
-              lectureId,
-              ProgressUpdateFormatter.formatDocumentCompletion()
-            );
-          }
-        }}
+        content={lesson.content?.body || ''}
+        lessonTitle={lesson.title}
+        isFullscreen={fullscreen.isFullscreen}
+        onFullscreenChange={fullscreen.onFullscreenChange}
+        onPrevious={navigation.onPrevious}
+        onNext={navigation.onNext}
+        disablePrevious={navigation.disablePrevious}
+        disableNext={navigation.disableNext}
+        isCompleted={progress.isCompleted}
+        onRequestComplete={progress.markComplete}
       />
     </div>
   );

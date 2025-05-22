@@ -4,7 +4,11 @@ import { getUserFriendlyErrorMessage } from '@/utils/error-handling';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { AlertCircle } from 'lucide-react';
 import { memo } from 'react';
-import type { ErrorStateProps } from '../types';
+
+export interface ErrorStateProps {
+  error: unknown;
+  onRetry?: () => void;
+}
 
 /**
  * Error state component for the media player

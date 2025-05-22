@@ -1,10 +1,8 @@
 'use client';
 
+import { ContentType } from '@learnify/types';
 import { CourseAccessStatus } from '@learnify/types/dist/course/watching';
-import type {
-  UpdateLessonProgressRequest,
-  UserProgress,
-} from '@learnify/types/dist/course/watching';
+import type { UserProgress } from '@learnify/types/dist/course/watching';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STORAGE_KEYS } from './constants';
 import { useCourseDetails } from './use-course-details';
@@ -12,7 +10,6 @@ import { useCourseMetadata } from './use-course-metadata';
 import { useCourseStructure } from './use-course-structure';
 import { useLectureNavigation } from './use-lecture-navigation';
 import { useLessonDetails } from './use-lesson-details';
-import { useLessonProgress } from './use-lesson-progress';
 import { useUserProgress } from './use-user-progress';
 
 /**
@@ -55,8 +52,10 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     }
   }, [navigation, initialLectureId]);
 
-  // Get user progress (only if enrolled)
+  // Determine if user is enrolled
   const isEnrolled = metadata?.accessStatus === CourseAccessStatus.ENROLLED;
+
+  // Get user progress (only if enrolled)
   const {
     data: progress,
     error: progressError,
@@ -74,12 +73,6 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     enabled: !!(navigation.activeLectureId || initialLectureId),
     skipIfCompleted: true,
   });
-
-  // Get progress update utilities
-  const { updateProgress, isUpdatingProgress } = useLessonProgress(
-    slug,
-    metadata?.id || ''
-  );
 
   // Course completion celebration state
   const [showCompletionCelebration, setShowCompletionCelebration] =
@@ -140,6 +133,9 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
   // Determine overall loading state
   const isLoading = isMetadataLoading || isStructureLoading;
 
+  // Get content type from current lesson details
+  const contentType = currentLessonDetails?.contentType || ContentType.DOCUMENT;
+
   return {
     // Course data
     metadata,
@@ -156,6 +152,7 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     lessonDetails: currentLessonDetails,
     isLessonLoading,
     lessonError,
+    contentType,
 
     // Course completion celebration
     showCompletionCelebration,
@@ -164,16 +161,8 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     // Navigation utilities
     ...navigation,
 
-    // Progress utilities
-    updateLessonProgress: useCallback(
-      (lessonId: string, data: UpdateLessonProgressRequest) => {
-        if (isEnrolled) {
-          updateProgress({ lessonId, data });
-        }
-      },
-      [isEnrolled, updateProgress]
-    ),
-    isUpdatingProgress,
+    // Enrollment status
+    isEnrolled,
 
     // Lecture ID management
     lectureIdToUse,

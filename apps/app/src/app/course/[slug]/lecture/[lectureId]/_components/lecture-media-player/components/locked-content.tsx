@@ -4,7 +4,10 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { LockIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { memo } from 'react';
-import type { LockedContentProps } from '../types';
+
+export interface LockedContentProps {
+  courseSlug: string;
+}
 
 /**
  * Locked content component for non-enrolled users

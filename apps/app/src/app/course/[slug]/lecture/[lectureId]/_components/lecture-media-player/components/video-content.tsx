@@ -1,12 +1,10 @@
 'use client';
 
-import type { VideoPlayerHandle } from '@/components/global/video-player';
 import { useLessonVideoData, useLessonVideoPreviewData } from '@/hooks/assets';
-import { createMediaBridge } from '@/hooks/course-watching/player-types';
+import type { VideoContentProps } from '@/hooks/course-watching';
 import dynamic from 'next/dynamic';
-import { memo, useRef } from 'react';
+import { memo } from 'react';
 import { NavigationOverlay } from '../../navigation-overlay';
-import type { VideoContentProps } from '../types';
 import { LoadingState } from './loading-state';
 
 // Lazy load video player component
@@ -27,17 +25,10 @@ export const VideoContent = memo(function VideoContent({
   lectureId,
   isEnrolled,
   isFreePreview,
-  isFullscreen,
-  onFullscreenChange,
-  onPrevious,
-  onNext,
-  disablePrevious,
-  disableNext,
-  progressTracking,
+  progress,
+  navigation,
+  fullscreen,
 }: VideoContentProps) {
-  // Initialize player ref
-  const playerRef = useRef<VideoPlayerHandle>(null);
-
   // Fetch video preview data
   const { data: previewData, isLoading: isPreviewLoading } =
     useLessonVideoPreviewData(lectureId, { enabled: isFreePreview });
@@ -68,46 +59,37 @@ export const VideoContent = memo(function VideoContent({
 
   const { playbackId, tokens, thumbnailUrl } = playbackData;
   const startTime = lesson.progress?.lastPosition || 0;
-  const {
-    updateVideoProgress,
-    handleVideoEnded,
-    showSmartResume,
-    handleSmartResume,
-    handleRestartVideo,
-    setPlayerRef,
-    lastPosition,
-    handleVideoPlay,
-    handleVideoPause,
-  } = progressTracking;
+  // Extract props from the enhanced progress hook
+  const { videoProps, resumeOptions, markComplete } = progress;
+
+  // Extract navigation and fullscreen props
+  const { onPrevious, onNext, disablePrevious, disableNext } = navigation;
+  const { isFullscreen, onFullscreenChange } = fullscreen;
 
   return (
     <div className="group relative aspect-video w-full transition-opacity duration-300">
       <BaseVideoPlayer
         isFullscreen={isFullscreen}
-        onEnded={handleVideoEnded}
+        onEnded={markComplete}
         onFullscreenChange={onFullscreenChange}
-        onTimeUpdate={(currentTime, duration) =>
-          updateVideoProgress(currentTime, duration)
-        }
-        onPlay={handleVideoPlay}
-        onPause={handleVideoPause}
+        onTimeUpdate={videoProps.onTimeUpdate}
+        onPlay={videoProps.onPlay}
+        onPause={videoProps.onPause}
         playbackId={playbackId}
         playbackToken={tokens?.playback.token}
         poster={thumbnailUrl}
-        ref={(player) => {
-          // Set the local ref
-          playerRef.current = player;
-          // Use our type-safe bridge to convert VideoPlayerHandle to MediaPlayerBridge
-          setPlayerRef(createMediaBridge(player));
-        }}
-        // Use the lastPosition from progress tracking if available
-        startTime={lastPosition > 0 ? lastPosition : startTime}
+        // Use the lastPosition from enhanced progress hook
+        startTime={
+          resumeOptions.lastPosition > 0
+            ? resumeOptions.lastPosition
+            : startTime
+        }
         title={lesson.title}
         autoPlay
         // Smart resume integration
-        showSmartResume={showSmartResume}
-        onSmartResume={handleSmartResume}
-        onRestartVideo={handleRestartVideo}
+        showSmartResume={resumeOptions.showResumePrompt}
+        onSmartResume={resumeOptions.handleResumeFromPosition}
+        onRestartVideo={resumeOptions.handleRestartVideo}
       />
       <NavigationOverlay
         disableNext={disableNext}

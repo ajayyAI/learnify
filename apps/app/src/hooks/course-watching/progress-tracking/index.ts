@@ -1,26 +1,18 @@
-'use client';
-
 /**
  * Progress Tracking Module
  *
- * This module provides hooks and utilities for tracking user progress
- * in video and document lessons. It has been refactored into smaller,
- * more maintainable files while preserving the same functionality.
+ * A modular system for tracking user progress across different content types.
+ * Provides hooks and context for managing progress with optimistic updates and
+ * backend synchronization.
  */
 
-// Export main hook
-export { useProgressTracking } from './use-progress-tracking';
+// Re-export public API
+export * from './constants';
+export * from './types';
+export * from './store';
+export * from './api-client';
+export * from './hooks';
+export * from './context/progress-context';
 
-// Export types
-export type {
-  ProgressTrackingResult,
-  UseProgressTrackingOptions,
-} from './types';
-
-// Export constants
-export {
-  PROGRESS_THRESHOLD,
-  MIN_POSITION_TO_RESUME,
-  MAX_POSITION_AGE_MS,
-  DOCUMENT_COMPLETION_TIME_SECONDS,
-} from './constants';
+// Export utility classes
+export { SegmentsTracker } from './utils/segments-tracker';

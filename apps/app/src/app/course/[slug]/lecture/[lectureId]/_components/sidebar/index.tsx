@@ -1,6 +1,7 @@
 'use client';
 
 import { useCourseWatching } from '@/hooks/course-watching';
+import { useProgress } from '@/hooks/course-watching/progress-tracking';
 import { useLectureUIStore } from '@/store/lecture';
 import { formatDuration, getVideoSectionTotalDuration } from '@/utils';
 import {
@@ -27,6 +28,7 @@ interface LectureSidebarProps {
   activeLectureId: string;
   onLectureChange: (lectureId: string) => void;
   onClose?: () => void;
+  isEnrolled: boolean;
 }
 
 // Loading skeleton component for better code organization
@@ -137,7 +139,7 @@ const Chapter = memo(function Chapter({
   activeLectureId: string;
   lessonSequence: Map<string, number>;
   onLectureChange: (lectureId: string) => void;
-  onToggleCompletion: (lessonId: string) => void;
+  onToggleCompletion: (lessonId: string, newTargetStatus: boolean) => void;
 }) {
   // Memoize class names for better performance
   const itemClassNames = useMemo(() => {
@@ -199,7 +201,10 @@ const Chapter = memo(function Chapter({
             isActive={activeLectureId === lesson.id}
             onClick={() => handleLectureChange(lesson.id)}
             onToggleCompletion={
-              lesson.isLocked ? undefined : () => onToggleCompletion(lesson.id)
+              lesson.isLocked
+                ? undefined
+                : (lessonId, currentActualIsCompleted) =>
+                    onToggleCompletion(lessonId, !currentActualIsCompleted)
             }
           />
         ))}
@@ -216,10 +221,10 @@ export const LectureSidebar = memo(function LectureSidebar({
   activeLectureId,
   onLectureChange,
   onClose,
+  isEnrolled,
 }: LectureSidebarProps) {
   // Use the optimized course watching hook
-  const { metadata, structure, updateLessonProgress, isLoading, error } =
-    useCourseWatching(slug);
+  const { metadata, structure, isLoading, error } = useCourseWatching(slug);
 
   // Find the active chapter ID
   const activeChapterId = useMemo(() => {
@@ -260,35 +265,26 @@ export const LectureSidebar = memo(function LectureSidebar({
     structureRef.current = structure;
   }, [structure]);
 
-  // Handle lesson completion toggle with optimized dependencies
+  // Create a ref to store the active lecture ID to prevent unnecessary re-renders
+  const activeLectureIdRef = useRef(activeLectureId);
+
+  // Update the ref when the active lecture ID changes
+  useEffect(() => {
+    activeLectureIdRef.current = activeLectureId;
+  }, [activeLectureId]);
+
+  // Use the combined progress context
+  const { toggleCompletion } = useProgress();
+
+  // Handle lesson completion toggle using the course progress context
   const handleToggleCompletion = useCallback(
-    (lessonId: string) => {
-      if (!updateLessonProgress) return;
+    (lessonId: string, newCompletionStatus: boolean) => {
+      if (!isEnrolled) return;
 
-      // Use the ref to access the latest structure without creating a dependency
-      const currentStructure = structureRef.current;
-
-      // Find the lesson with proper typing
-      const lesson = currentStructure?.chapters
-        ?.flatMap((c) => c.lessons)
-        .find((l) => l.id === lessonId);
-
-      if (!lesson) return;
-
-      // Toggle completion status
-      const newCompletionStatus = !(lesson.progress?.isCompleted || false);
-
-      // Force a state update to trigger re-render immediately
-      // This creates an optimistic UI update before the API call completes
-      setOpenSections([...openSections]);
-
-      // Immediately apply optimistic update to the UI
-      // This ensures the checkbox state changes instantly without waiting for the API
-      updateLessonProgress(lessonId, {
-        isCompleted: newCompletionStatus,
-      });
+      // Use the context to toggle completion status
+      toggleCompletion(lessonId, newCompletionStatus);
     },
-    [updateLessonProgress, openSections, setOpenSections]
+    [toggleCompletion, isEnrolled]
   );
 
   // Calculate sequential lesson numbers
