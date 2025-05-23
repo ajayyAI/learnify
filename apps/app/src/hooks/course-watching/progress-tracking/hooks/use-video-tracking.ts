@@ -23,28 +23,32 @@ function useStableCallback<T extends (...args: any[]) => any>(fn: T): T {
 const THROTTLE_MS = 5000; // mirrors ProgressApi throttle
 const NEAR_COMPLETION_PROGRESS_THRESHOLD = 95;
 
-export interface VideoTrackingOptions {
-  initialProgress?: ProgressData | null;
-  onProgressUpdate?: (
+export interface UseVideoTrackingOptions {
+  readonly initialProgress?: ProgressData | null;
+  readonly onProgressUpdate?: (
     progressPercentage: number,
     currentTime: number,
     duration: number,
     watchedSeconds: number,
-    timeSpentSeconds: number,
+    timeSpentMs: number,
     segmentsState: WatchedSegmentsState
   ) => void;
-  onComplete?: () => void;
-  autoStart?: boolean;
-  segmentSizeSeconds?: number;
+  readonly onComplete?: () => void;
+  readonly onPlay?: () => void;
+  readonly onPause?: () => void;
+  readonly autoStart?: boolean;
+  readonly segmentSizeSeconds?: number;
 }
 
 export function useVideoTracking({
   initialProgress,
   onProgressUpdate,
   onComplete,
+  onPlay,
+  onPause,
   autoStart = false,
-  segmentSizeSeconds = VIDEO_SEGMENT_SIZE_SECONDS,
-}: VideoTrackingOptions) {
+  segmentSizeSeconds,
+}: UseVideoTrackingOptions) {
   const playerRef = useRef<VideoPlayerHandle>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -54,19 +58,26 @@ export function useVideoTracking({
   const [showResumePrompt, setShowResumePrompt] = useState(false);
   const [timeSpentMs, setTimeSpentMs] = useState(0); // Track time spent in milliseconds
 
-  const segmentsTrackerRef = useRef(new SegmentsTracker(segmentSizeSeconds));
+  const segmentsTrackerRef = useRef(
+    new SegmentsTracker(segmentSizeSeconds ?? VIDEO_SEGMENT_SIZE_SECONDS)
+  );
 
   const onProgressUpdateRef = useRef(onProgressUpdate);
   const onCompleteRef = useRef(onComplete);
+  const onPlayRef = useRef(onPlay);
+  const onPauseRef = useRef(onPause);
   const lastUpdateTimeRef = useRef(Date.now());
   const timeSpentIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     onProgressUpdateRef.current = onProgressUpdate;
     onCompleteRef.current = onComplete;
-  }, [onProgressUpdate, onComplete]);
+    onPlayRef.current = onPlay;
+    onPauseRef.current = onPause;
+  }, [onProgressUpdate, onComplete, onPlay, onPause]);
 
   // Load initial progress
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   useEffect(() => {
     if (!initialProgress || initialProgress.contentType !== ContentType.VIDEO)
       return;
@@ -89,6 +100,11 @@ export function useVideoTracking({
     if (videoProgress.watchedSegments && videoProgress.duration > 0) {
       segmentsTrackerRef.current.initialize(videoProgress.duration);
       segmentsTrackerRef.current.importState(videoProgress.watchedSegments);
+    } else if (
+      videoProgress.isCompleted === false ||
+      !videoProgress.watchedSegments
+    ) {
+      segmentsTrackerRef.current.reset();
     }
   }, [initialProgress]);
 
@@ -132,6 +148,7 @@ export function useVideoTracking({
     if (isCompleted && progress < 100) {
       setIsCompleted(false);
     }
+    onPlayRef.current?.();
   });
 
   const handlePause = useStableCallback(() => {
@@ -158,6 +175,7 @@ export function useVideoTracking({
       setLastPosition(currentTime); // Update lastPosition on pause
       setProgress(rounded); // Update progress on pause
     }
+    onPauseRef.current?.();
   });
 
   const handleTimeUpdate = useStableCallback(
@@ -280,6 +298,12 @@ export function useVideoTracking({
     setShowResumePrompt(false)
   );
 
+  const resetVideoSegments = useStableCallback(() => {
+    segmentsTrackerRef.current.reset();
+    setIsCompleted(false);
+    setProgress(0);
+  });
+
   /* ─────────────────────────────────────────────── memoised props objects */
   const videoProps: VideoPlayerProps = useMemo(
     () => ({
@@ -347,5 +371,6 @@ export function useVideoTracking({
     handleEnded, // for useProgressTracking
     getWatchedSegmentsState: () =>
       segmentsTrackerRef.current.getState() as WatchedSegmentsState, // Expose for store update
+    resetVideoSegments, // Expose the reset function
   } as const;
 }
