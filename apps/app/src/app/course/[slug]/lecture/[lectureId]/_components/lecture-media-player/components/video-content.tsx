@@ -60,7 +60,7 @@ export const VideoContent = memo(function VideoContent({
   const { playbackId, tokens, thumbnailUrl } = playbackData;
   const startTime = lesson.progress?.lastPosition || 0;
   // Extract props from the enhanced progress hook
-  const { videoProps, resumeOptions, markComplete } = progress;
+  const { videoProps, resumeOptions } = progress;
 
   // Extract navigation and fullscreen props
   const { onPrevious, onNext, disablePrevious, disableNext } = navigation;
@@ -69,8 +69,8 @@ export const VideoContent = memo(function VideoContent({
   return (
     <div className="group relative aspect-video w-full transition-opacity duration-300">
       <BaseVideoPlayer
+        ref={videoProps.ref}
         isFullscreen={isFullscreen}
-        onEnded={markComplete}
         onFullscreenChange={onFullscreenChange}
         onTimeUpdate={videoProps.onTimeUpdate}
         onPlay={videoProps.onPlay}

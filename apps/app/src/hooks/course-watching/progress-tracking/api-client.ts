@@ -1,7 +1,6 @@
 'use client';
 
 import { updateProgress } from '@/services';
-import type { ContentType } from '@learnify/types';
 import { API_CONFIG, STORAGE_KEYS } from './constants';
 import type {
   ApiClientConfig,
@@ -227,11 +226,7 @@ export class ProgressApiClient {
   /**
    * Marks a lesson as complete
    */
-  markLessonComplete(
-    courseId: string,
-    lessonId: string,
-    _contentType: ContentType
-  ): void {
+  markLessonComplete(courseId: string, lessonId: string): void {
     const data: ProgressUpdateRequest = {
       lessonId,
       isCompleted: true,

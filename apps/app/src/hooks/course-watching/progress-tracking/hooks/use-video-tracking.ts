@@ -1,328 +1,325 @@
 'use client';
 
+import type { VideoPlayerHandle } from '@/components/global/video-player';
 import { ContentType } from '@learnify/types';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PROGRESS_THRESHOLD, VIDEO_SEGMENT_SIZE_SECONDS } from '../constants';
 import type {
   ProgressData,
   VideoPlayerProps,
   VideoProgressData,
   VideoResumeOptions,
+  WatchedSegmentsState,
 } from '../types';
 import { SegmentsTracker } from '../utils/segments-tracker';
 
-/**
- * Options for the useVideoTracking hook
- */
-export interface VideoTrackingOptions {
-  readonly courseId: string;
-  readonly lessonId: string;
-  readonly initialProgress?: ProgressData | undefined;
-  readonly onProgressUpdate?: (
-    progressPercentage: number,
-    currentTime: number,
-    duration: number
-  ) => void;
-  readonly onComplete?: () => void;
-  readonly autoStart?: boolean;
+// biome-ignore lint/suspicious/noExplicitAny: <explanation>
+function useStableCallback<T extends (...args: any[]) => any>(fn: T): T {
+  const fnRef = useRef(fn);
+  fnRef.current = fn;
+  return useCallback(((...args) => fnRef.current(...args)) as T, []);
 }
 
-/**
- * Hook for tracking video progress
- * Handles video player events and calculates progress
- */
+const THROTTLE_MS = 5000; // mirrors ProgressApi throttle
+const NEAR_COMPLETION_PROGRESS_THRESHOLD = 95;
+
+export interface VideoTrackingOptions {
+  initialProgress?: ProgressData | null;
+  onProgressUpdate?: (
+    progressPercentage: number,
+    currentTime: number,
+    duration: number,
+    watchedSeconds: number,
+    timeSpentSeconds: number,
+    segmentsState: WatchedSegmentsState
+  ) => void;
+  onComplete?: () => void;
+  autoStart?: boolean;
+  segmentSizeSeconds?: number;
+}
+
 export function useVideoTracking({
   initialProgress,
   onProgressUpdate,
   onComplete,
   autoStart = false,
+  segmentSizeSeconds = VIDEO_SEGMENT_SIZE_SECONDS,
 }: VideoTrackingOptions) {
-  // Player reference
-  const playerRef = useRef<HTMLVideoElement>(null);
-
-  // State
+  const playerRef = useRef<VideoPlayerHandle>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(
-    initialProgress?.progressPercentage ?? 0
-  );
-  const [isCompleted, setIsCompleted] = useState(
-    initialProgress?.isCompleted ?? false
-  );
-  const [duration, setDuration] = useState(
-    (initialProgress as VideoProgressData)?.duration ?? 0
-  );
-  const [lastPosition, setLastPosition] = useState(
-    (initialProgress as VideoProgressData)?.lastPosition ?? 0
-  );
+  const [progress, setProgress] = useState(0);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [lastPosition, setLastPosition] = useState(0);
   const [showResumePrompt, setShowResumePrompt] = useState(false);
+  const [timeSpentMs, setTimeSpentMs] = useState(0); // Track time spent in milliseconds
 
-  // Tracking utilities
-  const segmentsTrackerRef = useRef(
-    new SegmentsTracker(VIDEO_SEGMENT_SIZE_SECONDS)
-  );
-  const lastUpdateTimeRef = useRef(0);
-  const updateIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const segmentsTrackerRef = useRef(new SegmentsTracker(segmentSizeSeconds));
 
-  // Store callback refs to avoid dependency changes
   const onProgressUpdateRef = useRef(onProgressUpdate);
   const onCompleteRef = useRef(onComplete);
+  const lastUpdateTimeRef = useRef(Date.now());
+  const timeSpentIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Update callback refs when they change
   useEffect(() => {
     onProgressUpdateRef.current = onProgressUpdate;
     onCompleteRef.current = onComplete;
   }, [onProgressUpdate, onComplete]);
 
-  // Initialize from saved progress
+  // Load initial progress
   useEffect(() => {
-    if (!initialProgress) return;
-
-    // Ensure we're working with video progress data
-    if (initialProgress.contentType !== ContentType.VIDEO) return;
+    if (!initialProgress || initialProgress.contentType !== ContentType.VIDEO)
+      return;
 
     const videoProgress = initialProgress as VideoProgressData;
 
-    // Set initial state from saved progress
     setProgress(videoProgress.progressPercentage);
     setIsCompleted(videoProgress.isCompleted);
     setDuration(videoProgress.duration);
     setLastPosition(videoProgress.lastPosition);
+    setTimeSpentMs(videoProgress.timeSpentMs ?? 0);
 
-    // If we have a valid last position, show resume prompt
     if (videoProgress.lastPosition > 10 && videoProgress.duration > 0) {
-      const progressPercent =
-        videoProgress.lastPosition / videoProgress.duration;
-
-      // Only show resume prompt if not near the end
-      if (progressPercent < PROGRESS_THRESHOLD) {
+      const pct = videoProgress.lastPosition / videoProgress.duration;
+      if (pct < PROGRESS_THRESHOLD) {
         setShowResumePrompt(true);
       }
     }
 
-    // Import saved segments if available
     if (videoProgress.watchedSegments && videoProgress.duration > 0) {
       segmentsTrackerRef.current.initialize(videoProgress.duration);
       segmentsTrackerRef.current.importState(videoProgress.watchedSegments);
     }
   }, [initialProgress]);
 
-  // Setup periodic progress updates
+  /* ─────────────────────────────────────────────── Time Spent Tracking */
   useEffect(() => {
-    const updateInterval = setInterval(() => {
-      if (!isPlaying || !playerRef.current) return;
-
-      const currentTime = playerRef.current.currentTime;
-      const videoDuration = playerRef.current.duration;
-
-      // Update segments tracker
-      segmentsTrackerRef.current.update(currentTime, isPlaying);
-
-      // Check if enough time has passed since last update (throttle)
-      const now = Date.now();
-      if (now - lastUpdateTimeRef.current < 5000) return;
-
-      // Get current progress
-      const segmentsState = segmentsTrackerRef.current.getState();
-      const currentProgress = Math.min(
-        Math.round(segmentsState.watchedPercentage),
-        100
-      );
-
-      // Update local state
-      setProgress(currentProgress);
-      setLastPosition(currentTime);
-
-      // Call progress update callback
-      if (onProgressUpdateRef.current) {
-        onProgressUpdateRef.current(
-          currentProgress,
-          currentTime,
-          videoDuration
-        );
-      }
-
-      // Update last update time
-      lastUpdateTimeRef.current = now;
-    }, 1000);
-
-    updateIntervalRef.current = updateInterval;
-
+    if (isPlaying) {
+      timeSpentIntervalRef.current = setInterval(() => {
+        setTimeSpentMs((prev) => prev + 1000);
+      }, 1000);
+    } else if (timeSpentIntervalRef.current) {
+      clearInterval(timeSpentIntervalRef.current);
+      timeSpentIntervalRef.current = null;
+    }
     return () => {
-      if (updateIntervalRef.current) {
-        clearInterval(updateIntervalRef.current);
-        updateIntervalRef.current = null;
+      if (timeSpentIntervalRef.current) {
+        clearInterval(timeSpentIntervalRef.current);
       }
     };
   }, [isPlaying]);
 
-  // Handle video play
-  const handlePlay = useCallback(() => {
+  const fireProgressCallback = (
+    pct: number,
+    currentTime: number,
+    effectiveDuration: number,
+    watchedTime: number
+  ) => {
+    onProgressUpdateRef.current?.(
+      pct,
+      currentTime,
+      effectiveDuration,
+      watchedTime,
+      timeSpentMs,
+      segmentsTrackerRef.current.getState() // <- pass segments
+    );
+  };
+
+  /* ─────────────────────────────────────────────── Video Event Handlers */
+  const handlePlay = useStableCallback(() => {
     setIsPlaying(true);
-
-    // Dismiss resume prompt if shown
-    if (showResumePrompt) {
-      setShowResumePrompt(false);
+    // If resuming from a completed state, mark as not completed
+    if (isCompleted && progress < 100) {
+      setIsCompleted(false);
     }
-  }, [showResumePrompt]);
+  });
 
-  // Handle video pause
-  const handlePause = useCallback(() => {
+  const handlePause = useStableCallback(() => {
     setIsPlaying(false);
-
-    // Update progress immediately on pause
+    // Trigger progress update on pause to save the exact last position and watched segments
     if (playerRef.current) {
-      const currentTime = playerRef.current.currentTime;
-      const videoDuration = playerRef.current.duration;
+      const currentTime = playerRef.current.getCurrentTime();
+      const effectiveDuration = playerRef.current.getDuration() || duration;
+      if (!effectiveDuration) return; // Avoid division by zero
 
-      // Update segments tracker
-      segmentsTrackerRef.current.update(currentTime, false);
+      segmentsTrackerRef.current.update(currentTime, false); // Update segments, not playing
+      const segState = segmentsTrackerRef.current.getState();
+      const watchedTime = segState.watchedSegments * segState.segmentSize;
+      const pct = Math.min((watchedTime / effectiveDuration) * 100, 100);
+      const rounded = Math.floor(pct);
 
-      // Get current progress
-      const segmentsState = segmentsTrackerRef.current.getState();
-      const currentProgress = Math.min(
-        Math.round(segmentsState.watchedPercentage),
-        100
+      fireProgressCallback(
+        rounded,
+        currentTime,
+        effectiveDuration,
+        watchedTime
       );
 
-      // Update local state
-      setProgress(currentProgress);
-      setLastPosition(currentTime);
-
-      // Call progress update callback
-      if (onProgressUpdateRef.current) {
-        onProgressUpdateRef.current(
-          currentProgress,
-          currentTime,
-          videoDuration
-        );
-      }
+      setLastPosition(currentTime); // Update lastPosition on pause
+      setProgress(rounded); // Update progress on pause
     }
-  }, []);
+  });
 
-  // Handle time update
-  const handleTimeUpdate = useCallback(() => {
-    if (!playerRef.current) return;
+  const handleTimeUpdate = useStableCallback(
+    (currentTime: number, currentDuration: number) => {
+      if (!isPlaying || !playerRef.current) return;
 
-    const currentTime = playerRef.current.currentTime;
+      const effectiveDuration = currentDuration || duration;
+      if (!effectiveDuration) return; // Avoid division by zero or NaN calculations
 
-    // Update segments tracker
-    segmentsTrackerRef.current.update(currentTime, isPlaying);
+      segmentsTrackerRef.current.update(currentTime, true); // isPlaying is true here
+      const segState = segmentsTrackerRef.current.getState();
+      const watchedTime = segState.watchedSegments * segState.segmentSize;
 
-    // Update last position
-    setLastPosition(currentTime);
-  }, [isPlaying]);
+      const pct = Math.min((watchedTime / effectiveDuration) * 100, 100);
+      const rounded = Math.floor(pct);
+      setProgress((prev) => (prev !== rounded ? rounded : prev));
 
-  // Handle video ended
-  const handleEnded = useCallback(() => {
+      if (rounded >= NEAR_COMPLETION_PROGRESS_THRESHOLD && !isCompleted) {
+        // If just reached completion threshold via this update, call onComplete
+        setIsCompleted(true); // Optimistically set completed
+        onCompleteRef.current?.();
+        // We still call onProgressUpdateRef below to send this final state
+      } else if (rounded < NEAR_COMPLETION_PROGRESS_THRESHOLD && isCompleted) {
+        // If progress drops below threshold after being completed, mark as not completed again
+        setIsCompleted(false);
+      }
+
+      // Throttle updates to every THROTTLE_MS
+      const now = Date.now();
+      if (now - lastUpdateTimeRef.current < THROTTLE_MS) return;
+      lastUpdateTimeRef.current = now;
+
+      fireProgressCallback(
+        rounded,
+        currentTime,
+        effectiveDuration,
+        watchedTime
+      );
+    }
+  );
+
+  const handleEnded = useStableCallback(() => {
     setIsPlaying(false);
-
     if (!playerRef.current) return;
 
-    // Mark as completed
+    const dur = playerRef.current.getDuration();
+    segmentsTrackerRef.current.update(dur, false); // Ensure last segment is marked
+
+    const segState: WatchedSegmentsState =
+      segmentsTrackerRef.current.getState();
+    const watchedTime = segState.watchedSegments * segState.segmentSize;
+
     setIsCompleted(true);
     setProgress(100);
+    setLastPosition(dur);
+    lastUpdateTimeRef.current = Date.now();
 
-    // Call completion callback
-    if (onCompleteRef.current) {
-      onCompleteRef.current();
+    fireProgressCallback(
+      100,
+      playerRef.current.getCurrentTime(),
+      dur,
+      watchedTime
+    );
+    onCompleteRef.current?.();
+  });
+
+  const handleSeeked = useStableCallback(() => {
+    if (!playerRef.current) return;
+    const t = playerRef.current.getCurrentTime();
+    // Update segments tracker on seek, respecting current play state for marking
+    segmentsTrackerRef.current.update(t, isPlaying); // Use local isPlaying state
+    setLastPosition(t);
+    // Trigger a progress update immediately after seek to reflect the new position and segment state
+    const segState = segmentsTrackerRef.current.getState();
+    const watchedTime = segState.watchedSegments * segState.segmentSize;
+    const effectiveDuration = playerRef.current?.getDuration() || duration;
+    if (!effectiveDuration) return;
+    const pct = Math.min((watchedTime / effectiveDuration) * 100, 100);
+    const roundedPct = Math.floor(pct);
+
+    fireProgressCallback(roundedPct, t, effectiveDuration, watchedTime);
+
+    // Also update local progress state
+    setProgress(roundedPct);
+    if (roundedPct >= NEAR_COMPLETION_PROGRESS_THRESHOLD && !isCompleted) {
+      setIsCompleted(true);
+      onCompleteRef.current?.();
+    } else if (roundedPct < NEAR_COMPLETION_PROGRESS_THRESHOLD && isCompleted) {
+      setIsCompleted(false);
     }
-  }, []);
+  });
 
-  // Handle seeking
-  const handleSeeked = useCallback(() => {
-    if (!playerRef.current) return;
+  const handleLoadedMetadata = useStableCallback(() => {
+    const dur = playerRef.current?.getDuration() ?? 0;
+    if (!dur) return;
 
-    const currentTime = playerRef.current.currentTime;
+    segmentsTrackerRef.current.initialize(dur);
+    setDuration(dur);
 
-    // Update segments tracker with new position
-    segmentsTrackerRef.current.update(currentTime, isPlaying);
-
-    // Update last position
-    setLastPosition(currentTime);
-  }, [isPlaying]);
-
-  // Handle loaded metadata
-  const handleLoadedMetadata = useCallback(() => {
-    if (!playerRef.current) return;
-
-    const videoDuration = playerRef.current.duration;
-
-    // Initialize segments tracker with duration
-    segmentsTrackerRef.current.initialize(videoDuration);
-
-    // Set duration
-    setDuration(videoDuration);
-
-    // Auto-start if enabled
     if (autoStart && !showResumePrompt) {
-      playerRef.current.play().catch(() => {
-        // Auto-play prevented by browser
-        setIsPlaying(false);
-      });
+      playerRef.current?.play().catch(() => setIsPlaying(false));
     }
-  }, [autoStart, showResumePrompt]);
+  });
 
-  // Handle resume from last position
-  const handleResumeFromPosition = useCallback(() => {
+  const handleResumeFromPosition = useStableCallback(() => {
     if (!playerRef.current) return;
-
-    // Set current time to last position
-    playerRef.current.currentTime = lastPosition;
-
-    // Start playing
-    playerRef.current.play().catch(() => {
-      // Play prevented by browser
-      setIsPlaying(false);
-    });
-
-    // Dismiss resume prompt
+    playerRef.current.setCurrentTime(lastPosition);
+    playerRef.current.play().catch(() => setIsPlaying(false));
     setShowResumePrompt(false);
-  }, [lastPosition]);
+  });
 
-  // Handle restart video
-  const handleRestartVideo = useCallback(() => {
+  const handleRestartVideo = useStableCallback(() => {
     if (!playerRef.current) return;
-
-    // Reset to beginning
-    playerRef.current.currentTime = 0;
-
-    // Start playing
-    playerRef.current.play().catch(() => {
-      // Play prevented by browser
-      setIsPlaying(false);
-    });
-
-    // Dismiss resume prompt
+    playerRef.current.setCurrentTime(0);
+    playerRef.current.play().catch(() => setIsPlaying(false));
     setShowResumePrompt(false);
-  }, []);
+  });
 
-  // Dismiss resume prompt
-  const dismissResumePrompt = useCallback(() => {
-    setShowResumePrompt(false);
-  }, []);
+  const dismissResumePrompt = useStableCallback(() =>
+    setShowResumePrompt(false)
+  );
 
-  // Create video props object
-  const videoProps: VideoPlayerProps = {
-    ref: playerRef,
-    onPlay: handlePlay,
-    onPause: handlePause,
-    onTimeUpdate: handleTimeUpdate,
-    onEnded: handleEnded,
-    onSeeked: handleSeeked,
-    onLoadedMetadata: handleLoadedMetadata,
-  };
+  /* ─────────────────────────────────────────────── memoised props objects */
+  const videoProps: VideoPlayerProps = useMemo(
+    () => ({
+      ref: playerRef,
+      onPlay: handlePlay,
+      onPause: handlePause,
+      onTimeUpdate: handleTimeUpdate,
+      onEnded: handleEnded,
+      onSeeked: handleSeeked,
+      onLoadedMetadata: handleLoadedMetadata,
+    }),
+    [
+      handlePlay,
+      handlePause,
+      handleTimeUpdate,
+      handleEnded,
+      handleSeeked,
+      handleLoadedMetadata,
+    ]
+  );
 
-  // Create resume options object
-  const resumeOptions: VideoResumeOptions = {
-    showResumePrompt,
-    lastPosition,
-    handleResumeFromPosition,
-    handleRestartVideo,
-    dismissResumePrompt,
-  };
+  const resumeOptions: VideoResumeOptions = useMemo(
+    () => ({
+      showResumePrompt,
+      lastPosition,
+      handleResumeFromPosition,
+      handleRestartVideo,
+      dismissResumePrompt,
+    }),
+    [
+      showResumePrompt,
+      lastPosition,
+      handleResumeFromPosition,
+      handleRestartVideo,
+      dismissResumePrompt,
+    ]
+  );
 
-  // Get current state
-  const getCurrentState = useCallback(() => {
+  /* ─────────────────────────────────────────────── helpers */
+  const getCurrentState = useStableCallback(() => {
     if (!playerRef.current) {
       return {
         currentTime: lastPosition,
@@ -330,17 +327,12 @@ export function useVideoTracking({
         segmentsState: segmentsTrackerRef.current.getState(),
       };
     }
-
-    const currentTime = playerRef.current.currentTime;
-    const videoDuration = playerRef.current.duration || duration;
-    const segmentsState = segmentsTrackerRef.current.getState();
-
     return {
-      currentTime,
-      duration: videoDuration,
-      segmentsState,
+      currentTime: playerRef.current.getCurrentTime(),
+      duration: playerRef.current.getDuration() || duration,
+      segmentsState: segmentsTrackerRef.current.getState(),
     };
-  }, [duration, lastPosition]);
+  });
 
   return {
     playerRef,
@@ -352,6 +344,8 @@ export function useVideoTracking({
     videoProps,
     resumeOptions,
     getCurrentState,
-    handleEnded,
-  };
+    handleEnded, // for useProgressTracking
+    getWatchedSegmentsState: () =>
+      segmentsTrackerRef.current.getState() as WatchedSegmentsState, // Expose for store update
+  } as const;
 }

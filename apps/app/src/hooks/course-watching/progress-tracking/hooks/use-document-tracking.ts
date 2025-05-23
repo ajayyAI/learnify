@@ -16,6 +16,7 @@ export interface DocumentTrackingOptions {
   readonly initialProgress?: ProgressData | undefined;
   readonly onProgressUpdate?: (progressPercentage: number) => void;
   readonly onComplete?: () => void;
+  readonly enabled?: boolean;
 }
 
 /**
@@ -26,6 +27,7 @@ export function useDocumentTracking({
   initialProgress,
   onProgressUpdate,
   onComplete,
+  enabled = false,
 }: DocumentTrackingOptions = {}) {
   // Container reference
   const containerRef = useRef<HTMLDivElement>(null);
@@ -76,8 +78,8 @@ export function useDocumentTracking({
 
   // Set up auto-completion timer only once when component mounts
   useEffect(() => {
-    // Only set timer if not already completed
-    if (!isCompleted && !autoCompleteTimerRef.current) {
+    // Only set timer if enabled and not already completed
+    if (enabled && !isCompleted && !autoCompleteTimerRef.current) {
       // Set timer for auto-completion
       autoCompleteTimerRef.current = setTimeout(() => {
         markAsComplete();
@@ -91,7 +93,7 @@ export function useDocumentTracking({
         autoCompleteTimerRef.current = null;
       }
     };
-  }, [isCompleted, markAsComplete]);
+  }, [isCompleted, markAsComplete, enabled]);
 
   // Update progress (for external updates)
   const updateProgress = useCallback(

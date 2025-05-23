@@ -1,3 +1,4 @@
+import type { VideoPlayerHandle } from '@/components/global/video-player';
 import type { ContentType, LessonDetails } from '@learnify/types';
 import type React from 'react';
 
@@ -60,6 +61,7 @@ export interface ProgressUpdateRequest {
   readonly progressPercentage?: number;
   readonly lastPositionSeconds?: number;
   readonly timeSpentSeconds?: number;
+  readonly watchedSeconds?: number;
 }
 
 /**
@@ -117,10 +119,10 @@ export interface ContentProgressOptions {
  * Video player props
  */
 export interface VideoPlayerProps {
-  readonly ref: React.RefObject<HTMLVideoElement | null>;
+  readonly ref: React.RefObject<VideoPlayerHandle | null>;
   readonly onPlay: () => void;
   readonly onPause: () => void;
-  readonly onTimeUpdate: () => void;
+  readonly onTimeUpdate: (currentTime: number, duration: number) => void;
   readonly onEnded: () => void;
   readonly onSeeked: () => void;
   readonly onLoadedMetadata: () => void;

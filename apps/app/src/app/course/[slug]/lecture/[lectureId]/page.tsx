@@ -9,7 +9,7 @@ import type { LessonDetails } from '@learnify/types';
 import { CourseAccessStatus } from '@learnify/types/dist/course/watching';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
-import { memo, useCallback, useEffect } from 'react';
+import { memo, useCallback, useEffect, useMemo } from 'react';
 import { CourseDescription } from './_components/course-description';
 import { LectureMediaPlayer } from './_components/lecture-media-player';
 import { ErrorState } from './_components/lecture-media-player/components';
@@ -116,6 +116,35 @@ function LecturePage() {
     handleCloseCelebration();
   }, [router, handleCloseCelebration]);
 
+  // Memoize navigation object
+  const navigationProps = useMemo(
+    () => ({
+      onPrevious,
+      onNext,
+      disablePrevious: !hasPrevious,
+      disableNext: !hasNext,
+      nextLessonData: nextLessonSummary || undefined,
+      prevLessonData: prevLessonSummary || undefined,
+    }),
+    [
+      onPrevious,
+      onNext,
+      hasPrevious,
+      hasNext,
+      nextLessonSummary,
+      prevLessonSummary,
+    ]
+  );
+
+  // Memoize fullscreen object
+  const fullscreenProps = useMemo(
+    () => ({
+      isFullscreen,
+      onFullscreenChange: handleFullscreenChange,
+    }),
+    [isFullscreen, handleFullscreenChange]
+  );
+
   // Handle lecture selection
   const handleLectureChange = useCallback(
     (newLectureId: string) => {
@@ -167,22 +196,12 @@ function LecturePage() {
 
       {/* Use the combined LectureProgressProvider for both content and sidebar */}
       <ProgressProvider
-        courseId={slug}
+        courseId={metadata.id}
         lessonId={lectureId}
         contentType={lessonDetails?.contentType || ContentType.DOCUMENT}
         isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
-        navigation={{
-          onPrevious,
-          onNext,
-          disablePrevious: !hasPrevious,
-          disableNext: !hasNext,
-          nextLessonData: nextLessonSummary || undefined,
-          prevLessonData: prevLessonSummary || undefined,
-        }}
-        fullscreen={{
-          isFullscreen,
-          onFullscreenChange: handleFullscreenChange,
-        }}
+        navigation={navigationProps}
+        fullscreen={fullscreenProps}
         courseStructure={structure}
       >
         {/* Main Content Area with Sidebar */}

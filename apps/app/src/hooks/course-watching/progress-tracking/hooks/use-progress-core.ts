@@ -18,11 +18,8 @@ export function useProgressCore(options: ProgressManagerOptions = {}) {
   const { syncEnabled = true, isEnrolled = false } = options;
 
   // Get store methods
-  const {
-    updateProgress: storeUpdateProgress,
-    markLessonComplete: _storeMarkComplete,
-    getProgress,
-  } = useProgressStore();
+  const { updateProgress: storeUpdateProgress, getProgress } =
+    useProgressStore();
 
   // Create API client
   const apiClientRef = useRef<ProgressApiClient>(
@@ -74,11 +71,7 @@ export function useProgressCore(options: ProgressManagerOptions = {}) {
 
       // Sync with backend if enrolled and sync is enabled
       if (isEnrolled && syncEnabled) {
-        apiClientRef.current.markLessonComplete(
-          courseId,
-          lessonId,
-          contentType
-        );
+        apiClientRef.current.markLessonComplete(courseId, lessonId);
       }
     },
     [isEnrolled, storeUpdateProgress, syncEnabled]

@@ -34,7 +34,7 @@ export const PROGRESS_UPDATE_THROTTLE_MS = 5000;
 /**
  * Auto-completion time for documents in milliseconds
  */
-export const DOCUMENT_AUTO_COMPLETE_MS = 7000;
+export const DOCUMENT_AUTO_COMPLETE_MS = 10000;
 
 /**
  * API configuration defaults

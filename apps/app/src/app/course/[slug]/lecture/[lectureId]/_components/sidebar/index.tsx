@@ -13,12 +13,8 @@ import {
 import { Button } from '@learnify/design-system/components/ui/button';
 import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 import { cn } from '@learnify/design-system/lib/utils';
-import type {
-  CourseStructure,
-  LessonSummary,
-} from '@learnify/types/dist/course/watching';
+import type { LessonSummary } from '@learnify/types/dist/course/watching';
 import { X } from 'lucide-react';
-import { useRef } from 'react';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { ScrollbarStyles } from '../scrollbar-styles';
 import { LectureItem } from './lecture-item';
@@ -257,22 +253,6 @@ export const LectureSidebar = memo(function LectureSidebar({
     [setOpenSections]
   );
 
-  // Create a stable reference to the structure to avoid dependency issues
-  const structureRef = useRef<CourseStructure | null | undefined>(structure);
-
-  // Update the ref when structure changes
-  useEffect(() => {
-    structureRef.current = structure;
-  }, [structure]);
-
-  // Create a ref to store the active lecture ID to prevent unnecessary re-renders
-  const activeLectureIdRef = useRef(activeLectureId);
-
-  // Update the ref when the active lecture ID changes
-  useEffect(() => {
-    activeLectureIdRef.current = activeLectureId;
-  }, [activeLectureId]);
-
   // Use the combined progress context
   const { toggleCompletion } = useProgress();
 
@@ -338,7 +318,6 @@ export const LectureSidebar = memo(function LectureSidebar({
           ))}
         </Accordion>
       </div>
-
       <ScrollbarStyles variant="dark" width={8} />
     </div>
   );

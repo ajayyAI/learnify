@@ -1,16 +1,19 @@
 'use client';
 
 import { ContentType } from '@learnify/types';
-import { useCallback, useEffect, useState } from 'react';
-import type { ContentProgressOptions, ProgressTrackingResult } from '../types';
+import { useCallback, useRef, useState } from 'react';
+import { useProgressStore } from '../store';
+import type {
+  ContentProgressOptions,
+  ProgressTrackingResult,
+  WatchedSegmentsState,
+} from '../types';
 import { useDocumentTracking } from './use-document-tracking';
 import { useProgressCore } from './use-progress-core';
 import { useVideoTracking } from './use-video-tracking';
 
-/**
- * Main hook for progress tracking
- * Combines core progress management with content-specific tracking
- */
+const STORE_WRITE_THROTTLE_MS = 5000;
+
 export function useProgressTracking({
   courseId,
   lessonId,
@@ -19,16 +22,11 @@ export function useProgressTracking({
   autoStart = false,
   onComplete,
 }: ContentProgressOptions): ProgressTrackingResult {
-  // Get progress core functionality
-  const progressCore = useProgressCore({
-    syncEnabled: true,
-    isEnrolled,
-  });
-
-  // Get current progress data from store
+  /* ──────────────────────────────────── core & initial state */
+  const progressCore = useProgressCore({ syncEnabled: true, isEnrolled });
+  const { updateProgress: storeUpdate } = useProgressStore();
   const currentProgressData = progressCore.getProgressData(lessonId);
 
-  // Local state for progress and completion
   const [progress, setProgress] = useState(
     currentProgressData?.progressPercentage ?? 0
   );
@@ -36,76 +34,98 @@ export function useProgressTracking({
     currentProgressData?.isCompleted ?? false
   );
 
-  // We'll let the specialized hooks handle content type checking
+  const lastCoreWriteRef = useRef(0);
 
-  // Handle completion with optimistic updates and backend sync
+  /* ──────────────────────────────────── completion handler */
   const handleComplete = useCallback(() => {
-    // Mark as complete
     progressCore.markComplete(courseId, lessonId, contentType);
-
-    // Update local state immediately for better UI responsiveness
     setIsCompleted(true);
     setProgress(100);
-
-    // Call completion callback if provided
-    if (onComplete) {
-      onComplete();
-    }
+    onComplete?.();
   }, [progressCore, courseId, lessonId, contentType, onComplete]);
 
-  // Video-specific progress tracking
-  const videoTracking = useVideoTracking({
-    courseId,
-    lessonId,
-    initialProgress: currentProgressData,
-    onProgressUpdate: (progressPercentage, currentTime) => {
-      // Update progress in core and local state
-      progressCore.updateProgress(courseId, lessonId, ContentType.VIDEO, {
-        progressPercentage,
-        lastPositionSeconds: Math.round(currentTime),
-        timeSpentSeconds: Math.round(currentTime),
-      });
+  /* ──────────────────────────────────── video / doc tracking */
 
-      setProgress(progressPercentage);
+  const videoTracking = useVideoTracking({
+    initialProgress: currentProgressData,
+    onProgressUpdate: (
+      pct: number,
+      currentTime: number,
+      duration: number,
+      watchedSeconds: number,
+      timeSpentMs: number,
+      segmentsState: WatchedSegmentsState
+    ) => {
+      /* Throttle writes to both store and API */
+      const now = Date.now();
+      const pctInt = Math.floor(pct);
+
+      if (
+        now - lastCoreWriteRef.current >= STORE_WRITE_THROTTLE_MS ||
+        pctInt !== Math.floor(progress)
+      ) {
+        progressCore.updateProgress(courseId, lessonId, ContentType.VIDEO, {
+          progressPercentage: pctInt,
+          lastPositionSeconds: Math.round(currentTime),
+          watchedSeconds: Math.round(watchedSeconds),
+          timeSpentSeconds: Math.round(timeSpentMs / 1000),
+        });
+
+        storeUpdate(lessonId, {
+          contentType: ContentType.VIDEO,
+          progressPercentage: pctInt,
+          lastPosition: Math.round(currentTime),
+          duration: Math.round(duration),
+          watchedSegments: segmentsState,
+          timeSpentMs,
+        });
+
+        lastCoreWriteRef.current = now;
+      }
+
+      if (pctInt !== progress) setProgress(pctInt);
     },
     onComplete: handleComplete,
     autoStart,
   });
 
-  // Document-specific progress tracking
   const documentTracking = useDocumentTracking({
     initialProgress: currentProgressData,
-    onProgressUpdate: (progressPercentage) => {
-      // Update progress in core and local state
-      progressCore.updateProgress(courseId, lessonId, ContentType.DOCUMENT, {
-        progressPercentage,
-      });
-
-      setProgress(progressPercentage);
+    onProgressUpdate: (pct) => {
+      const now = Date.now();
+      const pctInt = Math.floor(pct);
+      if (
+        now - lastCoreWriteRef.current >= STORE_WRITE_THROTTLE_MS ||
+        pctInt !== Math.floor(progress)
+      ) {
+        progressCore.updateProgress(courseId, lessonId, ContentType.DOCUMENT, {
+          progressPercentage: pctInt,
+        });
+        storeUpdate(lessonId, {
+          contentType: ContentType.DOCUMENT,
+          progressPercentage: pctInt,
+        });
+        lastCoreWriteRef.current = now;
+      }
+      if (pctInt !== progress) setProgress(pctInt);
     },
     onComplete: handleComplete,
+    enabled: contentType === ContentType.DOCUMENT,
   });
 
-  // Update progress function
+  /* ──────────────────────────────────── helpers */
   const updateProgress = useCallback(
-    (progressPercentage: number) => {
-      // Update progress in core
+    (pct: number) => {
+      const pctInt = Math.floor(pct);
       progressCore.updateProgress(courseId, lessonId, contentType, {
-        progressPercentage,
+        progressPercentage: pctInt,
       });
-
-      // Update local state immediately for better UI responsiveness
-      setProgress(progressPercentage);
-
-      // If progress is 100%, mark as completed
-      if (progressPercentage >= 100 && !isCompleted) {
-        setIsCompleted(true);
-      }
+      setProgress(pctInt);
+      if (pctInt >= 100 && !isCompleted) setIsCompleted(true);
     },
     [progressCore, courseId, lessonId, contentType, isCompleted]
   );
 
-  // Mark as complete function
   const markComplete = useCallback(() => {
     if (contentType === ContentType.VIDEO) {
       videoTracking.handleEnded();
@@ -114,59 +134,7 @@ export function useProgressTracking({
     }
   }, [contentType, videoTracking, documentTracking]);
 
-  // Mark as incomplete function
-  const markIncomplete = useCallback(() => {
-    progressCore.markIncomplete(courseId, lessonId, contentType);
-
-    // Update local state immediately for better UI responsiveness
-    setIsCompleted(false);
-    setProgress(0);
-  }, [progressCore, courseId, lessonId, contentType]);
-
-  // Clean up on unmount
-  useEffect(() => {
-    return () => {
-      progressCore.processQueue();
-      progressCore.cleanup();
-    };
-  }, [progressCore]);
-
-  // Track previous lesson ID to detect changes
-  const previousLessonId = useRef(lessonId);
-
-  // Initialize from store when lesson changes
-  useEffect(() => {
-    // Skip initialization during rapid navigation
-    const isLessonChanged = previousLessonId.current !== lessonId;
-    previousLessonId.current = lessonId;
-
-    // Add a small delay to prevent rapid initialization during navigation
-    const initTimer = setTimeout(
-      () => {
-        // Get current progress from store
-        const currentProgress = progressCore.getProgressData(lessonId);
-
-        // Update local state based on stored progress
-        if (currentProgress) {
-          setProgress(currentProgress.progressPercentage || 0);
-          setIsCompleted(currentProgress.isCompleted || false);
-
-          // If marked as completed, update the content-specific progress
-          if (currentProgress.isCompleted) {
-            if (contentType === ContentType.VIDEO) {
-              videoTracking.handleEnded();
-            } else {
-              documentTracking.markAsComplete();
-            }
-          }
-        }
-      },
-      isLessonChanged ? 300 : 0
-    ); // Add delay only when lesson changes
-
-    return () => clearTimeout(initTimer);
-  }, [lessonId, contentType, progressCore, videoTracking, documentTracking]);
-
+  /* ──────────────────────────────────── return */
   return {
     progress,
     isCompleted,
@@ -175,11 +143,11 @@ export function useProgressTracking({
     resumeOptions: videoTracking.resumeOptions,
     updateProgress,
     markComplete,
-    // Alias for backward compatibility
     markAsComplete: markComplete,
-    markIncomplete,
+    markIncomplete: () => {
+      progressCore.markIncomplete(courseId, lessonId, contentType);
+      setIsCompleted(false);
+      setProgress(0);
+    },
   };
 }
-
-// Add missing useRef import
-import { useRef } from 'react';
