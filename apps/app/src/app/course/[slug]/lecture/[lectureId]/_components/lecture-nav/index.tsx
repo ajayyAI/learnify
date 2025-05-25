@@ -1,7 +1,7 @@
 'use client';
 
 import { UserWidget } from '@/components/global/user-widget';
-import { useCourseWatching } from '@/hooks/course-watching';
+import { useCourseMetadata, useCourseStructure } from '@/hooks/course-watching';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
@@ -12,7 +12,8 @@ import {
 } from '@learnify/design-system/components/ui/popover';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
+import { useProgressStore } from '@/hooks/course-watching/progress-tracking/store';
 
 interface LectureNavProps {
   slug: string;
@@ -87,24 +88,48 @@ ProgressPopover.displayName = 'ProgressPopover';
 
 const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
   const { user } = useSession();
-  const { metadata, progress, isLoading, error } = useCourseWatching(slug);
+  const { data: metadata, isLoading: isMetadataLoading } = useCourseMetadata(slug);
+  const { data: structure, isLoading: isStructureLoading } = useCourseStructure(slug);
+  
+  // Get progress data from the store
+  const progressData = useProgressStore((state) => state.progressData);
+
+  // Calculate progress stats based on local store
+  const { completedLessons, totalLessons, progressPercentage } = useMemo(() => {
+    if (!structure || !metadata || isMetadataLoading || isStructureLoading) {
+      return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
+    }
+
+    // Get all lesson IDs from the course structure
+    const allLessons = structure.chapters.flatMap(chapter => 
+      chapter.lessons.map(lesson => lesson.id)
+    );
+    
+    const total = allLessons.length;
+    if (total === 0) {
+      return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
+    }
+
+    // Count completed lessons from local store
+    const completed = allLessons.filter(lessonId => {
+      const progress = progressData[lessonId];
+      return progress?.isCompleted || (progress?.progressPercentage ?? 0) >= 95;
+    }).length;
+
+    // Calculate overall progress percentage
+    const percentage = Math.round((completed / total) * 100);
+
+    return {
+      completedLessons: completed,
+      totalLessons: total,
+      progressPercentage: percentage,
+    };
+  }, [structure, metadata, progressData, isMetadataLoading, isStructureLoading]);
 
   const courseTitle = metadata?.title || 'Course';
-  const completed = progress?.completedLessons ?? 0;
-  const total = progress?.totalLessons ?? 0;
-  const percentage = progress?.progressPercentage ?? 0;
+  const isLoading = isMetadataLoading || isStructureLoading;
 
   if (isLoading) {
-    return (
-      <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
-        <div className="flex items-center gap-5">
-          <LearnifyLogo />
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
     return (
       <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
         <div className="flex items-center gap-5">
@@ -127,10 +152,13 @@ const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
         </div>
       </div>
       <div className="flex items-center gap-4">
-        {!isLoading && !error && user && (
+        {!isLoading && user && (
           <div className="flex items-center gap-0">
-            <ProgressCircle percentage={percentage} />
-            <ProgressPopover completed={completed} total={total} />
+            <ProgressCircle percentage={progressPercentage} />
+            <ProgressPopover 
+              completed={completedLessons} 
+              total={totalLessons} 
+            />
           </div>
         )}
         {user ? (
