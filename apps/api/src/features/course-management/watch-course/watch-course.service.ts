@@ -5,7 +5,6 @@ import {
   CourseStructure,
   LessonDetails,
   UpdateLessonProgressRequest,
-  UpdateLessonProgressResponse,
   UserProgress,
 } from "./interfaces/watching.interface";
 import {
@@ -121,15 +120,14 @@ export class WatchCourseService {
     lessonId: string,
     userId: string,
     data: UpdateLessonProgressRequest,
-  ): Promise<UpdateLessonProgressResponse> {
+  ) {
     this.logger.debug(
       `Updating lesson progress for lessonId: ${lessonId}, userId: ${userId}`,
     );
-    const result = await this.progressTrackingService.updateLessonProgress(
-      lessonId,
+    return await this.progressTrackingService.upsertProgress(
       userId,
+      lessonId,
       data,
     );
-    return result;
   }
 }

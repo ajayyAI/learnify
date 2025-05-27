@@ -262,8 +262,6 @@ export interface LessonProgress {
   userId: string;
   isCompleted: boolean;
   progressPercentage: number;
-  timeSpentSeconds: number;
-  watchedSeconds: number;
   lastPositionSeconds: number;
   createdAt: string | Date;
   completedAt: string | Date | null;

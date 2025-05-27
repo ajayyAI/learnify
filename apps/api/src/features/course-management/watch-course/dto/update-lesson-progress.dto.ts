@@ -16,26 +16,21 @@ const toNumber = (val: unknown) => {
  * Zod schema for updating lesson progress
  */
 export const UpdateLessonProgressSchema = z.object({
-  isCompleted: z
-    .boolean()
-    .optional()
-    .describe("Whether the lesson is completed"),
-
   lastPositionSeconds: z
     .preprocess(toNumber, z.number().int().min(0).optional())
     .describe("Last position in seconds"),
 
-  progressPercentage: z
+  scrollPercent: z
     .preprocess(toNumber, z.number().int().min(0).max(100).optional())
+    .describe("Scroll Percent in seconds"),
+
+  progressPercentage: z
+    .preprocess(toNumber, z.number().int().min(0).max(100))
     .describe("Progress percentage (0-100)"),
 
-  timeSpentSeconds: z
-    .preprocess(toNumber, z.number().int().min(0).optional())
-    .describe("Time spent in seconds (incremental)"),
-
-  watchedSeconds: z
-    .preprocess(toNumber, z.number().int().min(0).optional())
-    .describe("Watched seconds (incremental)"),
+  durationSeconds: z
+    .preprocess(toNumber, z.number().int().positive().optional())
+    .describe("Lesson duration in seconds (optional)"),
 });
 
 /**

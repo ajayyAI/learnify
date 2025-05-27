@@ -196,8 +196,6 @@ export class LessonDetailsService {
             lastPosition: lessonProgress.lastPositionSeconds,
             progressPercentage: lessonProgress.progressPercentage,
             progressUpdatedAt: lessonProgress.updatedAt.toISOString(),
-            timeSpentSeconds: lessonProgress.timeSpentSeconds,
-            watchedSeconds: lessonProgress.watchedSeconds,
           }
         : undefined,
     };

@@ -84,8 +84,6 @@ export interface LessonProgressData {
   lastPosition: number;
   progressPercentage: number;
   progressUpdatedAt: string;
-  timeSpentSeconds: number;
-  watchedSeconds: number;
 }
 
 /**
@@ -181,9 +179,6 @@ export interface UserProgress {
   enrolledAt?: string;
   completedAt?: string | null;
   expiresAt?: string | null;
-  totalWatchedSeconds?: number;
-  totalTimeSpentSeconds?: number;
-  engagementRate?: number;
 }
 
 /**
@@ -193,8 +188,6 @@ export interface UpdateLessonProgressRequest {
   isCompleted?: boolean;
   lastPositionSeconds?: number;
   progressPercentage?: number;
-  timeSpentSeconds?: number;
-  watchedSeconds?: number;
 }
 
 /**
@@ -205,8 +198,6 @@ export interface UpdateLessonProgressResponse {
   isCompleted: boolean;
   progressPercentage: number;
   lastPositionSeconds: number;
-  timeSpentSeconds: number;
-  watchedSeconds: number;
   updatedAt: string;
   completedAt: string | null;
 }

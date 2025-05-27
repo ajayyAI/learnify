@@ -25,7 +25,6 @@ import {
   CourseMetadata,
   CourseStructure,
   LessonDetails,
-  UpdateLessonProgressResponse,
   UserProgress,
 } from "./interfaces/watching.interface";
 import { WatchCourseService } from "./watch-course.service";
@@ -232,7 +231,7 @@ export class WatchCourseController {
     @Body(new ValidationPipe({ transform: true }))
     updateDto: UpdateLessonProgressDto,
     @CurrentUser() user: { id: string; role: UserRole },
-  ): Promise<UpdateLessonProgressResponse> {
+  ) {
     return await this.courseWatchingService.updateLessonProgress(
       lessonId,
       user.id,

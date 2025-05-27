@@ -4,7 +4,3 @@ export * from "./course-structure.service";
 export * from "./lesson-details.service";
 export * from "./progress-tracking.service";
 export * from "./certificate-handling.service";
-export * from "./enrollment-progress-calculation.service";
-export * from "./lesson-access.service";
-export * from "./user-progress.service";
-export * from "./lesson-progress-validation.service";

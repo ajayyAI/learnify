@@ -80,12 +80,9 @@ export interface CourseDetails {
  * Lesson progress data interface
  */
 export interface LessonProgressData {
-  isCompleted: boolean;
   lastPosition: number;
   progressPercentage: number;
   progressUpdatedAt: string;
-  timeSpentSeconds: number;
-  watchedSeconds: number;
 }
 
 /**
@@ -189,11 +186,8 @@ export interface UserProgress {
  * Lesson progress update request interface
  */
 export interface UpdateLessonProgressRequest {
-  isCompleted?: boolean;
   lastPositionSeconds?: number;
   progressPercentage?: number;
-  timeSpentSeconds?: number;
-  watchedSeconds?: number;
 }
 
 /**
@@ -201,11 +195,8 @@ export interface UpdateLessonProgressRequest {
  */
 export interface UpdateLessonProgressResponse {
   id: string;
-  isCompleted: boolean;
   progressPercentage: number;
   lastPositionSeconds: number;
-  timeSpentSeconds: number;
-  watchedSeconds: number;
   updatedAt: string;
   completedAt: string | null;
 }
