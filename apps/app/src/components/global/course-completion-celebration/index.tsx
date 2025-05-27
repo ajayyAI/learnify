@@ -4,7 +4,14 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import { X } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { type JSX, memo, useCallback, useEffect, useState } from 'react';
+import {
+  type JSX,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 interface CourseCompletionCelebrationProps {
   courseTitle: string;
@@ -24,11 +31,13 @@ const CelebrationContent = memo(
     onClose,
     onViewCertificate,
     onAnimationComplete,
+    isExiting,
   }: {
     courseTitle: string;
     onClose: () => void;
     onViewCertificate?: () => void;
     onAnimationComplete: () => void;
+    isExiting: boolean;
   }) => {
     useEffect(() => {
       const timer = setTimeout(onAnimationComplete, 100);
@@ -36,7 +45,12 @@ const CelebrationContent = memo(
     }, [onAnimationComplete]);
 
     return (
-      <div className="relative mx-4 max-w-md animate-fade-in rounded-xl bg-background p-6 opacity-0 shadow-lg">
+      <div
+        className={cn(
+          'relative mx-4 max-w-md rounded-xl bg-background p-6 shadow-lg transition-all duration-500',
+          isExiting ? 'scale-95 opacity-0' : 'scale-100 opacity-100'
+        )}
+      >
         <Button
           variant="ghost"
           size="icon"
@@ -118,6 +132,20 @@ export const CourseCompletionCelebration = memo(
 
     const [isVisible, setIsVisible] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
+    const [isExiting, setIsExiting] = useState(false);
+    const animationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Auto-dismiss animation timing constants
+    const FADE_IN_DURATION_MS = 500; // Time for the modal to fade in
+
+    // Clean up timeouts on unmount
+    useEffect(() => {
+      return () => {
+        if (animationTimeoutRef.current) {
+          clearTimeout(animationTimeoutRef.current);
+        }
+      };
+    }, []);
 
     // Handle window resize
     useEffect(() => {
@@ -134,30 +162,42 @@ export const CourseCompletionCelebration = memo(
       return () => window.removeEventListener('resize', handleResize);
     }, [show]);
 
-    // Handle show/hide animation
+    // Handle show/hide animation with proper timing
     useEffect(() => {
       if (show) {
+        // Reset exit state if showing again
+        setIsExiting(false);
+
+        // Show the modal and confetti
         setIsVisible(true);
         setShowConfetti(true);
-      } else {
-        setIsVisible(false);
-        setShowConfetti(false);
+      } else if (isVisible && !isExiting) {
+        // Start exit animation sequence
+        setIsExiting(true);
+
+        // Delay hiding elements to allow for exit animations
+        animationTimeoutRef.current = setTimeout(() => {
+          setIsVisible(false);
+          setShowConfetti(false);
+          setIsExiting(false);
+        }, FADE_IN_DURATION_MS); // Match this with CSS animation duration
       }
-    }, [show]);
+    }, [show, isVisible, isExiting]);
 
     const handleAnimationComplete = useCallback(() => {
-      if (!show) {
+      if (!show || isExiting) {
         setShowConfetti(false);
       }
-    }, [show]);
+    }, [show, isExiting]);
 
+    // Don't render anything if not visible and no confetti
     if (!isVisible && !showConfetti) return null;
 
     return (
       <div
         className={cn(
-          'fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm',
-          !show && 'pointer-events-none'
+          'fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm transition-opacity duration-500',
+          !show || isExiting ? 'pointer-events-none opacity-0' : 'opacity-100'
         )}
       >
         {showConfetti && (
@@ -185,6 +225,7 @@ export const CourseCompletionCelebration = memo(
             onClose={onClose}
             onViewCertificate={onViewCertificate}
             onAnimationComplete={handleAnimationComplete}
+            isExiting={isExiting}
           />
         )}
       </div>
