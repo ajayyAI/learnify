@@ -2,6 +2,7 @@
 
 import { UserWidget } from '@/components/global/user-widget';
 import { useCourseMetadata, useCourseStructure } from '@/hooks/course-watching';
+import { useProgressStore } from '@/hooks/course-watching/progress-tracking/store';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
@@ -13,7 +14,6 @@ import {
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { memo, useMemo } from 'react';
-import { useProgressStore } from '@/hooks/course-watching/progress-tracking/store';
 
 interface LectureNavProps {
   slug: string;
@@ -88,9 +88,11 @@ ProgressPopover.displayName = 'ProgressPopover';
 
 const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
   const { user } = useSession();
-  const { data: metadata, isLoading: isMetadataLoading } = useCourseMetadata(slug);
-  const { data: structure, isLoading: isStructureLoading } = useCourseStructure(slug);
-  
+  const { data: metadata, isLoading: isMetadataLoading } =
+    useCourseMetadata(slug);
+  const { data: structure, isLoading: isStructureLoading } =
+    useCourseStructure(slug);
+
   // Get progress data from the store
   const progressData = useProgressStore((state) => state.progressData);
 
@@ -101,17 +103,17 @@ const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
     }
 
     // Get all lesson IDs from the course structure
-    const allLessons = structure.chapters.flatMap(chapter => 
-      chapter.lessons.map(lesson => lesson.id)
+    const allLessons = structure.chapters.flatMap((chapter) =>
+      chapter.lessons.map((lesson) => lesson.id)
     );
-    
+
     const total = allLessons.length;
     if (total === 0) {
       return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
     }
 
     // Count completed lessons from local store
-    const completed = allLessons.filter(lessonId => {
+    const completed = allLessons.filter((lessonId) => {
       const progress = progressData[lessonId];
       return progress?.isCompleted || (progress?.progressPercentage ?? 0) >= 95;
     }).length;
@@ -124,7 +126,13 @@ const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
       totalLessons: total,
       progressPercentage: percentage,
     };
-  }, [structure, metadata, progressData, isMetadataLoading, isStructureLoading]);
+  }, [
+    structure,
+    metadata,
+    progressData,
+    isMetadataLoading,
+    isStructureLoading,
+  ]);
 
   const courseTitle = metadata?.title || 'Course';
   const isLoading = isMetadataLoading || isStructureLoading;
@@ -155,9 +163,9 @@ const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
         {!isLoading && user && (
           <div className="flex items-center gap-0">
             <ProgressCircle percentage={progressPercentage} />
-            <ProgressPopover 
-              completed={completedLessons} 
-              total={totalLessons} 
+            <ProgressPopover
+              completed={completedLessons}
+              total={totalLessons}
             />
           </div>
         )}

@@ -12,7 +12,7 @@ import { CACHE_CONFIG } from './progress-tracking/constants';
  * @param options - Query options
  * @returns User progress information and loading state
  */
-export const useUserProgress = (
+export const useUserCourseProgress = (
   courseId: string,
   options?: { enabled?: boolean }
 ) => {

@@ -2,12 +2,12 @@
 
 import { useCourseWatching } from '@/hooks/course-watching';
 import { ProgressProvider } from '@/hooks/course-watching/progress-tracking';
+import { CourseCompletionProvider } from '@/providers/course-completion-provider';
 import { useLectureUIStore } from '@/store/lecture';
 import { cn } from '@learnify/design-system/lib/utils';
 import { ContentType } from '@learnify/types';
 import type { LessonDetails } from '@learnify/types';
 import { CourseAccessStatus } from '@learnify/types/dist/course/watching';
-import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { CourseDescription } from './_components/course-description';
@@ -16,17 +16,6 @@ import { ErrorState } from './_components/lecture-media-player/components';
 import LoadingSkelton from './_components/loading-skelton';
 import { ScrollbarStyles } from './_components/scrollbar-styles';
 import { LectureSidebar } from './_components/sidebar';
-
-const CourseCompletionCelebration = dynamic(
-  () =>
-    import('@/components/global/course-completion-celebration').then(
-      (mod) => mod.CourseCompletionCelebration
-    ),
-  {
-    ssr: false,
-    loading: () => null,
-  }
-);
 
 /**
  * Lecture page component that combines content and sidebar
@@ -65,10 +54,6 @@ function LecturePage() {
     isNavigating,
     nextLessonSummary,
     prevLessonSummary,
-
-    // Course completion celebration
-    showCompletionCelebration,
-    handleCloseCelebration,
 
     // Course structure
     structure,
@@ -109,12 +94,6 @@ function LecturePage() {
       }
     };
   }, [isFullscreen, setFullscreen]);
-
-  // Handle view certificate navigation
-  const handleViewCertificate = useCallback(() => {
-    router.push('/certificates');
-    handleCloseCelebration();
-  }, [router, handleCloseCelebration]);
 
   // Memoize navigation object
   const navigationProps = useMemo(
@@ -186,141 +165,134 @@ function LecturePage() {
   // Render the lecture viewing interface with integrated sidebar
   return (
     <div className="flex flex-1 flex-col">
-      {/* Course Completion Celebration */}
-      <CourseCompletionCelebration
-        show={showCompletionCelebration}
-        courseTitle={metadata.title}
-        onClose={handleCloseCelebration}
-        onViewCertificate={handleViewCertificate}
-      />
-
-      {/* Use the combined LectureProgressProvider for both content and sidebar */}
-      <ProgressProvider
+      <CourseCompletionProvider
         courseId={metadata.id}
-        lessonId={lectureId}
-        contentType={lessonDetails?.contentType || ContentType.DOCUMENT}
-        isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
-        navigation={navigationProps}
-        fullscreen={fullscreenProps}
-        courseStructure={structure}
+        courseTitle={metadata.title}
       >
-        {/* Main Content Area with Sidebar */}
-        <div className="relative flex flex-1 overflow-hidden">
-          {/* Main Content */}
-          <div
-            className={cn(
-              'relative flex-1 overflow-auto content-scrollbar',
-              isFullscreen && 'fixed inset-0 z-50 bg-black'
-            )}
-          >
-            {/* Media Player Container */}
+        <ProgressProvider
+          courseId={metadata.id}
+          lessonId={lectureId}
+          contentType={lessonDetails?.contentType || ContentType.DOCUMENT}
+          isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
+          navigation={navigationProps}
+          fullscreen={fullscreenProps}
+          courseStructure={structure}
+        >
+          <div className="relative flex flex-1 overflow-hidden">
             <div
               className={cn(
-                'bg-background py-4',
-                isFullscreen && 'flex h-full items-center justify-center p-0'
+                'relative flex-1 overflow-auto content-scrollbar',
+                isFullscreen && 'fixed inset-0 z-50 bg-black'
               )}
             >
               <div
                 className={cn(
-                  'mx-auto px-4',
-                  isFullscreen ? 'h-full w-full' : 'max-w-6xl'
+                  'bg-background py-4',
+                  isFullscreen && 'flex h-full items-center justify-center p-0'
                 )}
               >
                 <div
                   className={cn(
-                    'overflow-hidden',
-                    !isFullscreen && 'rounded-xl shadow-lg'
+                    'mx-auto px-4',
+                    isFullscreen ? 'h-full w-full' : 'max-w-6xl'
                   )}
                 >
-                  <LectureMediaPlayer
-                    isNavigating={isNavigating}
-                    lessonData={lessonDetails as LessonDetails}
-                    isLoading={isLessonLoading}
-                    error={lessonError}
-                    courseSlug={slug}
-                  />
+                  <div
+                    className={cn(
+                      'overflow-hidden',
+                      !isFullscreen && 'rounded-xl shadow-lg'
+                    )}
+                  >
+                    <LectureMediaPlayer
+                      isNavigating={isNavigating}
+                      lessonData={lessonDetails as LessonDetails}
+                      isLoading={isLessonLoading}
+                      error={lessonError}
+                      courseSlug={slug}
+                    />
+                  </div>
                 </div>
               </div>
+
+              {/* Course Description - Hide when in fullscreen mode */}
+              {!isFullscreen && (
+                <div className="mx-auto w-full max-w-6xl px-4 py-6">
+                  <CourseDescription slug={slug} />
+                </div>
+              )}
             </div>
 
-            {/* Course Description - Hide when in fullscreen mode */}
-            {!isFullscreen && (
-              <div className="mx-auto w-full max-w-6xl px-4 py-6">
-                <CourseDescription slug={slug} />
-              </div>
-            )}
-          </div>
-
-          {/* Mobile sidebar toggle button - Only visible on mobile when sidebar is closed */}
-          <div
-            className={cn(
-              'fixed right-4 bottom-4 z-40 lg:hidden',
-              isSidebarOpen && 'hidden'
-            )}
-          >
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-primary shadow-lg"
-              aria-label="Open course sidebar"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-black"
-                aria-labelledby="menuIconTitle"
-              >
-                <title id="menuIconTitle">Menu</title>
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
-            </button>
-          </div>
-
-          {/* Sidebar Component */}
-          <div
-            className={cn(
-              // Mobile styles
-              'fixed inset-y-0 right-0 z-40 h-full w-[320px] transform overflow-hidden border-white/10 border-t border-l bg-background transition-transform duration-300 ease-in-out lg:translate-x-0',
-              isSidebarOpen ? 'translate-x-0' : 'translate-x-full',
-              // Desktop styles
-              'lg:relative lg:inset-auto lg:block lg:h-screen lg:w-[380px] lg:flex-shrink-0 lg:transform-none xl:w-[420px]'
-            )}
-          >
-            <LectureSidebar
-              slug={slug}
-              activeLectureId={lectureId}
-              onLectureChange={handleLectureChange}
-              onClose={() => setSidebarOpen(false)}
-              isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
-            />
-          </div>
-
-          {/* Backdrop for mobile sidebar */}
-          {isSidebarOpen && (
+            {/* Mobile sidebar toggle button - Only visible on mobile when sidebar is closed */}
             <div
-              className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden"
-              onClick={() => setSidebarOpen(false)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  setSidebarOpen(false);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              aria-label="Close sidebar"
-            />
-          )}
-        </div>
-      </ProgressProvider>
+              className={cn(
+                'fixed right-4 bottom-4 z-40 lg:hidden',
+                isSidebarOpen && 'hidden'
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-primary shadow-lg"
+                aria-label="Open course sidebar"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-black"
+                  aria-labelledby="menuIconTitle"
+                >
+                  <title id="menuIconTitle">Menu</title>
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Sidebar Component */}
+            <div
+              className={cn(
+                // Mobile styles
+                'fixed inset-y-0 right-0 z-40 h-full w-[320px] transform overflow-hidden border-white/10 border-t border-l bg-background transition-transform duration-300 ease-in-out lg:translate-x-0',
+                isSidebarOpen ? 'translate-x-0' : 'translate-x-full',
+                // Desktop styles
+                'lg:relative lg:inset-auto lg:block lg:h-screen lg:w-[380px] lg:flex-shrink-0 lg:transform-none xl:w-[420px]'
+              )}
+            >
+              <LectureSidebar
+                slug={slug}
+                activeLectureId={lectureId}
+                onLectureChange={handleLectureChange}
+                onClose={() => setSidebarOpen(false)}
+                isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
+              />
+            </div>
+
+            {/* Backdrop for mobile sidebar */}
+            {isSidebarOpen && (
+              <div
+                className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden"
+                onClick={() => setSidebarOpen(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setSidebarOpen(false);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label="Close sidebar"
+              />
+            )}
+          </div>
+        </ProgressProvider>
+      </CourseCompletionProvider>
       <ScrollbarStyles variant="light" width={6} />
     </div>
   );

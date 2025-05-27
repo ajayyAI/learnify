@@ -4,7 +4,6 @@ import { ContentType, CourseAccessStatus } from '@learnify/types';
 import { useEffect } from 'react';
 import { useCourseDetails } from './use-course-details';
 import { useCourseMetadata } from './use-course-metadata';
-import { useCourseProgress } from './use-course-progress';
 import { useCourseStructure } from './use-course-structure';
 import { useLectureNavigation } from './use-lecture-navigation';
 import { useLessonDetails } from './use-lesson-details';
@@ -43,19 +42,6 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
 
   // Determine if user is enrolled
   const isEnrolled = metadata?.accessStatus === CourseAccessStatus.ENROLLED;
-
-  // Handle progress and celebration state
-  const {
-    progress: userProgress,
-    showCompletionCelebration,
-    handleCloseCelebration,
-    isLoading: isProgressLoading,
-    error: progressError,
-  } = useCourseProgress({
-    courseId: metadata?.id,
-    isEnrolled,
-  });
-
   // Get current lesson details
   const {
     data: currentLessonDetails,
@@ -67,8 +53,7 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
   });
 
   // Combine all errors
-  const error =
-    metadataError || structureError || detailsError || progressError;
+  const error = metadataError || structureError || detailsError;
 
   // Determine overall loading state
   const isLoading = isMetadataLoading || isStructureLoading;
@@ -82,21 +67,14 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     details,
     structure,
     accessStatus: metadata?.accessStatus,
-    progress: userProgress,
     error,
     isLoading,
     isDetailsLoading,
-    isProgressLoading,
-
     // Current lesson data
     lessonDetails: currentLessonDetails,
     isLessonLoading,
     lessonError,
     contentType,
-
-    // Course completion celebration
-    showCompletionCelebration,
-    handleCloseCelebration,
 
     // Navigation utilities
     ...navigation,

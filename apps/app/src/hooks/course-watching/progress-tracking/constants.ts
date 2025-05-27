@@ -4,7 +4,7 @@
 export const STORAGE_KEYS = {
   PROGRESS_DATA: 'learnify:progress-data',
   OFFLINE_UPDATES: 'learnify:offline-progress-updates',
-  COMPLETION_CELEBRATION_SHOWN: 'learnify:completion-celebration-shown',
+  CELEBRATED_COURSES: 'learnify:celebrated-courses',
 };
 
 export const CACHE_CONFIG = {
