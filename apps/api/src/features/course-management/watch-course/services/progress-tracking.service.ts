@@ -50,30 +50,41 @@ export class ProgressTrackingService {
     // Get lesson details including duration
     const lesson = await this.lessonAccess.getLessonDetails(lessonId);
 
+    // Get existing progress if any
+    const existingProgress = await this.prisma.lessonProgress.findUnique({
+      where: {
+        enrollmentId_lessonId: {
+          lessonId: lessonId,
+          enrollmentId: enrollment.id,
+        },
+      },
+    });
+
+    // Determine if this is a manual completion request
+    const isManualCompletion = data.isCompleted !== undefined;
+
     // Validate progress data with industry-standard checks
     const validatedData = this.lessonProgressValidation.validateProgressData(
       data,
-      lesson.durationSeconds || undefined,
-      lesson.contentType,
+      {
+        contentType: lesson.contentType,
+        lessonDuration: lesson.durationSeconds || undefined,
+        existingProgress: existingProgress || undefined,
+        isManualCompletion,
+      },
     );
 
     // Use a transaction to ensure data consistency
     return this.prisma.$transaction(async (prismaClient) => {
-      // Find existing progress
-      const existingProgress = await prismaClient.lessonProgress.findUnique({
-        where: {
-          enrollmentId_lessonId: {
-            lessonId: lessonId,
-            enrollmentId: enrollment.id,
-          },
-        },
-      });
-
       // Prepare update data with separate create and update objects
       const { create: createData, update: updateData } =
         this.lessonProgressValidation.prepareProgressUpdateData(
           validatedData,
           !existingProgress, // isNew flag
+          {
+            lessonDuration: lesson.durationSeconds || undefined,
+            existingProgress: existingProgress || undefined,
+          },
         );
 
       // Update or create progress record
@@ -125,6 +136,13 @@ export class ProgressTrackingService {
    * @param currentLessonId - Current lesson ID being accessed
    * @param prismaClient - Optional Prisma client for transactions
    */
+  /**
+   * Update enrollment progress based on lesson progress
+   * This method eliminates duplicate enrollment fetching by using a single query
+   * @param enrollmentId - Enrollment ID
+   * @param currentLessonId - Current lesson ID being accessed
+   * @param prismaClient - Optional Prisma client for transactions
+   */
   async updateEnrollmentProgress(
     enrollmentId: string,
     currentLessonId?: string,
@@ -133,36 +151,16 @@ export class ProgressTrackingService {
     const client = prismaClient || this.prisma;
 
     try {
-      // Get enrollment to check current status
-      const enrollment = await client.enrollment.findUnique({
-        where: { id: enrollmentId },
-        select: {
-          id: true,
-          status: true,
-          progressPercentage: true,
-          certificate: {
-            select: { id: true },
-          },
-        },
-      });
-
-      if (!enrollment) {
-        this.logger.warn(
-          `Enrollment ${enrollmentId} not found for progress update`,
-        );
-        return;
-      }
-
-      // Store current state for comparison
-      const wasAlreadyCompleted = enrollment.progressPercentage === 100;
-      const hasCertificate = !!enrollment.certificate;
-
-      // Calculate new progress using weighted method
-      const { progressPercentage, isCompleted } =
+      // Calculate new progress using weighted method - this also fetches the enrollment
+      const { progressPercentage, isCompleted, enrollment } =
         await this.enrollmentProgressCalculation.calculateWeightedEnrollmentProgress(
           enrollmentId,
           client,
         );
+
+      // Store current state for comparison
+      const wasAlreadyCompleted = enrollment.progressPercentage === 100;
+      const hasCertificate = !!enrollment.certificate;
 
       // Determine status updates
       const { statusUpdate, completedAtUpdate, shouldMarkAsCompleted } =
@@ -186,15 +184,18 @@ export class ProgressTrackingService {
 
       // If enrollment is newly completed, check for certificate issuance
       if (shouldMarkAsCompleted && !hasCertificate) {
-        // Use async certificate issuance to avoid blocking the response
+        this.logger.log(
+          `Initiating certificate issuance for enrollment ${enrollmentId}`,
+        );
+
+        // Always use async certificate issuance to avoid blocking the response
+        // This improves performance by not extending the transaction duration
         if (prismaClient) {
-          // If in a transaction, issue certificate directly
-          await this.certificateHandling.checkAndIssueCertificate(
-            enrollmentId,
-            prismaClient,
-          );
+          // Even in a transaction, we'll issue the certificate after the transaction completes
+          // This prevents long-running transactions
+          this.certificateHandling.checkAndIssueCertificateAsync(enrollmentId);
         } else {
-          // Otherwise, issue certificate asynchronously
+          // Standard async certificate issuance
           this.certificateHandling.checkAndIssueCertificateAsync(enrollmentId);
         }
       }
