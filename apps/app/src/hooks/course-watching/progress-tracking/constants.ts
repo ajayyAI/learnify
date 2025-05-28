@@ -19,7 +19,7 @@ export const CACHE_CONFIG = {
 /**
  * Progress threshold for considering content as completed (0-1)
  */
-export const PROGRESS_THRESHOLD = 0.95;
+export const PROGRESS_THRESHOLD = 0.9;
 
 /**
  * Size of video segments in seconds for tracking watched portions

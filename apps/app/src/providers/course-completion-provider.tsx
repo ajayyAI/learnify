@@ -23,12 +23,14 @@ type CourseCompletionProviderProps = {
   courseId: string;
   courseTitle: string;
   children: React.ReactNode;
+  isEnrolled?: boolean;
 };
 
 export const CourseCompletionProvider = ({
   courseId,
   courseTitle,
   children,
+  isEnrolled = false,
 }: CourseCompletionProviderProps) => {
   const [showCelebration, setShowCelebration] = useState(false);
   const router = useRouter();
@@ -38,7 +40,7 @@ export const CourseCompletionProvider = ({
   const { hasCelebrated, markCourseAsCelebrated } = useCelebratedCoursesStore();
 
   const { data: userProgress, refetch: refetchUserProgress } =
-    useUserCourseProgress(courseId, { enabled: !!courseId });
+    useUserCourseProgress(courseId, { enabled: isEnrolled && !!courseId });
 
   // Check if course is completed
   const isCourseCompleted = useMemo(

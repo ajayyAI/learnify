@@ -1,89 +1,69 @@
 'use client';
 
-import type { CourseStructure, LessonSummary } from '@learnify/types';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
+import type { useTransformedCourseStructure } from './use-transformed-course-structure';
 
-/**
- * Hook for navigating between lectures with optimized client-side navigation
- *
- * @param slug - Course slug
- * @param structure - Course structure from useCourseStructure
- * @returns Navigation utilities and state
- */
 export const useLectureNavigation = (
   slug: string,
-  structure?: CourseStructure | null
+  transformedStructure?: ReturnType<typeof useTransformedCourseStructure> | null
 ) => {
   const router = useRouter();
   const [activeLectureId, setActiveLectureId] = useState<string | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
 
-  // Find current lecture index in the flattened structure
-  const flattenedLectures = useMemo((): LessonSummary[] => {
-    if (!structure?.chapters) return [];
-    return structure.chapters.flatMap((chapter) =>
-      chapter.lessons.map((lesson) => ({
-        ...lesson,
-        chapterId: chapter.id,
-        chapterTitle: chapter.title,
-      }))
-    );
-  }, [structure?.chapters]);
-
-  // Find current lecture index
   const currentLectureIndex = useMemo(() => {
-    if (!activeLectureId) return -1;
-    return flattenedLectures.findIndex(
-      (lesson) => lesson.id === activeLectureId
+    if (!activeLectureId || !transformedStructure) return -1;
+    return (
+      transformedStructure.lessonMap.get(activeLectureId)?.globalIndex ?? -1
     );
-  }, [flattenedLectures, activeLectureId]);
+  }, [activeLectureId, transformedStructure]);
 
-  // Determine previous and next lecture IDs
-  const previousLectureId = useMemo(() => {
-    if (currentLectureIndex <= 0) return null;
-    return flattenedLectures[currentLectureIndex - 1]?.id || null;
-  }, [currentLectureIndex, flattenedLectures]);
+  const currentLecture = useMemo(() => {
+    if (!activeLectureId || !transformedStructure) return null;
+    return transformedStructure.lessonMap.get(activeLectureId) || null;
+  }, [activeLectureId, transformedStructure]);
 
-  const nextLectureId = useMemo(() => {
-    if (
-      currentLectureIndex === -1 ||
-      currentLectureIndex >= flattenedLectures.length - 1
-    )
-      return null;
-    return flattenedLectures[currentLectureIndex + 1]?.id || null;
-  }, [currentLectureIndex, flattenedLectures]);
+  const {
+    previousLectureId,
+    nextLectureId,
+    prevLessonSummary,
+    nextLessonSummary,
+  } = useMemo(() => {
+    if (!transformedStructure) {
+      return {
+        previousLectureId: null,
+        nextLectureId: null,
+        prevLessonSummary: null,
+        nextLessonSummary: null,
+      };
+    }
 
-  // Get previous and next lesson summaries for UI display
-  const prevLessonSummary = useMemo(() => {
-    if (currentLectureIndex <= 0) return null;
-    return flattenedLectures[currentLectureIndex - 1] || null;
-  }, [currentLectureIndex, flattenedLectures]);
+    const currentIndex = currentLectureIndex;
+    const prevIndex = currentIndex - 1;
+    const nextIndex = currentIndex + 1;
 
-  const nextLessonSummary = useMemo(() => {
-    if (
-      currentLectureIndex === -1 ||
-      currentLectureIndex >= flattenedLectures.length - 1
-    )
-      return null;
-    return flattenedLectures[currentLectureIndex + 1] || null;
-  }, [currentLectureIndex, flattenedLectures]);
+    return {
+      previousLectureId:
+        transformedStructure.flattenedLessons[prevIndex]?.id || null,
+      nextLectureId:
+        transformedStructure.flattenedLessons[nextIndex]?.id || null,
+      prevLessonSummary:
+        transformedStructure.flattenedLessons[prevIndex] || null,
+      nextLessonSummary:
+        transformedStructure.flattenedLessons[nextIndex] || null,
+    };
+  }, [currentLectureIndex, transformedStructure]);
 
-  // Handle lecture change with optimized navigation
   const handleLectureChange = useCallback(
     (lectureId: string) => {
       if (lectureId === activeLectureId) return;
 
       setIsNavigating(true);
       setActiveLectureId(lectureId);
-
-      // Update URL without full page reload
       router.push(`/course/${slug}/lecture/${lectureId}`, { scroll: false });
 
-      // Reset navigation state after a short delay
-      setTimeout(() => {
-        setIsNavigating(false);
-      }, 300);
+      setTimeout(() => setIsNavigating(false), 300);
     },
     [activeLectureId, router, slug]
   );
@@ -91,14 +71,15 @@ export const useLectureNavigation = (
   return {
     activeLectureId,
     setActiveLectureId,
+    currentLecture,
     previousLectureId,
     nextLectureId,
-    hasPrevious: !!previousLectureId,
-    hasNext: !!nextLectureId,
+    hasPrevious: previousLectureId !== null,
+    hasNext: nextLectureId !== null,
     handleLectureChange,
     isNavigating,
     prevLessonSummary,
     nextLessonSummary,
-    flattenedLectures,
+    totalLessons: transformedStructure?.totalLessons || 0,
   };
 };

@@ -14,8 +14,10 @@ import type {
  */
 export interface DocumentTrackingOptions {
   readonly initialProgress?: ProgressData | undefined;
-  readonly onProgressUpdate?: (progressPercentage: number) => void;
-  readonly onComplete?: () => void;
+  readonly onProgressUpdate?: (
+    progressPercentage: number,
+    durationSeconds: number
+  ) => void;
   readonly enabled?: boolean;
 }
 
@@ -26,7 +28,6 @@ export interface DocumentTrackingOptions {
 export function useDocumentTracking({
   initialProgress,
   onProgressUpdate,
-  onComplete,
   enabled = false,
 }: DocumentTrackingOptions = {}) {
   // Container reference
@@ -44,45 +45,38 @@ export function useDocumentTracking({
   const [progress, setProgress] = useState(
     documentProgress?.progressPercentage ?? 0
   );
-  const [isCompleted, setIsCompleted] = useState(
-    documentProgress?.isCompleted ?? false
-  );
 
   // Auto-completion timer
   const autoCompleteTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Store callback refs to avoid dependency changes
   const onProgressUpdateRef = useRef(onProgressUpdate);
-  const onCompleteRef = useRef(onComplete);
 
   // Update callback refs when they change
   useEffect(() => {
     onProgressUpdateRef.current = onProgressUpdate;
-    onCompleteRef.current = onComplete;
-  }, [onProgressUpdate, onComplete]);
+  }, [onProgressUpdate]);
 
-  // Function to mark document as complete
-  const markAsComplete = useCallback(() => {
-    // Prevent duplicate completion calls
-    if (isCompleted) return;
-
-    // Mark as completed locally
-    setIsCompleted(true);
+  // Function to update progress to 100%
+  const updateProgressToComplete = useCallback(() => {
     setProgress(100);
 
-    // Call completion callback
-    if (onCompleteRef.current) {
-      onCompleteRef.current();
+    // Call progress update callback with 100%
+    if (onProgressUpdateRef.current) {
+      // Use a fixed duration for documents (10 seconds)
+      onProgressUpdateRef.current(100, 10);
     }
-  }, [isCompleted]);
+  }, []);
 
   // Set up auto-completion timer only once when component mounts
   useEffect(() => {
-    // Only set timer if enabled and not already completed
-    if (enabled && !isCompleted && !autoCompleteTimerRef.current) {
+    // Only set timer if enabled and document is not already completed
+    const isAlreadyCompleted = documentProgress?.isCompleted || progress >= 100;
+
+    if (enabled && !autoCompleteTimerRef.current && !isAlreadyCompleted) {
       // Set timer for auto-completion
       autoCompleteTimerRef.current = setTimeout(() => {
-        markAsComplete();
+        updateProgressToComplete();
       }, DOCUMENT_AUTO_COMPLETE_MS);
     }
 
@@ -93,25 +87,23 @@ export function useDocumentTracking({
         autoCompleteTimerRef.current = null;
       }
     };
-  }, [isCompleted, markAsComplete, enabled]);
+  }, [
+    updateProgressToComplete,
+    enabled,
+    documentProgress?.isCompleted,
+    progress,
+  ]);
 
   // Update progress (for external updates)
-  const updateProgress = useCallback(
-    (newProgress: number) => {
-      setProgress(newProgress);
+  const updateProgress = useCallback((newProgress: number) => {
+    setProgress(newProgress);
 
-      // Call progress update callback
-      if (onProgressUpdateRef.current) {
-        onProgressUpdateRef.current(newProgress);
-      }
-
-      // If progress reaches 100%, mark as complete
-      if (newProgress >= 100 && !isCompleted) {
-        markAsComplete();
-      }
-    },
-    [isCompleted, markAsComplete]
-  );
+    // Call progress update callback
+    if (onProgressUpdateRef.current) {
+      // Use a fixed duration for documents (10 seconds)
+      onProgressUpdateRef.current(newProgress, 10);
+    }
+  }, []);
 
   // Dummy handlers for scroll and visibility - kept for API compatibility
   const handleScroll = useCallback(() => {
@@ -127,15 +119,13 @@ export function useDocumentTracking({
     ref: containerRef,
     onScroll: handleScroll,
     onVisibilityChange: handleVisibilityChange,
-    markAsComplete,
   };
 
   return {
     containerRef,
     progress,
-    isCompleted,
     documentProps,
     updateProgress,
-    markAsComplete,
+    updateProgressToComplete,
   };
 }

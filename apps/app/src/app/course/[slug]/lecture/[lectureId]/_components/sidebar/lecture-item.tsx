@@ -6,8 +6,8 @@ import { cn } from '@learnify/design-system/lib/utils';
 import { LessonAccessStatus, type LessonSummary } from '@learnify/types';
 import { memo, useCallback, useMemo } from 'react';
 import {
-  CompletionCheckbox,
   LessonInfo,
+  MemoizedLessonStatusBadge as LessonStatusBadge,
   LessonTitle,
   ResourcesDropdown,
 } from './components';
@@ -17,10 +17,6 @@ interface LectureItemProps {
   lessonNumber: number;
   isActive: boolean;
   onClick: (lessonId: string) => void;
-  onToggleCompletion?: (
-    lessonId: string,
-    currentActualIsCompleted: boolean
-  ) => void;
 }
 
 /**
@@ -31,7 +27,6 @@ function LectureItemInner({
   lessonNumber,
   isActive,
   onClick,
-  onToggleCompletion,
 }: LectureItemProps) {
   const isLocked = lesson.isLocked;
   const isAccessible = !isLocked;
@@ -49,13 +44,6 @@ function LectureItemInner({
     typeof isCompletedOptimistically === 'boolean'
       ? isCompletedOptimistically
       : isCompletedFromProps;
-
-  // Create a stable reference to the toggle handler with minimal dependencies
-  const toggleCompletion = useCallback(() => {
-    if (isEnrolled && onToggleCompletion) {
-      onToggleCompletion(lesson.id, effectiveIsCompleted);
-    }
-  }, [isEnrolled, onToggleCompletion, lesson.id, effectiveIsCompleted]);
 
   // Create a stable reference to the click handler
   const handleClick = useCallback(() => {
@@ -88,10 +76,9 @@ function LectureItemInner({
     >
       <div className="flex w-full items-center gap-3">
         {isEnrolled && (
-          <CompletionCheckbox
+          <LessonStatusBadge
             isCompleted={effectiveIsCompleted}
             isEnrolled={isEnrolled}
-            onToggle={toggleCompletion}
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
@@ -135,15 +122,8 @@ const lectureItemPropsAreEqual = (
   const nextCompleted = next.lesson.progress?.isCompleted || false;
   if (prevCompleted !== nextCompleted) return false;
 
-  // If onToggleCompletion is different, it might indicate a change in parent state
-  // that affects this item, so re-render. This is important if the parent's
-  // callback identity changes due to its own dependencies.
-  // Also check if the lesson.id changed, which is a primary key for the callback context.
-  if (
-    prev.onToggleCompletion !== next.onToggleCompletion ||
-    prev.lesson.id !== next.lesson.id
-  )
-    return false;
+  // Check if lesson.id changed, which is a primary key for the callback context
+  if (prev.lesson.id !== next.lesson.id) return false;
   if (prev.onClick !== next.onClick) return false;
 
   // Different title - should re-render

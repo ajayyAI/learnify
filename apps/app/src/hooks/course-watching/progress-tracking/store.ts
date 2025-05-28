@@ -21,7 +21,6 @@ interface ProgressStoreState {
     lessonId: string,
     data: Partial<ProgressData>
   ) => void;
-  readonly markLessonComplete: (lessonId: string) => void;
   readonly getProgress: (lessonId: string) => ProgressData | undefined;
   readonly getCourseProgress: (courseId: string) => CourseProgressSummary;
   readonly clearProgress: (lessonId: string) => void;
@@ -118,29 +117,6 @@ export const useProgressStore = create<ProgressStoreState>()(
         });
       },
 
-      // Mark a lesson as complete
-      markLessonComplete: (lessonId: string) => {
-        set((state) => {
-          const currentData = state.progressData[lessonId];
-
-          if (!currentData) {
-            return state;
-          }
-
-          return {
-            progressData: {
-              ...state.progressData,
-              [lessonId]: {
-                ...currentData,
-                isCompleted: true,
-                progressPercentage: 100,
-                lastUpdated: Date.now(),
-              },
-            },
-          };
-        });
-      },
-
       // Get progress for a specific lesson
       getProgress: (lessonId: string) => {
         return get().progressData[lessonId];
@@ -155,7 +131,7 @@ export const useProgressStore = create<ProgressStoreState>()(
 
         const totalLessons = courseLessons.length;
         const completedLessons = courseLessons.filter(
-          (data) => data.isCompleted
+          (data) => data.isCompleted || data.progressPercentage >= 90
         ).length;
 
         return {

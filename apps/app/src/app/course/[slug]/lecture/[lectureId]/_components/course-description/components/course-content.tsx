@@ -5,7 +5,6 @@ import { Button } from '@learnify/design-system/components/ui/button';
 import { Card } from '@learnify/design-system/components/ui/card';
 import { Separator } from '@learnify/design-system/components/ui/separator';
 import type { CourseDetails } from '@learnify/types';
-import type { ChapterSummary } from '@learnify/types/dist/course/watching';
 import { ArrowUpRight } from 'lucide-react';
 import { memo, useCallback } from 'react';
 import { ByTheNumbers } from '../by-the-numbers';
@@ -15,7 +14,6 @@ import { CourseInstructors } from '../instructors';
 
 interface CourseContentProps {
   courseDetails: CourseDetails;
-  courseStructure: { chapters: ChapterSummary[] } | null | undefined;
 }
 
 /**
@@ -24,7 +22,6 @@ interface CourseContentProps {
  */
 export const CourseContent = memo(function CourseContent({
   courseDetails,
-  courseStructure,
 }: CourseContentProps) {
   // Memoize the landing page handler to prevent unnecessary re-renders
   const handleViewLandingPage = useCallback(() => {
@@ -54,10 +51,7 @@ export const CourseContent = memo(function CourseContent({
       <section className="space-y-4">
         <h3 className="font-semibold text-lg">Course Details</h3>
         <Card className="p-6">
-          <ByTheNumbers
-            course={courseDetails}
-            chapters={courseStructure?.chapters || []}
-          />
+          <ByTheNumbers course={courseDetails} />
           {courseDetails.category && (
             <div className="mt-6">
               <h4 className="mb-2 font-medium text-sm">Category</h4>

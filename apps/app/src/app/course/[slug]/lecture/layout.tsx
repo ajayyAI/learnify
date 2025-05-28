@@ -1,9 +1,5 @@
 import { COURSE_WATCHING_KEYS } from '@/constants/queries';
-import {
-  getCourseDetails,
-  getCourseMetadata,
-  getCourseStructure,
-} from '@/services';
+import { getCourseDetails, getCourseStructure } from '@/services';
 import { getQueryClient } from '@/utils/get-query-client';
 import { TooltipProvider } from '@learnify/design-system/components/ui/tooltip';
 import { createMetadata } from '@learnify/seo/metadata';
@@ -34,7 +30,7 @@ export async function generateMetadata({
 
   const slug = (await params).slug;
 
-  const course = await getCourseMetadata(slug, {
+  const course = await getCourseDetails(slug, {
     headers: { Cookie: cookie },
   });
 
@@ -71,20 +67,6 @@ export default async function LectureLayout({
 
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';
-
-  // Prefetch course metadata for the navigation bar
-  await queryClient.prefetchQuery({
-    queryKey: COURSE_WATCHING_KEYS.metadata(slug),
-    queryFn: async () => {
-      const res = await getCourseMetadata(slug, {
-        headers: { Cookie: cookie },
-      });
-      if (!res.success || !res.data) {
-        throw new Error(res.error || 'Failed to fetch course metadata');
-      }
-      return res.data;
-    },
-  });
 
   // Prefetch course structure for faster navigation
   await queryClient.prefetchQuery({

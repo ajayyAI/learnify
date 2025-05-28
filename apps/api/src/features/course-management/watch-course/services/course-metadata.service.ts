@@ -92,7 +92,7 @@ export class CourseMetadataService {
    */
   async getCourseDetails(
     slug: string,
-    _userId?: string,
+    userId?: string,
   ): Promise<CourseDetails> {
     // Fetch detailed course data
     const course = await this.prisma.course.findUnique({
@@ -169,6 +169,11 @@ export class CourseMetadataService {
       thumbnailUrl = getThumbnailUrl(course.thumbnail, this.configService);
     }
 
+    const accessStatus = await this.accessControlService.determineAccessStatus(
+      course.id,
+      userId,
+    );
+
     // Get counts directly from the database for better performance
     const [chapterCount, videoLessonData, documentLessonCount] =
       await Promise.all([
@@ -234,6 +239,7 @@ export class CourseMetadataService {
       videoLessonCount: videoLessonData._count || 0,
       documentLessonCount,
       totalVideoSeconds: videoLessonData._sum?.durationSeconds || 0,
+      accessStatus,
     };
   }
 }

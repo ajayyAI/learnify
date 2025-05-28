@@ -30,12 +30,8 @@ export interface DocumentContentProps {
  * Props for the document controls component
  */
 export interface DocumentControlsProps {
-  /** Whether the document is marked as complete */
-  isMarkedComplete: boolean;
   /** Whether fullscreen is active */
   isFullscreenActive: boolean;
-  /** Handler for marking document as complete */
-  onMarkComplete: () => void;
   /** Handler for toggling fullscreen */
   onToggleFullscreen: () => void;
 }
@@ -54,10 +50,7 @@ export interface KeyboardShortcutsProps {
   disablePrevious: boolean;
   /** Whether next navigation is disabled */
   disableNext: boolean;
-  /** Handler for marking document as complete */
-  handleMarkComplete: () => void;
-  /** Whether the document is marked as complete */
-  isMarkedComplete: boolean;
+
   /** Whether fullscreen is supported */
   fullscreenSupported: boolean;
   /** Whether progress updates are enabled */

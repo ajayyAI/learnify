@@ -179,11 +179,7 @@ export class ProgressApiClient {
         await Promise.all(
           batch.map(async (item) => {
             try {
-              await this.updateLessonProgress(
-                item.courseId,
-                item.lessonId,
-                item.data
-              );
+              await this.updateLessonProgress(item.lessonId, item.data);
             } catch (_error) {
               // Handle failed update
               if (item.retryCount < this.config.maxRetries) {
@@ -209,7 +205,6 @@ export class ProgressApiClient {
    * Uses the course-watching-service for consistent API calls
    */
   private async updateLessonProgress(
-    _courseId: string,
     lessonId: string,
     data: ProgressUpdateRequest
   ): Promise<{ success: boolean }> {
@@ -221,19 +216,6 @@ export class ProgressApiClient {
         `Failed to update progress: ${error instanceof Error ? error.message : 'Unknown error'}`
       );
     }
-  }
-
-  /**
-   * Marks a lesson as complete
-   */
-  markLessonComplete(courseId: string, lessonId: string): void {
-    const data: ProgressUpdateRequest = {
-      lessonId,
-      isCompleted: true,
-      progressPercentage: 100,
-    };
-
-    this.queueProgressUpdate(courseId, lessonId, data);
   }
 
   /**

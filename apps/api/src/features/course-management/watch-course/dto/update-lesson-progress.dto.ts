@@ -15,23 +15,25 @@ const toNumber = (val: unknown) => {
 /**
  * Zod schema for updating lesson progress
  */
-export const UpdateLessonProgressSchema = z.object({
-  lastPositionSeconds: z
-    .preprocess(toNumber, z.number().int().min(0).optional())
-    .describe("Last position in seconds"),
+export const UpdateLessonProgressSchema = z
+  .object({
+    lastPositionSeconds: z
+      .preprocess(toNumber, z.number().int().min(0).optional())
+      .describe("Last position in seconds"),
 
-  scrollPercent: z
-    .preprocess(toNumber, z.number().int().min(0).max(100).optional())
-    .describe("Scroll Percent in seconds"),
+    scrollPercent: z
+      .preprocess(toNumber, z.number().int().min(0).max(100).optional())
+      .describe("Scroll Percent in seconds"),
 
-  progressPercentage: z
-    .preprocess(toNumber, z.number().int().min(0).max(100))
-    .describe("Progress percentage (0-100)"),
+    progressPercentage: z
+      .preprocess(toNumber, z.number().int().min(0).max(100))
+      .describe("Progress percentage (0-100)"),
 
-  durationSeconds: z
-    .preprocess(toNumber, z.number().int().positive().optional())
-    .describe("Lesson duration in seconds (optional)"),
-});
+    durationSeconds: z
+      .preprocess(toNumber, z.number().int().positive().optional())
+      .describe("Lesson duration in seconds (optional)"),
+  })
+  .strict();
 
 /**
  * DTO for updating lesson progress using Zod + class-transformer

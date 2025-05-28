@@ -2,33 +2,12 @@ import { apiClient } from '@/lib/api/api-client';
 import type { ApiClientResponse } from '@/lib/api/types';
 import type {
   CourseDetails,
-  CourseMetadata,
   CourseStructure,
   LessonDetails,
   UpdateLessonProgressRequest,
-  UpdateLessonProgressResponse,
   UserProgress,
 } from '@learnify/types';
 import { COURSE_BASE_PATH } from './constants';
-
-/**
- * Retrieves course metadata - lightweight course information
- *
- * @param slug - Course slug
- * @param requestOptions - Additional request options like headers
- * @returns Basic course information
- */
-export const getCourseMetadata = async (
-  slug: string,
-  requestOptions?: { headers?: Record<string, string> }
-): Promise<ApiClientResponse<CourseMetadata>> => {
-  return await apiClient<CourseMetadata>(
-    `${COURSE_BASE_PATH}/${slug}/metadata`,
-    {
-      headers: requestOptions?.headers,
-    }
-  );
-};
 
 /**
  * Retrieves detailed course information
@@ -114,9 +93,9 @@ export const getUserProgress = async (
 export const updateProgress = async (
   lessonId: string,
   data: UpdateLessonProgressRequest
-): Promise<ApiClientResponse<UpdateLessonProgressResponse>> => {
+): Promise<ApiClientResponse<null>> => {
   try {
-    const response = await apiClient<UpdateLessonProgressResponse>(
+    const response = await apiClient<null>(
       `${COURSE_BASE_PATH}/lesson/${lessonId}/progress`,
       {
         method: 'PATCH',

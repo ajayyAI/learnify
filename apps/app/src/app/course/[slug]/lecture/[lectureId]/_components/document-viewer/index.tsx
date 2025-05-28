@@ -1,7 +1,7 @@
 'use client';
 
 import { useScreenfull } from '@/hooks/fullscreen';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { NavigationOverlay } from '../navigation-overlay';
 import {
   DocumentContainer,
@@ -26,10 +26,6 @@ export interface DocumentViewerProps {
   onNext?: () => void;
   disablePrevious?: boolean;
   disableNext?: boolean;
-
-  /** Completion */
-  isCompleted?: boolean;
-  onRequestComplete: () => void;
 }
 
 /**
@@ -44,12 +40,8 @@ export const DocumentViewer = memo(function DocumentViewer({
   lessonTitle = '',
   isFullscreen,
   onFullscreenChange,
-  onRequestComplete,
-  isCompleted = false,
 }: DocumentViewerProps) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const [isMarkedComplete, setIsMarkedComplete] = useState(isCompleted);
-
   /* ------------------------ fullscreen hook ------------------------ */
   const {
     elementRef: fullscreenRef,
@@ -80,22 +72,6 @@ export const DocumentViewer = memo(function DocumentViewer({
 
   const isFs = isFullscreen ?? fullscreenState;
 
-  /* ------------------------ completion ------------------------ */
-  const handleMarkComplete = useCallback(() => {
-    // Only request completion if not already marked as complete
-    if (!isMarkedComplete) {
-      onRequestComplete();
-      setIsMarkedComplete(true);
-    }
-  }, [isMarkedComplete, onRequestComplete]);
-
-  // Keep local state in sync with parent's completed state
-  useEffect(() => {
-    if (isCompleted !== isMarkedComplete) {
-      setIsMarkedComplete(isCompleted);
-    }
-  }, [isCompleted, isMarkedComplete]);
-
   /* ------------------------ render ------------------------ */
   return (
     <DocumentContainer isFullscreenActive={isFs} fullscreenRef={fullscreenRef}>
@@ -110,9 +86,7 @@ export const DocumentViewer = memo(function DocumentViewer({
       />
 
       <DocumentControls
-        isMarkedComplete={isMarkedComplete}
         isFullscreenActive={isFs}
-        onMarkComplete={handleMarkComplete}
         onToggleFullscreen={toggleFullscreen}
       />
 
@@ -129,10 +103,8 @@ export const DocumentViewer = memo(function DocumentViewer({
         onNext={onNext}
         disablePrevious={!!disablePrevious}
         disableNext={!!disableNext}
-        handleMarkComplete={handleMarkComplete}
-        isMarkedComplete={isMarkedComplete}
         fullscreenSupported={fullscreenSupported}
-        hasProgressUpdate
+        hasProgressUpdate={false}
       />
     </DocumentContainer>
   );

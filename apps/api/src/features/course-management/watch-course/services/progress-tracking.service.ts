@@ -162,6 +162,7 @@ export class ProgressTrackingService {
     /* ---------- 3. Persist changes + aggregate course ---------- */
     let shouldIssueCertificate = false;
 
+    // biome-ignore  lint/complexity/noExcessiveCognitiveComplexity: no explanation
     await this.prisma.$transaction(async (tx) => {
       // 3a – Upsert lesson progress
       await tx.lessonProgress.upsert({
@@ -179,12 +180,17 @@ export class ProgressTrackingService {
           lastPositionSeconds: finalPosition,
           scrollPercent: finalScroll,
           isCompleted: lessonCompleted,
+          completedAt: lessonCompleted ? new Date() : null,
         },
         update: {
           progressPercentage: finalProgress,
           lastPositionSeconds: finalPosition,
           scrollPercent: finalScroll,
           isCompleted: lessonCompleted,
+          completedAt:
+            lessonCompleted && !existing?.isCompleted
+              ? new Date()
+              : existing?.completedAt,
           updatedAt: new Date(),
         },
       });

@@ -7,14 +7,10 @@ import type React from 'react';
  */
 export interface ProgressTrackingResult {
   readonly progress: number;
-  readonly isCompleted: boolean;
   readonly videoProps: VideoPlayerProps;
   readonly documentProps: DocumentViewerProps;
   readonly resumeOptions: VideoResumeOptions;
   readonly updateProgress: (progressPercentage: number) => void;
-  readonly markComplete: () => void;
-  readonly markAsComplete: () => void; // Alias for backward compatibility
-  readonly markIncomplete: () => void;
 }
 
 /**
@@ -56,12 +52,9 @@ export type ProgressData = VideoProgressData | DocumentProgressData;
  * Progress update request for API
  */
 export interface ProgressUpdateRequest {
-  readonly lessonId: string;
-  readonly isCompleted?: boolean;
-  readonly progressPercentage?: number;
-  readonly lastPositionSeconds?: number;
-  readonly timeSpentSeconds?: number;
-  readonly watchedSeconds?: number;
+  readonly progressPercentage: number;
+  readonly lastPositionSeconds: number;
+  readonly durationSeconds: number;
 }
 
 /**
@@ -89,7 +82,6 @@ export interface ApiClientConfig {
  * Progress manager options
  */
 export interface ProgressManagerOptions {
-  readonly syncEnabled?: boolean;
   readonly isEnrolled?: boolean;
 }
 
@@ -112,7 +104,6 @@ export interface ContentProgressOptions {
   readonly content?: string;
   readonly isEnrolled?: boolean;
   readonly autoStart?: boolean;
-  readonly onComplete?: () => void;
 }
 
 /**
@@ -135,7 +126,6 @@ export interface DocumentViewerProps {
   readonly ref: React.RefObject<HTMLDivElement | null>;
   readonly onScroll: () => void;
   readonly onVisibilityChange: (visible: boolean) => void;
-  readonly markAsComplete: () => void;
 }
 
 /**

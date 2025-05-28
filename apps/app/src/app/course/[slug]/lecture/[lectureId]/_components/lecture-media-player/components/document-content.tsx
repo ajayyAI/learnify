@@ -30,8 +30,6 @@ export const DocumentContent = memo(function DocumentContent({
         onNext={navigation.onNext}
         disablePrevious={navigation.disablePrevious}
         disableNext={navigation.disableNext}
-        isCompleted={progress.isCompleted}
-        onRequestComplete={progress.markComplete}
       />
     </div>
   );

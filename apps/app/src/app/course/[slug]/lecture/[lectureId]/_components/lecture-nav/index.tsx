@@ -1,7 +1,7 @@
 'use client';
 
 import { UserWidget } from '@/components/global/user-widget';
-import { useCourseMetadata, useCourseStructure } from '@/hooks/course-watching';
+import { useCourseWatching } from '@/hooks/course-watching';
 import { useProgressStore } from '@/hooks/course-watching/progress-tracking/store';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
@@ -88,33 +88,26 @@ ProgressPopover.displayName = 'ProgressPopover';
 
 const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
   const { user } = useSession();
-  const { data: metadata, isLoading: isMetadataLoading } =
-    useCourseMetadata(slug);
-  const { data: structure, isLoading: isStructureLoading } =
-    useCourseStructure(slug);
+  const { transformedStructure, isLoading, courseDetails } =
+    useCourseWatching(slug);
 
   // Get progress data from the store
   const progressData = useProgressStore((state) => state.progressData);
 
   // Calculate progress stats based on local store
   const { completedLessons, totalLessons, progressPercentage } = useMemo(() => {
-    if (!structure || !metadata || isMetadataLoading || isStructureLoading) {
+    if (!transformedStructure || isLoading) {
       return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
     }
 
-    // Get all lesson IDs from the course structure
-    const allLessons = structure.chapters.flatMap((chapter) =>
-      chapter.lessons.map((lesson) => lesson.id)
-    );
-
-    const total = allLessons.length;
+    const total = transformedStructure.totalLessons;
     if (total === 0) {
       return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
     }
 
-    // Count completed lessons from local store
-    const completed = allLessons.filter((lessonId) => {
-      const progress = progressData[lessonId];
+    // Count completed lessons using the flattenedLessons array
+    const completed = transformedStructure.flattenedLessons.filter((lesson) => {
+      const progress = progressData[lesson.id];
       return progress?.isCompleted || (progress?.progressPercentage ?? 0) >= 95;
     }).length;
 
@@ -126,16 +119,9 @@ const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
       totalLessons: total,
       progressPercentage: percentage,
     };
-  }, [
-    structure,
-    metadata,
-    progressData,
-    isMetadataLoading,
-    isStructureLoading,
-  ]);
+  }, [transformedStructure, progressData, isLoading]);
 
-  const courseTitle = metadata?.title || 'Course';
-  const isLoading = isMetadataLoading || isStructureLoading;
+  const courseTitle = courseDetails?.title || 'Course';
 
   if (isLoading) {
     return (

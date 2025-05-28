@@ -1,5 +1,5 @@
 import { formatDuration, getCourseLevelLabel } from '@/utils';
-import type { CourseDetails, CourseStructure } from '@learnify/types';
+import type { CourseDetails } from '@learnify/types';
 import {
   BookOpen,
   Clock,
@@ -13,24 +13,11 @@ import { memo, useMemo } from 'react';
 
 interface ByTheNumbersProps {
   course: CourseDetails;
-  chapters: CourseStructure['chapters'];
 }
 
 export const ByTheNumbers = memo(function ByTheNumbers({
   course,
-  chapters,
 }: ByTheNumbersProps) {
-  // Memoize total lectures calculation to prevent recalculation on re-renders
-  const totalLectures = useMemo(
-    () =>
-      chapters.reduce(
-        (acc, chapter) => acc + (chapter.lessons?.length || 0),
-        0
-      ),
-    [chapters]
-  );
-
-  // Memoize stats array to prevent recreation on re-renders
   const stats = useMemo(
     () => [
       {
@@ -56,12 +43,12 @@ export const ByTheNumbers = memo(function ByTheNumbers({
       {
         icon: <BookOpen className="h-6 w-6 text-purple-500" />,
         label: 'Lectures',
-        value: totalLectures.toString(),
+        value: course.lessonCount.toString(),
       },
       {
         icon: <Video className="h-6 w-6 text-purple-500" />,
         label: 'Video Content',
-        value: formatDuration(course.durationSeconds),
+        value: formatDuration(course.totalVideoSeconds || 0),
       },
       {
         icon: <Clock className="h-6 w-6 text-purple-500" />,
@@ -74,7 +61,8 @@ export const ByTheNumbers = memo(function ByTheNumbers({
       course.enrollmentCount,
       course.language,
       course.chapterCount,
-      totalLectures,
+      course.lessonCount,
+      course.totalVideoSeconds,
       course.durationSeconds,
     ]
   );

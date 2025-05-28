@@ -8,7 +8,7 @@ import { cn } from '@learnify/design-system/lib/utils';
 import { ContentType } from '@learnify/types';
 import type { LessonDetails } from '@learnify/types';
 import { CourseAccessStatus } from '@learnify/types/dist/course/watching';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { CourseDescription } from './_components/course-description';
 import { LectureMediaPlayer } from './_components/lecture-media-player';
@@ -25,7 +25,6 @@ import { LectureSidebar } from './_components/sidebar';
  */
 function LecturePage() {
   const params = useParams();
-  const router = useRouter();
   const slug = params.slug as string;
   const lectureId = params.lectureId as string;
 
@@ -36,7 +35,7 @@ function LecturePage() {
   // Use optimized course watching hook with hydrated data
   const {
     // Course data
-    metadata,
+    courseDetails,
     error,
     isLoading,
     accessStatus,
@@ -47,44 +46,13 @@ function LecturePage() {
     lessonError,
 
     // Navigation utilities
+    handleLectureChange,
+    isNavigating,
     previousLectureId,
     nextLectureId,
-    hasPrevious,
-    hasNext,
-    isNavigating,
     nextLessonSummary,
     prevLessonSummary,
-
-    // Course structure
-    structure,
   } = useCourseWatching(slug, lectureId);
-
-  // Handle previous lecture navigation
-  const onPrevious = useCallback(() => {
-    if (previousLectureId) {
-      router.push(`/course/${slug}/lecture/${previousLectureId}`);
-    }
-  }, [previousLectureId, router, slug]);
-
-  // Handle next lecture navigation
-  const onNext = useCallback(() => {
-    if (nextLectureId) {
-      router.push(`/course/${slug}/lecture/${nextLectureId}`);
-    }
-  }, [nextLectureId, router, slug]);
-
-  // Handle fullscreen state changes
-  const handleFullscreenChange = useCallback(
-    (fullscreenState: boolean) => {
-      setFullscreen(fullscreenState);
-
-      // When entering fullscreen, close sidebar if open
-      if (fullscreenState && isSidebarOpen) {
-        setSidebarOpen(false);
-      }
-    },
-    [isSidebarOpen, setFullscreen, setSidebarOpen]
-  );
 
   // Ensure fullscreen is properly exited on component unmount
   useEffect(() => {
@@ -95,24 +63,38 @@ function LecturePage() {
     };
   }, [isFullscreen, setFullscreen]);
 
-  // Memoize navigation object
   const navigationProps = useMemo(
     () => ({
-      onPrevious,
-      onNext,
-      disablePrevious: !hasPrevious,
-      disableNext: !hasNext,
+      onPrevious: previousLectureId
+        ? () => handleLectureChange(previousLectureId)
+        : // biome-ignore lint/suspicious/noEmptyBlockStatements: no explanation
+          () => {},
+      onNext: nextLectureId
+        ? () => handleLectureChange(nextLectureId)
+        : // biome-ignore lint/suspicious/noEmptyBlockStatements: no explanation
+          () => {},
+      disablePrevious: !previousLectureId,
+      disableNext: !nextLectureId,
       nextLessonData: nextLessonSummary || undefined,
       prevLessonData: prevLessonSummary || undefined,
     }),
     [
-      onPrevious,
-      onNext,
-      hasPrevious,
-      hasNext,
+      previousLectureId,
+      nextLectureId,
+      handleLectureChange,
       nextLessonSummary,
       prevLessonSummary,
     ]
+  );
+
+  const handleFullscreenChange = useCallback(
+    (isFullscreen: boolean) => {
+      setFullscreen(isFullscreen);
+      if (isFullscreen && isSidebarOpen) {
+        setSidebarOpen(false);
+      }
+    },
+    [setFullscreen, isSidebarOpen, setSidebarOpen]
   );
 
   // Memoize fullscreen object
@@ -124,32 +106,13 @@ function LecturePage() {
     [isFullscreen, handleFullscreenChange]
   );
 
-  // Handle lecture selection
-  const handleLectureChange = useCallback(
-    (newLectureId: string) => {
-      // Prevent navigation to the same lecture
-      if (newLectureId === lectureId) return;
-
-      // Close sidebar on mobile immediately for better perceived performance
-      if (window.innerWidth < 1024) {
-        setSidebarOpen(false);
-      }
-
-      // Use client-side navigation to change the lecture without full page reload
-      router.push(`/course/${slug}/lecture/${newLectureId}`, {
-        scroll: false, // Prevent scrolling to top on navigation
-      });
-    },
-    [router, slug, setSidebarOpen, lectureId]
-  );
-
   // Show loading state while course data is being fetched
   if (isLoading) {
     return <LoadingSkelton />;
   }
 
   // Show error state if course data fetching fails
-  if (error || !metadata) {
+  if (error || !courseDetails) {
     return (
       <ErrorState
         error={
@@ -166,17 +129,17 @@ function LecturePage() {
   return (
     <div className="flex flex-1 flex-col">
       <CourseCompletionProvider
-        courseId={metadata.id}
-        courseTitle={metadata.title}
+        courseId={courseDetails.id}
+        courseTitle={courseDetails.title}
+        isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
       >
         <ProgressProvider
-          courseId={metadata.id}
+          courseId={courseDetails.id}
           lessonId={lectureId}
           contentType={lessonDetails?.contentType || ContentType.DOCUMENT}
           isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
           navigation={navigationProps}
           fullscreen={fullscreenProps}
-          courseStructure={structure}
         >
           <div className="relative flex flex-1 overflow-hidden">
             <div
@@ -271,7 +234,6 @@ function LecturePage() {
                 activeLectureId={lectureId}
                 onLectureChange={handleLectureChange}
                 onClose={() => setSidebarOpen(false)}
-                isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
               />
             </div>
 

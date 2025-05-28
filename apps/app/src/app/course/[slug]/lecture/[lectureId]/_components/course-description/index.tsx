@@ -1,6 +1,6 @@
 'use client';
 
-import { useCourseDetails, useCourseStructure } from '@/hooks/course-watching';
+import { useCourseDetails } from '@/hooks/course-watching';
 import { memo, useCallback, useMemo } from 'react';
 import {
   CourseContent,
@@ -27,21 +27,14 @@ export const CourseDescription = memo(function CourseDescription({
     error: courseDetailsError,
   } = useCourseDetails(slug);
 
-  // Fetch course structure with optimized data fetching
-  const {
-    data: courseStructure,
-    isLoading: isStructureLoading,
-    error: structureError,
-  } = useCourseStructure(slug);
-
   // Memoize loading and error states to prevent unnecessary calculations
   const isLoading = useMemo(() => {
-    return isCourseDetailsLoading || isStructureLoading;
-  }, [isCourseDetailsLoading, isStructureLoading]);
+    return isCourseDetailsLoading;
+  }, [isCourseDetailsLoading]);
 
   const error = useMemo(() => {
-    return courseDetailsError || structureError;
-  }, [courseDetailsError, structureError]);
+    return courseDetailsError;
+  }, [courseDetailsError]);
 
   // Memoize error message to prevent unnecessary string operations
   const errorMessage = useMemo(() => {
@@ -69,12 +62,7 @@ export const CourseDescription = memo(function CourseDescription({
     return <EmptyState />;
   }
 
-  return (
-    <CourseContent
-      courseDetails={courseDetails}
-      courseStructure={courseStructure}
-    />
-  );
+  return <CourseContent courseDetails={courseDetails} />;
 });
 
 // Add display name for better debugging

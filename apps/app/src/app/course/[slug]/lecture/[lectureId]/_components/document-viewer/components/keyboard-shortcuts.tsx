@@ -12,10 +12,7 @@ export const KeyboardShortcuts = memo(function KeyboardShortcuts({
   onNext,
   disablePrevious,
   disableNext,
-  handleMarkComplete,
-  isMarkedComplete,
   fullscreenSupported,
-  hasProgressUpdate,
 }: KeyboardShortcutsProps) {
   // Keyboard shortcuts handler
   const handleKeyDown = useCallback(
@@ -43,16 +40,6 @@ export const KeyboardShortcuts = memo(function KeyboardShortcuts({
         event.preventDefault();
         onNext();
       }
-
-      // Mark as complete with 'c' key
-      if (
-        event.key.toLowerCase() === 'c' &&
-        !isMarkedComplete &&
-        hasProgressUpdate
-      ) {
-        event.preventDefault();
-        handleMarkComplete();
-      }
     },
     [
       toggleFullscreen,
@@ -60,9 +47,6 @@ export const KeyboardShortcuts = memo(function KeyboardShortcuts({
       onNext,
       disablePrevious,
       disableNext,
-      hasProgressUpdate,
-      isMarkedComplete,
-      handleMarkComplete,
       fullscreenSupported,
     ]
   );

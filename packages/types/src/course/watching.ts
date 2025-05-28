@@ -18,18 +18,6 @@ export enum LessonAccessStatus {
 }
 
 /**
- * Course metadata interface - lightweight course information
- */
-export interface CourseMetadata {
-  id: string;
-  title: string;
-  slug: string;
-  status: PublishStatus;
-  thumbnailUrl?: string;
-  accessStatus: CourseAccessStatus;
-}
-
-/**
  * Course details interface - comprehensive course information
  */
 export interface CourseDetails {
@@ -74,6 +62,7 @@ export interface CourseDetails {
   videoLessonCount: number;
   documentLessonCount: number;
   totalVideoSeconds: number;
+  accessStatus: CourseAccessStatus;
 }
 
 /**
@@ -188,15 +177,5 @@ export interface UserProgress {
 export interface UpdateLessonProgressRequest {
   lastPositionSeconds?: number;
   progressPercentage?: number;
-}
-
-/**
- * Lesson progress update response interface
- */
-export interface UpdateLessonProgressResponse {
-  id: string;
-  progressPercentage: number;
-  lastPositionSeconds: number;
-  updatedAt: string;
-  completedAt: string | null;
+  durationSeconds?: number;
 }

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCourseWatching } from '@/hooks/course-watching';
-import { useProgress } from '@/hooks/course-watching/progress-tracking';
 import { useLectureUIStore } from '@/store/lecture';
 import { formatDuration, getVideoSectionTotalDuration } from '@/utils';
 import {
@@ -24,7 +23,6 @@ interface LectureSidebarProps {
   activeLectureId: string;
   onLectureChange: (lectureId: string) => void;
   onClose?: () => void;
-  isEnrolled: boolean;
 }
 
 // Loading skeleton component for better code organization
@@ -82,21 +80,14 @@ const SidebarHeader = memo(function SidebarHeader({
 const ChapterHeader = memo(function ChapterHeader({
   chapterIndex,
   title,
-  completedLessons,
   totalLessons,
   totalDuration,
 }: {
   chapterIndex: number;
   title: string;
-  completedLessons: number;
   totalLessons: number;
   totalDuration: number;
 }) {
-  // Memoize formatted duration to prevent recalculation on re-renders
-  const formattedDuration = useMemo(() => {
-    return formatDuration(totalDuration || 0);
-  }, [totalDuration]);
-
   return (
     <div className="flex w-full flex-col items-start">
       <span className="text-left font-medium text-sm">
@@ -104,9 +95,9 @@ const ChapterHeader = memo(function ChapterHeader({
       </span>
       <div className="mt-1 flex w-full items-center justify-between text-muted-foreground text-xs">
         <span>
-          {completedLessons}/{totalLessons} lessons
+          {totalLessons} {totalLessons === 1 ? 'lesson' : 'lessons'}
         </span>
-        <span>{formattedDuration}</span>
+        {totalDuration > 0 && <span>{formatDuration(totalDuration)}</span>}
       </div>
     </div>
   );
@@ -127,7 +118,6 @@ const Chapter = memo(function Chapter({
   activeLectureId,
   lessonSequence,
   onLectureChange,
-  onToggleCompletion,
 }: {
   chapter: ChapterWithLessons;
   chapterIndex: number;
@@ -135,7 +125,6 @@ const Chapter = memo(function Chapter({
   activeLectureId: string;
   lessonSequence: Map<string, number>;
   onLectureChange: (lectureId: string) => void;
-  onToggleCompletion: (lessonId: string, newTargetStatus: boolean) => void;
 }) {
   // Memoize class names for better performance
   const itemClassNames = useMemo(() => {
@@ -151,14 +140,6 @@ const Chapter = memo(function Chapter({
       'hover:no-underline'
     );
   }, [isOpen]);
-
-  // Memoize completed lessons count for better performance
-  const completedLessonsCount = useMemo(() => {
-    return (
-      chapter.lessons.filter((l: LessonSummary) => l.progress?.isCompleted)
-        .length || 0
-    );
-  }, [chapter.lessons]);
 
   // Memoize total duration for better performance
   const totalDuration = useMemo(() => {
@@ -183,25 +164,18 @@ const Chapter = memo(function Chapter({
         <ChapterHeader
           chapterIndex={chapterIndex}
           title={chapter.title}
-          completedLessons={completedLessonsCount}
           totalLessons={chapter.lessons.length}
           totalDuration={totalDuration}
         />
       </AccordionTrigger>
       <AccordionContent className="pt-0 pb-0">
-        {chapter.lessons.map((lesson: LessonSummary) => (
+        {chapter.lessons.map((lesson) => (
           <LectureItem
             key={lesson.id}
             lesson={lesson}
             lessonNumber={lessonSequence.get(lesson.id) || 0}
-            isActive={activeLectureId === lesson.id}
+            isActive={lesson.id === activeLectureId}
             onClick={() => handleLectureChange(lesson.id)}
-            onToggleCompletion={
-              lesson.isLocked
-                ? undefined
-                : (lessonId, currentActualIsCompleted) =>
-                    onToggleCompletion(lessonId, !currentActualIsCompleted)
-            }
           />
         ))}
       </AccordionContent>
@@ -217,21 +191,17 @@ export const LectureSidebar = memo(function LectureSidebar({
   activeLectureId,
   onLectureChange,
   onClose,
-  isEnrolled,
 }: LectureSidebarProps) {
-  // Use the optimized course watching hook
-  const { metadata, structure, isLoading, error } = useCourseWatching(slug);
+  // Use the optimized course watching hook with transformed structure
+  const { transformedStructure, isLoading, error } = useCourseWatching(slug);
 
-  // Find the active chapter ID
+  // Find the active chapter ID using the lessonMap from transformedStructure
   const activeChapterId = useMemo(() => {
-    if (!structure?.chapters || !activeLectureId) return null;
-
-    const chapter = structure.chapters.find((chapter) =>
-      chapter.lessons.some((lesson) => lesson.id === activeLectureId)
+    if (!transformedStructure?.lessonMap || !activeLectureId) return null;
+    return (
+      transformedStructure.lessonMap.get(activeLectureId)?.chapterId || null
     );
-
-    return chapter?.id || null;
-  }, [structure?.chapters, activeLectureId]);
+  }, [transformedStructure?.lessonMap, activeLectureId]);
 
   // Track which sections are open
   const openSections = useLectureUIStore((state) => state.openSections);
@@ -253,35 +223,18 @@ export const LectureSidebar = memo(function LectureSidebar({
     [setOpenSections]
   );
 
-  // Use the combined progress context
-  const { toggleCompletion } = useProgress();
-
-  // Handle lesson completion toggle using the course progress context
-  const handleToggleCompletion = useCallback(
-    (lessonId: string, newCompletionStatus: boolean) => {
-      if (!isEnrolled) return;
-
-      // Use the context to toggle completion status
-      toggleCompletion(lessonId, newCompletionStatus);
-    },
-    [toggleCompletion, isEnrolled]
-  );
-
-  // Calculate sequential lesson numbers
+  // Calculate sequential lesson numbers using the flattenedLessons
   const lessonSequence = useMemo(() => {
-    if (!structure?.chapters) return new Map<string, number>();
+    if (!transformedStructure?.flattenedLessons)
+      return new Map<string, number>();
 
     const sequenceMap = new Map<string, number>();
-    let lessonCounter = 1;
-
-    structure.chapters.forEach((chapter) => {
-      chapter.lessons.forEach((lesson) => {
-        sequenceMap.set(lesson.id, lessonCounter++);
-      });
+    transformedStructure.flattenedLessons.forEach((lesson, index) => {
+      sequenceMap.set(lesson.id, index + 1);
     });
 
     return sequenceMap;
-  }, [structure?.chapters]);
+  }, [transformedStructure?.flattenedLessons]);
 
   // Show loading state
   if (isLoading) {
@@ -289,7 +242,7 @@ export const LectureSidebar = memo(function LectureSidebar({
   }
 
   // Show error state
-  if (error || !metadata || !structure) {
+  if (error || !transformedStructure) {
     return <SidebarErrorState />;
   }
 
@@ -304,7 +257,7 @@ export const LectureSidebar = memo(function LectureSidebar({
           onValueChange={handleAccordionChange}
           className="w-full"
         >
-          {structure.chapters.map((chapter, chapterIndex) => (
+          {transformedStructure.chapters.map((chapter, chapterIndex) => (
             <Chapter
               key={chapter.id}
               chapter={chapter}
@@ -313,7 +266,6 @@ export const LectureSidebar = memo(function LectureSidebar({
               activeLectureId={activeLectureId}
               lessonSequence={lessonSequence}
               onLectureChange={onLectureChange}
-              onToggleCompletion={handleToggleCompletion}
             />
           ))}
         </Accordion>

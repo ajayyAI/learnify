@@ -74,6 +74,7 @@ export interface CourseDetails {
   videoLessonCount: number;
   documentLessonCount: number;
   totalVideoSeconds: number;
+  accessStatus: CourseAccessStatus;
 }
 
 /**

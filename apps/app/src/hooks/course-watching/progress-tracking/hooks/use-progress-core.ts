@@ -15,7 +15,7 @@ import type {
  * Handles the connection between store and API
  */
 export function useProgressCore(options: ProgressManagerOptions = {}) {
-  const { syncEnabled = true, isEnrolled = false } = options;
+  const { isEnrolled = false } = options;
 
   // Get store methods
   const { updateProgress: storeUpdateProgress, getProgress } =
@@ -44,63 +44,21 @@ export function useProgressCore(options: ProgressManagerOptions = {}) {
         lastUpdated: Date.now(),
       });
 
-      // Sync with backend if enrolled and sync is enabled
-      if (isEnrolled && syncEnabled) {
+      // Sync with backend if enrolled
+      if (
+        isEnrolled &&
+        data.progressPercentage !== undefined &&
+        data.lastPositionSeconds !== undefined &&
+        data.durationSeconds !== undefined
+      ) {
         apiClientRef.current.queueProgressUpdate(courseId, lessonId, {
-          lessonId, // Explicitly include lessonId to satisfy type requirements
-          ...data,
+          progressPercentage: Math.floor(data.progressPercentage),
+          lastPositionSeconds: Math.floor(data.lastPositionSeconds),
+          durationSeconds: Math.floor(data.durationSeconds),
         });
       }
     },
-    [isEnrolled, storeUpdateProgress, syncEnabled]
-  );
-
-  /**
-   * Marks a lesson as complete
-   */
-  const markComplete = useCallback(
-    (courseId: string, lessonId: string, contentType: ContentType): void => {
-      // Update local state immediately
-      storeUpdateProgress(lessonId, {
-        courseId,
-        contentType,
-        isCompleted: true,
-        progressPercentage: 100,
-        lastUpdated: Date.now(),
-      });
-
-      // Sync with backend if enrolled and sync is enabled
-      if (isEnrolled && syncEnabled) {
-        apiClientRef.current.markLessonComplete(courseId, lessonId);
-      }
-    },
-    [isEnrolled, storeUpdateProgress, syncEnabled]
-  );
-
-  /**
-   * Marks a lesson as incomplete
-   */
-  const markIncomplete = useCallback(
-    (courseId: string, lessonId: string, contentType: ContentType): void => {
-      // Update local state immediately
-      storeUpdateProgress(lessonId, {
-        courseId,
-        contentType,
-        isCompleted: false,
-        progressPercentage: 0,
-        lastUpdated: Date.now(),
-      });
-
-      // Sync with backend if enrolled and sync is enabled
-      if (isEnrolled && syncEnabled) {
-        apiClientRef.current.queueProgressUpdate(courseId, lessonId, {
-          lessonId,
-          isCompleted: false,
-          progressPercentage: 0,
-        });
-      }
-    },
-    [isEnrolled, storeUpdateProgress, syncEnabled]
+    [isEnrolled, storeUpdateProgress]
   );
 
   /**
@@ -137,8 +95,6 @@ export function useProgressCore(options: ProgressManagerOptions = {}) {
 
   return {
     updateProgress,
-    markComplete,
-    markIncomplete,
     getProgressData,
     processQueue,
     cleanup,

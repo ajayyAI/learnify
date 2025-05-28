@@ -49,27 +49,14 @@ export interface ProgressContextValue {
 
   // Progress management
   /**
-   * Toggle completion status for a lesson
-   */
-  readonly toggleCompletion: (lessonId: string, isCompleted: boolean) => void;
-
-  /**
-   * Mark a lesson as complete
-   */
-  readonly markComplete: (lessonId: string, contentType: ContentType) => void;
-
-  /**
-   * Mark a lesson as incomplete
-   */
-  readonly markIncomplete: (lessonId: string, contentType: ContentType) => void;
-
-  /**
    * Update progress for a lesson
    */
   readonly updateProgress: (
     lessonId: string,
     contentType: ContentType,
-    progressPercentage: number
+    progressPercentage: number,
+    lastPositionSeconds: number,
+    durationSeconds: number
   ) => void;
 
   /**
@@ -108,15 +95,8 @@ const defaultContextValue: ProgressContextValue = {
 
   // Progress management defaults
   // biome-ignore lint/suspicious/noEmptyBlockStatements: <explanation>
-  toggleCompletion: () => {},
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: <explanation>
-  markComplete: () => {},
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: <explanation>
-  markIncomplete: () => {},
-  // biome-ignore lint/suspicious/noEmptyBlockStatements: <explanation>
   updateProgress: () => {},
-  getProgressCore: () =>
-    useProgressCore({ syncEnabled: false, isEnrolled: false }),
+  getProgressCore: () => useProgressCore({ isEnrolled: false }),
 };
 
 /**
@@ -124,30 +104,6 @@ const defaultContextValue: ProgressContextValue = {
  */
 export const ProgressContext =
   createContext<ProgressContextValue>(defaultContextValue);
-
-/**
- * Helper function to find a lesson in the course structure
- */
-function findLessonInStructure(
-  structure:
-    | {
-        chapters?: Array<{
-          lessons: Array<{ id: string; contentType?: ContentType }>;
-        }>;
-      }
-    | null
-    | undefined,
-  lessonId: string
-) {
-  if (!structure?.chapters) return null;
-
-  for (const chapter of structure.chapters) {
-    const lesson = chapter.lessons.find((l) => l.id === lessonId);
-    if (lesson) return lesson;
-  }
-
-  return null;
-}
 
 /**
  * Props for the ProgressProvider component
@@ -160,14 +116,6 @@ export interface ProgressProviderProps {
   readonly isEnrolled: boolean;
   readonly navigation: NavigationProps;
   readonly fullscreen: FullscreenProps;
-  readonly courseStructure?: {
-    chapters?: Array<{
-      lessons: Array<{
-        id: string;
-        contentType?: ContentType;
-      }>;
-    }>;
-  } | null;
 }
 
 /**
@@ -181,65 +129,26 @@ export function ProgressProvider({
   isEnrolled,
   navigation,
   fullscreen,
-  courseStructure,
 }: ProgressProviderProps) {
   // Create progress core
   const progressCore = useProgressCore({
-    syncEnabled: isEnrolled,
     isEnrolled,
   });
-
-  // Toggle completion status
-  const toggleCompletion = useCallback(
-    (targetLessonId: string, isCompleted: boolean) => {
-      if (!isEnrolled) return;
-
-      const lesson = findLessonInStructure(courseStructure, targetLessonId);
-      if (!lesson) return;
-
-      const lessonContentType = lesson.contentType || ContentType.DOCUMENT;
-
-      if (isCompleted) {
-        progressCore.markComplete(courseId, targetLessonId, lessonContentType);
-      } else {
-        progressCore.markIncomplete(
-          courseId,
-          targetLessonId,
-          lessonContentType
-        );
-      }
-    },
-    [progressCore, courseId, courseStructure, isEnrolled]
-  );
-
-  // Mark lesson as complete
-  const markComplete = useCallback(
-    (targetLessonId: string, lessonContentType: ContentType) => {
-      if (!isEnrolled) return;
-      progressCore.markComplete(courseId, targetLessonId, lessonContentType);
-    },
-    [progressCore, courseId, isEnrolled]
-  );
-
-  // Mark lesson as incomplete
-  const markIncomplete = useCallback(
-    (targetLessonId: string, lessonContentType: ContentType) => {
-      if (!isEnrolled) return;
-      progressCore.markIncomplete(courseId, targetLessonId, lessonContentType);
-    },
-    [progressCore, courseId, isEnrolled]
-  );
 
   // Update progress
   const updateProgress = useCallback(
     (
       targetLessonId: string,
       lessonContentType: ContentType,
-      progressPercentage: number
+      progressPercentage: number,
+      lastPositionSeconds: number,
+      durationSeconds: number
     ) => {
       if (!isEnrolled) return;
       progressCore.updateProgress(courseId, targetLessonId, lessonContentType, {
         progressPercentage,
+        lastPositionSeconds,
+        durationSeconds,
       });
     },
     [progressCore, courseId, isEnrolled]
@@ -266,9 +175,6 @@ export function ProgressProvider({
       fullscreen,
 
       // Progress management
-      toggleCompletion,
-      markComplete,
-      markIncomplete,
       updateProgress,
       getProgressCore,
     }),
@@ -286,9 +192,6 @@ export function ProgressProvider({
       fullscreen,
 
       // Progress management
-      toggleCompletion,
-      markComplete,
-      markIncomplete,
       updateProgress,
       getProgressCore,
     ]
@@ -343,18 +246,9 @@ export function useLectureContext() {
  * For backward compatibility with existing components
  */
 export function useCourseProgress() {
-  const {
-    toggleCompletion,
-    markComplete,
-    markIncomplete,
-    updateProgress,
-    getProgressCore,
-  } = useProgress();
+  const { updateProgress, getProgressCore } = useProgress();
 
   return {
-    toggleCompletion,
-    markComplete,
-    markIncomplete,
     updateProgress,
     getProgressCore,
   };
