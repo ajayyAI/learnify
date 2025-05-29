@@ -1,7 +1,6 @@
 'use client';
 
 import { UserWidget } from '@/components/global/user-widget';
-import { useCourseWatching } from '@/hooks/course-watching';
 import { useProgressStore } from '@/hooks/course-watching/progress-tracking/store';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
@@ -15,15 +14,10 @@ import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { memo, useMemo } from 'react';
 
-interface LectureNavProps {
-  slug: string;
-}
-
 /**
  * Navigation bar for the lecture viewing experience
  * Optimized with memoization for better performance
  */
-// Progress circle component
 const ProgressCircle = memo(({ percentage }: { percentage: number }) => (
   <div className="h-6 w-6 sm:h-8 sm:w-8">
     <svg
@@ -57,7 +51,6 @@ const ProgressCircle = memo(({ percentage }: { percentage: number }) => (
 
 ProgressCircle.displayName = 'ProgressCircle';
 
-// Progress popover component
 const ProgressPopover = memo(
   ({ completed, total }: { completed: number; total: number }) => (
     <Popover>
@@ -86,52 +79,47 @@ const ProgressPopover = memo(
 
 ProgressPopover.displayName = 'ProgressPopover';
 
-const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
+interface LectureNavProps {
+  courseTitle?: string;
+}
+
+/**
+ * Standalone navigation bar that doesn't depend on CourseWatchingContext
+ * This allows it to be used in the parent layout
+ */
+const LectureNav = memo(function LectureNav({
+  courseTitle = 'Course',
+}: LectureNavProps) {
   const { user } = useSession();
-  const { transformedStructure, isLoading, courseDetails } =
-    useCourseWatching(slug);
 
   // Get progress data from the store
   const progressData = useProgressStore((state) => state.progressData);
 
-  // Calculate progress stats based on local store
+  // Calculate progress stats based on local store only
   const { completedLessons, totalLessons, progressPercentage } = useMemo(() => {
-    if (!transformedStructure || isLoading) {
-      return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
-    }
+    // Get all lesson IDs from progress data
+    const lessonIds = Object.keys(progressData);
+    const total = lessonIds.length;
 
-    const total = transformedStructure.totalLessons;
     if (total === 0) {
       return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
     }
 
-    // Count completed lessons using the flattenedLessons array
-    const completed = transformedStructure.flattenedLessons.filter((lesson) => {
-      const progress = progressData[lesson.id];
+    // Count completed lessons
+    const completed = lessonIds.filter((lessonId) => {
+      const progress = progressData[lessonId];
       return progress?.isCompleted || (progress?.progressPercentage ?? 0) >= 95;
     }).length;
 
     // Calculate overall progress percentage
-    const percentage = Math.round((completed / total) * 100);
+    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
 
     return {
       completedLessons: completed,
       totalLessons: total,
       progressPercentage: percentage,
     };
-  }, [transformedStructure, progressData, isLoading]);
-
-  const courseTitle = courseDetails?.title || 'Course';
-
-  if (isLoading) {
-    return (
-      <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
-        <div className="flex items-center gap-5">
-          <LearnifyLogo />
-        </div>
-      </div>
-    );
-  }
+  }, [progressData]);
 
   return (
     <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
@@ -146,7 +134,7 @@ const LectureNav = memo(function LectureNav({ slug }: LectureNavProps) {
         </div>
       </div>
       <div className="flex items-center gap-4">
-        {!isLoading && user && (
+        {user && (
           <div className="flex items-center gap-0">
             <ProgressCircle percentage={progressPercentage} />
             <ProgressPopover

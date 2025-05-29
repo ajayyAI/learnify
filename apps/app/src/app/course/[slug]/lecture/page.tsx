@@ -3,7 +3,7 @@ import { getCourseStructure } from '@/services';
 import { getQueryClient } from '@/utils/get-query-client';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import LoadingSkelton from './[lectureId]/_components/loading-skelton';
+import LoadingSkelton from './loading';
 
 /**
  * Main lecture page that redirects to the first lecture

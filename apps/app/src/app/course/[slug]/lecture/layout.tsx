@@ -96,13 +96,20 @@ export default async function LectureLayout({
     },
   });
 
+  // Get course details for the nav bar
+  const courseDetails = queryClient.getQueryData(
+    COURSE_WATCHING_KEYS.details(slug)
+  ) as { title: string } | undefined;
+
+  const courseTitle = courseDetails?.title || 'Course';
+
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <TooltipProvider>
         <div className="flex h-screen flex-col">
           {/* Navigation header */}
           <div className="flex-shrink-0">
-            <LectureNav slug={slug} />
+            <LectureNav courseTitle={courseTitle} />
           </div>
 
           {/* Main content area */}

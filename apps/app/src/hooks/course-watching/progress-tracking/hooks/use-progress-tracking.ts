@@ -51,10 +51,8 @@ export function useProgressTracking({
 
   /* ──────────────────────────────────── video / doc tracking */
 
-  const videoTracking = useVideoTracking({
-    initialProgress: initialProgressDataFromStore,
-    lessonId: lessonId,
-    onProgressUpdate: (
+  const handleVideoProgressUpdate = useCallback(
+    (
       pct: number,
       currentTime: number,
       duration: number,
@@ -62,16 +60,10 @@ export function useProgressTracking({
       timeSpentMs: number,
       segmentsState: WatchedSegmentsState
     ) => {
-      // Only skip updates if content is already completed locally AND the progress is less than current
-      // This ensures we respect both API and local completion status
       const isAlreadyCompleted =
         initialProgressDataFromStore?.isCompleted ||
         (initialProgressDataFromStore?.progressPercentage || 0) >= 100;
 
-      // Allow updates if:
-      // 1. Content is not completed yet
-      // 2. New progress is 100% (to ensure completion is recorded)
-      // 3. New progress is higher than current (to ensure progress advances)
       const shouldUpdate =
         !isAlreadyCompleted ||
         pct >= 100 ||
@@ -81,19 +73,13 @@ export function useProgressTracking({
         return;
       }
 
-      const clampedPct = Math.min(Math.max(0, pct), 100); // Ensure 0-100 range
-
-      // Update local state
+      const clampedPct = Math.min(Math.max(0, pct), 100);
       setProgress(clampedPct);
-
-      // Update store and API
       progressCore.updateProgress(courseId, lessonId, contentType, {
         progressPercentage: clampedPct,
         lastPositionSeconds: currentTime,
         durationSeconds: duration,
       });
-
-      // Optimistically update local store
       storeUpdateProgressOptimistic(lessonId, {
         progressPercentage: clampedPct,
         isCompleted: clampedPct >= 100,
@@ -102,25 +88,32 @@ export function useProgressTracking({
         watchedSegments: segmentsState,
         timeSpentMs,
       });
-
       lastCoreWriteRef.current = Date.now();
     },
+    [
+      initialProgressDataFromStore?.isCompleted,
+      initialProgressDataFromStore?.progressPercentage,
+      progressCore,
+      storeUpdateProgressOptimistic,
+      courseId,
+      lessonId,
+      contentType,
+    ]
+  );
+
+  const videoTracking = useVideoTracking({
+    initialProgress: initialProgressDataFromStore,
+    lessonId: lessonId,
+    onProgressUpdate: handleVideoProgressUpdate,
     autoStart,
   });
 
-  const documentTracking = useDocumentTracking({
-    initialProgress: initialProgressDataFromStore,
-    onProgressUpdate: (pct, duration) => {
-      // Only skip updates if content is already completed locally AND the progress is less than current
-      // This ensures we respect both API and local completion status
+  const handleDocumentProgressUpdate = useCallback(
+    (pct: number, duration: number) => {
       const isAlreadyCompleted =
         initialProgressDataFromStore?.isCompleted ||
         (initialProgressDataFromStore?.progressPercentage || 0) >= 100;
 
-      // Allow updates if:
-      // 1. Content is not completed yet
-      // 2. New progress is 100% (to ensure completion is recorded)
-      // 3. New progress is higher than current (to ensure progress advances)
       const shouldUpdate =
         !isAlreadyCompleted ||
         pct >= 100 ||
@@ -130,26 +123,33 @@ export function useProgressTracking({
         return;
       }
 
-      const clampedPct = Math.min(Math.max(0, pct), 100); // Ensure 0-100 range
-
-      // Update local state
+      const clampedPct = Math.min(Math.max(0, pct), 100);
       setProgress(clampedPct);
-
-      // Update store and API
       progressCore.updateProgress(courseId, lessonId, contentType, {
         progressPercentage: clampedPct,
         lastPositionSeconds: 0, // Documents don't have a position
         durationSeconds: duration,
       });
-
-      // Optimistically update local store
       storeUpdateProgressOptimistic(lessonId, {
         progressPercentage: clampedPct,
         isCompleted: clampedPct >= 100,
       });
-
       lastCoreWriteRef.current = Date.now();
     },
+    [
+      initialProgressDataFromStore?.isCompleted,
+      initialProgressDataFromStore?.progressPercentage,
+      progressCore,
+      storeUpdateProgressOptimistic,
+      courseId,
+      lessonId,
+      contentType,
+    ]
+  );
+
+  const documentTracking = useDocumentTracking({
+    initialProgress: initialProgressDataFromStore,
+    onProgressUpdate: handleDocumentProgressUpdate,
     enabled: contentType === ContentType.DOCUMENT,
   });
 

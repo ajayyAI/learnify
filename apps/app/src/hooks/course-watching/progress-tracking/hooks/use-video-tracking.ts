@@ -314,6 +314,10 @@ export function useVideoTracking({
     };
   });
 
+  const getWatchedSegmentsStateStable = useStableCallback(
+    () => segmentsTrackerRef.current.getState() as WatchedSegmentsState
+  );
+
   return {
     playerRef,
     isPlaying,
@@ -324,8 +328,7 @@ export function useVideoTracking({
     resumeOptions,
     getCurrentState,
     handleEnded,
-    getWatchedSegmentsState: () =>
-      segmentsTrackerRef.current.getState() as WatchedSegmentsState,
+    getWatchedSegmentsState: getWatchedSegmentsStateStable,
     resetVideoSegments,
   } as const;
 }

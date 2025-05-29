@@ -1,7 +1,7 @@
 'use client';
 
 import { ContentType } from '@learnify/types';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DOCUMENT_AUTO_COMPLETE_MS } from '../constants';
 import type {
   DocumentProgressData,
@@ -115,11 +115,14 @@ export function useDocumentTracking({
   }, []);
 
   // Create document props object
-  const documentProps: DocumentViewerProps = {
-    ref: containerRef,
-    onScroll: handleScroll,
-    onVisibilityChange: handleVisibilityChange,
-  };
+  const documentProps: DocumentViewerProps = useMemo(
+    () => ({
+      ref: containerRef,
+      onScroll: handleScroll,
+      onVisibilityChange: handleVisibilityChange,
+    }),
+    [handleScroll, handleVisibilityChange]
+  );
 
   return {
     containerRef,

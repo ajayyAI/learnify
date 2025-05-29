@@ -1,6 +1,6 @@
 'use client';
 
-import { useCourseWatching } from '@/hooks/course-watching';
+import { useCourseWatchingCtx } from '@/providers/course-watching-provider';
 import { useLectureUIStore } from '@/store/lecture';
 import { formatDuration, getVideoSectionTotalDuration } from '@/utils';
 import {
@@ -15,11 +15,9 @@ import { cn } from '@learnify/design-system/lib/utils';
 import type { LessonSummary } from '@learnify/types/dist/course/watching';
 import { X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo } from 'react';
-import { ScrollbarStyles } from '../scrollbar-styles';
 import { LectureItem } from './lecture-item';
 
 interface LectureSidebarProps {
-  slug: string;
   activeLectureId: string;
   onLectureChange: (lectureId: string) => void;
   onClose?: () => void;
@@ -154,6 +152,11 @@ const Chapter = memo(function Chapter({
     [onLectureChange]
   );
 
+  const handleLectureClick = useCallback(
+    (id: string) => handleLectureChange(id),
+    [handleLectureChange]
+  );
+
   return (
     <AccordionItem
       key={chapter.id}
@@ -175,7 +178,7 @@ const Chapter = memo(function Chapter({
             lesson={lesson}
             lessonNumber={lessonSequence.get(lesson.id) || 0}
             isActive={lesson.id === activeLectureId}
-            onClick={() => handleLectureChange(lesson.id)}
+            onClick={handleLectureClick}
           />
         ))}
       </AccordionContent>
@@ -183,17 +186,14 @@ const Chapter = memo(function Chapter({
   );
 });
 
-// Using the unified ScrollbarStyles component instead of a sidebar-specific one
-
 // Main lecture sidebar component
 export const LectureSidebar = memo(function LectureSidebar({
-  slug,
   activeLectureId,
   onLectureChange,
   onClose,
 }: LectureSidebarProps) {
   // Use the optimized course watching hook with transformed structure
-  const { transformedStructure, isLoading, error } = useCourseWatching(slug);
+  const { transformedStructure, isLoading, error } = useCourseWatchingCtx();
 
   // Find the active chapter ID using the lessonMap from transformedStructure
   const activeChapterId = useMemo(() => {
@@ -225,15 +225,11 @@ export const LectureSidebar = memo(function LectureSidebar({
 
   // Calculate sequential lesson numbers using the flattenedLessons
   const lessonSequence = useMemo(() => {
-    if (!transformedStructure?.flattenedLessons)
-      return new Map<string, number>();
-
-    const sequenceMap = new Map<string, number>();
-    transformedStructure.flattenedLessons.forEach((lesson, index) => {
-      sequenceMap.set(lesson.id, index + 1);
+    const sequence = new Map<string, number>();
+    transformedStructure?.flattenedLessons?.forEach((lesson, index) => {
+      sequence.set(lesson.id, index + 1);
     });
-
-    return sequenceMap;
+    return sequence;
   }, [transformedStructure?.flattenedLessons]);
 
   // Show loading state
@@ -249,8 +245,7 @@ export const LectureSidebar = memo(function LectureSidebar({
   return (
     <div className="flex h-full flex-col bg-background">
       <SidebarHeader onClose={onClose} />
-
-      <div className="sidebar-scrollbar flex-1 overflow-y-auto">
+      <div className="sidebar-scrollbar scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border flex-1 overflow-y-auto">
         <Accordion
           type="multiple"
           value={openSections}
@@ -270,7 +265,6 @@ export const LectureSidebar = memo(function LectureSidebar({
           ))}
         </Accordion>
       </div>
-      <ScrollbarStyles variant="dark" width={8} />
     </div>
   );
 });

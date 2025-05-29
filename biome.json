@@ -24,10 +24,21 @@
     "lineWidth": 80,
     "ignore": []
   },
+  "css": {
+    "parser": {
+      "cssModules": true
+    }
+  },
   "linter": {
     "enabled": true,
     "rules": {
       "all": true,
+      "nursery": {
+        "noUnknownPseudoClass": "off",
+        "noCommonJs": "off",
+        "noEnum": "off",
+        "noNestedTernary": "off"
+      },
       "correctness": {
         "noNodejsModules": "off"
       },
@@ -38,11 +49,6 @@
       "style": {
         "useNamingConvention": "off",
         "useBlockStatements": "off"
-      },
-      "nursery": {
-        "noCommonJs": "off",
-        "noEnum": "off",
-        "noNestedTernary": "off"
       },
       "complexity": {
         "noForEach": "off"

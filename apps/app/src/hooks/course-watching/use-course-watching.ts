@@ -66,10 +66,14 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
 
   // Set initial lecture if needed
   useEffect(() => {
-    if (!navigation.activeLectureId && initialLectureId) {
+    if (initialLectureId && navigation.activeLectureId !== initialLectureId) {
       navigation.setActiveLectureId(initialLectureId);
     }
-  }, [navigation, initialLectureId]);
+  }, [
+    initialLectureId,
+    navigation.activeLectureId,
+    navigation.setActiveLectureId,
+  ]);
 
   // Combine loading and error states
   const error = structureResult.error || detailsResult.error;

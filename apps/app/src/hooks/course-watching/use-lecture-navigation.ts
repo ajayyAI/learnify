@@ -68,18 +68,31 @@ export const useLectureNavigation = (
     [activeLectureId, router, slug]
   );
 
-  return {
-    activeLectureId,
-    setActiveLectureId,
-    currentLecture,
-    previousLectureId,
-    nextLectureId,
-    hasPrevious: previousLectureId !== null,
-    hasNext: nextLectureId !== null,
-    handleLectureChange,
-    isNavigating,
-    prevLessonSummary,
-    nextLessonSummary,
-    totalLessons: transformedStructure?.totalLessons || 0,
-  };
+  return useMemo(
+    () => ({
+      activeLectureId,
+      setActiveLectureId,
+      currentLecture,
+      previousLectureId,
+      nextLectureId,
+      hasPrevious: previousLectureId !== null,
+      hasNext: nextLectureId !== null,
+      handleLectureChange,
+      isNavigating,
+      prevLessonSummary,
+      nextLessonSummary,
+      totalLessons: transformedStructure?.totalLessons || 0,
+    }),
+    [
+      activeLectureId,
+      currentLecture,
+      previousLectureId,
+      nextLectureId,
+      handleLectureChange,
+      isNavigating,
+      prevLessonSummary,
+      nextLessonSummary,
+      transformedStructure,
+    ]
+  );
 };
