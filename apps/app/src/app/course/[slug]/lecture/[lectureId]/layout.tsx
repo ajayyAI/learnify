@@ -1,5 +1,6 @@
 'use client';
 
+import { Footer } from '@/components/global/footer';
 import { ProgressProvider } from '@/hooks/course-watching/progress-tracking';
 import { CourseCompletionProvider } from '@/providers/course-completion-provider';
 import {
@@ -125,6 +126,7 @@ function LectureLayoutContent({ children }: { children: ReactNode }) {
             )}
           >
             {children}
+            <Footer />
           </div>
 
           {/* Mobile sidebar toggle button - Only visible on mobile when sidebar is closed */}

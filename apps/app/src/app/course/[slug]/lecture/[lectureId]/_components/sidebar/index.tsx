@@ -223,14 +223,9 @@ export const LectureSidebar = memo(function LectureSidebar({
     [setOpenSections]
   );
 
-  // Calculate sequential lesson numbers using the flattenedLessons
-  const lessonSequence = useMemo(() => {
-    const sequence = new Map<string, number>();
-    transformedStructure?.flattenedLessons?.forEach((lesson, index) => {
-      sequence.set(lesson.id, index + 1);
-    });
-    return sequence;
-  }, [transformedStructure?.flattenedLessons]);
+  // Use the pre-computed lesson sequence from transformedStructure
+  const lessonSequence =
+    transformedStructure?.lessonSequence || new Map<string, number>();
 
   // Show loading state
   if (isLoading) {

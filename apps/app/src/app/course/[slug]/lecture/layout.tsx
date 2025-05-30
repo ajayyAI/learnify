@@ -3,6 +3,7 @@ import { getCourseDetails, getCourseStructure } from '@/services';
 import { getQueryClient } from '@/utils/get-query-client';
 import { TooltipProvider } from '@learnify/design-system/components/ui/tooltip';
 import { createMetadata } from '@learnify/seo/metadata';
+import type { CourseStructure } from '@learnify/types';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
@@ -96,12 +97,17 @@ export default async function LectureLayout({
     },
   });
 
-  // Get course details for the nav bar
+  // Get course details and structure for the nav bar
   const courseDetails = queryClient.getQueryData(
     COURSE_WATCHING_KEYS.details(slug)
-  ) as { title: string } | undefined;
+  ) as { title: string; id: string } | undefined;
+
+  const courseStructure = queryClient.getQueryData(
+    COURSE_WATCHING_KEYS.structure(slug)
+  ) as CourseStructure | undefined;
 
   const courseTitle = courseDetails?.title || 'Course';
+  const courseId = courseDetails?.id;
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
@@ -109,7 +115,29 @@ export default async function LectureLayout({
         <div className="flex h-screen flex-col">
           {/* Navigation header */}
           <div className="flex-shrink-0">
-            <LectureNav courseTitle={courseTitle} />
+            <LectureNav
+              courseTitle={courseTitle}
+              courseId={courseId}
+              transformedStructure={
+                courseStructure
+                  ? {
+                      totalLessons: courseStructure.chapters.reduce(
+                        (sum, chapter) => sum + chapter.lessons.length,
+                        0
+                      ),
+                      flattenedLessons: courseStructure.chapters.flatMap(
+                        (chapter) =>
+                          chapter.lessons.map((lesson) => ({
+                            ...lesson,
+                            chapterId: chapter.id,
+                            chapterTitle: chapter.title,
+                            globalIndex: 0,
+                          }))
+                      ),
+                    }
+                  : undefined
+              }
+            />
           </div>
 
           {/* Main content area */}

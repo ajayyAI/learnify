@@ -21,6 +21,7 @@ export interface TransformedCourseStructure {
   lessonMap: Map<string, TransformedLesson>;
   chapterMap: Map<string, TransformedChapter>;
   totalLessons: number;
+  lessonSequence: Map<string, number>;
 }
 
 export function useTransformedCourseStructure(
@@ -70,12 +71,19 @@ export function useTransformedCourseStructure(
       return transformedChapter;
     });
 
+    // Create lesson sequence map
+    const lessonSequence = new Map<string, number>();
+    flattenedLessons.forEach((lesson, index) => {
+      lessonSequence.set(lesson.id, index + 1);
+    });
+
     return {
       chapters,
       flattenedLessons,
       lessonMap,
       chapterMap,
       totalLessons: flattenedLessons.length,
+      lessonSequence,
     };
   }, [structure]);
 }

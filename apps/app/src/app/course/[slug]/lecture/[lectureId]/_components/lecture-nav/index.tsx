@@ -1,7 +1,7 @@
 'use client';
 
 import { UserWidget } from '@/components/global/user-widget';
-import { useProgressStore } from '@/hooks/course-watching/progress-tracking/store';
+import { useCourseProgressStats } from '@/hooks/course-watching/progress-tracking/hooks/use-course-progress-stats';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
 import { Button } from '@learnify/design-system/components/ui/button';
@@ -12,7 +12,15 @@ import {
 } from '@learnify/design-system/components/ui/popover';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
+
+export interface CourseProgress {
+  completedLessons: number;
+  totalLessons: number;
+  progressPercentage: number;
+}
+
+// Note: useCourseProgressStats is now imported from the progress-tracking module
 
 /**
  * Navigation bar for the lecture viewing experience
@@ -81,6 +89,9 @@ ProgressPopover.displayName = 'ProgressPopover';
 
 interface LectureNavProps {
   courseTitle?: string;
+  courseId?: string;
+  // biome-ignore  lint/suspicious/noExplicitAny: <no explanation>
+  transformedStructure?: any;
 }
 
 /**
@@ -89,37 +100,14 @@ interface LectureNavProps {
  */
 const LectureNav = memo(function LectureNav({
   courseTitle = 'Course',
+  courseId,
+  transformedStructure,
 }: LectureNavProps) {
   const { user } = useSession();
 
-  // Get progress data from the store
-  const progressData = useProgressStore((state) => state.progressData);
-
-  // Calculate progress stats based on local store only
-  const { completedLessons, totalLessons, progressPercentage } = useMemo(() => {
-    // Get all lesson IDs from progress data
-    const lessonIds = Object.keys(progressData);
-    const total = lessonIds.length;
-
-    if (total === 0) {
-      return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
-    }
-
-    // Count completed lessons
-    const completed = lessonIds.filter((lessonId) => {
-      const progress = progressData[lessonId];
-      return progress?.isCompleted || (progress?.progressPercentage ?? 0) >= 95;
-    }).length;
-
-    // Calculate overall progress percentage
-    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-    return {
-      completedLessons: completed,
-      totalLessons: total,
-      progressPercentage: percentage,
-    };
-  }, [progressData]);
+  // Get progress data using the enhanced hook that considers course structure
+  const { completedLessons, totalLessons, progressPercentage } =
+    useCourseProgressStats(courseId, transformedStructure);
 
   return (
     <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
