@@ -105,6 +105,7 @@
   transition: background-color 0.2s ease;
 }
 
+/* biome-ignore lint/nursery/noUnknownPseudoClass: Vendor-prefixed pseudo-class for WebKit scrollbar */
 .content-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: rgba(100, 100, 100, 0.4);
 }
@@ -125,6 +126,7 @@
   transition: background-color 0.2s ease;
 }
 
+/* biome-ignore lint/nursery/noUnknownPseudoClass: Vendor-prefixed pseudo-class for WebKit scrollbar */
 .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: rgba(255, 255, 255, 0.2);
 }
