@@ -3,25 +3,6 @@ import { Skeleton } from '@learnify/design-system/components/ui/skeleton';
 const LoadingSkelton = () => {
   return (
     <div className="flex flex-1 flex-col">
-      {/* Navbar */}
-      <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
-        <div className="flex items-center gap-5">
-          <Skeleton className="h-8 w-32 rounded-md" /> {/* Logo */}
-          <Skeleton className="hidden h-5 w-40 rounded-md sm:block" />{' '}
-          {/* Course Title */}
-        </div>
-        <div className="flex items-center gap-4">
-          {/* Progress Circle */}
-          <div className="flex items-center gap-0">
-            <Skeleton className="h-6 w-6 rounded-full sm:h-8 sm:w-8" />
-            <Skeleton className="ml-1 h-6 w-20 rounded-md" />{' '}
-            {/* Progress Text */}
-          </div>
-          {/* User Avatar */}
-          <Skeleton className="h-8 w-8 rounded-full" />
-        </div>
-      </div>
-
       <div className="relative flex flex-1 overflow-hidden">
         {/* Main Content */}
         <div className="relative flex-1 overflow-auto content-scrollbar">

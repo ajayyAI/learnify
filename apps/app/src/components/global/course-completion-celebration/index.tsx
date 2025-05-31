@@ -1,17 +1,11 @@
 'use client';
 
+import { LearnifyLogo } from '@/icons/learnify-logo';
 import { Button } from '@learnify/design-system/components/ui/button';
 import { cn } from '@learnify/design-system/lib/utils';
 import { X } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import {
-  type JSX,
-  memo,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type JSX, memo, useEffect, useRef, useState } from 'react';
 
 interface CourseCompletionCelebrationProps {
   courseTitle: string;
@@ -24,99 +18,6 @@ const Confetti = dynamic(
   () => import('react-confetti').then((mod) => mod.default),
   { ssr: false }
 );
-
-const CelebrationContent = memo(
-  ({
-    courseTitle,
-    onClose,
-    onViewCertificate,
-    onAnimationComplete,
-    isExiting,
-  }: {
-    courseTitle: string;
-    onClose: () => void;
-    onViewCertificate?: () => void;
-    onAnimationComplete: () => void;
-    isExiting: boolean;
-  }) => {
-    useEffect(() => {
-      const timer = setTimeout(onAnimationComplete, 100);
-      return () => clearTimeout(timer);
-    }, [onAnimationComplete]);
-
-    return (
-      <div
-        className={cn(
-          'relative mx-4 max-w-md rounded-xl bg-background p-6 shadow-lg transition-all duration-500',
-          isExiting ? 'scale-95 opacity-0' : 'scale-100 opacity-100'
-        )}
-      >
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute top-2 right-2 h-8 w-8 rounded-full"
-          onClick={onClose}
-          aria-label="Close celebration"
-        >
-          <X className="h-4 w-4" />
-        </Button>
-
-        <div className="mb-4 flex justify-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-purple-600 to-purple-400">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-10 w-10 text-white"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-label="Success checkmark"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          </div>
-        </div>
-
-        <h2 className="mb-2 text-center font-bold text-2xl">
-          Congratulations!
-        </h2>
-
-        <p className="mb-6 text-center text-muted-foreground">
-          You've successfully completed{' '}
-          <span className="font-semibold text-foreground">{courseTitle}</span>.
-          Your dedication and hard work have paid off!
-        </p>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button
-            className={cn(
-              'flex-1 bg-gradient-to-r from-purple-600 to-purple-400 text-white',
-              'hover:from-purple-700 hover:to-purple-500'
-            )}
-            onClick={onClose}
-          >
-            Continue Learning
-          </Button>
-
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={onViewCertificate || onClose}
-          >
-            View Certificate
-          </Button>
-        </div>
-      </div>
-    );
-  }
-);
-
-CelebrationContent.displayName = 'CelebrationContent';
 
 export const CourseCompletionCelebration = memo(
   ({
@@ -184,12 +85,6 @@ export const CourseCompletionCelebration = memo(
       }
     }, [show, isVisible, isExiting]);
 
-    const handleAnimationComplete = useCallback(() => {
-      if (!show || isExiting) {
-        setShowConfetti(false);
-      }
-    }, [show, isExiting]);
-
     // Don't render anything if not visible and no confetti
     if (!isVisible && !showConfetti) return null;
 
@@ -204,9 +99,11 @@ export const CourseCompletionCelebration = memo(
           <Confetti
             width={dimensions.width}
             height={dimensions.height}
-            recycle={show}
-            numberOfPieces={show ? 500 : 0}
+            recycle={false}
+            numberOfPieces={500}
             gravity={0.15}
+            wind={0.01}
+            friction={0.99}
             colors={[
               '#6e2fdc',
               '#af5bf7',
@@ -215,18 +112,71 @@ export const CourseCompletionCelebration = memo(
               '#34d399',
               '#60a5fa',
             ]}
-            onConfettiComplete={() => setShowConfetti(show)}
           />
         )}
 
         {isVisible && (
-          <CelebrationContent
-            courseTitle={courseTitle}
-            onClose={onClose}
-            onViewCertificate={onViewCertificate}
-            onAnimationComplete={handleAnimationComplete}
-            isExiting={isExiting}
-          />
+          <div
+            className={cn(
+              'relative mx-4 max-w-md rounded-xl bg-background p-6 shadow-lg transition-all duration-500',
+              isExiting ? 'scale-95 opacity-0' : 'scale-100 opacity-100',
+              'border border-border',
+              'dark:border-border dark:bg-background'
+            )}
+          >
+            <div className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br from-[rgba(110,47,220,0.08)] to-transparent opacity-50" />
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-2 right-2 h-8 w-8 rounded-full"
+              onClick={onClose}
+              aria-label="Close celebration"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+
+            <div className="mb-4 flex justify-center">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800">
+                <LearnifyLogo
+                  className="h-10 w-10"
+                  aria-label="Learnify achievement"
+                />
+              </div>
+            </div>
+
+            <h2 className="mb-2 text-center font-bold text-2xl">
+              Congratulations!
+            </h2>
+
+            <p className="mb-6 text-center text-muted-foreground">
+              You've successfully completed{' '}
+              <span className="font-semibold text-foreground">
+                {courseTitle}
+              </span>
+              . Your dedication and hard work have paid off!
+            </p>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button
+                className={cn(
+                  'flex-1 bg-gradient-to-r from-purple-600 to-purple-400 text-white',
+                  'hover:from-purple-700 hover:to-purple-500'
+                )}
+                onClick={onClose}
+              >
+                Continue Learning
+              </Button>
+
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={onViewCertificate || onClose}
+              >
+                View Certificate
+              </Button>
+            </div>
+          </div>
         )}
       </div>
     );

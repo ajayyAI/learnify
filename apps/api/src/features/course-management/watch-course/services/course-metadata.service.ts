@@ -69,10 +69,8 @@ export class CourseMetadataService {
     }
 
     // Check user enrollment and access status
-    const accessStatus = await this.accessControlService.determineAccessStatus(
-      course.id,
-      userId,
-    );
+    const { accessStatus } =
+      await this.accessControlService.determineAccessStatus(course.id, userId);
 
     return {
       id: course.id,
@@ -169,10 +167,8 @@ export class CourseMetadataService {
       thumbnailUrl = getThumbnailUrl(course.thumbnail, this.configService);
     }
 
-    const accessStatus = await this.accessControlService.determineAccessStatus(
-      course.id,
-      userId,
-    );
+    const { accessStatus, enrollment } =
+      await this.accessControlService.determineAccessStatus(course.id, userId);
 
     // Get counts directly from the database for better performance
     const [chapterCount, videoLessonData, documentLessonCount] =
@@ -240,6 +236,7 @@ export class CourseMetadataService {
       documentLessonCount,
       totalVideoSeconds: videoLessonData._sum?.durationSeconds || 0,
       accessStatus,
+      enrollment,
     };
   }
 }

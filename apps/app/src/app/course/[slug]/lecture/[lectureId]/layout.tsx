@@ -35,6 +35,7 @@ function LectureLayoutContent({ children }: { children: ReactNode }) {
     // Course data
     courseDetails,
     accessStatus,
+    transformedStructure,
 
     // Navigation utilities
     handleLectureChange,
@@ -109,6 +110,8 @@ function LectureLayoutContent({ children }: { children: ReactNode }) {
       courseId={courseDetails.id}
       courseTitle={courseDetails.title}
       isEnrolled={accessStatus === CourseAccessStatus.ENROLLED}
+      enrollment={courseDetails?.enrollment}
+      transformedStructure={transformedStructure}
     >
       <ProgressProvider
         courseId={courseDetails.id}

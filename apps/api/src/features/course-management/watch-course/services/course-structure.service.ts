@@ -85,10 +85,8 @@ export class CourseStructureService {
     }
 
     // Determine access status
-    const accessStatus = await this.accessControlService.determineAccessStatus(
-      course.id,
-      userId,
-    );
+    const { accessStatus } =
+      await this.accessControlService.determineAccessStatus(course.id, userId);
     const isEnrolled = accessStatus === CourseAccessStatus.ENROLLED;
 
     // Fetch enrollment data if user is enrolled

@@ -1,3 +1,4 @@
+import type { EnrollmentStatus } from '../enrollment';
 import type { ContentType, CourseLevel, PublishStatus } from './course';
 
 /**
@@ -63,6 +64,14 @@ export interface CourseDetails {
   documentLessonCount: number;
   totalVideoSeconds: number;
   accessStatus: CourseAccessStatus;
+  enrollment?: {
+    id: string;
+    status: EnrollmentStatus;
+    progressPercentage: number;
+    lastLessonId: string | null;
+    enrolledAt: string;
+    completedAt: string | null;
+  };
 }
 
 /**

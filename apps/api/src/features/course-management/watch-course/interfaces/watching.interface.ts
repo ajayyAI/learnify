@@ -1,4 +1,9 @@
-import { ContentType, CourseLevel, PublishStatus } from "@prisma/client";
+import {
+  ContentType,
+  CourseLevel,
+  Enrollment,
+  PublishStatus,
+} from "@prisma/client";
 
 /**
  * Course access status enum
@@ -75,6 +80,7 @@ export interface CourseDetails {
   documentLessonCount: number;
   totalVideoSeconds: number;
   accessStatus: CourseAccessStatus;
+  enrollment?: Partial<Enrollment>;
 }
 
 /**

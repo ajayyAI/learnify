@@ -1,6 +1,6 @@
 import { PrismaService } from "@/infrastructure/prisma/prisma.service";
 import { Injectable } from "@nestjs/common";
-import { EnrollmentStatus } from "@prisma/client";
+import { Enrollment, EnrollmentStatus } from "@prisma/client";
 import {
   CourseAccessStatus,
   LessonAccessStatus,
@@ -22,9 +22,15 @@ export class AccessControlService {
   async determineAccessStatus(
     courseId: string,
     userId?: string,
-  ): Promise<CourseAccessStatus> {
+  ): Promise<{
+    accessStatus: CourseAccessStatus;
+    enrollment: Partial<Enrollment> | null;
+  }> {
     if (!userId) {
-      return CourseAccessStatus.NOT_ENROLLED;
+      return {
+        accessStatus: CourseAccessStatus.NOT_ENROLLED,
+        enrollment: null,
+      };
     }
 
     // Optimize query to only select id field since we only need to check existence
@@ -36,12 +42,20 @@ export class AccessControlService {
           in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED],
         },
       },
-      select: { id: true },
+      select: {
+        id: true,
+        status: true,
+        progressPercentage: true,
+        lastLessonId: true,
+        enrolledAt: true,
+        completedAt: true,
+      },
     });
 
-    return enrollment
+    const accessStatus = enrollment
       ? CourseAccessStatus.ENROLLED
       : CourseAccessStatus.NOT_ENROLLED;
+    return { accessStatus, enrollment };
   }
 
   /**

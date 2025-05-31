@@ -1,11 +1,13 @@
 'use client';
-
+import { useCourseProgressStats } from '@/hooks/course-watching/progress-tracking/hooks/use-course-progress-stats';
 import { useCelebratedCoursesStore } from '@/hooks/course-watching/use-celebrated-courses-store';
-import { useOnLessonCompleted } from '@/hooks/course-watching/use-on-lesson-completed';
-import { useUserCourseProgress } from '@/hooks/course-watching/use-user-progress';
+import { useCourseCompletionSync } from '@/hooks/course-watching/use-course-completion-sync';
+import type { useTransformedCourseStructure } from '@/hooks/course-watching/use-transformed-course-structure';
+import { getUserProgress } from '@/services';
+import type { EnrollmentStatus } from '@learnify/types';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 
 const CourseCompletionCelebration = dynamic(
@@ -24,6 +26,13 @@ type CourseCompletionProviderProps = {
   courseTitle: string;
   children: React.ReactNode;
   isEnrolled?: boolean;
+  enrollment?: {
+    id: string;
+    status: EnrollmentStatus;
+    progressPercentage: number;
+    completedAt: string | null;
+  } | null;
+  transformedStructure?: ReturnType<typeof useTransformedCourseStructure>;
 };
 
 export const CourseCompletionProvider = ({
@@ -31,64 +40,77 @@ export const CourseCompletionProvider = ({
   courseTitle,
   children,
   isEnrolled = false,
+  enrollment = null,
+  transformedStructure,
 }: CourseCompletionProviderProps) => {
   const [showCelebration, setShowCelebration] = useState(false);
+  const [isCheckingCompletion, setIsCheckingCompletion] = useState(false);
   const router = useRouter();
   const autoDismissTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastCallRef = useRef<number>(0);
+  const DEBOUNCE_TIME = 5000;
+  const VERIFICATION_DELAY_MS = 3000;
 
-  // Get the celebrated courses store
   const { hasCelebrated, markCourseAsCelebrated } = useCelebratedCoursesStore();
 
-  const { data: userProgress, refetch: refetchUserProgress } =
-    useUserCourseProgress(courseId, { enabled: isEnrolled && !!courseId });
-
-  // Check if course is completed
-  const isCourseCompleted = useMemo(
-    () => userProgress?.progressPercentage === 100,
-    [userProgress]
+  const { completedLessons, totalLessons } = useCourseProgressStats(
+    courseId,
+    transformedStructure
   );
 
-  // Auto-dismiss celebration after a set time
-  const CELEBRATION_AUTO_DISMISS_MS = 15000; // 15 seconds
+  useCourseCompletionSync(courseId, enrollment, isEnrolled);
 
-  // Handle course completion
-  useEffect(() => {
-    if (isCourseCompleted && !hasCelebrated(courseId)) {
-      setShowCelebration(true);
-      markCourseAsCelebrated(courseId);
+  const CELEBRATION_AUTO_DISMISS_MS = 15000;
 
-      // Set auto-dismiss timer
-      autoDismissTimerRef.current = setTimeout(() => {
-        setShowCelebration(false);
-      }, CELEBRATION_AUTO_DISMISS_MS);
+  const verifyCompletionWithServer = useCallback(async () => {
+    const now = Date.now();
+    if (
+      now - lastCallRef.current < DEBOUNCE_TIME &&
+      lastCallRef.current !== 0
+    ) {
+      return;
     }
+    lastCallRef.current = now;
 
+    try {
+      setIsCheckingCompletion(true);
+      const response = await getUserProgress(courseId);
+
+      if (
+        response.success &&
+        response.data &&
+        response.data.progressPercentage === 100 &&
+        !hasCelebrated(courseId)
+      ) {
+        setShowCelebration(true);
+        markCourseAsCelebrated(courseId);
+
+        autoDismissTimerRef.current = setTimeout(() => {
+          setShowCelebration(false);
+        }, CELEBRATION_AUTO_DISMISS_MS);
+      }
+    } catch (error) {
+      // Handle error appropriately
+      if (process.env.NODE_ENV === 'development') {
+        // biome-ignore lint/suspicious/noConsole: Error logging
+        console.error('Failed to verify course completion:', error);
+      }
+    } finally {
+      setIsCheckingCompletion(false);
+    }
+  }, [courseId, hasCelebrated, markCourseAsCelebrated]);
+
+  useEffect(() => {
     return () => {
-      // Clear timer on unmount or when dependencies change
       if (autoDismissTimerRef.current) {
         clearTimeout(autoDismissTimerRef.current);
       }
     };
-  }, [isCourseCompleted, courseId, hasCelebrated, markCourseAsCelebrated]);
-
-  // Define a delay constant for refetching progress
-  const REFETCH_PROGRESS_DELAY_MS = 2000; // 2 seconds, adjust as needed
-
-  // Refetch progress when lessons are completed
-  useOnLessonCompleted(courseId, () => {
-    // Introduce a delay before refetching
-    const timerId = setTimeout(() => {
-      refetchUserProgress();
-    }, REFETCH_PROGRESS_DELAY_MS);
-
-    // Clear the timeout if the component unmounts or courseId changes
-    return () => clearTimeout(timerId);
-  });
+  }, []);
 
   const handleCloseCelebration = useCallback(() => {
     setShowCelebration(false);
 
-    // Clear auto-dismiss timer when manually closed
     if (autoDismissTimerRef.current) {
       clearTimeout(autoDismissTimerRef.current);
       autoDismissTimerRef.current = null;
@@ -98,7 +120,6 @@ export const CourseCompletionProvider = ({
   const handleViewCertificate = useCallback(() => {
     setShowCelebration(false);
 
-    // Clear auto-dismiss timer when navigating away
     if (autoDismissTimerRef.current) {
       clearTimeout(autoDismissTimerRef.current);
       autoDismissTimerRef.current = null;
@@ -106,6 +127,37 @@ export const CourseCompletionProvider = ({
 
     router.push('/certificates');
   }, [router]);
+
+  useEffect(() => {
+    if (!isEnrolled || totalLessons === 0 || !courseId) return;
+
+    let verificationTimer: NodeJS.Timeout | null = null;
+
+    if (
+      completedLessons === totalLessons &&
+      totalLessons > 0 &&
+      !hasCelebrated(courseId) &&
+      !isCheckingCompletion
+    ) {
+      verificationTimer = setTimeout(() => {
+        verifyCompletionWithServer();
+      }, VERIFICATION_DELAY_MS);
+    }
+
+    return () => {
+      if (verificationTimer) {
+        clearTimeout(verificationTimer);
+      }
+    };
+  }, [
+    completedLessons,
+    totalLessons,
+    courseId,
+    isEnrolled,
+    hasCelebrated,
+    verifyCompletionWithServer,
+    isCheckingCompletion,
+  ]);
 
   return (
     <>

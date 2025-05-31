@@ -19,6 +19,7 @@ export class ProgressTrackingService {
     courseId: string,
     userId: string,
   ): Promise<UserProgress> {
+    // First, get the enrollment with minimal fields
     const enrollment = await this.prisma.enrollment.findFirst({
       where: {
         userId,
@@ -27,50 +28,53 @@ export class ProgressTrackingService {
       },
       select: {
         id: true,
-        progressPercentage: true,
         lastLessonId: true,
         enrolledAt: true,
         completedAt: true,
         expiresAt: true,
         lastAccessedAt: true,
-        lessonProgress: {
-          select: {
-            isCompleted: true,
-            progressPercentage: true,
-            updatedAt: true,
-          },
-        },
       },
     });
 
     if (!enrollment) throw new NotFoundException("User is not enrolled");
 
-    const totalLessons = await this.prisma.lesson.count({
-      where: {
-        chapter: { courseId },
-        status: PublishStatus.PUBLISHED,
-      },
-    });
+    // Get counts of published lessons and completed lessons
+    const [totalPublishedLessons, completedPublishedLessons] =
+      await Promise.all([
+        this.prisma.lesson.count({
+          where: {
+            chapter: { courseId },
+            status: PublishStatus.PUBLISHED,
+          },
+        }),
+        this.prisma.lessonProgress.count({
+          where: {
+            enrollmentId: enrollment.id,
+            isCompleted: true,
+            lesson: {
+              status: PublishStatus.PUBLISHED,
+            },
+          },
+        }),
+      ]);
 
-    let completedLessons = 0;
-    let totalProgress = 0;
-
-    enrollment.lessonProgress.forEach((p) => {
-      if (p.isCompleted) completedLessons++;
-      totalProgress += p.progressPercentage;
-    });
-
-    const average =
-      enrollment.lessonProgress.length > 0
-        ? Math.round(totalProgress / enrollment.lessonProgress.length)
+    // Calculate accurate progress percentage
+    const progressPercentage =
+      totalPublishedLessons > 0
+        ? Math.min(
+            100,
+            Math.round(
+              (completedPublishedLessons / totalPublishedLessons) * 100,
+            ),
+          )
         : 0;
 
     return {
       enrollmentId: enrollment.id,
       courseId,
-      completedLessons,
-      totalLessons,
-      progressPercentage: enrollment.progressPercentage || average,
+      completedLessons: completedPublishedLessons,
+      totalLessons: totalPublishedLessons,
+      progressPercentage,
       lastAccessedAt: enrollment.lastAccessedAt.toISOString(),
       lastLessonId: enrollment.lastLessonId,
       enrolledAt: enrollment.enrolledAt.toISOString(),
@@ -78,7 +82,6 @@ export class ProgressTrackingService {
       expiresAt: enrollment.expiresAt?.toISOString() || null,
     };
   }
-
   /** Upsert lesson progress, aggregate course, issue certs */
   async upsertProgress(
     userId: string,
@@ -203,24 +206,45 @@ export class ProgressTrackingService {
         });
       }
 
-      // 3b – Re-calculate course aggregate
-      const { _avg } = await tx.lessonProgress.aggregate({
-        where: { enrollmentId: enrollment.id },
-        _avg: { progressPercentage: true },
+      // 3b – Get all published lessons for the course
+      const totalPublishedLessons = await tx.lesson.count({
+        where: {
+          chapter: { courseId: lesson.chapter.courseId },
+          status: PublishStatus.PUBLISHED,
+        },
       });
-      const coursePercent = Math.min(
-        100,
-        Math.round(_avg.progressPercentage ?? 0),
-      );
 
+      // 3c – Get completed lessons for this enrollment
+      const completedLessons = await tx.lessonProgress.count({
+        where: {
+          enrollmentId: enrollment.id,
+          isCompleted: true,
+          lesson: {
+            status: PublishStatus.PUBLISHED,
+          },
+        },
+      });
+
+      // 3d – Calculate course progress percentage
+      const courseProgress =
+        totalPublishedLessons > 0
+          ? Math.min(
+              100,
+              Math.round((completedLessons / totalPublishedLessons) * 100),
+            )
+          : 0;
+
+      // 3e – Determine if course is completed
       const nowCompleted =
-        coursePercent >= PROGRESS_THRESHOLD_PERCENTAGE &&
+        totalPublishedLessons > 0 &&
+        completedLessons === totalPublishedLessons &&
         enrollment.status !== EnrollmentStatus.COMPLETED;
 
+      // 3f – Update enrollment
       await tx.enrollment.update({
         where: { id: enrollment.id },
         data: {
-          progressPercentage: coursePercent,
+          progressPercentage: courseProgress,
           lastLessonId: lessonId,
           lastAccessedAt: new Date(),
           status: nowCompleted

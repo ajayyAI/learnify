@@ -112,10 +112,8 @@ export class LessonDetailsService {
     const courseId = lesson.chapter.courseId;
 
     // Check user enrollment and access status
-    const accessStatus = await this.accessControlService.determineAccessStatus(
-      courseId,
-      userId,
-    );
+    const { accessStatus } =
+      await this.accessControlService.determineAccessStatus(courseId, userId);
     const isEnrolled = accessStatus === CourseAccessStatus.ENROLLED;
     const lessonAccessStatus =
       this.accessControlService.determineLessonAccessStatus(
