@@ -42,3 +42,5 @@ yarn-error.log*
 
 # windsurf rules
 .windsurfrules
+
+tsconfig.tsbuildinfo

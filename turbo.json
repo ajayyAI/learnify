@@ -10,9 +10,11 @@
       "persistent": true          
     },
     "build": {
-      "cache": true,
-      "dependsOn": ["^build", "test"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+     "@learnify/types#build": {
+      "outputs": ["dist/**"]
     },
     "test": {
       "dependsOn": ["^test"]
