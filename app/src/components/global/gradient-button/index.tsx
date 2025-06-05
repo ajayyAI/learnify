@@ -2,15 +2,15 @@
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type React from 'React';
 import type { ButtonHTMLAttributes } from 'react';
+import type { FC } from 'react';
 
 interface GradientButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: 'sm' | 'lg' | 'default' | 'icon' | null | undefined;
   className?: string;
 }
 
-export const GradientButton: React.FC<GradientButtonProps> = ({
+export const GradientButton: FC<GradientButtonProps> = ({
   children,
   size = 'sm',
   className = '',

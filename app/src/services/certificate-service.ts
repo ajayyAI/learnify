@@ -21,11 +21,14 @@ export interface Certificate {
   completionDate: string;
   issuerName: string;
 }
+import { keys } from 'env';
+
+const env = keys();
 // Type alias for immutability
 type ReadonlyCertificate = Readonly<Certificate>;
 
 const CERTIFICATE_BASE_PATH = '/api/v1/certificates';
-const NEXT_PUBLIC_BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
+const NEXT_PUBLIC_BACKEND_URL = env.NEXT_PUBLIC_BACKEND_URL;
 
 /**
  * Get all certificates for the authenticated user

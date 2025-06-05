@@ -6,6 +6,9 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
     },
-    sitemap: new URL('/sitemap.xml', process.env.NEXT_PUBLIC_APP_URL).href,
+    sitemap: new URL(
+      '/sitemap.xml',
+      process.env.NEXT_PUBLIC_APP_URL || 'https://learnify.io'
+    ).href,
   };
 }

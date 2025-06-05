@@ -20,6 +20,7 @@ const sentryConfig = {
 
 // Base Next.js config
 let config: NextConfig = {
+  output: 'standalone',
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
