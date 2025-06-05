@@ -2,40 +2,33 @@ import { Button, Heading, Hr, Section, Text } from '@react-email/components';
 // biome-ignore lint/style/noNamespaceImport: <explanation>
 // biome-ignore lint/correctness/noUnusedImports: <explanation>
 import React from 'react';
-import { BaseTemplate } from './base-template';
+import { BaseTemplate } from './base-template.email';
 
-interface InstructorInviteProps {
+interface VerifyEmailProps {
   url: string;
   name?: string;
-  courseTitle: string;
 }
 
-export const InstructorInviteEmail = ({
-  url,
-  name = '',
-  courseTitle,
-}: InstructorInviteProps) => {
+export const VerifyEmail = ({ url, name = '' }: VerifyEmailProps) => {
   const greeting = name ? `Hi ${name},` : 'Hi there,';
 
   return (
-    <BaseTemplate
-      preview={`You're invited to co-teach "${courseTitle}" on Learnify`}
-    >
-      <Heading style={heading}>
-        You're invited to co-teach "{courseTitle}" on Learnify
-      </Heading>
+    <BaseTemplate preview="Verify your email address for Learnify">
+      <Heading style={heading}>Verify Your Email Address</Heading>
 
       <Text style={text}>{greeting}</Text>
       <Text style={text}>
-        You've been invited to instruct "{courseTitle}" on Learnify.
+        Thanks for signing up for Learnify! Please verify your email address by
+        clicking the button below.
       </Text>
       <Section style={buttonContainer}>
         <Button style={button} href={url}>
-          Accept Invitation
+          Verify Email Address
         </Button>
       </Section>
       <Text style={text}>
-        If you didn't request this invitation, you can safely ignore this email.
+        If you didn't create an account with Learnify, you can safely ignore
+        this email.
       </Text>
 
       <Hr style={divider} />
@@ -98,7 +91,7 @@ const helpText = {
 };
 
 const codeBox = {
-  margin: '0 0 16px',
+  margin: '0 0 32px',
   background: 'rgba(110, 47, 220, 0.05)',
   padding: '12px 16px',
   borderRadius: '8px',
@@ -111,4 +104,4 @@ const codeBox = {
   border: '1px solid rgba(110, 47, 220, 0.1)',
 };
 
-export default InstructorInviteEmail;
+export default VerifyEmail;

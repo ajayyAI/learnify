@@ -3,13 +3,17 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "compilerOptions": {
+    "builder": {
+      "type": "swc",
+      "options": {
+        "extensions": [".js", ".ts", ".jsx", ".tsx"],
+        "swcrcPath": ".swcrc"
+      }
+    },
+    "typeCheck": true,
     "deleteOutDir": true,
     "assets": [
-      {
-        "include": "../public/**/*",
-        "outDir": "dist/public",
-        "watchAssets": true
-      }
+      { "include": "../public/**/*", "outDir": "dist/public", "watchAssets": true }
     ]
   }
 }

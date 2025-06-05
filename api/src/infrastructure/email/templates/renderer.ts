@@ -1,9 +1,9 @@
 import { render } from '@react-email/render';
 import React from 'react';
-import { InstructorInviteEmail } from './instructor-invite-email';
-import { MagicLink } from './magic-link';
-import { ResetPassword } from './reset-password';
-import { VerifyEmail } from './verify-email';
+import { InstructorInviteEmail } from './instructor-invite.email';
+import { MagicLink } from './magic-link.email';
+import { ResetPassword } from './reset-password.email';
+import { VerifyEmail } from './verify-email.email';
 
 export async function renderVerificationEmail(props: {
   url: string;

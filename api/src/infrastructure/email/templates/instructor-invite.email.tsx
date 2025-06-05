@@ -2,33 +2,40 @@ import { Button, Heading, Hr, Section, Text } from '@react-email/components';
 // biome-ignore lint/style/noNamespaceImport: <explanation>
 // biome-ignore lint/correctness/noUnusedImports: <explanation>
 import React from 'react';
-import { BaseTemplate } from './base-template';
+import { BaseTemplate } from './base-template.email';
 
-interface ResetPasswordProps {
+interface InstructorInviteProps {
   url: string;
   name?: string;
+  courseTitle: string;
 }
 
-export const ResetPassword = ({ url, name = '' }: ResetPasswordProps) => {
+export const InstructorInviteEmail = ({
+  url,
+  name = '',
+  courseTitle,
+}: InstructorInviteProps) => {
   const greeting = name ? `Hi ${name},` : 'Hi there,';
 
   return (
-    <BaseTemplate preview="Reset your Learnify password">
-      <Heading style={heading}>Reset Your Password</Heading>
+    <BaseTemplate
+      preview={`You're invited to co-teach "${courseTitle}" on Learnify`}
+    >
+      <Heading style={heading}>
+        You're invited to co-teach "{courseTitle}" on Learnify
+      </Heading>
 
       <Text style={text}>{greeting}</Text>
       <Text style={text}>
-        We received a request to reset your password for your Learnify account.
-        Click the button below to set a new password:
+        You've been invited to instruct "{courseTitle}" on Learnify.
       </Text>
       <Section style={buttonContainer}>
         <Button style={button} href={url}>
-          Reset Password
+          Accept Invitation
         </Button>
       </Section>
       <Text style={text}>
-        If you didn't request a password reset, you can safely ignore this
-        email. Your password will remain unchanged.
+        If you didn't request this invitation, you can safely ignore this email.
       </Text>
 
       <Hr style={divider} />
@@ -38,9 +45,6 @@ export const ResetPassword = ({ url, name = '' }: ResetPasswordProps) => {
         below into your web browser:
       </Text>
       <Text style={codeBox}>{url}</Text>
-      <Text style={securityNote}>
-        This link will expire in 1 hour for security reasons.
-      </Text>
     </BaseTemplate>
   );
 };
@@ -107,11 +111,4 @@ const codeBox = {
   border: '1px solid rgba(110, 47, 220, 0.1)',
 };
 
-const securityNote = {
-  fontSize: '14px',
-  color: '#6b7280',
-  fontStyle: 'italic',
-  margin: '0 0 32px',
-};
-
-export default ResetPassword;
+export default InstructorInviteEmail;
