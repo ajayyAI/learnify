@@ -26,6 +26,9 @@ jobs:
   # Job to detect which services have changes
   detect-changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       api-changed: ${{ steps.changes.outputs.api }}
       app-changed: ${{ steps.changes.outputs.app }}
