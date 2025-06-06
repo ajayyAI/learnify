@@ -60,6 +60,8 @@ jobs:
       id-token: write
       security-events: write
       actions: read 
+    outputs:
+      first_tag_api: ${{ steps.first_tag_api.outputs.tag }}
 
     steps:
       - name: Checkout repository
@@ -143,12 +145,36 @@ jobs:
           fail-build: false
           severity-cutoff: high
 
+      # Try to upload to Security tab (will work if you upgrade to paid plan)
       - name: Upload API vulnerability results to GitHub Security tab
         if: github.event_name != 'pull_request'
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: ${{ steps.scan-api.outputs.sarif }}
-          category: api-security-scan 
+          category: api-security-scan
+        continue-on-error: true  # Don't fail pipeline if upload fails (private repo limitation)
+
+      # Always save results as artifacts for manual review
+      - name: Upload API scan results as artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-security-scan-results
+          path: |
+            ${{ steps.scan-api.outputs.sarif }}
+            /tmp/sbom-api.spdx.json
+          retention-days: 30
+
+      # Generate a readable summary in the job
+      - name: Security Scan Summary (API)
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "## 🔍 API Security Scan Results" >> $GITHUB_STEP_SUMMARY
+          echo "- **Image:** ${{ steps.first_tag_api.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **SARIF File:** Available in artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "- **SBOM File:** Available in artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "💡 **Note:** Download artifacts to review detailed security scan results" >> $GITHUB_STEP_SUMMARY
 
   # 3. Build & push App image -----------------------------------------------------------
   build-push-app:
@@ -161,6 +187,8 @@ jobs:
       id-token: write
       security-events: write
       actions: read 
+    outputs:
+      first_tag_app: ${{ steps.first_tag_app.outputs.tag }}
 
     steps:
       - name: Checkout repository
@@ -244,12 +272,36 @@ jobs:
           fail-build: false
           severity-cutoff: high
 
+      # Try to upload to Security tab (will work if you upgrade to paid plan)
       - name: Upload App vulnerability results to GitHub Security tab
         if: github.event_name != 'pull_request'
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: ${{ steps.scan-app.outputs.sarif }}
-          category: app-security-scan 
+          category: app-security-scan
+        continue-on-error: true  # Don't fail pipeline if upload fails (private repo limitation)
+
+      # Always save results as artifacts for manual review
+      - name: Upload App scan results as artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-security-scan-results
+          path: |
+            ${{ steps.scan-app.outputs.sarif }}
+            /tmp/sbom-app.spdx.json
+          retention-days: 30
+
+      # Generate a readable summary in the job
+      - name: Security Scan Summary (App)
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "## 🔍 App Security Scan Results" >> $GITHUB_STEP_SUMMARY
+          echo "- **Image:** ${{ steps.first_tag_app.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **SARIF File:** Available in artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "- **SBOM File:** Available in artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "💡 **Note:** Download artifacts to review detailed security scan results" >> $GITHUB_STEP_SUMMARY
 
   # 4. Deployment summary --------------------------------------------------------------
   deployment-summary:
@@ -292,3 +344,7 @@ jobs:
           echo "- **Branch:** \`${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Triggered by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Registry:** ${{ env.REGISTRY }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 🔒 Security Information" >> $GITHUB_STEP_SUMMARY
+          echo "Security scan results are available as workflow artifacts." >> $GITHUB_STEP_SUMMARY
+          echo "Download them from the Actions tab to review vulnerability reports." >> $GITHUB_STEP_SUMMARY
