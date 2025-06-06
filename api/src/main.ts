@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -30,6 +31,11 @@ async function bootstrap() {
 
   // Setup Scalar documentation
   setupApiDocumentation(app, configService);
+
+  // Serve favicon.ico
+  app.use('/favicon.ico', (_, res) => {
+    res.sendFile(join(process.cwd(), 'public', 'favicon.ico'));
+  });
 
   const port = configService.get('PORT');
   await app.listen(port);

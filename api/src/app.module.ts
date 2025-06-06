@@ -25,10 +25,12 @@ interface RequestWithRawBody extends ExpressRequest {
     CoreModule,
     FeaturesModule,
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', '..', 'public'),
-      exclude: ['/api/{*test}'],
+      rootPath: join(process.cwd(), 'public'),
+      serveRoot: '/',
+      exclude: ['/api/*'],
       serveStaticOptions: {
-        fallthrough: false,
+        index: false,
+        fallthrough: true,
       },
     }),
   ],
