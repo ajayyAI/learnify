@@ -59,6 +59,7 @@ jobs:
       packages: write
       id-token: write
       security-events: write
+      actions: read 
 
     steps:
       - name: Checkout repository
@@ -84,14 +85,26 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_API }}
           tags: |
-            type=ref,event=branch
+            # Semantic versioning for releases (v1.2.3, v1.2, v1)
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            # Date-based versioning for main branch
+            type=schedule,pattern={{date 'YYYYMMDD-HHmmss'}}
+            type=raw,value={{date 'YYYY.MM.DD'}}-{{sha}},enable={{is_default_branch}}
+            # Git reference based tags
+            type=ref,event=branch,suffix=-{{sha}}
             type=ref,event=pr
-            type=sha,prefix={{branch}}-,enable={{is_default_branch}}
+            # Latest tag for main branch
             type=raw,value=latest,enable={{is_default_branch}}
+            # Stable tag for main branch  
+            type=raw,value=stable,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.title=API Service
             org.opencontainers.image.description=NestJS API Service
             org.opencontainers.image.vendor=${{ github.repository_owner }}
+            org.opencontainers.image.created={{date 'YYYY-MM-DDTHH:mm:ssZ'}}
+            org.opencontainers.image.revision={{sha}}
 
       - name: Build and push API Docker image
         id: build-and-push-api
@@ -135,6 +148,7 @@ jobs:
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: ${{ steps.scan-api.outputs.sarif }}
+          category: api-security-scan 
 
   # 3. Build & push App image -----------------------------------------------------------
   build-push-app:
@@ -146,6 +160,7 @@ jobs:
       packages: write
       id-token: write
       security-events: write
+      actions: read 
 
     steps:
       - name: Checkout repository
@@ -171,14 +186,26 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}
           tags: |
-            type=ref,event=branch
+            # Semantic versioning for releases (v1.2.3, v1.2, v1)
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            # Date-based versioning for main branch
+            type=schedule,pattern={{date 'YYYYMMDD-HHmmss'}}
+            type=raw,value={{date 'YYYY.MM.DD'}}-{{sha}},enable={{is_default_branch}}
+            # Git reference based tags
+            type=ref,event=branch,suffix=-{{sha}}
             type=ref,event=pr
-            type=sha,prefix={{branch}}-,enable={{is_default_branch}}
+            # Latest tag for main branch
             type=raw,value=latest,enable={{is_default_branch}}
+            # Stable tag for main branch  
+            type=raw,value=stable,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.title=App Service
             org.opencontainers.image.description=Next.js App Service
             org.opencontainers.image.vendor=${{ github.repository_owner }}
+            org.opencontainers.image.created={{date 'YYYY-MM-DDTHH:mm:ssZ'}}
+            org.opencontainers.image.revision={{sha}}
 
       - name: Build and push App Docker image
         id: build-and-push-app
@@ -222,12 +249,15 @@ jobs:
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: ${{ steps.scan-app.outputs.sarif }}
+          category: app-security-scan 
 
   # 4. Deployment summary --------------------------------------------------------------
   deployment-summary:
     runs-on: ubuntu-latest
     needs: [detect-changes, build-push-api, build-push-app]
     if: always() && github.event_name != 'pull_request'
+    permissions:
+      contents: read
     steps:
       - name: Deployment Summary
         run: |
@@ -238,7 +268,7 @@ jobs:
 
           if [[ "${{ needs.detect-changes.outputs.api-changed }}" == "true" ]]; then
             if [[ "${{ needs.build-push-api.result }}" == "success" ]]; then
-              echo "| API | ✅ Success | \`${{ steps.first_tag_api.outputs.tag }}\` |" >> $GITHUB_STEP_SUMMARY
+              echo "| API | ✅ Success | \`${{ needs.build-push-api.outputs.first_tag_api }}\` |" >> $GITHUB_STEP_SUMMARY
             else
               echo "| API | ❌ Failed | N/A |" >> $GITHUB_STEP_SUMMARY
             fi
@@ -248,7 +278,7 @@ jobs:
 
           if [[ "${{ needs.detect-changes.outputs.app-changed }}" == "true" ]]; then
             if [[ "${{ needs.build-push-app.result }}" == "success" ]]; then
-              echo "| App | ✅ Success | \`${{ steps.first_tag_app.outputs.tag }}\` |" >> $GITHUB_STEP_SUMMARY
+              echo "| App | ✅ Success | \`${{ needs.build-push-app.outputs.first_tag_app }}\` |" >> $GITHUB_STEP_SUMMARY
             else
               echo "| App | ❌ Failed | N/A |" >> $GITHUB_STEP_SUMMARY
             fi
