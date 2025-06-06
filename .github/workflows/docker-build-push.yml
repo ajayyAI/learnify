@@ -1,0 +1,256 @@
+name: Build and Push Docker Images
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'api/**'
+      - 'app/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'api/**'
+      - 'app/**'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  # This will be automatically set to the repository owner/name in lowercase
+  IMAGE_NAME_API: ${{ github.repository }}/api
+  IMAGE_NAME_APP: ${{ github.repository }}/app
+
+jobs:
+  # Job to detect which services have changes
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api-changed: ${{ steps.changes.outputs.api }}
+      app-changed: ${{ steps.changes.outputs.app }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Detect changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            api:
+              - 'api/**'
+              - '.github/workflows/**'
+            app:
+              - 'app/**'
+              - '.github/workflows/**'
+
+  # Build and push API Docker image
+  build-push-api:
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: needs.detect-changes.outputs.api-changed == 'true'
+    permissions:
+      contents: read
+      packages: write
+      # This is used to complete the identity challenge
+      # with sigstore/fulcio when running outside of PRs.
+      id-token: write
+      security-events: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Log into registry ${{ env.REGISTRY }}
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for API
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_API }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.title=API Service
+            org.opencontainers.image.description=NestJS API Service
+            org.opencontainers.image.vendor=${{ github.repository_owner }}
+
+      - name: Build and push API Docker image
+        id: build-and-push-api
+        uses: docker/build-push-action@v6
+        with:
+          context: ./api
+          file: ./api/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+          sbom: false
+
+      - name: Generate SBOM for API
+        if: github.event_name != 'pull_request'
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_API }}:${{ steps.meta.outputs.version }}
+          format: spdx-json
+          output-file: /tmp/sbom-api.spdx.json
+
+      - name: Scan API image for vulnerabilities
+        if: github.event_name != 'pull_request'
+        uses: anchore/scan-action@v4
+        id: scan-api
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_API }}:${{ steps.meta.outputs.version }}
+          fail-build: false
+          severity-cutoff: high
+
+      - name: Upload API vulnerability results to GitHub Security tab
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.scan-api.outputs.sarif }}
+
+  # Build and push App Docker image
+  build-push-app:
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    if: needs.detect-changes.outputs.app-changed == 'true'
+    permissions:
+      contents: read
+      packages: write
+      # This is used to complete the identity challenge
+      # with sigstore/fulcio when running outside of PRs.
+      id-token: write
+      security-events: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Log into registry ${{ env.REGISTRY }}
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for App
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.title=App Service
+            org.opencontainers.image.description=Next.js App Service
+            org.opencontainers.image.vendor=${{ github.repository_owner }}
+
+      - name: Build and push App Docker image
+        id: build-and-push-app
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          file: ./app/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+          sbom: false
+
+      - name: Generate SBOM for App
+        if: github.event_name != 'pull_request'
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}:${{ steps.meta.outputs.version }}
+          format: spdx-json
+          output-file: /tmp/sbom-app.spdx.json
+
+      - name: Scan App image for vulnerabilities
+        if: github.event_name != 'pull_request'
+        uses: anchore/scan-action@v4
+        id: scan-app
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}:${{ steps.meta.outputs.version }}
+          fail-build: false
+          severity-cutoff: high
+
+      - name: Upload App vulnerability results to GitHub Security tab
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.scan-app.outputs.sarif }}
+
+  # Summary job
+  deployment-summary:
+    runs-on: ubuntu-latest
+    needs: [detect-changes, build-push-api, build-push-app]
+    if: always() && github.event_name != 'pull_request'
+    steps:
+      - name: Deployment Summary
+        run: |
+          echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | Status | Image |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|--------|-------|" >> $GITHUB_STEP_SUMMARY
+          
+          if [[ "${{ needs.detect-changes.outputs.api-changed }}" == "true" ]]; then
+            if [[ "${{ needs.build-push-api.result }}" == "success" ]]; then
+              echo "| API | ✅ Success | \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME_API }}:latest\` |" >> $GITHUB_STEP_SUMMARY
+            else
+              echo "| API | ❌ Failed | N/A |" >> $GITHUB_STEP_SUMMARY
+            fi
+          else
+            echo "| API | ⏭️ Skipped (no changes) | N/A |" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          if [[ "${{ needs.detect-changes.outputs.app-changed }}" == "true" ]]; then
+            if [[ "${{ needs.build-push-app.result }}" == "success" ]]; then
+              echo "| App | ✅ Success | \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}:latest\` |" >> $GITHUB_STEP_SUMMARY
+            else
+              echo "| App | ❌ Failed | N/A |" >> $GITHUB_STEP_SUMMARY
+            fi
+          else
+            echo "| App | ⏭️ Skipped (no changes) | N/A |" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 📊 Build Information" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit SHA:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch:** \`${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Triggered by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Registry:** ${{ env.REGISTRY }}" >> $GITHUB_STEP_SUMMARY
