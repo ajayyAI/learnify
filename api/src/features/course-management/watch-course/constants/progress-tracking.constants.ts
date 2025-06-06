@@ -1,0 +1,1 @@
+export const PROGRESS_THRESHOLD_PERCENTAGE = 85;

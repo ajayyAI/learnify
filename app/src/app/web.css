@@ -1,0 +1,228 @@
+.radial {
+  /* Radial gradient from light purple to deeper purple to near-black */
+  background-image: radial-gradient(
+    ellipse farthest-side,
+    #f4ecff 0%,
+    #af5bf7 50%,
+    #0e0d11 100%
+  );
+  background-size: 100% 90%;
+  background-repeat: no-repeat;
+}
+
+.text-gradient {
+  /* Linear text gradient with purple tones */
+  background: linear-gradient(to right, #af5bf7 0%, #f4ecff 50%, #6e2fdc 100%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-radial {
+  /* Subtle radial overlay (with alpha) to near-black */
+  background-image: radial-gradient(
+    ellipse farthest-side,
+    rgba(175, 91, 247, 0.2) 30%,
+    #0e0d11 70%
+  );
+  background-size: 100% 50%;
+  background-repeat: no-repeat;
+}
+
+.text-radial--circle {
+  /* Circular variant */
+  background-image: radial-gradient(
+    circle farthest-side,
+    rgba(175, 91, 247, 0.35) 20%,
+    #0e0d11 70%
+  );
+  background-size: 50% 70%;
+  background-repeat: no-repeat;
+  background-position: top center;
+}
+
+.backdrop--blur__safari {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.radial--blur {
+  -webkit-backdrop-filter: blur(100px);
+  backdrop-filter: blur(100px);
+  filter: blur(100px);
+  background: #6e2fdc; /* Deep purple background */
+}
+
+/* Responsive tweak for mobile */
+@media only screen and (max-width: 800px) {
+  .text-radial--circle {
+    background-image: radial-gradient(
+      circle farthest-side,
+      rgba(175, 91, 247, 0.2) 20%,
+      #0e0d11 70%
+    );
+    background-size: 100% 50%;
+    background-repeat: no-repeat;
+    background-position: top center;
+  }
+}
+
+.swiper-autoheight .swiper-slide {
+  height: 100% !important;
+}
+
+.content-width-slide {
+  width: fit-content !important;
+}
+
+.rich-text-editor-content .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  height: 0;
+}
+
+/* Scrollbar Styles */
+.content-scrollbar,
+.sidebar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 100, 100, 0.2) transparent;
+}
+
+/* Light variant (content) */
+.content-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.content-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.content-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 100, 100, 0.2);
+  border-radius: 3px;
+  transition: background-color 0.2s ease;
+}
+
+/* biome-ignore lint/nursery/noUnknownPseudoClass: Vendor-prefixed pseudo-class for WebKit scrollbar */
+.content-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 100, 100, 0.4);
+}
+
+/* Dark variant (sidebar) */
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  transition: background-color 0.2s ease;
+}
+
+/* biome-ignore lint/nursery/noUnknownPseudoClass: Vendor-prefixed pseudo-class for WebKit scrollbar */
+.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Hover effects for desktop */
+@media (min-width: 1024px) {
+  .content-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 100, 100, 0.1);
+  }
+
+  .content-scrollbar:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 100, 100, 0.2);
+  }
+}
+
+/* Base styles for sortable items */
+.sortable-item {
+  transition: transform 250ms ease;
+  will-change: transform;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: subpixel-antialiased;
+}
+
+/* Global styles for drag-and-drop enhancements */
+.is-dragging .chapter-container:not([data-is-dragging]) {
+  transition: transform 250ms ease;
+}
+
+/* Drag overlay item styling */
+.drag-overlay-item {
+  width: 100%;
+  max-width: 100%;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 150ms ease;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-font-smoothing: subpixel-antialiased;
+}
+
+/* Improved drop animation */
+.is-drop-animating .sortable-item {
+  transition: transform 250ms cubic-bezier(0.2, 1, 0.1, 1) !important;
+}
+
+.is-drop-animating .chapter-container,
+.is-drop-animating .lesson-container {
+  transition: transform 250ms cubic-bezier(0.2, 1, 0.1, 1), opacity 200ms ease !important;
+  transform-style: preserve-3d;
+}
+
+.is-drop-animating .drag-overlay-item {
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+
+/* Prevent flickering by stabilizing elements during transitions */
+.is-dragging .chapter-container,
+.is-dragging .lesson-container,
+.is-drop-animating .chapter-container,
+.is-drop-animating .lesson-container {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  perspective: 1000px;
+  -webkit-perspective: 1000px;
+}
+
+/* Dragging state styles */
+[data-is-dragging="true"] {
+  position: relative;
+  z-index: 10;
+}
+
+[data-is-dragging="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(110, 47, 220, 0.08);
+  border: 2px dashed rgba(110, 47, 220, 0.3);
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.drop-target::after {
+  display: none;
+}
+
+.is-dragging .chapter-container [data-is-over] {
+  pointer-events: none;
+}
