@@ -96,7 +96,7 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
-    "ultracite": "^4.1.15"
+    "ultracite": "^4.2.8"
   },
   "packageManager": "pnpm@10.11.1",
   "engines": {
