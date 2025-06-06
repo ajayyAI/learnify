@@ -121,7 +121,7 @@ jobs:
 
       - name: Scan API image for vulnerabilities
         if: github.event_name != 'pull_request'
-        uses: anchore/scan-action@v4
+        uses: anchore/scan-action@v6
         id: scan-api
         with:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_API }}:${{ steps.meta.outputs.version }}
@@ -205,7 +205,7 @@ jobs:
 
       - name: Scan App image for vulnerabilities
         if: github.event_name != 'pull_request'
-        uses: anchore/scan-action@v4
+        uses: anchore/scan-action@v6
         id: scan-app
         with:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}:${{ steps.meta.outputs.version }}
