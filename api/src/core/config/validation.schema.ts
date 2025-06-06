@@ -18,10 +18,13 @@ export const validationSchema = z.object({
   CLOUDFRONT_DISTRIBUTION_URL: z.string().url(),
   CLOUDFRONT_KEY_PAIR_ID: z.string(),
   CLOUDFRONT_PRIVATE_KEY: z.string(),
-  APP_URL: z.string().url(),
+  BACKEND_URL: z.string().url(),
   FRONTEND_URL: z.string().url('Frontend URL must be a valid URL'),
   GOOGLE_CLIENT_ID: z.string(),
   GOOGLE_CLIENT_SECRET: z.string(),
+  GOOGLE_CALLBACK_URL: z
+    .string()
+    .url('Google callback URL must be a valid URL'),
   BETTER_AUTH_SECRET: z.string(),
   RESEND_API_KEY: z.string(),
   EMAIL_FROM: z.string(),

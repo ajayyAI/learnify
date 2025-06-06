@@ -26,7 +26,7 @@ export const setupMiddleware = (app: INestApplication) => {
 
   // CORS
   const corsOrigins = configService.get('CORS_ORIGINS')?.split(',') || [
-    configService.get('APP_URL'),
+    configService.get('BACKEND_URL'),
   ];
   app.enableCors({
     origin:

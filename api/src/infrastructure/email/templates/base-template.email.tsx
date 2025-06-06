@@ -14,7 +14,7 @@ interface BaseTemplateProps {
   preview?: string;
 }
 
-const baseUrl = process.env.APP_URL || 'https://learnify.io';
+const baseUrl = process.env.BACKEND_URL || 'https://learnify.io';
 
 export const BaseTemplate = ({ children, preview }: BaseTemplateProps) => (
   <Html>

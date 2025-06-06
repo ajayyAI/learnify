@@ -29,7 +29,7 @@ export class AuthService {
         google: {
           clientId: this.configService.get('GOOGLE_CLIENT_ID'),
           clientSecret: this.configService.get('GOOGLE_CLIENT_SECRET'),
-          redirectURI: `${this.configService.get('APP_URL')}/api/auth/callback/google`,
+          redirectURI: this.configService.get('GOOGLE_CALLBACK_URL'),
           mapProfileToUser: (profile) => ({
             firstName: profile.given_name,
             lastName: profile.family_name,

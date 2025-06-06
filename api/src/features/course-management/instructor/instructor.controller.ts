@@ -168,7 +168,7 @@ export class InstructorController {
     const course = await this.instructorService.findCourse(courseId);
     const appUrl =
       this.configService.get('FRONTEND_URL') ??
-      this.configService.get('APP_URL');
+      this.configService.get('BACKEND_URL');
     for (const instructorId of dto.userIds) {
       const user = await this.instructorService.findUser(instructorId);
 

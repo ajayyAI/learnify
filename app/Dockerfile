@@ -72,9 +72,9 @@ COPY --from=builder --chown=nextjs:nextjs /app/package.json  ./package.json
 
 USER nextjs
 
-# Basic health-check (adjust path if you expose one)
+# Health check using the dedicated /api/health endpoint
 HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
-  CMD node -e "const h=require('http');const r=h.request({port:process.env.PORT||3000,path:'/'},res=>process.exit(res.statusCode===200?0:1));r.on('error',()=>process.exit(1)).end()"
+  CMD node -e "const h=require('http');const r=h.request({port:process.env.PORT||3000,path:'/api/health'},res=>process.exit(res.statusCode===200?0:1));r.on('error',()=>process.exit(1)).end()"
 
 EXPOSE 3000
 ENTRYPOINT ["dumb-init","--"]
