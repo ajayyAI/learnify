@@ -1,16 +1,36 @@
 version: 2
 updates:
-
   # Maintain dependencies for GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     schedule:
-      interval: "monthly"
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+      - "github-actions"
 
-  # Maintain dependencies for npm
+  # Maintain dependencies for API (Node.js backend)
   - package-ecosystem: "npm"
-    directory: "/"
-    open-pull-requests-limit: 10
+    directory: "/api"
+    open-pull-requests-limit: 5
     schedule:
-      interval: "monthly"
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "backend"
+    versioning-strategy: increase
+
+  # Maintain dependencies for App (Frontend)
+  - package-ecosystem: "npm"
+    directory: "/app"
+    open-pull-requests-limit: 5
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+    labels:
+      - "dependencies"
+      - "frontend"
+    versioning-strategy: increase
