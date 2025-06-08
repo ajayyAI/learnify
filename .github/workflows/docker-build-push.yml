@@ -87,19 +87,14 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_API }}
           tags: |
-            # Semantic versioning for releases (v1.2.3, v1.2, v1)
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-            # Date-based versioning for main branch
             type=schedule,pattern={{date 'YYYYMMDD-HHmmss'}}
             type=raw,value={{date 'YYYY.MM.DD'}}-{{sha}},enable={{is_default_branch}}
-            # Git reference based tags
             type=ref,event=branch,suffix=-{{sha}}
             type=ref,event=pr
-            # Latest tag for main branch
             type=raw,value=latest,enable={{is_default_branch}}
-            # Stable tag for main branch  
             type=raw,value=stable,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.title=API Service
@@ -145,16 +140,14 @@ jobs:
           fail-build: false
           severity-cutoff: high
 
-      # Try to upload to Security tab (will work if you upgrade to paid plan)
       - name: Upload API vulnerability results to GitHub Security tab
         if: github.event_name != 'pull_request'
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: ${{ steps.scan-api.outputs.sarif }}
           category: api-security-scan
-        continue-on-error: true  # Don't fail pipeline if upload fails (private repo limitation)
+        continue-on-error: true
 
-      # Always save results as artifacts for manual review
       - name: Upload API scan results as artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
@@ -165,7 +158,6 @@ jobs:
             /tmp/sbom-api.spdx.json
           retention-days: 30
 
-      # Generate a readable summary in the job
       - name: Security Scan Summary (API)
         if: github.event_name != 'pull_request'
         run: |
@@ -176,7 +168,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "💡 **Note:** Download artifacts to review detailed security scan results" >> $GITHUB_STEP_SUMMARY
 
-  # 3. Build & push App image -----------------------------------------------------------
+  # 3. Build & push App image ----------------------------------------------
   build-push-app:
     runs-on: ubuntu-latest
     needs: detect-changes
@@ -196,9 +188,14 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        with:
+          # Use faster builder with more resources
+          driver-opts: |
+            network=host
+            
+      # Skip QEMU for faster builds - only build for amd64 on free tier
+      # - name: Set up QEMU
+      #   uses: docker/setup-qemu-action@v3
 
       - name: Log into registry ${{ env.REGISTRY }}
         if: github.event_name != 'pull_request'
@@ -214,19 +211,14 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}
           tags: |
-            # Semantic versioning for releases (v1.2.3, v1.2, v1)
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-            # Date-based versioning for main branch
             type=schedule,pattern={{date 'YYYYMMDD-HHmmss'}}
             type=raw,value={{date 'YYYY.MM.DD'}}-{{sha}},enable={{is_default_branch}}
-            # Git reference based tags
             type=ref,event=branch,suffix=-{{sha}}
             type=ref,event=pr
-            # Latest tag for main branch
             type=raw,value=latest,enable={{is_default_branch}}
-            # Stable tag for main branch  
             type=raw,value=stable,enable={{is_default_branch}}
           labels: |
             org.opencontainers.image.title=App Service
@@ -241,22 +233,33 @@ jobs:
         with:
           context: ./app
           file: ./app/Dockerfile
-          platforms: linux/amd64,linux/arm64
+          # Only build for amd64 to save time (remove arm64)
+          platforms: linux/amd64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Enhanced caching strategy
+          cache-from: |
+            type=gha,scope=app-build
+            type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}:buildcache
+          cache-to: |
+            type=gha,mode=max,scope=app-build
+            type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME_APP }}:buildcache,mode=max
           provenance: false
           sbom: false
+          # Build arguments for optimization
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+            NODE_ENV=production
 
       - name: Capture first tag (App)
         id: first_tag_app
         run: |
           echo "tag=$(echo '${{ steps.meta.outputs.tags }}' | head -n 1)" >>"$GITHUB_OUTPUT"
 
+      # Skip SBOM and security scans for PR builds to save time
       - name: Generate SBOM for App
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: anchore/sbom-action@v0
         with:
           image: ${{ steps.first_tag_app.outputs.tag }}
@@ -264,7 +267,7 @@ jobs:
           output-file: /tmp/sbom-app.spdx.json
 
       - name: Scan App image for vulnerabilities
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: scan-app
         uses: anchore/scan-action@v6
         with:
@@ -272,18 +275,16 @@ jobs:
           fail-build: false
           severity-cutoff: high
 
-      # Try to upload to Security tab (will work if you upgrade to paid plan)
       - name: Upload App vulnerability results to GitHub Security tab
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: ${{ steps.scan-app.outputs.sarif }}
           category: app-security-scan
-        continue-on-error: true  # Don't fail pipeline if upload fails (private repo limitation)
+        continue-on-error: true
 
-      # Always save results as artifacts for manual review
       - name: Upload App scan results as artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: app-security-scan-results
@@ -292,9 +293,8 @@ jobs:
             /tmp/sbom-app.spdx.json
           retention-days: 30
 
-      # Generate a readable summary in the job
       - name: Security Scan Summary (App)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           echo "## 🔍 App Security Scan Results" >> $GITHUB_STEP_SUMMARY
           echo "- **Image:** ${{ steps.first_tag_app.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
