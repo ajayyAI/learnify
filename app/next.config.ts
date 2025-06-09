@@ -81,7 +81,11 @@ let config: NextConfig = {
 if (process.env.VERCEL) {
   const configWithTranspile = {
     ...config,
-    transpilePackages: ['@sentry/nextjs'],
+    transpilePackages: [
+      '@t3-oss/env-nextjs',
+      '@t3-oss/env-core',
+      '@sentry/nextjs',
+    ],
   };
   config = withSentryConfig(configWithTranspile, sentryConfig);
 }

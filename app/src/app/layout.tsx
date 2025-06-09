@@ -8,6 +8,7 @@ import { DesignSystemProvider } from '@/providers/design-system-provider';
 import { ReactQueryProvider } from '@/providers/react-query';
 import { SessionProvider } from '@/providers/session-provider';
 import type { Metadata } from 'next';
+import { PublicEnvScript } from 'next-runtime-env';
 import type { ReactNode } from 'react';
 
 type RootLayoutProperties = {
@@ -32,6 +33,9 @@ export default function RootLayout({ children }: RootLayoutProperties) {
       className={cn(fonts, 'scroll-smooth')}
       suppressHydrationWarning
     >
+      <head>
+        <PublicEnvScript />
+      </head>
       <body>
         <AuthModalProvider>
           <DesignSystemProvider>

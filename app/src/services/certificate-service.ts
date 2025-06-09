@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/api-client';
 import type { ApiClientResponse } from '@/lib/api/types';
+import { PUBLIC } from '@/lib/env/client';
 import { unstable_cache } from 'next/cache';
 
 export interface Certificate {
@@ -21,14 +22,12 @@ export interface Certificate {
   completionDate: string;
   issuerName: string;
 }
-import { keys } from 'env';
 
-const env = keys();
 // Type alias for immutability
 type ReadonlyCertificate = Readonly<Certificate>;
 
 const CERTIFICATE_BASE_PATH = '/api/v1/certificates';
-const NEXT_PUBLIC_BACKEND_URL = env.NEXT_PUBLIC_BACKEND_URL;
+const NEXT_PUBLIC_BACKEND_URL = PUBLIC.BACKEND_URL;
 
 /**
  * Get all certificates for the authenticated user

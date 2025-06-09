@@ -1,14 +1,12 @@
+import { PUBLIC } from '@/lib/env/client';
 import {
   inferAdditionalFields,
   magicLinkClient,
 } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
-import { keys } from 'env';
-
-const env = keys();
 
 export const authClient = createAuthClient({
-  baseURL: env.NEXT_PUBLIC_BACKEND_URL,
+  baseURL: PUBLIC.BACKEND_URL,
   plugins: [
     magicLinkClient(),
     inferAdditionalFields({

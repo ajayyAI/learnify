@@ -36,6 +36,9 @@ FROM base AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 
 
+ARG SKIP_ENV_VALIDATIONS=true
+ENV SKIP_ENV_VALIDATIONS=$SKIP_ENV_VALIDATIONS
+
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 

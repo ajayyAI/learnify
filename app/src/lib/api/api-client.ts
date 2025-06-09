@@ -1,4 +1,4 @@
-import { keys } from 'env';
+import { PUBLIC } from '@/lib/env/client';
 import type { ApiResponse, PaginatedResponse } from './api.response.type';
 import type {
   ApiClientResponse,
@@ -6,8 +6,6 @@ import type {
   ApiRequestOptions,
   TransformedPaginatedResponse,
 } from './types';
-
-const env = keys();
 
 /**
  * Builds a URL with query parameters
@@ -50,7 +48,7 @@ export const apiClient = async <T>(
     signal,
   } = options;
 
-  const baseUrl = env.NEXT_PUBLIC_BACKEND_URL;
+  const baseUrl = PUBLIC.BACKEND_URL;
   const url = buildUrl(`${baseUrl}${path}`, params);
 
   try {
