@@ -20,6 +20,12 @@ const sentryConfig = {
 
 // Base Next.js config
 let config: NextConfig = {
+  devServer: {
+    port: 3002,
+  },
+  server: {
+    port: 3002,
+  },
   output: 'standalone',
   images: {
     formats: ['image/avif', 'image/webp'],

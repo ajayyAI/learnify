@@ -4,7 +4,6 @@
 ###############################################################################
 ARG NODE_VERSION=22.12.0
 ARG PNPM_VERSION=10.11.1
-ARG PORT=4000
 
 ###############################################################################
 # ─── Base image (pnpm + tini / dumb-init) ────────────────────────────────────
@@ -39,8 +38,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 ARG SKIP_ENV_VALIDATIONS=true
 ENV SKIP_ENV_VALIDATIONS=$SKIP_ENV_VALIDATIONS
-ENV PORT=$PORT
-ENV HOSTNAME=0.0.0.0
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -67,18 +64,22 @@ WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
-    NPM_CONFIG_FUND=false \
-    PORT=$PORT \
-    HOST=0.0.0.0 
+    NPM_CONFIG_FUND=false
 
 # Copy only what the stand-alone bundle needs
 COPY --from=builder --chown=nextjs:nextjs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nextjs /app/.next/static ./.next/static
-COPY --from=builder --chown=nextjs:nextjs /app/public        ./public
-COPY --from=builder --chown=nextjs:nextjs /app/package.json  ./package.json
+COPY --from=builder --chown=nextjs:nextjs /app/public ./public
+COPY --from=builder --chown=nextjs:nextjs /app/package.json ./
+COPY --from=builder --chown=nextjs:nextjs /app/next.config.ts ./
 
 USER nextjs
 
-EXPOSE $PORT
-ENTRYPOINT ["dumb-init","--"]
-CMD ["node","server.js"]
+# Set environment variables
+ENV PORT=3002
+ENV HOSTNAME=0.0.0.0
+ENV NODE_ENV=production
+
+EXPOSE 3002
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "server.js"]
