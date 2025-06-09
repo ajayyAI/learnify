@@ -2,6 +2,8 @@
 
 import { toast } from '@/components/ui/sonner';
 import { ENROLLMENT_STATUS_KEYS } from '@/constants/queries';
+import { PUBLIC } from '@/lib/env/client';
+import { SERVER } from '@/lib/env/server';
 import {
   type PaymentStatusResponse,
   type PaymentVerificationRequest,
@@ -20,13 +22,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  */
 const logger = {
   error: (message: string, error?: unknown): void => {
-    if (process.env.NODE_ENV !== 'production') {
+    if (SERVER.NODE_ENV !== 'production') {
       // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error(message, error);
     }
   },
   warn: (message: string, error?: unknown): void => {
-    if (process.env.NODE_ENV !== 'production') {
+    if (SERVER.NODE_ENV !== 'production') {
       // biome-ignore lint/suspicious/noConsole: <explanation>
       console.warn(message, error);
     }
@@ -536,7 +538,7 @@ export const usePayment = (
 
         // Step 2: Open Razorpay payment modal
         const razorpayOptions = {
-          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          key: PUBLIC.RAZORPAY_KEY,
           amount: razorpay.amount,
           currency: razorpay.currency,
           name: 'learnify.io',

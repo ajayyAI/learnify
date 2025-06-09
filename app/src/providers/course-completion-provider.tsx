@@ -3,6 +3,7 @@ import { useCourseProgressStats } from '@/hooks/course-watching/progress-trackin
 import { useCelebratedCoursesStore } from '@/hooks/course-watching/use-celebrated-courses-store';
 import { useCourseCompletionSync } from '@/hooks/course-watching/use-course-completion-sync';
 import type { useTransformedCourseStructure } from '@/hooks/course-watching/use-transformed-course-structure';
+import { SERVER } from '@/lib/env/server';
 import { getUserProgress } from '@/services';
 import type { EnrollmentStatus } from '@/types';
 import dynamic from 'next/dynamic';
@@ -91,7 +92,7 @@ export const CourseCompletionProvider = ({
       }
     } catch (error) {
       // Handle error appropriately
-      if (process.env.NODE_ENV === 'development') {
+      if (SERVER.NODE_ENV === 'development') {
         // biome-ignore lint/suspicious/noConsole: Error logging
         console.error('Failed to verify course completion:', error);
       }

@@ -1,5 +1,6 @@
 import './web.css';
 import './globals.css';
+import { PUBLIC } from '@/lib/env/client';
 import { fonts } from '@/lib/fonts';
 import { createMetadata } from '@/lib/seo/metadata';
 import { cn } from '@/lib/utils';
@@ -19,9 +20,7 @@ const meta = {
   title: 'AI-Powered Learning Platform',
   description:
     'Learn and grow with expert-led AI-powered courses to upskill and future-proof your career. Start building skills that pay.',
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3002'
-  ),
+  metadataBase: new URL(PUBLIC.APP_URL || 'http://localhost:3002'),
 };
 
 export const metadata: Metadata = createMetadata(meta);

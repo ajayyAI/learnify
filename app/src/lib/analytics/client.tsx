@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC } from '@/lib/env/client';
 import posthogRaw, { type PostHog } from 'posthog-js';
 import { PostHogProvider as PostHogProviderRaw } from 'posthog-js/react';
 import type { ReactNode } from 'react';
@@ -13,16 +14,13 @@ let posthogInstance: PostHog | null = null;
 const initializeAnalytics = () => {
   if (typeof window === 'undefined') return null;
   if (!posthogInstance) {
-    posthogInstance = posthogRaw.init(
-      process.env.NEXT_PUBLIC_POSTHOG_KEY || '',
-      {
-        api_host: '/ingest',
-        ui_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-        person_profiles: 'identified_only',
-        capture_pageview: false,
-        capture_pageleave: true,
-      }
-    );
+    posthogInstance = posthogRaw.init(PUBLIC.POSTHOG_KEY || '', {
+      api_host: '/ingest',
+      ui_host: PUBLIC.POSTHOG_HOST,
+      person_profiles: 'identified_only',
+      capture_pageview: false,
+      capture_pageleave: true,
+    });
   }
   return posthogInstance;
 };
