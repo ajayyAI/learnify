@@ -4,6 +4,7 @@
 ###############################################################################
 ARG NODE_VERSION=22.12.0
 ARG PNPM_VERSION=10.11.1
+ARG PORT=4000
 
 ###############################################################################
 # ─── Base image (pnpm + tini / dumb-init) ────────────────────────────────────
@@ -38,6 +39,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 ARG SKIP_ENV_VALIDATIONS=true
 ENV SKIP_ENV_VALIDATIONS=$SKIP_ENV_VALIDATIONS
+ENV PORT=$PORT
+ENV HOSTNAME=0.0.0.0
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -65,7 +68,8 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
-    PORT=3000
+    PORT=$PORT \
+    HOST=0.0.0.0 
 
 # Copy only what the stand-alone bundle needs
 COPY --from=builder --chown=nextjs:nextjs /app/.next/standalone ./
@@ -75,10 +79,6 @@ COPY --from=builder --chown=nextjs:nextjs /app/package.json  ./package.json
 
 USER nextjs
 
-# Health check using the dedicated /api/health endpoint
-HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
-  CMD node -e "const h=require('http');const r=h.request({port:process.env.PORT||3000,path:'/api/health'},res=>process.exit(res.statusCode===200?0:1));r.on('error',()=>process.exit(1)).end()"
-
-EXPOSE 3000
+EXPOSE $PORT
 ENTRYPOINT ["dumb-init","--"]
 CMD ["node","server.js"]

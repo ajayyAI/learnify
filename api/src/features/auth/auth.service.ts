@@ -113,6 +113,6 @@ export class AuthService {
         this.configService.get('CORS_ORIGINS')?.split(',') || [];
       return corsOrigins;
     }
-    return ['http://localhost:3000'];
+    return ['*'];
   }
 }

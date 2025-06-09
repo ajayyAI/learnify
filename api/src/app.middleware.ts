@@ -24,24 +24,33 @@ export const setupMiddleware = (app: INestApplication) => {
   // Cookie parser
   app.use(cookieParser());
 
-  // CORS
-  const corsOrigins = configService.get('CORS_ORIGINS')?.split(',') || [
-    configService.get('BACKEND_URL'),
-  ];
+  // CORS Configuration
+  const isProduction = configService.get('NODE_ENV') === 'production';
+  const corsOrigins = isProduction
+    ? configService.get('CORS_ORIGINS', '').split(',').filter(Boolean)
+    : ['*'];
+
   app.enableCors({
-    origin:
-      configService.get('NODE_ENV') === 'production'
-        ? corsOrigins
-        : ['http://localhost:3000'],
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    credentials: true,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+
+      if (corsOrigins.includes(origin) || !isProduction) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
       'Authorization',
       'Content-Type',
       'Accept',
       'Origin',
       'X-Requested-With',
+      'X-Request-Id',
     ],
+    exposedHeaders: ['Content-Range', 'X-Total-Count'],
+    credentials: true,
+    maxAge: 86400,
   });
 
   // Better-auth handler
