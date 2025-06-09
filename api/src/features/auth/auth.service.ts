@@ -75,6 +75,16 @@ export class AuthService {
       ],
       advanced: {
         cookiePrefix: 'learnify',
+        crossSubDomainCookies: {
+          enabled: true,
+          domain: '.learnify.io',
+        },
+        defaultCookieAttributes: {
+          sameSite: 'lax',
+          secure: true,
+          httpOnly: true,
+          partitioned: true
+        },
       },
       session: {
         cookieCache: {
