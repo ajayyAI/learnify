@@ -129,9 +129,17 @@ export const PaymentButton = ({
     } catch (error) {
       // Reset the payment state on any error
       cancelPayment();
+      // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error('Payment initiation failed:', error);
     }
-  }, [courseId, courseSlug, requireAuth, checkRazorpayReady, initiatePayment, cancelPayment]);
+  }, [
+    courseId,
+    courseSlug,
+    requireAuth,
+    checkRazorpayReady,
+    initiatePayment,
+    cancelPayment,
+  ]);
 
   // Determine button state
   const isDisabled = isLoading || isVerifying || isPolling || isInitiating;
@@ -163,6 +171,7 @@ export const PaymentButton = ({
           strategy="lazyOnload"
           onLoad={() => setScriptLoaded(true)}
           onError={() => {
+            // biome-ignore lint/suspicious/noConsole: <explanation>
             console.error('Failed to load Razorpay script');
             setScriptLoaded(false);
           }}

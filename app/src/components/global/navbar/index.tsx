@@ -16,7 +16,7 @@ import { BookOpen } from 'lucide-react';
 import { MenuIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { UserWidget } from '../user-widget';
 import PillTabs from './pill-tabs';
 
@@ -25,9 +25,64 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
   const router = useRouter();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const lastScrollY = useRef(0);
+  const ticking = useRef(false);
+
+  const updateScrollState = useCallback(() => {
+    const scrollY = window.scrollY;
+
+    // Only update if scroll position actually changed significantly
+    if (Math.abs(scrollY - lastScrollY.current) < 5) {
+      ticking.current = false;
+      return;
+    }
+
+    const shouldBeScrolled = scrollY > 20;
+
+    // Only update state if it actually changed
+    setIsScrolled((prev) => {
+      if (prev !== shouldBeScrolled) {
+        return shouldBeScrolled;
+      }
+      return prev;
+    });
+
+    lastScrollY.current = scrollY;
+    ticking.current = false;
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    if (!ticking.current) {
+      requestAnimationFrame(updateScrollState);
+      ticking.current = true;
+    }
+  }, [updateScrollState]);
+
+  useEffect(() => {
+    // Check initial scroll position
+    const initialScrollY = window.scrollY;
+    if (initialScrollY > 20) {
+      setIsScrolled(true);
+    }
+
+    // Use passive listener for better performance
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [handleScroll]);
 
   return (
-    <nav className="sticky top-0 z-50">
+    <nav
+      className={cn(
+        'sticky top-0 z-50 transition-all duration-300 ease-out will-change-transform',
+        isScrolled
+          ? 'border-border/40 border-b bg-background/65 shadow-sm backdrop-blur-md'
+          : 'bg-transparent'
+      )}
+    >
       <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" className="col-start-1 flex flex-shrink-0 items-center">
           <LearnifyLogo />
@@ -52,11 +107,14 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
                 <Button
                   variant="outline"
                   className={cn(
-                    'rounded-md border bg-themeBlack px-3 py-2 font-medium text-sm text-white transition-colors duration-150 ease-in-out hover:bg-themeGray',
-                    pathname === '/enrolled-courses' ? 'border-themeGray' : ''
+                    'relative rounded-full px-4 py-2 font-medium text-sm transition',
+                    'bg-background hover:bg-background/80',
+                    pathname === '/enrolled-courses'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  <BookOpen className="h-4 w-4 md:hidden" />
+                  <BookOpen className="h-4 w-4 md:mr-2" />
                   <span className="hidden md:inline">My Learning</span>
                 </Button>
               </Link>
