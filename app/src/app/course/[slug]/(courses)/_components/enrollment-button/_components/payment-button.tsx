@@ -7,7 +7,7 @@ import { Loader2Icon } from 'lucide-react';
 import Script from 'next/script';
 import type React from 'react';
 import type { ReactNode } from 'react';
-import { type ButtonHTMLAttributes, useCallback } from 'react';
+import { type ButtonHTMLAttributes, useCallback, useState } from 'react';
 
 /**
  * Define Razorpay types for TypeScript
@@ -74,7 +74,7 @@ interface PaymentButtonProps
  * Payment button component that integrates with Razorpay payment gateway
  *
  * This component handles the entire payment flow with webhook-based verification:
- * 1. Loads the Razorpay script
+ * 1. Loads the Razorpay script only when user is authenticated
  * 2. Initiates payment with the backend (reusing existing orders when possible)
  * 3. Opens the Razorpay payment modal
  * 4. Performs client-side verification after completion
@@ -89,7 +89,8 @@ export const PaymentButton = ({
   children = 'Enroll Now',
   ...props
 }: PaymentButtonProps): React.ReactElement => {
-  const { requireAuth } = useAuthModalContext();
+  const { requireAuth, isAuthenticated } = useAuthModalContext();
+  const [_, setScriptLoaded] = useState(false);
 
   // Use our payment hook to handle all payment logic
   const {
@@ -99,31 +100,38 @@ export const PaymentButton = ({
     isInitiating,
     initiatePayment,
     checkRazorpayReady,
+    cancelPayment,
   } = usePayment({ courseId, courseSlug });
 
   /**
    * Handle payment initiation when user clicks the button
    */
   const handlePayment = useCallback(async (): Promise<void> => {
-    // Check if user is authenticated
-    if (
-      !requireAuth({
-        title: 'Sign in to enroll',
-        description: 'You need to be signed in to enroll in this course',
-        redirectUrl: `/course/${courseSlug}`,
-      })
-    ) {
-      return;
-    }
+    try {
+      // Check if user is authenticated
+      if (
+        !requireAuth({
+          title: 'Sign in to enroll',
+          description: 'You need to be signed in to enroll in this course',
+          redirectUrl: `/course/${courseSlug}`,
+        })
+      ) {
+        return;
+      }
 
-    // Check if Razorpay is available
-    if (!checkRazorpayReady()) {
-      return;
-    }
+      // Check if Razorpay is available
+      if (!checkRazorpayReady()) {
+        return;
+      }
 
-    // Initiate payment process
-    await initiatePayment(courseId);
-  }, [courseId, courseSlug, requireAuth, checkRazorpayReady, initiatePayment]);
+      // Initiate payment process
+      await initiatePayment(courseId);
+    } catch (error) {
+      // Reset the payment state on any error
+      cancelPayment();
+      console.error('Payment initiation failed:', error);
+    }
+  }, [courseId, courseSlug, requireAuth, checkRazorpayReady, initiatePayment, cancelPayment]);
 
   // Determine button state
   const isDisabled = isLoading || isVerifying || isPolling || isInitiating;
@@ -147,11 +155,19 @@ export const PaymentButton = ({
 
   return (
     <>
-      <Script
-        id="razorpay-checkout-script"
-        src="https://checkout.razorpay.com/v1/checkout.js"
-        strategy="lazyOnload"
-      />
+      {/* Only load Razorpay script when user is authenticated */}
+      {isAuthenticated && (
+        <Script
+          id="razorpay-checkout-script"
+          src="https://checkout.razorpay.com/v1/checkout.js"
+          strategy="lazyOnload"
+          onLoad={() => setScriptLoaded(true)}
+          onError={() => {
+            console.error('Failed to load Razorpay script');
+            setScriptLoaded(false);
+          }}
+        />
+      )}
       <GradientButton
         onClick={handlePayment}
         disabled={isDisabled}
