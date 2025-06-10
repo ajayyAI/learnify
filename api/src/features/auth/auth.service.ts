@@ -75,16 +75,7 @@ export class AuthService {
       ],
       advanced: {
         cookiePrefix: 'learnify',
-        crossSubDomainCookies: {
-          enabled: true,
-          domain: '.learnify.io',
-        },
-        defaultCookieAttributes: {
-          sameSite: 'lax',
-          secure: true,
-          httpOnly: true,
-          partitioned: true
-        },
+        ...this.getCookieConfiguration(),
       },
       session: {
         cookieCache: {
@@ -123,6 +114,33 @@ export class AuthService {
         this.configService.get('CORS_ORIGINS')?.split(',') || [];
       return corsOrigins;
     }
-    return ['*'];
+    return ['http://localhost:3002', 'http://localhost:3000'];
+  }
+
+  private getCookieConfiguration() {
+    const isProduction = this.configService.get('NODE_ENV') === 'production';
+
+    if (isProduction) {
+      return {
+        crossSubDomainCookies: {
+          enabled: true,
+          domain: '.learnify.io',
+        },
+        defaultCookieAttributes: {
+          sameSite: 'lax' as const,
+          secure: true,
+          httpOnly: true,
+          partitioned: true,
+        },
+      };
+    }
+
+    return {
+      defaultCookieAttributes: {
+        sameSite: 'lax' as const,
+        secure: false,
+        httpOnly: true,
+      },
+    };
   }
 }
