@@ -66,8 +66,12 @@ export function CouponForm({
     setError(null);
 
     try {
-      const coupon = await validateCoupon(data.code.toUpperCase());
-      onApplyCoupon?.(coupon);
+      const res = await validateCoupon(data.code.toUpperCase());
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+      onApplyCoupon?.(res.coupon);
       form.reset();
     } catch (err) {
       const errorMessage =
