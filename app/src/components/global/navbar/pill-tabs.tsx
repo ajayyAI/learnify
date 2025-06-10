@@ -35,7 +35,7 @@ const PillTabs = React.forwardRef<HTMLDivElement, PillTabsProps>(
     } = props;
 
     const containerClass = showContainer
-      ? 'flex items-center gap-1 rounded-full border bg-background p-1'
+      ? 'flex items-center gap-1 rounded-full border border-border bg-background p-1 transition-colors hover:border-foreground/20'
       : 'flex items-center gap-1';
 
     const [activeTab, setActiveTab] = React.useState(defaultActiveId);
