@@ -5,21 +5,19 @@ import type { useTransformedCourseStructure } from '../../use-transformed-course
 import { useProgressStore } from '../store';
 import type { CourseProgressSummary } from '../types';
 
-/**
- * Custom hook to calculate accurate course progress based on both the progress store data
- * and the course structure data.
- *
- * @param courseId - The ID of the course to calculate progress for
- * @param transformedStructure - The transformed course structure (optional)
- * @returns CourseProgressSummary containing completedLessons, totalLessons, and progressPercentage
- */
 export function useCourseProgressStats(
   courseId?: string,
-  transformedStructure?: ReturnType<typeof useTransformedCourseStructure>
+  transformedStructure?: ReturnType<typeof useTransformedCourseStructure>,
+  isEnrolled = false
 ): CourseProgressSummary {
   const progressData = useProgressStore((state) => state.progressData);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   return useMemo(() => {
+    if (!isEnrolled) {
+      return { completedLessons: 0, totalLessons: 0, progressPercentage: 0 };
+    }
+
     // If we have a transformed structure, use it for the total lesson count
     const totalLessons = transformedStructure?.totalLessons || 0;
 
@@ -75,5 +73,5 @@ export function useCourseProgressStats(
       totalLessons: effectiveTotalLessons,
       progressPercentage,
     };
-  }, [progressData, courseId, transformedStructure]);
+  }, [progressData, courseId, transformedStructure, isEnrolled]);
 }

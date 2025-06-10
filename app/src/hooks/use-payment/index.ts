@@ -3,7 +3,6 @@
 import { toast } from '@/components/ui/sonner';
 import { ENROLLMENT_STATUS_KEYS } from '@/constants/queries';
 import { PUBLIC } from '@/lib/env/client';
-import { SERVER } from '@/lib/env/server';
 import {
   type PaymentStatusResponse,
   type PaymentVerificationRequest,
@@ -22,13 +21,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  */
 const logger = {
   error: (message: string, error?: unknown): void => {
-    if (SERVER.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== 'production') {
       // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error(message, error);
     }
   },
   warn: (message: string, error?: unknown): void => {
-    if (SERVER.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== 'production') {
       // biome-ignore lint/suspicious/noConsole: <explanation>
       console.warn(message, error);
     }

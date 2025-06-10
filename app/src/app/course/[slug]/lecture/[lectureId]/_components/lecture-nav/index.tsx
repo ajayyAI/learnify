@@ -20,8 +20,6 @@ export interface CourseProgress {
   progressPercentage: number;
 }
 
-// Note: useCourseProgressStats is now imported from the progress-tracking module
-
 /**
  * Navigation bar for the lecture viewing experience
  * Optimized with memoization for better performance
@@ -92,6 +90,7 @@ interface LectureNavProps {
   courseId?: string;
   // biome-ignore  lint/suspicious/noExplicitAny: <no explanation>
   transformedStructure?: any;
+  isEnrolled?: boolean;
 }
 
 /**
@@ -102,12 +101,13 @@ const LectureNav = memo(function LectureNav({
   courseTitle = 'Course',
   courseId,
   transformedStructure,
+  isEnrolled,
 }: LectureNavProps) {
   const { user } = useSession();
 
-  // Get progress data using the enhanced hook that considers course structure
+  // Get progress data using the enhanced hook that considers course structure and enrollment status
   const { completedLessons, totalLessons, progressPercentage } =
-    useCourseProgressStats(courseId, transformedStructure);
+    useCourseProgressStats(courseId, transformedStructure, isEnrolled);
 
   return (
     <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
@@ -122,7 +122,7 @@ const LectureNav = memo(function LectureNav({
         </div>
       </div>
       <div className="flex items-center gap-4">
-        {user && (
+        {user && isEnrolled && (
           <div className="flex items-center gap-0">
             <ProgressCircle percentage={progressPercentage} />
             <ProgressPopover

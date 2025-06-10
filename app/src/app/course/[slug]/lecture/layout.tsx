@@ -1,7 +1,7 @@
 import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import { createMetadata } from '@/lib/seo/metadata';
 import { getCourseDetails, getCourseStructure } from '@/services';
-import type { CourseStructure } from '@/types';
+import { CourseAccessStatus, type CourseStructure } from '@/types';
 import { getQueryClient } from '@/utils/get-query-client';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
@@ -116,6 +116,9 @@ export default async function LectureLayout({
           <LectureNav
             courseTitle={courseTitle}
             courseId={courseId}
+            isEnrolled={
+              courseStructure?.accessStatus === CourseAccessStatus.ENROLLED
+            }
             transformedStructure={
               courseStructure
                 ? {
