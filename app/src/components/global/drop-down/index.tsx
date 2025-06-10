@@ -36,7 +36,7 @@ export const DropDown = ({
       </PopoverTrigger>
       <PopoverContent
         className={cn(
-          'backdrop--blur__safari fade-in-0 zoom-in-95 w-72 animate-in items-start rounded-xl border-gray-700/50 bg-themeBlack bg-clip-padding p-3 shadow-lg backdrop-blur-4xl backdrop-filter transition-all duration-200',
+          'backdrop--blur__safari fade-in-0 zoom-in-95 w-72 animate-in items-start rounded-xl border border-border bg-themeBlack bg-clip-padding p-3 shadow-lg backdrop-blur-4xl backdrop-filter transition-all duration-200',
           className
         )}
         align="end"

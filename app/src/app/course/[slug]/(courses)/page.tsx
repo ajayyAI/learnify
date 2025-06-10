@@ -1,6 +1,3 @@
-import BackdropGradient from '@/components/global/backdrop-gradient';
-import { Footer } from '@/components/global/footer';
-import Navbar from '@/components/global/navbar';
 import { COURSE_KEYS } from '@/constants/queries';
 import { createMetadata } from '@/lib/seo/metadata';
 import { getCourseBySlug } from '@/services/course-service';
@@ -64,32 +61,24 @@ const CoursePage = async ({ params }: CoursePageProps) => {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <BackdropGradient
-        container="-z-10 fixed inset-0 overflow-hidden pointer-events-none"
-        className="top-10 left-10 h-[420px] w-[420px] opacity-30"
-      />
-      <Navbar showMenu={false} />
-      <div className="relative min-h-[400px]">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-8 py-12 lg:flex-row">
-            {/* Main Content Column */}
-            <div className="flex flex-1 flex-col gap-8">
-              <CourseHero slug={slug} />
-              <CourseStats slug={slug} />
-              <WhatYoullLearnCard slug={slug} />
-              <CourseContent slug={slug} />
-              <CourseRequirements slug={slug} />
-              <CourseDescription slug={slug} />
-              <CourseInstructors slug={slug} />
-            </div>
-            {/* Sidebar (visible on large screens) */}
-            <div className="hidden lg:block lg:w-[330px]">
-              <CourseSidebar slug={slug} />
-            </div>
+      <div className="container mx-auto px-4">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-8 py-12 lg:flex-row">
+          {/* Main Content Column */}
+          <div className="flex flex-1 flex-col gap-8">
+            <CourseHero slug={slug} />
+            <CourseStats slug={slug} />
+            <WhatYoullLearnCard slug={slug} />
+            <CourseContent slug={slug} />
+            <CourseRequirements slug={slug} />
+            <CourseDescription slug={slug} />
+            <CourseInstructors slug={slug} />
+          </div>
+          {/* Sidebar (visible on large screens) */}
+          <div className="hidden lg:block lg:w-[330px]">
+            <CourseSidebar slug={slug} />
           </div>
         </div>
       </div>
-      <Footer />
     </HydrationBoundary>
   );
 };

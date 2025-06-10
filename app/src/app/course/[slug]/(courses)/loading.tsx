@@ -1,5 +1,4 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
-import Navbar from '@/components/global/navbar';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const Loading = () => {
@@ -9,7 +8,6 @@ const Loading = () => {
         container="fixed top-0 left-0 -z-10"
         className="h-[420px] w-[420px] opacity-30"
       />
-      <Navbar showMenu={false} />
       <div className="relative min-h-[400px]">
         <div className="container mx-auto px-4">
           <div className="mx-auto flex max-w-[1200px] flex-col gap-8 py-12 lg:flex-row">

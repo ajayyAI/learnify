@@ -82,9 +82,9 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
           isScrolled
             ? cn(
                 // Mobile: full width with background
-                'border-border/40 border-b bg-background/65 shadow-sm backdrop-blur-md lg:border-b-0',
+                'border-border border-b bg-background/65 shadow-sm backdrop-blur-md lg:border-b-0',
                 // Desktop: pill style with minimum width to prevent collapse
-                'lg:mt-3 lg:min-w-[800px] lg:max-w-5xl lg:rounded-full lg:border lg:border-border/40 lg:bg-background/65 lg:shadow-lg lg:backdrop-blur-md'
+                'lg:mt-3 lg:min-w-[800px] lg:max-w-5xl lg:rounded-full lg:border lg:border-border lg:bg-background/65 lg:shadow-lg lg:backdrop-blur-md'
               )
             : 'max-w-7xl bg-transparent'
         )}
@@ -127,7 +127,7 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
                       'relative h-10 rounded-full border border-border px-4 py-2 font-medium text-sm transition',
                       'hover:bg-foreground/5',
                       pathname === '/enrolled-courses'
-                        ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+                        ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground/90'
                         : 'text-muted-foreground hover:border-foreground/20 hover:text-foreground'
                     )}
                   >
