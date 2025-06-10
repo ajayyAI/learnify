@@ -2,14 +2,14 @@
 
 import { GlassModal } from '@/components/global/glass-modal';
 import { VideoPlayer } from '@/components/global/video-player';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCourseBySlug } from '@/hooks/course';
 import { PlayCircle } from '@/icons';
 import { cn } from '@/lib/utils';
-import { calculateDiscountPercentage } from '@/utils';
 import Image from 'next/image';
+import { useState } from 'react';
 import { EnrollmentButton } from '../enrollment-button';
+import { CouponForm } from './coupon-form';
 import CourseIncludes from './course-includes';
 
 interface CourseSidebarProps {
@@ -17,11 +17,22 @@ interface CourseSidebarProps {
   className?: string;
 }
 
+interface AppliedCoupon {
+  code: string;
+  discount: number;
+  discountType: 'percentage' | 'fixed';
+  description?: string;
+}
+
 export function CourseSidebar({ slug, className }: CourseSidebarProps) {
   const { data: course, isLoading } = useCourseBySlug({
     slug,
     options: { includeRelations: true },
   });
+
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
+    null
+  );
 
   if (isLoading || !course) {
     const skeletonContent = (
@@ -34,9 +45,9 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
             <Skeleton className="h-6 w-12 rounded-full" />
           </div>
           <Skeleton className="h-12 w-full rounded-md" />
-          <div className="flex flex-row items-center justify-center gap-2">
+          <div className="space-y-3">
             <Skeleton className="h-10 w-full rounded-md" />
-            <Skeleton className="h-10 w-20 rounded-md" />
+            <Skeleton className="h-4 w-full rounded-md" />
           </div>
           <Skeleton className="h-1 w-full rounded-full" />
           <div className="space-y-3">
@@ -81,7 +92,41 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
 
   const price = Number(course.price);
   const discountPrice = Number(course.salePrice);
-  const discountPercentage = calculateDiscountPercentage(price, discountPrice);
+
+  // Calculate the overall discount percentage (from original price to final price)
+  const calculateDiscountPercentage = (original: number, final: number) => {
+    if (original <= 0 || original <= final) return 0;
+    return Math.round(((original - final) / original) * 100);
+  };
+
+  // Calculate final price with coupon
+  const calculateFinalPrice = () => {
+    // Start with the base price (either original or discounted)
+    let finalPrice = discountPrice || price;
+
+    // Apply coupon discount if available
+    if (appliedCoupon) {
+      if (appliedCoupon.discountType === 'percentage') {
+        finalPrice *= 1 - appliedCoupon.discount / 100;
+      } else {
+        finalPrice = Math.max(0, finalPrice - appliedCoupon.discount);
+      }
+    }
+
+    return Math.round(finalPrice);
+  };
+
+  const finalPrice = calculateFinalPrice();
+  const couponDiscount = Math.max(0, (discountPrice || price) - finalPrice);
+  const discountPercentage = calculateDiscountPercentage(price, finalPrice);
+
+  const handleApplyCoupon = (coupon: AppliedCoupon) => {
+    setAppliedCoupon(coupon);
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+  };
 
   const content = (
     <>
@@ -137,22 +182,54 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
       )}
 
       <div className="p-6">
-        <div className="mb-6">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-3xl text-white">
-              ₹{discountPrice}
-            </span>
-            {price > discountPrice && (
-              <span className="text-gray-400 text-lg line-through">
-                ₹{price}
-              </span>
-            )}
-            {price > discountPrice && (
-              <span className="rounded-full bg-purple-600 px-2 py-1 font-bold text-sm text-white">
-                {discountPercentage}% off
-              </span>
+        <div className="mb-6 space-y-3">
+          {/* Main Price */}
+          <div className="flex items-baseline gap-2">
+            <span className="font-bold text-3xl text-white">₹{finalPrice}</span>
+            {price > finalPrice && (
+              <>
+                <span className="text-gray-400 text-lg line-through">
+                  ₹{price}
+                </span>
+                <span className="ml-1 rounded-full bg-purple-600 px-2 py-1 font-bold text-white text-xs">
+                  {discountPercentage}% OFF
+                </span>
+              </>
             )}
           </div>
+
+          {/* Coupon Applied Message */}
+          {appliedCoupon && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className="inline-flex items-center rounded-full bg-green-600/20 px-2 py-0.5 text-green-400">
+                Coupon Applied: {appliedCoupon.code} (Save ₹{couponDiscount})
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  className="ml-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-gray-200/70 hover:bg-gray-300/70"
+                  aria-label="Remove coupon"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#6B7280"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    role="img"
+                    aria-label="Remove coupon"
+                  >
+                    <title>Remove coupon</title>
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="space-y-4">
@@ -163,16 +240,11 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
             className="text-xl"
           />
 
-          <div className="flex flex-row items-center justify-center gap-2">
-            <input
-              type="text"
-              placeholder="Coupon Code"
-              className="w-full rounded-md border p-2"
-            />
-            <Button variant="default" className="h-full">
-              Apply
-            </Button>
-          </div>
+          <CouponForm
+            onApplyCoupon={handleApplyCoupon}
+            onRemoveCoupon={handleRemoveCoupon}
+            appliedCoupon={appliedCoupon}
+          />
         </div>
 
         <hr className="my-6 border-gray-800" />
