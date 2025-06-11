@@ -5,6 +5,7 @@ import { getQueryClient } from '@/utils/get-query-client';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
 import { cache } from 'react';
 
 import { CourseContent } from './_components/course-chapters';
@@ -25,12 +26,10 @@ interface CoursePageProps {
 // Cache the query client creation to avoid recreating it for each request
 const getQueryClientCached = cache(() => getQueryClient());
 
-// Cache the prefetch function to avoid duplicate fetches
 const prefetchCourseData = cache(async (slug: string, cookie: string) => {
   const queryClient = getQueryClientCached();
   const courseQueryKey = COURSE_KEYS.bySlugDetail(slug);
 
-  // Prefetch course data for client-side use
   await queryClient.prefetchQuery({
     queryKey: courseQueryKey,
     queryFn: async () => {
@@ -39,12 +38,8 @@ const prefetchCourseData = cache(async (slug: string, cookie: string) => {
         { includeRelations: true },
         { headers: { Cookie: cookie } }
       );
-      if (!res.success || !res.data) {
-        throw new Error(res.error || 'Failed to fetch course');
-      }
-      return res.data;
+      return res.data || null;
     },
-    // Set staleTime to match our server-side cache duration (5 minutes)
     staleTime: 5 * 60 * 1000,
   });
 
@@ -56,7 +51,16 @@ const CoursePage = async ({ params }: CoursePageProps) => {
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';
 
-  // Use the cached prefetch function
+  const courseResponse = await getCourseBySlug(
+    slug,
+    { includeRelations: true },
+    { headers: { Cookie: cookie } }
+  );
+
+  if (!courseResponse.success || !courseResponse.data) {
+    notFound();
+  }
+
   const queryClient = await prefetchCourseData(slug, cookie);
 
   return (

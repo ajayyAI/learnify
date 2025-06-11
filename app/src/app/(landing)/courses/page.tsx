@@ -2,10 +2,11 @@ import BackdropGradient from '@/components/global/backdrop-gradient';
 import { COURSE_KEYS } from '@/constants/queries';
 import { createMetadata } from '@/lib/seo/metadata';
 import { getAllCourses } from '@/services/course-service';
-import { PublishStatus } from '@/types';
+import { type Course, PublishStatus } from '@/types';
 import { getQueryClient } from '@/utils/get-query-client';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import CourseList from './_components/course-list';
 
 export const metadata: Metadata = createMetadata({
@@ -27,14 +28,17 @@ export const metadata: Metadata = createMetadata({
 const CoursesPage = async () => {
   const client = getQueryClient();
   const params = { status: PublishStatus.PUBLISHED };
-
   const coursesPrefetchKey = [...COURSE_KEYS.lists(), params];
   await client.prefetchQuery({
     queryKey: coursesPrefetchKey,
     queryFn: async () => {
       const response = await getAllCourses(params);
-      if (!response.success || !response.data) {
-        throw new Error(response.error ?? 'Failed to fetch courses');
+      if (
+        !response.success ||
+        !response.data ||
+        response.data.items.length === 0
+      ) {
+        throw new Error('No courses found');
       }
       return {
         courses: response.data.items,
@@ -42,6 +46,15 @@ const CoursesPage = async () => {
       };
     },
   });
+
+  const queryData = client.getQueryData(coursesPrefetchKey);
+
+  if (
+    !queryData ||
+    (queryData as { courses: Course[] }).courses?.length === 0
+  ) {
+    notFound();
+  }
 
   return (
     <HydrationBoundary state={dehydrate(client)}>
