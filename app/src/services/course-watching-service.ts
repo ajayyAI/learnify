@@ -3,6 +3,7 @@ import type { ApiClientResponse } from '@/lib/api/types';
 import type {
   CourseDetails,
   CourseStructure,
+  LastAccessedLesson,
   LessonDetails,
   UpdateLessonProgressRequest,
   UserProgress,
@@ -107,5 +108,34 @@ export const updateProgress = async (
     // biome-ignore lint/suspicious/noConsole: <explanation>
     console.error('❌ API ERROR:', error);
     throw error;
+  }
+};
+
+/**
+ * Retrieves the last accessed lesson ID for a course
+ * For authenticated users: Returns their last accessed lesson
+ * For unauthenticated users: Returns the first lesson of the course
+ *
+ * @param slug - Course slug
+ * @param requestOptions - Additional request options like headers
+ * @returns The lesson ID to redirect to, or null if not found
+ */
+export const getLastAccessedLessonId = async (
+  slug: string,
+  requestOptions?: { headers?: Record<string, string> }
+): Promise<string | null> => {
+  try {
+    const response = await apiClient<LastAccessedLesson>(
+      `${COURSE_BASE_PATH}/${slug}/last-accessed-lesson`,
+      {
+        headers: requestOptions?.headers,
+      }
+    );
+
+    return response.success && response.data ? response.data.lessonId : null;
+  } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: <explanation>
+    console.error('Error getting last accessed lesson:', error);
+    return null;
   }
 };

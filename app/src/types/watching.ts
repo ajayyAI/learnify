@@ -181,6 +181,16 @@ export interface UserProgress {
 }
 
 /**
+ * Last accessed lesson response interface
+ */
+export interface LastAccessedLesson {
+  /** The lesson ID to redirect to */
+  lessonId: string;
+  /** Whether this is the first lesson in the course (true) or user's last accessed lesson (false) */
+  isFirstLesson: boolean;
+}
+
+/**
  * Lesson progress update request interface
  */
 export interface UpdateLessonProgressRequest {

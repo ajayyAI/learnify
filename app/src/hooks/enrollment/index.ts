@@ -56,6 +56,7 @@ export const useMyEnrollments = (params?: {
   });
 };
 
+// ADMIN - ROUTE
 export const useGetAllEnrollments = (params?: {
   skip?: number;
   take?: number;
@@ -88,9 +89,3 @@ export const useGetAllEnrollments = (params?: {
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
 };
-
-/**
- * Prefetch key for my enrollments
- * Used for server-side data prefetching
- */
-export const MY_ENROLLMENTS_PREFETCH_KEY = myEnrollmentsQueryKey;

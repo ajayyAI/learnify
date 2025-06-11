@@ -15,6 +15,69 @@ export class ProgressTrackingService {
     private readonly certificateService: CertificateHandlingService,
   ) {}
 
+  /**
+   * Get the last accessed lesson ID for a course
+   * @param courseSlug - Course slug
+   * @param userId - Optional user ID. If not provided, will return the first lesson
+   * @returns The last accessed lesson ID or the first lesson ID if no progress exists
+   */
+  async getLastAccessedLessonId(
+    courseSlug: string,
+    userId?: string,
+  ): Promise<{ lessonId: string; isFirstLesson: boolean }> {
+    // First, get the course to verify it exists and get its ID
+    const course = await this.prisma.course.findUnique({
+      where: { slug: courseSlug },
+      select: { id: true },
+    });
+
+    if (!course) {
+      throw new NotFoundException('Course not found');
+    }
+
+    // Only check for user's last accessed lesson if userId is provided
+    if (userId) {
+      const enrollment = await this.prisma.enrollment.findFirst({
+        where: {
+          userId,
+          courseId: course.id,
+          status: { in: [EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED] },
+        },
+        select: {
+          lastLessonId: true,
+        },
+      });
+
+      // If user has a last accessed lesson, return it
+      if (enrollment?.lastLessonId) {
+        return { lessonId: enrollment.lastLessonId, isFirstLesson: false };
+      }
+    }
+
+    // If no last accessed lesson, get the first lesson of the course
+    const firstLesson = await this.prisma.lesson.findFirst({
+      where: {
+        chapter: {
+          courseId: course.id,
+        },
+        status: PublishStatus.PUBLISHED,
+      },
+      orderBy: [
+        { chapter: { displayOrder: 'asc' } },
+        { displayOrder: 'asc' },
+      ],
+      select: {
+        id: true,
+      },
+    });
+
+    if (!firstLesson) {
+      throw new NotFoundException('No lessons found for this course');
+    }
+
+    return { lessonId: firstLesson.id, isFirstLesson: true };
+  }
+
   async getUserProgress(
     courseId: string,
     userId: string,

@@ -1,44 +1,48 @@
-import { COURSE_WATCHING_KEYS } from '@/constants/queries';
-import { getCourseStructure } from '@/services';
-import { getQueryClient } from '@/utils/get-query-client';
+import { getLastAccessedLessonId } from '@/services';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import LoadingSkelton from './loading';
 
 /**
- * Main lecture page that redirects to the first lecture
+ * Helper function to get the lesson ID to redirect to
+ */
+async function getLessonId(slug: string) {
+  try {
+    const cookie = (await headers()).get('cookie') ?? '';
+    const headersObj = { headers: { Cookie: cookie } };
+
+    const lessonId = await getLastAccessedLessonId(slug, headersObj);
+    return { lessonId, error: null };
+  } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: Error logging
+    console.error('Error in getLessonId:', error);
+    return { lessonId: null, error: 'failed-to-load-lectures' };
+  }
+}
+/**
+ * Main lecture page that redirects to the user's last accessed lesson or first lesson
  */
 export default async function LecturePage({
+  searchParams,
   params,
-}: { params: Promise<{ slug: string }> }) {
+}: {
+  searchParams: Promise<{ error?: string }>;
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
-  const cookie = (await headers()).get('cookie') ?? '';
-  const queryClient = getQueryClient();
+  const { error: errorParam } = await searchParams;
 
-  // biome-ignore lint/suspicious/noImplicitAnyLet: <explanation>
-  // biome-ignore lint/suspicious/noEvolvingTypes: <explanation>
-  let res;
-  try {
-    res = await getCourseStructure(slug, { headers: { Cookie: cookie } });
-  } catch (_) {
-    return redirect(`/course/${slug}?error=failed-to-load-lectures`);
+  // If there's an error parameter, throw an error that will be caught by the error boundary
+  if (errorParam) {
+    throw new Error(errorParam);
   }
 
-  if (!res.success || !res.data) {
-    return redirect(`/course/${slug}?error=failed-to-load-lectures`);
+  // Otherwise, try to get the lesson ID and redirect
+  const { lessonId, error } = await getLessonId(slug);
+
+  if (lessonId) {
+    redirect(`/course/${slug}/lecture/${lessonId}`);
   }
 
-  queryClient.setQueryData(COURSE_WATCHING_KEYS.structure(slug), res.data);
-
-  const firstLessonId = res.data.chapters?.[0]?.lessons?.[0]?.id;
-  if (!firstLessonId) {
-    return redirect(`/course/${slug}`);
-  }
-
-  return (
-    <>
-      <LoadingSkelton />
-      {redirect(`/course/${slug}/lecture/${firstLessonId}`)}
-    </>
-  );
+  // If no lesson ID was found, redirect with error
+  redirect(`/course/${slug}/lecture?error=${error || 'no-valid-lesson-found'}`);
 }

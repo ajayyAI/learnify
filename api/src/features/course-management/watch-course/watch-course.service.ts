@@ -30,6 +30,22 @@ export class WatchCourseService {
   ) {}
 
   /**
+   * Get the last accessed lesson ID for a course
+   * @param slug - Course slug
+   * @param userId - Optional user ID. If not provided, will return the first lesson
+   * @returns The last accessed lesson ID or the first lesson ID if no progress exists
+   */
+  async getLastAccessedLessonId(
+    slug: string,
+    userId?: string,
+  ): Promise<{ lessonId: string; isFirstLesson: boolean }> {
+    this.logger.debug(
+      `Getting last accessed lesson for course slug: ${slug}, userId: ${userId || 'unauthenticated'}`,
+    );
+    return await this.progressTrackingService.getLastAccessedLessonId(slug, userId);
+  }
+
+  /**
    * Get course metadata - lightweight course information
    * @param slug - Course slug
    * @param userId - User ID (optional)

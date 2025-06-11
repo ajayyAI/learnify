@@ -237,4 +237,42 @@ export class WatchCourseController {
       updateDto,
     );
   }
+  
+  @Public()
+  @Get('/:slug/last-accessed-lesson')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Get the last accessed or first lesson ID for a course',
+    description: 'For authenticated users: Returns the last accessed lesson ID from their enrollment. For unauthenticated users: Returns the first lesson ID of the course.',
+  })
+  @ApiParam({ name: 'slug', description: 'Course slug' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Returns the last accessed lesson ID or first lesson ID',
+    schema: {
+      type: 'object',
+      properties: {
+        lessonId: { type: 'string' },
+        isFirstLesson: { type: 'boolean' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Course not found or has no lessons',
+  })
+  async getLastAccessedLesson(
+    @Param('slug') slug: string,
+    @CurrentUser() user?: { id: string; role: UserRole },
+  ) {
+    try {
+      return await this.courseWatchingService.getLastAccessedLessonId(slug, user?.id);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      // Don't expose enrollment status for unauthenticated users
+      throw new NotFoundException('Course not found');
+    }
+  }
 }
