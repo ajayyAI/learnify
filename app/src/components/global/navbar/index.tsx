@@ -124,14 +124,16 @@ const Navbar = ({ showMenu = true }: { showMenu?: boolean }) => {
                   <Button
                     variant="ghost"
                     className={cn(
-                      'relative h-10 rounded-full border border-border px-4 py-2 font-medium text-sm transition',
+                      'relative rounded-full border border-border px-4 py-2 font-medium text-sm transition',
+                      'h-9 w-9 p-0 md:h-10 md:w-auto md:px-4 md:py-2',
                       'hover:bg-foreground/5',
                       pathname === '/enrolled-courses'
                         ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground/90'
-                        : 'text-muted-foreground hover:border-foreground/20 hover:text-foreground'
+                        : 'text-muted-foreground hover:border-foreground/20 hover:text-foreground',
+                      'flex items-center justify-center'
                     )}
                   >
-                    <BookOpen className="h-4 w-4 md:mr-2" />
+                    <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 md:mr-2" />
                     <span className="hidden md:inline">My Learning</span>
                   </Button>
                 </Link>
