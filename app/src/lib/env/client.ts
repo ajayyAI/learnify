@@ -7,4 +7,9 @@ export const PUBLIC = {
   POSTHOG_KEY: env('NEXT_PUBLIC_POSTHOG_KEY'),
   POSTHOG_HOST: env('NEXT_PUBLIC_POSTHOG_HOST'),
   RAZORPAY_KEY: env('NEXT_PUBLIC_RAZORPAY_KEY_ID'),
+  UMANI: {
+    WEBSITE_ID: env('NEXT_PUBLIC_UMAMI_WEBSITE_ID') || '',
+    DOMAIN: env('NEXT_PUBLIC_UMAMI_DOMAIN') || '',
+    HOST: env('NEXT_PUBLIC_UMAMI_HOST') || 'https://analytics.umami.is',
+  },
 } as const;

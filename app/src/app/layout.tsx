@@ -1,5 +1,6 @@
 import './web.css';
 import './globals.css';
+import { UmamiAnalytics } from '@/lib/analytics/umami';
 import { PUBLIC } from '@/lib/env/client';
 import { fonts } from '@/lib/fonts';
 import { createMetadata } from '@/lib/seo/metadata';
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: RootLayoutProperties) {
     >
       <head>
         <PublicEnvScript />
+        <UmamiAnalytics />
       </head>
       <body>
         <AuthModalProvider>
