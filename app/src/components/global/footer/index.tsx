@@ -28,7 +28,7 @@ export function Footer({ className }: React.HTMLAttributes<HTMLElement>) {
           </div>
           <div className="flex flex-col md:flex-row md:px-0">
             <p className="text-left text-sm leading-loose">
-              Copyright 2024 Learnify Inc.
+              Copyright {new Date().getFullYear()} Learnify Inc.
             </p>
           </div>
           <p className="mt-4 text-muted-foreground text-sm">
