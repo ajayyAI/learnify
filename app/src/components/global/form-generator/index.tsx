@@ -3,6 +3,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorMessage } from '@hookform/error-message';
+import { Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import type {
   Control,
@@ -44,7 +46,9 @@ export const FormGenerator = ({
   type,
   lines,
   onFocus,
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <no>
 }: FormGeneratorProps) => {
+  const [showPassword, setShowPassword] = useState(false);
   const inputId = `input-${name}`;
 
   const ErrorMessageComponent = () => (
@@ -59,25 +63,53 @@ export const FormGenerator = ({
     />
   );
 
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
+
   switch (inputType) {
     case 'input':
       return (
         <Label className="flex flex-col gap-2" htmlFor={inputId}>
           {label && label}
-          <Input
-            id={inputId}
-            type={type}
-            placeholder={placeholder}
-            className="rounded-2xl border-white/30"
-            autoComplete={
-              type === 'password'
-                ? 'current-password'
-                : type === 'email'
-                  ? 'email'
-                  : 'on'
-            }
-            {...register(name)}
-          />
+          <div className="relative">
+            <Input
+              id={inputId}
+              type={
+                type === 'password'
+                  ? showPassword
+                    ? 'text'
+                    : 'password'
+                  : type
+              }
+              placeholder={placeholder}
+              className={`rounded-2xl border-white/30 ${
+                type === 'password' ? 'pr-12' : ''
+              }`}
+              autoComplete={
+                type === 'password'
+                  ? 'current-password'
+                  : type === 'email'
+                    ? 'email'
+                    : 'on'
+              }
+              {...register(name)}
+            />
+            {type === 'password' && (
+              <button
+                type="button"
+                onClick={togglePasswordVisibility}
+                className="-translate-y-1/2 absolute top-1/2 right-3 rounded-md p-1 text-gray-500 transition-colors duration-200 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 dark:text-gray-400 dark:hover:text-gray-200"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-5 w-5" />
+                ) : (
+                  <Eye className="h-5 w-5" />
+                )}
+              </button>
+            )}
+          </div>
           <ErrorMessageComponent />
         </Label>
       );
