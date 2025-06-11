@@ -42,7 +42,10 @@ export class WatchCourseService {
     this.logger.debug(
       `Getting last accessed lesson for course slug: ${slug}, userId: ${userId || 'unauthenticated'}`,
     );
-    return await this.progressTrackingService.getLastAccessedLessonId(slug, userId);
+    return await this.progressTrackingService.getLastAccessedLessonId(
+      slug,
+      userId,
+    );
   }
 
   /**

@@ -237,13 +237,14 @@ export class WatchCourseController {
       updateDto,
     );
   }
-  
+
   @Public()
   @Get('/:slug/last-accessed-lesson')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Get the last accessed or first lesson ID for a course',
-    description: 'For authenticated users: Returns the last accessed lesson ID from their enrollment. For unauthenticated users: Returns the first lesson ID of the course.',
+    description:
+      'For authenticated users: Returns the last accessed lesson ID from their enrollment. For unauthenticated users: Returns the first lesson ID of the course.',
   })
   @ApiParam({ name: 'slug', description: 'Course slug' })
   @ApiResponse({
@@ -266,7 +267,10 @@ export class WatchCourseController {
     @CurrentUser() user?: { id: string; role: UserRole },
   ) {
     try {
-      return await this.courseWatchingService.getLastAccessedLessonId(slug, user?.id);
+      return await this.courseWatchingService.getLastAccessedLessonId(
+        slug,
+        user?.id,
+      );
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;

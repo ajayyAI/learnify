@@ -103,6 +103,16 @@ export class MuxService implements OnModuleInit {
           passthrough: assetId,
           video_quality: 'basic',
           max_resolution_tier: '1080p',
+          input: [
+            {
+              generated_subtitles: [
+                {
+                  language_code: 'en',
+                  name: 'English CC',
+                },
+              ],
+            },
+          ],
         },
       });
 

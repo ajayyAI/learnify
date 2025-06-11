@@ -62,10 +62,7 @@ export class ProgressTrackingService {
         },
         status: PublishStatus.PUBLISHED,
       },
-      orderBy: [
-        { chapter: { displayOrder: 'asc' } },
-        { displayOrder: 'asc' },
-      ],
+      orderBy: [{ chapter: { displayOrder: 'asc' } }, { displayOrder: 'asc' }],
       select: {
         id: true,
       },
