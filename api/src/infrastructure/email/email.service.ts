@@ -6,7 +6,7 @@ import {
   renderMagicLinkEmail,
   renderPasswordResetEmail,
   renderVerificationEmail,
-} from './templates/renderer';
+} from './templates/template-renderer';
 
 interface EmailOptions {
   to: string | string[];

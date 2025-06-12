@@ -6,14 +6,15 @@
     "builder": {
       "type": "swc",
       "options": {
-        "extensions": [".js", ".ts", ".jsx", ".tsx"],
+        "extensions": [".js", ".ts"],
         "swcrcPath": ".swcrc"
       }
     },
     "typeCheck": true,
     "deleteOutDir": true,
     "assets": [
-      { "include": "../public/**/*", "outDir": "dist/public", "watchAssets": true }
+      { "include": "../public/**/*", "outDir": "dist/public", "watchAssets": true },
+      { "include": "**/templates/hbs/**/*.hbs", "outDir": "dist", "watchAssets": true }
     ]
   }
 }

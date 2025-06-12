@@ -1,0 +1,26 @@
+{{#> base-template preview="Your Learnify sign-in link" title="Sign In to Learnify"}}
+  <h1 class="heading">Sign In to Learnify</h1>
+
+  <p class="text">{{#if name}}Hi {{name}},{{else}}Hi there,{{/if}}</p>
+  <p class="text">
+    Here's your magic link to sign in to your Learnify account. Click the
+    button below to sign in instantly:
+  </p>
+  <div class="button-container">
+    <a class="button" href="{{url}}">Sign In to Learnify</a>
+  </div>
+  <p class="text">
+    If you didn't request this link, you can safely ignore this email.
+  </p>
+
+  <hr class="divider">
+
+  <p class="help-text">
+    If you're having trouble with the button above, copy and paste the URL
+    below into your web browser:
+  </p>
+  <div class="code-box">{{url}}</div>
+  <p class="security-note">
+    This link will expire in 5 minutes for security reasons.
+  </p>
+{{/base-template}}

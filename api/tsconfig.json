@@ -12,7 +12,6 @@
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-    "jsx": "react",
     "outDir": "./dist",
     "baseUrl": "./",
     "paths": {
@@ -32,6 +31,6 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "moduleDetection": "force",
-    "lib": ["es2022", "DOM", "DOM.Iterable"]
+    "lib": ["es2022"]
   }
 }

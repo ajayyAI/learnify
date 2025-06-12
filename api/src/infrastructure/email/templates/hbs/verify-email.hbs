@@ -1,0 +1,24 @@
+{{#> base-template preview="Verify your email address for Learnify" title="Verify Your Email Address"}}
+  <h1 class="heading">Verify Your Email Address</h1>
+
+  <p class="text">{{#if name}}Hi {{name}},{{else}}Hi there,{{/if}}</p>
+  <p class="text">
+    Thanks for signing up for Learnify! Please verify your email address by
+    clicking the button below.
+  </p>
+  <div class="button-container">
+    <a class="button" href="{{url}}">Verify Email Address</a>
+  </div>
+  <p class="text">
+    If you didn't create an account with Learnify, you can safely ignore
+    this email.
+  </p>
+
+  <hr class="divider">
+
+  <p class="help-text">
+    If you're having trouble with the button above, copy and paste the URL
+    below into your web browser:
+  </p>
+  <div class="code-box">{{url}}</div>
+{{/base-template}}

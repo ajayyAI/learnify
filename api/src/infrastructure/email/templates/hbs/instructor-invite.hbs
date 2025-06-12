@@ -1,0 +1,25 @@
+{{#> base-template preview="You're invited to co-teach a course on Learnify" title="Instructor Invitation"}}
+  <h1 class="heading">You're Invited to Co-teach</h1>
+
+  <p class="text">{{#if name}}Hi {{name}},{{else}}Hi there,{{/if}}</p>
+  <p class="text">
+    You've been invited to co-teach "{{courseTitle}}" on Learnify. Click the button below to accept this invitation and join as an instructor:
+  </p>
+  <div class="button-container">
+    <a class="button" href="{{url}}">Accept Invitation</a>
+  </div>
+  <p class="text">
+    If you don't have a Learnify account yet, you'll be able to create one after clicking the link.
+  </p>
+  <p class="text">
+    If you believe this invitation was sent to you by mistake, you can safely ignore this email.
+  </p>
+
+  <hr class="divider">
+
+  <p class="help-text">
+    If you're having trouble with the button above, copy and paste the URL
+    below into your web browser:
+  </p>
+  <div class="code-box">{{url}}</div>
+{{/base-template}}

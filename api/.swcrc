@@ -4,12 +4,9 @@
   "jsc": {
     "parser": {
       "syntax": "typescript",
-      "tsx": true,           
+      "tsx": false,           
       "decorators": true,
       "dynamicImport": true
-    },
-    "transform": {
-      "react": { "runtime": "automatic" } 
     },
     "baseUrl": "./"
   },
