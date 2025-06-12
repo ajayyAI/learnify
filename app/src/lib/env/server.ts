@@ -11,7 +11,6 @@ export const SERVER = createEnv({
     SENTRY_ORG: z.string().optional(),
     SENTRY_PROJECT: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
-    SENTRY_SUPPRESS_TURBOPACK_WARNING: z.string().optional(),
     VERCEL: z.string().optional(),
     ANALYZE: z.string().optional(),
   },
