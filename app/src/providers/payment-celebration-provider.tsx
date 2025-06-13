@@ -1,12 +1,13 @@
 'use client';
 
-import CourseEnrollmentCelebration from '@/app/course/[slug]/(courses)/_components/enrollment-celebration';
+import dynamic from 'next/dynamic';
 import {
   type ReactNode,
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 
@@ -30,11 +31,27 @@ interface PaymentCelebrationProviderProps {
   children: ReactNode;
 }
 
+// Dynamically import the celebration component
+const CourseEnrollmentCelebration = dynamic(
+  () =>
+    import('@/components/global/enrollment-completion-celebration').then(
+      (mod) => mod.CourseEnrollmentCelebration
+    ),
+  {
+    ssr: false,
+    loading: () => null,
+  }
+);
+
 export function PaymentCelebrationProvider({
   children,
 }: PaymentCelebrationProviderProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [courseTitle, setCourseTitle] = useState('');
+  const [showCelebrationUI, setShowCelebrationUI] = useState(false);
+  const autoDismissTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const CELEBRATION_AUTO_DISMISS_MS = 15000;
 
   // Listen for payment success events
   useEffect(() => {
@@ -61,13 +78,38 @@ export function PaymentCelebrationProvider({
     };
   }, []);
 
+  // Clean up auto-dismiss timer on unmount
+  useEffect(() => {
+    return () => {
+      if (autoDismissTimerRef.current) {
+        clearTimeout(autoDismissTimerRef.current);
+      }
+    };
+  }, []);
+
   const showCelebration = useCallback((title: string) => {
     setCourseTitle(title);
     setIsVisible(true);
+    setShowCelebrationUI(true);
+
+    // Auto-dismiss after timeout
+    autoDismissTimerRef.current = setTimeout(() => {
+      hideCelebration();
+    }, CELEBRATION_AUTO_DISMISS_MS);
   }, []);
 
   const hideCelebration = useCallback(() => {
     setIsVisible(false);
+
+    if (autoDismissTimerRef.current) {
+      clearTimeout(autoDismissTimerRef.current);
+      autoDismissTimerRef.current = null;
+    }
+
+    // Delay removing the component to allow for exit animations
+    setTimeout(() => {
+      setShowCelebrationUI(false);
+    }, 500); // Match with CSS transition duration
   }, []);
 
   const handleStartLearning = useCallback(() => {
@@ -80,11 +122,12 @@ export function PaymentCelebrationProvider({
       value={{ showCelebration, hideCelebration }}
     >
       {children}
-      {isVisible && (
+      {showCelebrationUI && (
         <CourseEnrollmentCelebration
           courseTitle={courseTitle}
           onClose={hideCelebration}
           onStartLearning={handleStartLearning}
+          show={isVisible}
         />
       )}
     </PaymentCelebrationContext.Provider>
