@@ -1,9 +1,4 @@
-import {
-  CurrentUser,
-  Public,
-  Roles,
-  SkipResponseInterceptor,
-} from '@/core/decorators';
+import { CurrentUser, Public, Roles } from '@/core/decorators';
 import {
   Body,
   Controller,
@@ -12,13 +7,9 @@ import {
   HttpCode,
   HttpStatus,
   Logger,
-  NotFoundException,
   Param,
   Patch,
   Post,
-  Req,
-  Res,
-  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -27,28 +18,17 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CertificateStatus, UserRole } from '@prisma/client';
-import type { Request, Response } from 'express';
+import { UserRole } from '@prisma/client';
 import { ZodValidationPipe } from 'nestjs-zod';
-import puppeteer from 'puppeteer';
 import { CertificateService } from './certificate.service';
 import {
   GenerateCertificateDto,
   GenerateCertificateSchema,
   RevokeCertificateDto,
   RevokeCertificateSchema,
-  UpdateCertificateStatusDto,
-  UpdateCertificateStatusSchema,
-  type VerifyCertificateDto,
-  VerifyCertificateSchema,
 } from './dto/certificate.dto';
-import {
-  CertificateData,
-  CertificateVerificationResult,
-} from './interfaces/certificate.interface';
-import { CertificateRepository } from './repository/certificate.repository';
+import { CertificateData } from './interfaces/certificate.interface';
 import { PdfService } from './services/pdf.service';
-import { getCertificateHtml } from './services/templates/certificate-template';
 
 @ApiTags('certificates')
 @Controller({
@@ -57,9 +37,9 @@ import { getCertificateHtml } from './services/templates/certificate-template';
 })
 export class CertificateController {
   private readonly logger = new Logger(CertificateController.name);
+
   constructor(
     private readonly certificateService: CertificateService,
-    private readonly certificateRepository: CertificateRepository,
     private readonly pdfService: PdfService,
   ) {}
 
@@ -93,7 +73,6 @@ export class CertificateController {
         'You do not have permission to access this certificate',
       );
     }
-
     return certificate;
   }
 
@@ -114,56 +93,6 @@ export class CertificateController {
     @CurrentUser() user: { id: string; role: UserRole },
   ): Promise<CertificateData[]> {
     return await this.certificateService.getUserCertificates(user.id);
-  }
-
-  /**
-   * View certificate by public view ID (publicly accessible)
-   */
-  @Public()
-  @Get('/view/:publicViewId')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'View certificate by public view ID',
-  })
-  @ApiParam({ name: 'publicViewId', description: 'Certificate public view ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Certificate details',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Certificate not found',
-  })
-  async viewCertificate(
-    @Param('publicViewId') publicViewId: string,
-  ): Promise<CertificateData> {
-    return await this.certificateService.getCertificateByPublicViewId(
-      publicViewId,
-    );
-  }
-
-  /**
-   * Verify certificate
-   */
-  @Public()
-  @Post('/verify')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Verify certificate by serial number or public view ID',
-  })
-  @ApiBody({ description: 'Verification parameters' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Certificate verification result',
-  })
-  async verifyCertificate(
-    @Body(new ZodValidationPipe(VerifyCertificateSchema))
-    verifyDto: VerifyCertificateDto,
-  ): Promise<CertificateVerificationResult> {
-    return await this.certificateService.verifyCertificate(
-      verifyDto.serialNumber,
-      verifyDto.publicViewId,
-    );
   }
 
   /**
@@ -194,37 +123,6 @@ export class CertificateController {
   }
 
   /**
-   * Update certificate status (admin only)
-   */
-  @Roles(UserRole.ADMIN)
-  @Patch('/:id/status')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Update certificate status',
-  })
-  @ApiParam({ name: 'id', description: 'Certificate ID' })
-  @ApiBody({ type: UpdateCertificateStatusDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Certificate status updated successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Certificate not found',
-  })
-  async updateCertificateStatus(
-    @Param('id') id: string,
-    @Body(new ZodValidationPipe(UpdateCertificateStatusSchema))
-    updateDto: UpdateCertificateStatusDto,
-  ): Promise<CertificateData> {
-    return await this.certificateService.updateCertificateStatus(
-      id,
-      updateDto.status,
-      updateDto.reason,
-    );
-  }
-
-  /**
    * Revoke certificate (admin only)
    */
   @Roles(UserRole.ADMIN)
@@ -248,71 +146,30 @@ export class CertificateController {
     @Body(new ZodValidationPipe(RevokeCertificateSchema))
     revokeDto: RevokeCertificateDto,
   ): Promise<CertificateData> {
-    return await this.certificateService.updateCertificateStatus(
+    return await this.certificateService.revokeCertificateStatus(
       id,
-      CertificateStatus.REVOKED,
       revokeDto.revocationReason,
     );
   }
 
   /**
-   * Generate PDF for a certificate
-   */
-  @Roles(UserRole.ADMIN)
-  @Post('/:id/pdf')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Generate PDF for a certificate',
-  })
-  @ApiParam({ name: 'id', description: 'Certificate ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'PDF generated successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Certificate not found',
-  })
-  async generatePdf(@Param('id') id: string): Promise<CertificateData> {
-    // First get the certificate data
-    await this.certificateService.getCertificateById(id);
-
-    // Get the actual Certificate entity from the repository
-    const certificate = await this.certificateRepository.findById(id);
-    if (!certificate) {
-      throw new NotFoundException(`Certificate with ID ${id} not found`);
-    }
-
-    // Generate the PDF
-    await this.pdfService.generatePdf(certificate);
-
-    // Return the updated certificate data
-    return await this.certificateService.getCertificateById(id);
-  }
-
-  /**
-   * Download certificate PDF
+   * Get certificate PDF download URL
    */
   @Get('/:id/pdf')
-  @SkipResponseInterceptor()
   @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
   @ApiOperation({
-    summary: 'Download certificate PDF',
+    summary: 'Get certificate PDF download URL',
   })
   @ApiParam({ name: 'id', description: 'Certificate ID' })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Certificate PDF',
+    description: 'Presigned PDF download URL',
   })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Certificate not found',
-  })
-  async downloadPdf(
+  async getCertificatePdf(
     @Param('id') id: string,
     @CurrentUser() user: { id: string; role: UserRole },
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<StreamableFile> {
+  ): Promise<{ url: string }> {
     // First check if user has access to this certificate
     const certificate = await this.certificateService.getCertificateById(id);
 
@@ -323,183 +180,32 @@ export class CertificateController {
       );
     }
 
-    // Get the PDF buffer
-    const pdfBuffer = await this.pdfService.getPdfBuffer(id);
-
-    // Set filename with certificate info
-    const filename = `certificate-${certificate.serialNumber}.pdf`;
-
-    // Set proper headers for PDF content
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': pdfBuffer.length,
-    });
-
-    return new StreamableFile(pdfBuffer);
-  }
-
-  /**
-   * Download certificate PDF by public view ID (publicly accessible)
-   */
-  @Public()
-  @SkipResponseInterceptor()
-  @Get('/public/:publicViewId/pdf')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Download certificate PDF by public view ID',
-  })
-  @ApiParam({ name: 'publicViewId', description: 'Certificate public view ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Certificate PDF',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Certificate not found',
-  })
-  async downloadPublicPdf(
-    @Param('publicViewId') publicViewId: string,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<StreamableFile> {
-    // Get certificate by public view ID
-    const certificate =
-      await this.certificateService.getCertificateByPublicViewId(publicViewId);
-
-    // Get the PDF buffer
-    const pdfBuffer = await this.pdfService.getPdfBuffer(certificate.id);
-
-    // Set filename with certificate info
-    const filename = `certificate-${certificate.serialNumber}.pdf`;
-
-    // Set proper headers for PDF content
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': pdfBuffer.length,
-    });
-
-    return new StreamableFile(pdfBuffer);
-  }
-
-  /**
-   * Get certificate as image (JPEG)
-   * This endpoint renders the certificate and returns it as an image directly
-   */
-  @Get('/:id/image')
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
-  @SkipResponseInterceptor()
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Get certificate as JPEG image',
-  })
-  @ApiParam({ name: 'id', description: 'Certificate ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Certificate image',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Certificate not found',
-  })
-  async getCertificateImage(
-    @Param('id') id: string,
-    @Req() req: Request,
-    @Res() res: Response,
-  ): Promise<void> {
-    // Get the certificate entity
-    const certificate = await this.certificateRepository.findById(id);
-    if (!certificate) {
-      throw new NotFoundException(`Certificate with ID ${id} not found`);
-    }
-
-    // Get the organization name from the certificate or use a default
-    const organizationName = certificate.issuerName || 'Learnify';
-
-    const courseInstructors =
-      await this.certificateService.getCourseInstructors(certificate.courseId);
-    const instructorNames = courseInstructors.map((ci) => ci.instructor.name);
-    const instructorsString = instructorNames.join(', ');
-
-    // Generate the HTML content
-    const htmlContent = getCertificateHtml(
-      certificate,
-      organizationName,
-      instructorsString,
-    );
-
-    // Launch browser to render the certificate
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-      ],
-      defaultViewport: { width: 1200, height: 842 }, // A4 landscape dimensions
-    });
-
     try {
-      const page = await browser.newPage();
-      await page.setDefaultNavigationTimeout(30000);
-
-      // Load the HTML content
-      await page.setContent(htmlContent, {
-        waitUntil: ['networkidle0', 'domcontentloaded'],
-        timeout: 20000,
-      });
-
-      // Capture screenshot as JPEG
-      const imageBuffer = await page.screenshot({
-        type: 'jpeg',
-        quality: 95,
-        fullPage: true,
-        omitBackground: false,
-      });
-
-      // Set appropriate headers
-      res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader(
-        'Content-Disposition',
-        `inline; filename="certificate-${certificate.serialNumber}.jpg"`,
-      );
-      res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
-
-      const origin = req.headers.origin;
-
-      if (origin) {
-        // Set the specific origin that made the request
-        res.setHeader('Access-Control-Allow-Origin', origin);
-        res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-        res.setHeader(
-          'Access-Control-Allow-Headers',
-          'Content-Type, Authorization, Cookie',
-        );
-        res.setHeader('Access-Control-Allow-Credentials', 'true');
-
-        // Set Timing-Allow-Origin to the same origin
-        res.setHeader('Timing-Allow-Origin', origin);
-      } else {
-        // Fallback for requests without origin (direct browser access)
-        res.setHeader('Access-Control-Allow-Origin', '*');
-      }
-
-      // Cross-Origin Resource Policy headers
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-      res.setHeader('Vary', 'Origin'); // Important for caching with different origins
-
-      // Send the image
-      res.send(imageBuffer);
+      const url = await this.pdfService.getCertificateDownloadUrl(id);
+      return { url };
     } catch (error) {
       this.logger.error(
-        `Error generating certificate image for ID ${id}: ${error.message}`,
+        `Error generating certificate PDF URL: ${error.message}`,
         error.stack,
       );
       throw error;
-    } finally {
-      // Ensure browser is closed to prevent resource leaks
-      await browser.close();
     }
+  }
+
+  /**
+   * Public endpoint to fetch certificate data by publicViewId (no auth required)
+   */
+  @Public()
+  @Get('/public/:publicViewId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get certificate by publicViewId (public)' })
+  @ApiParam({ name: 'publicViewId', description: 'Public view ID' })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Certificate details' })
+  async getCertificateByPublicViewId(
+    @Param('publicViewId') publicViewId: string,
+  ): Promise<CertificateData> {
+    return await this.certificateService.getCertificateByPublicViewId(
+      publicViewId,
+    );
   }
 }

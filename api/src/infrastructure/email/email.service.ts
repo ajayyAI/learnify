@@ -1,12 +1,7 @@
 import { AppConfigService } from '@/core/config/config.service';
 import { Injectable } from '@nestjs/common';
 import { Resend } from 'resend';
-import {
-  renderInstructorInviteEmail,
-  renderMagicLinkEmail,
-  renderPasswordResetEmail,
-  renderVerificationEmail,
-} from './templates/template-renderer';
+import { EmailTemplateService } from './templates/template-renderer';
 
 interface EmailOptions {
   to: string | string[];
@@ -21,7 +16,10 @@ export class EmailService {
   private resend: Resend;
   private defaultFromEmail: string;
 
-  constructor(private configService: AppConfigService) {
+  constructor(
+    private configService: AppConfigService,
+    private emailTemplateService: EmailTemplateService,
+  ) {
     this.resend = new Resend(configService.get('RESEND_API_KEY'));
     this.defaultFromEmail =
       configService.get('EMAIL_FROM') || 'Learnify <noreply@learnify.io>';
@@ -48,7 +46,7 @@ export class EmailService {
     url: string;
     name?: string;
   }) {
-    const html = await renderVerificationEmail({
+    const html = await this.emailTemplateService.renderVerificationEmail({
       url: options.url,
       name: options.name,
     });
@@ -65,7 +63,7 @@ export class EmailService {
     url: string;
     name?: string;
   }) {
-    const html = await renderPasswordResetEmail({
+    const html = await this.emailTemplateService.renderPasswordResetEmail({
       url: options.url,
       name: options.name,
     });
@@ -82,7 +80,7 @@ export class EmailService {
     url: string;
     name?: string;
   }) {
-    const html = await renderMagicLinkEmail({
+    const html = await this.emailTemplateService.renderMagicLinkEmail({
       url: options.url,
       name: options.name,
     });
@@ -100,7 +98,7 @@ export class EmailService {
     name?: string;
     courseTitle: string;
   }) {
-    const html = await renderInstructorInviteEmail({
+    const html = await this.emailTemplateService.renderInstructorInviteEmail({
       url: options.url,
       name: options.name,
       courseTitle: options.courseTitle,
@@ -108,7 +106,30 @@ export class EmailService {
 
     return this.sendEmail({
       to: options.to,
-      subject: `You’re invited to co-teach ${options.courseTitle}`,
+      subject: `You're invited to co-teach ${options.courseTitle}`,
+      html,
+    });
+  }
+
+  /**
+   * Send a certificate ready notification email
+   * @param options Email options including recipient, user details, and certificate URL
+   */
+  async sendCertificateReadyEmail(options: {
+    to: string;
+    userName: string;
+    courseTitle: string;
+    certificateUrl: string;
+  }) {
+    const html = await this.emailTemplateService.renderCertificateReadyEmail({
+      userName: options.userName,
+      courseTitle: options.courseTitle,
+      certificateUrl: options.certificateUrl,
+    });
+
+    return this.sendEmail({
+      to: options.to,
+      subject: `🎉 Your ${options.courseTitle} Certificate is Ready!`,
       html,
     });
   }

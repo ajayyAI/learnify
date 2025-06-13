@@ -19,12 +19,6 @@ export interface CertificateData {
   publicViewUrl?: string;
 }
 
-export interface CertificateVerificationResult {
-  isValid: boolean;
-  certificate?: CertificateData;
-  errorMessage?: string;
-}
-
 export interface CertificateIssuanceParams {
   enrollmentId: string;
   userId: string;

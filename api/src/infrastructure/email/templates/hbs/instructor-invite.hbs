@@ -3,11 +3,45 @@
 
   <p class="text">{{#if name}}Hi {{name}},{{else}}Hi there,{{/if}}</p>
   <p class="text">
-    You've been invited to co-teach "{{courseTitle}}" on Learnify. Click the button below to accept this invitation and join as an instructor:
+    You've been invited to co-teach <strong>"{{courseTitle}}"</strong> on Learnify. We believe your expertise would be valuable to our learning community.
   </p>
-  <div class="button-container">
-    <a class="button" href="{{url}}">Accept Invitation</a>
+  
+  <!--[if mso]>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+  <tr>
+  <td style="background: #f9f5ff; border-radius: 8px; padding: 16px; margin: 20px 0;">
+  <![endif]-->
+  <div style="background: #f9f5ff; border-radius: 8px; padding: 16px; margin: 20px 0;">
+    <p style="margin: 0; color: #4b5563;">
+      As an instructor, you'll be able to:
+    </p>
+    <ul style="color: #4b5563; margin: 10px 0 0 0; padding-left: 20px;">
+      <li>Share your knowledge with engaged students</li>
+      <li>Collaborate with other instructors</li>
+      <li>Access teaching resources and analytics</li>
+    </ul>
   </div>
+  <!--[if mso]>
+  </td>
+  </tr>
+  </table>
+  <![endif]-->
+  
+  <div class="button-container">
+    <!--[if mso]>
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+    <tr>
+    <td style="border-radius: 8px; background-color: #6e2fdc; text-align: center;" bgcolor="#6e2fdc">
+    <a href="{{url}}" style="background-color: #6e2fdc; border: 1px solid #6e2fdc; font-family: sans-serif; font-size: 16px; font-weight: 700; line-height: 1.2; padding: 14px 28px; text-align: center; text-decoration: none; display: block; border-radius: 8px; color: #ffffff !important;">Accept Invitation</a>
+    </td>
+    </tr>
+    </table>
+    <![endif]-->
+    <!--[if !mso]><!-->
+    <a class="button" href="{{url}}">Accept Invitation</a>
+    <!--<![endif]-->
+  </div>
+  
   <p class="text">
     If you don't have a Learnify account yet, you'll be able to create one after clicking the link.
   </p>
@@ -22,4 +56,9 @@
     below into your web browser:
   </p>
   <div class="code-box">{{url}}</div>
+  
+  <p class="text">
+    Best regards,<br>
+    The Learnify Team
+  </p>
 {{/base-template}}

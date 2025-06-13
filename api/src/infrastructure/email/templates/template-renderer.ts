@@ -1,23 +1,26 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Logger } from '@nestjs/common';
+import { AppConfigService } from '@/core/config/config.service';
+import { Injectable, Logger } from '@nestjs/common';
 import * as handlebars from 'handlebars';
 
 /**
  * Handlebars template renderer for email templates
  */
-export class TemplateRenderer {
+@Injectable()
+export class TemplateRendererService {
   private readonly templatesDir: string;
   private readonly baseUrl: string;
   private compiledTemplates: Map<string, handlebars.TemplateDelegate> =
     new Map();
   private partialsRegistered = false;
-  private readonly logger = new Logger(TemplateRenderer.name);
+  private readonly logger = new Logger(TemplateRendererService.name);
 
-  constructor() {
+  constructor(private readonly configService: AppConfigService) {
     this.templatesDir = join(__dirname, 'hbs');
-    this.baseUrl = process.env.BACKEND_URL || 'https://learnify.io';
+    this.baseUrl =
+      this.configService.get('FRONTEND_URL') || 'https://app.learnify.io';
   }
 
   /**
@@ -41,6 +44,14 @@ export class TemplateRenderer {
 
       // Register helper for current year
       handlebars.registerHelper('currentYear', () => new Date().getFullYear());
+
+      // Register concat helper
+      handlebars.registerHelper('concat', (...args) => {
+        // Remove the last argument which is the handlebars options object
+        const _options = args.pop();
+        // Join all the arguments
+        return args.join('');
+      });
 
       this.partialsRegistered = true;
       this.logger.log('Handlebars templates initialized successfully');
@@ -99,46 +110,65 @@ export class TemplateRenderer {
   }
 }
 
-// Create a singleton instance
-const templateRenderer = new TemplateRenderer();
-
 /**
- * Render the verification email template
+ * Template rendering methods for different email types
  */
-export async function renderVerificationEmail(props: {
-  url: string;
-  name?: string;
-}): Promise<string> {
-  return await templateRenderer.render('verify-email', props);
-}
+@Injectable()
+export class EmailTemplateService {
+  constructor(private readonly templateRenderer: TemplateRendererService) {}
 
-/**
- * Render the password reset email template
- */
-export async function renderPasswordResetEmail(props: {
-  url: string;
-  name?: string;
-}): Promise<string> {
-  return await templateRenderer.render('reset-password', props);
-}
+  /**
+   * Render the verification email template
+   */
+  async renderVerificationEmail(props: {
+    url: string;
+    name?: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('verify-email', props);
+  }
 
-/**
- * Render the magic link email template
- */
-export async function renderMagicLinkEmail(props: {
-  url: string;
-  name?: string;
-}): Promise<string> {
-  return await templateRenderer.render('magic-link', props);
-}
+  /**
+   * Render the password reset email template
+   */
+  async renderPasswordResetEmail(props: {
+    url: string;
+    name?: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('reset-password', props);
+  }
 
-/**
- * Render the instructor invite email template
- */
-export async function renderInstructorInviteEmail(props: {
-  url: string;
-  name?: string;
-  courseTitle: string;
-}): Promise<string> {
-  return await templateRenderer.render('instructor-invite', props);
+  /**
+   * Render the magic link email template
+   */
+  async renderMagicLinkEmail(props: {
+    url: string;
+    name?: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('magic-link', props);
+  }
+
+  /**
+   * Render the instructor invite email template
+   */
+  async renderInstructorInviteEmail(props: {
+    url: string;
+    name?: string;
+    courseTitle: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('instructor-invite', props);
+  }
+
+  /**
+   * Render the certificate ready email template
+   */
+  async renderCertificateReadyEmail(props: {
+    userName: string;
+    courseTitle: string;
+    certificateUrl: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('certificate-ready', {
+      ...props,
+      currentYear: new Date().getFullYear(),
+    });
+  }
 }

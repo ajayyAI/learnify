@@ -1,16 +1,14 @@
 import { Module } from '@nestjs/common';
-import { TemplateRenderer } from './template-renderer';
+import {
+  EmailTemplateService,
+  TemplateRendererService,
+} from './template-renderer';
 
 /**
  * Module for managing email templates
  */
 @Module({
-  providers: [
-    {
-      provide: TemplateRenderer,
-      useFactory: () => new TemplateRenderer(),
-    },
-  ],
-  exports: [TemplateRenderer],
+  providers: [TemplateRendererService, EmailTemplateService],
+  exports: [TemplateRendererService, EmailTemplateService],
 })
 export class EmailTemplatesModule {}

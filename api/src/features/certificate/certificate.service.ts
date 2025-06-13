@@ -1,4 +1,5 @@
 import { AppConfigService } from '@/core/config/config.service';
+import { EmailService } from '@/infrastructure/email/email.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
@@ -11,15 +12,14 @@ import {
   CertificateStatus,
   Enrollment,
   EnrollmentStatus,
+  User,
 } from '@prisma/client';
-import { NotificationService } from '../notification/notification.service';
 import {
   CertificateData,
   CertificateIssuanceParams,
-  CertificateUpdateParams,
-  CertificateVerificationResult,
 } from './interfaces/certificate.interface';
 import { CertificateRepository } from './repository/certificate.repository';
+import { PdfService } from './services/pdf.service';
 
 @Injectable()
 export class CertificateService {
@@ -28,8 +28,9 @@ export class CertificateService {
 
   constructor(
     private readonly certificateRepository: CertificateRepository,
-    private readonly notificationService: NotificationService,
+    private readonly emailService: EmailService,
     private readonly prisma: PrismaService,
+    private readonly pdfService: PdfService,
     private readonly configService: AppConfigService,
   ) {
     this.baseUrl =
@@ -44,27 +45,21 @@ export class CertificateService {
     if (!certificate) {
       throw new NotFoundException(`Certificate with ID ${id} not found`);
     }
-    return this.mapCertificateToData(certificate);
+    return await this.mapCertificateToData(certificate);
   }
 
   /**
-   * Get certificate by serial number
+   * Get certificates for a user
    */
-  async getCertificateBySerialNumber(
-    serialNumber: string,
-  ): Promise<CertificateData> {
-    const certificate =
-      await this.certificateRepository.findBySerialNumber(serialNumber);
-    if (!certificate) {
-      throw new NotFoundException(
-        `Certificate with serial number ${serialNumber} not found`,
-      );
-    }
-    return this.mapCertificateToData(certificate);
+  async getUserCertificates(userId: string): Promise<CertificateData[]> {
+    const certificates = await this.certificateRepository.findByUserId(userId);
+    return await Promise.all(
+      certificates.map((cert) => this.mapCertificateToData(cert)),
+    );
   }
 
   /**
-   * Get certificate by public view ID
+   * Get certificate by publicViewId (public access)
    */
   async getCertificateByPublicViewId(
     publicViewId: string,
@@ -73,73 +68,10 @@ export class CertificateService {
       await this.certificateRepository.findByPublicViewId(publicViewId);
     if (!certificate) {
       throw new NotFoundException(
-        `Certificate with public view ID ${publicViewId} not found`,
+        `Certificate with publicViewId ${publicViewId} not found`,
       );
     }
-
-    return this.mapCertificateToData(certificate);
-  }
-
-  /**
-   * Get certificates for a user
-   */
-  async getUserCertificates(userId: string): Promise<CertificateData[]> {
-    const certificates = await this.certificateRepository.findByUserId(userId);
-    return certificates.map((cert) => this.mapCertificateToData(cert));
-  }
-
-  /**
-   * Verify a certificate by serial number or public view ID
-   */
-  async verifyCertificate(
-    serialNumber?: string,
-    publicViewId?: string,
-  ): Promise<CertificateVerificationResult> {
-    try {
-      let certificate: Certificate | null = null;
-
-      if (serialNumber) {
-        certificate =
-          await this.certificateRepository.findBySerialNumber(serialNumber);
-      } else if (publicViewId) {
-        certificate =
-          await this.certificateRepository.findByPublicViewId(publicViewId);
-      }
-
-      if (!certificate) {
-        return {
-          isValid: false,
-          errorMessage: 'Certificate not found',
-        };
-      }
-      // Check if certificate is valid
-      const isValid = certificate.status === CertificateStatus.ISSUED;
-
-      if (certificate.status === CertificateStatus.REVOKED) {
-        return {
-          isValid: false,
-          certificate: this.mapCertificateToData(certificate),
-          errorMessage: `Certificate has been revoked: ${certificate.revocationReason || 'No reason provided'}`,
-        };
-      }
-
-      return {
-        isValid,
-        certificate: isValid
-          ? this.mapCertificateToData(certificate)
-          : undefined,
-        errorMessage: isValid ? undefined : 'Certificate is not valid',
-      };
-    } catch (error) {
-      this.logger.error(
-        `Error verifying certificate: ${error.message}`,
-        error.stack,
-      );
-      return {
-        isValid: false,
-        errorMessage: 'Error verifying certificate',
-      };
-    }
+    return await this.mapCertificateToData(certificate);
   }
 
   /**
@@ -149,11 +81,12 @@ export class CertificateService {
     // Check if certificate already exists
     const existingCertificate =
       await this.certificateRepository.findByEnrollmentId(enrollmentId);
+
     if (existingCertificate) {
-      return this.mapCertificateToData(existingCertificate);
+      return await this.mapCertificateToData(existingCertificate);
     }
 
-    // Get enrollment details
+    // Get enrollment details with user email
     const enrollment = await this.prisma.enrollment.findUnique({
       where: { id: enrollmentId },
       include: {
@@ -161,6 +94,7 @@ export class CertificateService {
           select: {
             id: true,
             name: true,
+            email: true,
           },
         },
         course: {
@@ -172,18 +106,11 @@ export class CertificateService {
       },
     });
 
-    // Get course instructors
-    const courseInstructors = await this.getCourseInstructors(
-      enrollment.courseId,
-    );
-
     if (!enrollment) {
       throw new NotFoundException(
         `Enrollment with ID ${enrollmentId} not found`,
       );
     }
-
-    // Check if enrollment is completed
     if (enrollment.status !== EnrollmentStatus.COMPLETED) {
       throw new BadRequestException(
         `Enrollment ${enrollmentId} is not completed`,
@@ -200,58 +127,52 @@ export class CertificateService {
       completionDate: enrollment.completedAt || new Date(),
     };
 
-    // Format instructors list
-    const instructorNames = courseInstructors.map((ci) => ci.instructor.name);
-    const instructorsString = instructorNames.join(', ');
-
     // Create certificate
     const certificate = await this.certificateRepository.create(params);
 
-    // Generate PDF with instructors
-    if (certificate.id) {
-      // This will be handled by the PDF service which should use the instructors
-      // We'll update the PDF service to use the instructors parameter
-      this.logger.log(
-        `Certificate ${certificate.id} created with instructors: ${instructorsString}`,
+    // Send certificate email notification
+    await this.sendCertificateEmail(certificate, enrollment);
+
+    // Generate PDF for the certificate
+    try {
+      await this.pdfService.generateAndStoreCertificatePdf(certificate.id);
+
+      this.logger.log(`PDF generated for certificate ID: ${certificate.id}`);
+    } catch (error) {
+      this.logger.error(
+        `Failed to generate PDF for certificate ID: ${certificate.id}. Error: ${error.message}`,
+        error.stack,
       );
     }
 
-    // Send notification
-    await this.sendCertificateNotification(certificate, enrollment);
-
-    return this.mapCertificateToData(certificate);
+    return await this.mapCertificateToData(certificate);
   }
 
   /**
    * Update certificate status
    */
-  async updateCertificateStatus(
+  async revokeCertificateStatus(
     id: string,
-    status: CertificateStatus,
-    reason?: string,
+    revocationReason?: string,
   ): Promise<CertificateData> {
     const certificate = await this.certificateRepository.findById(id);
     if (!certificate) {
       throw new NotFoundException(`Certificate with ID ${id} not found`);
     }
 
-    if (status === CertificateStatus.REVOKED) {
-      if (!reason) {
-        throw new Error('Revocation reason is required');
-      }
-      const updatedCertificate = await this.certificateRepository.revoke(
-        id,
-        reason,
-      );
-      return this.mapCertificateToData(updatedCertificate);
+    if (certificate.status === CertificateStatus.REVOKED) {
+      throw new BadRequestException('Certificate is already revoked');
     }
 
-    const params: CertificateUpdateParams = { status };
-    const updatedCertificate = await this.certificateRepository.update(
+    if (!revocationReason) {
+      throw new BadRequestException('Revocation reason is required');
+    }
+
+    const updatedCertificate = await this.certificateRepository.revoke(
       id,
-      params,
+      revocationReason,
     );
-    return this.mapCertificateToData(updatedCertificate);
+    return await this.mapCertificateToData(updatedCertificate);
   }
 
   /**
@@ -266,7 +187,7 @@ export class CertificateService {
       const existingCertificate =
         await this.certificateRepository.findByEnrollmentId(enrollmentId);
       if (existingCertificate) {
-        return null; // Certificate already issued
+        return await this.mapCertificateToData(existingCertificate);
       }
 
       // Get enrollment details
@@ -308,71 +229,56 @@ export class CertificateService {
   /**
    * Send notification about certificate issuance
    */
-  private async sendCertificateNotification(
+  private async sendCertificateEmail(
     certificate: Certificate,
     enrollment: Enrollment & {
-      user: { id: string; name: string };
+      user: Pick<User, 'id' | 'name' | 'email'>;
       course: { id: string; title: string };
     },
   ): Promise<void> {
     try {
-      const certificateUrl = `${this.baseUrl}/verify-certificate?id=${certificate.publicViewId}`;
+      if (!enrollment.user.email) {
+        this.logger.warn(
+          `User ${enrollment.userId} has no email, cannot send certificate notification`,
+        );
+        return;
+      }
 
-      await this.notificationService.sendCertificateReadyNotification(
-        enrollment.userId,
-        certificate.id,
-        {
-          userName: enrollment.user.name,
-          courseTitle: enrollment.course.title,
-          certificateUrl,
-        },
-      );
+      const certificateUrl = `${this.baseUrl}/certificates/${certificate.id}`;
+
+      await this.emailService.sendCertificateReadyEmail({
+        to: enrollment.user.email,
+        userName: enrollment.user.name,
+        courseTitle: enrollment.course.title,
+        certificateUrl,
+      });
+
+      this.logger.log(`Certificate email sent to ${enrollment.user.email}`);
     } catch (error) {
       this.logger.error(
-        `Error sending certificate notification: ${error.message}`,
+        `Error sending certificate email: ${error.message}`,
         error.stack,
       );
       // Don't throw, just log the error
     }
   }
 
-  /**
-   * Map Certificate entity to CertificateData interface
-   * @param certificate Certificate entity from database
-   * @returns CertificateData object with formatted URLs
-   */
-  /**
-   * Get course instructors ordered by role
-   * @param courseId Course ID to get instructors for
-   * @returns Array of course instructors with their roles and names
-   */
-  async getCourseInstructors(courseId: string) {
-    return await this.prisma.courseInstructor.findMany({
-      where: {
-        courseId,
-        status: 'ACCEPTED',
-      },
-      select: {
-        role: true,
-        instructor: {
-          select: {
-            name: true,
-          },
-        },
-      },
-      orderBy: {
-        role: 'asc', // LEAD instructors first, then CO_INSTRUCTOR, then TEACHING_ASSISTANT
-      },
-    });
-  }
-
-  private mapCertificateToData(certificate: Certificate): CertificateData {
-    const publicViewUrl = `${this.baseUrl}/verify-certificate?id=${certificate.publicViewId}`;
-
-    // Generate PDF URL
-    const pdfUrl = certificate.pdfStorageKey
-      ? `${this.baseUrl}/api/v1/certificates/${certificate.id}/pdf`
-      : undefined;
+  private async mapCertificateToData(
+    certificate: Certificate,
+  ): Promise<CertificateData> {
+    // Generate presigned PDF URL if stored
+    let pdfUrl: string | undefined;
+    if (certificate.pdfStorageKey) {
+      try {
+        pdfUrl = await this.pdfService.getCertificateDownloadUrl(
+          certificate.id,
+        );
+      } catch (err) {
+        this.logger.warn(
+          `Failed to generate presigned PDF URL for certificate ${certificate.id}: ${err.message}`,
+        );
+      }
+    }
 
     return {
       id: certificate.id,
@@ -388,7 +294,6 @@ export class CertificateService {
       status: certificate.status,
       issuedAt: certificate.issuedAt,
       revocationReason: certificate.revocationReason,
-      publicViewUrl,
       pdfUrl,
     };
   }

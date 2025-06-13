@@ -1,10 +1,10 @@
+import { CertificateService } from '@/features/certificate/certificate.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EnrollmentStatus, PublishStatus } from '@prisma/client';
 import { PROGRESS_THRESHOLD_PERCENTAGE } from '../constants';
 import { UpdateLessonProgressDto } from '../dto/update-lesson-progress.dto';
 import { UserProgress } from '../interfaces/watching.interface';
-import { CertificateHandlingService } from './certificate-handling.service';
 
 @Injectable()
 export class ProgressTrackingService {
@@ -12,7 +12,7 @@ export class ProgressTrackingService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly certificateService: CertificateHandlingService,
+    private readonly certificateService: CertificateService,
   ) {}
 
   /**
@@ -323,7 +323,14 @@ export class ProgressTrackingService {
       this.logger.log(
         `Initiating certificate issuance for enrollment ${enrollment.id}`,
       );
-      this.certificateService.checkAndIssueCertificateAsync(enrollment.id);
+      this.certificateService
+        .checkAndIssueCertificate(enrollment.id)
+        .catch((err) =>
+          this.logger.error(
+            `Async certificate issuance failed for enrollment ${enrollment.id}: ${err.message}`,
+            err.stack,
+          ),
+        );
     }
   }
 }

@@ -2,15 +2,21 @@
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { toast } from '@/components/ui/sonner';
 import { useCertificateById } from '@/hooks/certificate';
-import {
-  getCertificateImageUrl,
-  getCertificatePdfUrl,
-} from '@/services/certificate-service';
-import { DownloadIcon, Loader2Icon, ShareIcon } from 'lucide-react';
+import { createSafeFilename, downloadFile } from '@/utils/download';
+import { format } from 'date-fns';
+import { Calendar, Download, Loader2, Lock, User } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
+// Lazy load PDF viewer to avoid increasing initial bundle size and to keep SSR safe
+const PdfViewer = dynamic(
+  () => import('@/components/global/pdf-viewer').then((m) => m.PdfViewer),
+  {
+    ssr: false,
+  }
+);
 
 interface CertificateDetailProps {
   certificateId: string;
@@ -22,59 +28,28 @@ interface CertificateDetailProps {
  */
 export function CertificateDetail({ certificateId }: CertificateDetailProps) {
   const router = useRouter();
-  const certificateRef = useRef<HTMLDivElement>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
   const {
     data: certificate,
-    isLoading: isLoadingCertificate,
-    error: certificateError,
+    isLoading,
+    error,
   } = useCertificateById(certificateId);
 
-  const isLoading = isLoadingCertificate;
-  const error = certificateError;
+  const [isDownloading, setIsDownloading] = useState(false);
 
-  // State to track when to refresh the image
-  const [refreshCounter, setRefreshCounter] = useState(0);
+  const handleDownload = useCallback(async () => {
+    if (!certificate?.pdfUrl) return;
 
-  const [imageUrl, setImageUrl] = useState('');
-  const [isImageLoading, setIsImageLoading] = useState(true);
-
-  useEffect(() => {
-    if (certificate) {
-      setIsImageLoading(true);
-      setImageUrl(getCertificateImageUrl(certificate.id, true, true));
+    setIsDownloading(true);
+    try {
+      const filename = createSafeFilename(certificate.courseTitle, 'pdf');
+      await downloadFile(certificate.pdfUrl, filename);
+    } catch (_err) {
+      // Error is handled by the UI state (isDownloading will be set to false)
+    } finally {
+      setIsDownloading(false);
     }
   }, [certificate]);
 
-  useEffect(() => {
-    if (certificate && refreshCounter > 0) {
-      setIsImageLoading(true);
-      setImageUrl(getCertificateImageUrl(certificate.id, true, true));
-    }
-  }, [refreshCounter, certificate]);
-
-  const handleImageLoad = () => {
-    setIsImageLoading(false);
-  };
-
-  const handleImageError = () => {
-    setIsImageLoading(false);
-    toast.error('Unable to load certificate image. Please try refreshing.', {
-      duration: 5000,
-      action: {
-        label: 'Refresh',
-        onClick: refreshCertificateImage,
-      },
-    });
-  };
-
-  // Function to refresh the certificate image
-  const refreshCertificateImage = () => {
-    setRefreshCounter((prev) => prev + 1);
-    toast.success('Certificate image refreshed');
-  };
-
-  // Handle redirect if certificate not found or error occurred
   useEffect(() => {
     if (!isLoading && (error || !certificate)) {
       // Redirect to certificates list if certificate not found
@@ -82,153 +57,108 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
     }
   }, [error, certificate, isLoading, router]);
 
-  if (isLoading) {
+  if (isLoading || error || !certificate) {
     return <CertificateDetailSkeleton />;
   }
-
-  if (error || !certificate) {
-    return <CertificateDetailSkeleton />;
-  }
-
-  const handleDownload = () => {
-    setIsDownloading(true);
-
-    // Create a link element to trigger the download
-    const link = document.createElement('a');
-    link.href = getCertificatePdfUrl(certificate.id);
-    link.setAttribute(
-      'download',
-      `${certificate.courseTitle.replace(/\s+/g, '_')}_Certificate.pdf`
-    );
-    link.setAttribute('target', '_blank');
-    document.body.appendChild(link);
-
-    // Start download
-    link.click();
-
-    // Clean up the link element
-    document.body.removeChild(link);
-
-    // Reset loading state
-    setIsDownloading(false);
-  };
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="font-bold text-3xl">Certificate</h1>
-      </div>
-      <div className="mb-6 flex flex-wrap justify-end gap-4">
-        <Button
-          variant="default"
-          className="gap-2"
-          onClick={handleDownload}
-          disabled={isDownloading}
-        >
-          {isDownloading ? (
-            <>
-              <Loader2Icon className="h-4 w-4 animate-spin" />
-              Downloading...
-            </>
-          ) : (
-            <>
-              <DownloadIcon className="h-4 w-4" />
-              Download PDF
-            </>
-          )}
-        </Button>
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="font-bold text-3xl">Certificate</h1>
+          <p className="mt-1 text-muted-foreground">
+            {certificate.courseTitle}
+          </p>
+        </div>
 
-        <Button
-          variant="outline"
-          className="gap-2"
-          onClick={() => {
-            if (navigator.share) {
-              navigator
-                .share({
-                  title: `${certificate.courseTitle} Certificate`,
-                  text: `Check out my certificate for completing ${certificate.courseTitle}`,
-                  url: certificate.publicViewUrl,
-                })
-                .catch(() => {
-                  navigator.clipboard.writeText(certificate.publicViewUrl);
-                  toast.success('Certificate link copied to clipboard');
-                });
-            } else {
-              navigator.clipboard.writeText(certificate.publicViewUrl);
-              toast.success('Certificate link copied to clipboard');
-            }
-          }}
-        >
-          <ShareIcon className="h-4 w-4" />
-          Share Certificate
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="default"
+            className="min-w-[120px] gap-2"
+            onClick={handleDownload}
+            disabled={isDownloading || !certificate?.pdfUrl}
+          >
+            {isDownloading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {isDownloading ? 'Downloading...' : 'Download PDF'}
+          </Button>
+        </div>
       </div>
 
-      {/* Certificate Preview */}
-      <div className="mb-6 overflow-hidden rounded-lg shadow-lg">
-        <div className="p-4">
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+          <div className="rounded-full bg-primary/10 p-2">
+            <User className="h-4 w-4 text-primary" />
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs">Issued to</p>
+            <p className="font-medium">{certificate.recipientName}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+          <div className="rounded-full bg-primary/10 p-2">
+            <Calendar className="h-4 w-4 text-primary" />
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs">Issue date</p>
+            <p className="font-medium">
+              {certificate.issuedAt
+                ? format(new Date(certificate.issuedAt), 'MMM d, yyyy')
+                : 'N/A'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+          <div className="rounded-full bg-primary/10 p-2">
+            <Lock className="h-4 w-4 text-primary" />
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs">Serial number</p>
+            <code className="rounded bg-primary/5 px-2 py-0.5 font-mono text-primary text-xs">
+              {certificate.serialNumber}
+            </code>
+          </div>
+        </div>
+      </div>
+
+      {/* Certificate PDF Preview */}
+      <div className="w-full overflow-hidden">
+        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
           {certificate ? (
-            <div className="certificate-preview-container mx-auto">
-              <div
-                className="certificate-frame relative mx-auto overflow-hidden rounded-md border border-border bg-card shadow-md"
-                style={{
-                  maxWidth: '100%',
-                  height: 'auto',
-                  aspectRatio: '1.414/1',
-                }}
-              >
-                <div
-                  ref={certificateRef}
-                  className="certificate-content flex h-full w-full items-center justify-center"
-                >
-                  <div className="flex h-full w-full items-center justify-center">
-                    {isImageLoading && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <Loader2Icon className="h-8 w-8 animate-spin text-primary/50" />
-                      </div>
-                    )}
-                    {/* biome-ignore lint/nursery/noImgElement: Using img element for CORS compatibility */}
-                    <img
-                      key={`certificate-image-${refreshCounter}`}
-                      src={
-                        imageUrl ||
-                        getCertificateImageUrl(certificate.id, true, false)
-                      }
-                      alt={`Certificate for ${certificate.courseTitle}`}
-                      className="max-h-full max-w-full object-contain"
-                      style={{ display: isImageLoading ? 'none' : 'block' }}
-                      crossOrigin="use-credentials"
-                      onLoad={handleImageLoad}
-                      onError={handleImageError}
-                    />
-                  </div>
-                </div>
-              </div>
+            <div className="w-full overflow-hidden shadow-sm">
+              <PdfViewer
+                fileUrl={certificate.pdfUrl ?? ''}
+                className="w-full"
+                onLoad={() => console.log('PDF loaded successfully')}
+                onError={(error) => console.error('Failed to load PDF:', error)}
+              />
             </div>
           ) : (
-            <>
-              <Loader2Icon className="h-8 w-8 animate-spin text-primary/50" />
-              <span className="ml-2 text-muted-foreground">
-                Loading certificate...
-              </span>
-            </>
+            <div className="w-full" style={{ aspectRatio: '1.414 / 1' }}>
+              <Skeleton className="h-full w-full" />
+            </div>
           )}
         </div>
       </div>
 
-      <div className="text-center text-muted-foreground text-sm">
+      {/* <div className="text-center text-muted-foreground text-sm">
         <p>
           This certificate can be verified at{' '}
           <a
-            href={`/verify-certificate?id=${certificate.publicViewId}`}
+            href={`/verify/${certificate.publicViewId}`}
             className="text-primary hover:underline"
             target="_blank"
             rel="noopener noreferrer"
           >
-            learnify.io/verify-certificate
+            learnify.io/verify
           </a>
         </p>
-      </div>
+      </div> */}
     </div>
   );
 }
@@ -236,25 +166,35 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
 export function CertificateDetailSkeleton() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex items-center justify-between">
-        <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-6 w-20" />
-      </div>
-
-      <div className="mb-6 flex flex-wrap justify-end gap-4">
-        <Skeleton className="h-10 w-36" />
-        <Skeleton className="h-10 w-36" />
-        <Skeleton className="h-10 w-36" />
-      </div>
-
-      <div className="mb-6 overflow-hidden rounded-lg bg-white shadow-lg">
-        <div className="border-primary/20 border-b bg-primary/10 p-4">
-          <Skeleton className="mx-auto h-6 w-48" />
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <Skeleton className="mb-2 h-10 w-40" />
+          <Skeleton className="h-5 w-60" />
         </div>
 
-        <div className="flex justify-center p-4">
-          <Skeleton className="h-[600px] w-full max-w-4xl" />
+        <div className="flex flex-wrap gap-3">
+          <Skeleton className="h-10 w-36" />
+          <Skeleton className="h-10 w-36" />
         </div>
+      </div>
+
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="flex items-center gap-3 rounded-lg border bg-card p-3"
+          >
+            <Skeleton className="h-10 w-10 rounded-full" />
+            <div className="flex-1">
+              <Skeleton className="mb-1 h-3 w-1/4" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mb-6 overflow-hidden rounded-lg border border-gray-200">
+        <Skeleton className="w-full" style={{ aspectRatio: '1.414 / 1' }} />
       </div>
 
       <div className="text-center">
