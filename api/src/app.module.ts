@@ -45,8 +45,8 @@ export class AppModule implements NestModule {
     const apiVersion = this.configService.get('API_VERSION');
 
     const webhookPaths = [
-      `v${apiVersion}/payments/webhook`,
-      `v${apiVersion}/mux/webhook`,
+      `${apiVersion}/payments/webhook`,
+      `${apiVersion}/mux/webhook`,
     ];
 
     webhookPaths.forEach((controllerRelativePath) => {
