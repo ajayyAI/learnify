@@ -3,29 +3,25 @@
 import { cn } from '@/lib/utils';
 import { memo } from 'react';
 import { ContentTypeIcon } from './content-type-icon';
-import { LessonStatus } from './lesson-status';
 
 interface LessonInfoProps {
   contentType: string;
-  durationSeconds?: number | null;
-  isAccessible: boolean;
 }
 
 // Pre-computed class names to avoid recreation on every render
-const DIV_CLASS_NAMES = cn('flex', 'items-center', 'justify-between', 'mt-1');
+const DIV_CLASS_NAMES = cn('flex', 'items-center', 'gap-2', 'mt-1');
 
 const TYPE_DIV_CLASS_NAMES = cn('flex', 'items-center', 'gap-1');
+
+// Order the components correctly - content type first, then status
+const CONTENT_ORDER_CLASS = cn('order-first');
 
 // Custom equality function for LessonInfo
 const lessonInfoPropsAreEqual = (
   prev: LessonInfoProps,
   next: LessonInfoProps
 ) => {
-  return (
-    prev.contentType === next.contentType &&
-    prev.durationSeconds === next.durationSeconds &&
-    prev.isAccessible === next.isAccessible
-  );
+  return prev.contentType === next.contentType;
 };
 
 // Memoized content type icon wrapper
@@ -35,7 +31,7 @@ const MemoizedContentTypeWrapper = memo(function MemoizedContentTypeWrapper({
   contentType: string;
 }) {
   return (
-    <div className={TYPE_DIV_CLASS_NAMES}>
+    <div className={cn(TYPE_DIV_CLASS_NAMES, CONTENT_ORDER_CLASS)}>
       <ContentTypeIcon contentType={contentType} />
     </div>
   );
@@ -46,16 +42,10 @@ const MemoizedContentTypeWrapper = memo(function MemoizedContentTypeWrapper({
  */
 export const LessonInfo = memo(function LessonInfo({
   contentType,
-  durationSeconds,
-  isAccessible,
 }: LessonInfoProps) {
   return (
     <div className={DIV_CLASS_NAMES}>
       <MemoizedContentTypeWrapper contentType={contentType} />
-      <LessonStatus
-        durationSeconds={durationSeconds}
-        isAccessible={isAccessible}
-      />
     </div>
   );
 }, lessonInfoPropsAreEqual);

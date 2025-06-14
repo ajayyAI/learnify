@@ -7,6 +7,7 @@ import { LessonAccessStatus, type LessonSummary } from '@/types';
 import { memo, useCallback, useMemo } from 'react';
 import {
   LessonInfo,
+  LessonStatus,
   MemoizedLessonStatusBadge as LessonStatusBadge,
   LessonTitle,
   ResourcesDropdown,
@@ -65,38 +66,49 @@ function LectureItemInner({
     );
   }, [isActive, isAccessible]);
 
+  // Create a right-aligned container for resources dropdown and duration
+  const rightAlignedContent = (
+    <div className="-translate-y-1/2 absolute top-1/2 right-3 z-10 flex items-center gap-2">
+      {isAccessible && lesson.resources?.length ? (
+        <ResourcesDropdown resources={lesson.resources} />
+      ) : null}
+      <LessonStatus
+        durationSeconds={lesson.durationSeconds}
+        isAccessible={isAccessible}
+      />
+    </div>
+  );
+
   return (
-    <Button
-      variant="ghost"
-      className={buttonClassNames}
-      onClick={handleClick}
-      aria-current={isActive ? 'true' : 'false'}
-      disabled={!isAccessible}
-      asChild
-    >
-      <div className="flex w-full items-center gap-3">
-        {isEnrolled && (
-          <LessonStatusBadge
-            isCompleted={effectiveIsCompleted}
-            isEnrolled={isEnrolled}
-          />
-        )}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <LessonTitle
-            number={lessonNumber}
-            title={lesson.title}
-            isActive={isActive}
-            isAccessible={isAccessible}
-          />
-          <LessonInfo
-            contentType={lesson.contentType}
-            durationSeconds={lesson.durationSeconds}
-            isAccessible={isAccessible}
-          />
+    <div className="relative">
+      <Button
+        variant="ghost"
+        className={buttonClassNames}
+        onClick={handleClick}
+        aria-current={isActive ? 'true' : 'false'}
+        disabled={!isAccessible}
+        asChild
+      >
+        <div className="flex w-full items-center gap-3">
+          {isEnrolled && (
+            <LessonStatusBadge
+              isCompleted={effectiveIsCompleted}
+              isEnrolled={isEnrolled}
+            />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <LessonTitle
+              number={lessonNumber}
+              title={lesson.title}
+              isActive={isActive}
+              isAccessible={isAccessible}
+            />
+            <LessonInfo contentType={lesson.contentType} />
+          </div>
         </div>
-        {isAccessible && <ResourcesDropdown resources={lesson.resources} />}
-      </div>
-    </Button>
+      </Button>
+      {rightAlignedContent}
+    </div>
   );
 }
 

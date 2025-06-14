@@ -1,18 +1,17 @@
 'use client';
 
-import { DropDown } from '@/components/global/drop-down';
 import { Button } from '@/components/ui/button';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { useResourceDownload } from '@/hooks/resource';
 import { cn } from '@/lib/utils';
 import type { ResourceData } from '@/types';
 import { FolderOpen } from 'lucide-react';
 import type { MouseEvent } from 'react';
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { ResourceItem } from './resource-item';
 
 interface ResourcesDropdownProps {
@@ -27,7 +26,14 @@ const BUTTON_CLASS_NAMES = cn(
   'focus-visible:ring-purple-400',
   'hover:bg-muted/90',
   'p-2',
-  'rounded-full'
+  'rounded-full',
+  'cursor-pointer',
+  'z-10', // Ensure button is above other elements
+  'h-8',
+  'w-8',
+  'flex',
+  'items-center',
+  'justify-center'
 );
 
 const ICON_CLASS_NAMES = cn('h-4', 'text-muted-foreground', 'w-4');
@@ -37,27 +43,6 @@ const LIST_CLASS_NAMES =
 // Memoized folder icon to prevent unnecessary re-renders
 const MemoizedFolderIcon = memo(function MemoizedFolderIcon() {
   return <FolderOpen className={ICON_CLASS_NAMES} />;
-});
-
-// Memoized button component to prevent unnecessary re-renders
-const MemoizedButton = memo(function MemoizedButton({
-  onClick,
-}: {
-  onClick: (e: MouseEvent<HTMLButtonElement>) => void;
-}) {
-  return (
-    <Button
-      asChild
-      variant="ghost"
-      className={BUTTON_CLASS_NAMES}
-      aria-label="Download resources"
-      onClick={onClick}
-    >
-      <span>
-        <MemoizedFolderIcon />
-      </span>
-    </Button>
-  );
 });
 
 // Memoized resource list component
@@ -116,14 +101,6 @@ export const ResourcesDropdown = memo(function ResourcesDropdown({
 }: ResourcesDropdownProps) {
   const { downloadResource, isResourceLoading } = useResourceDownload();
 
-  // Memoize tooltip content
-  const tooltipContent = useMemo(() => {
-    if (!resources || resources.length === 0) return '';
-    return resources.length === 1
-      ? '1 resource available'
-      : `${resources.length} resources available`;
-  }, [resources]);
-
   // Create a stable reference to the click handler
   const handleResourceClick = useCallback(
     (resource: ResourceData, e: MouseEvent<HTMLButtonElement>) => {
@@ -148,13 +125,13 @@ export const ResourcesDropdown = memo(function ResourcesDropdown({
     [downloadResource, isResourceLoading, resources]
   );
 
-  // Prevent dropdown click from propagating to parent
-  const handleDropdownClick = useCallback(
-    (e: MouseEvent<HTMLButtonElement>) => {
-      e.stopPropagation();
-    },
-    []
-  );
+  // State to control dropdown open/close
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Prevent event propagation to parent elements
+  const handleClick = useCallback((e: MouseEvent<HTMLElement>) => {
+    e.stopPropagation();
+  }, []);
 
   // Early return for no resources
   if (!resources || resources.length === 0) {
@@ -162,22 +139,40 @@ export const ResourcesDropdown = memo(function ResourcesDropdown({
   }
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <DropDown
-          title="Resources"
-          trigger={<MemoizedButton onClick={handleDropdownClick} />}
+    <div className="relative">
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            className={BUTTON_CLASS_NAMES}
+            onClick={handleClick}
+            aria-label="Resources"
+          >
+            <MemoizedFolderIcon />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          className="z-[100] w-72 rounded-md border bg-background p-2 shadow-md"
+          align="end"
+          side="bottom"
+          sideOffset={5}
+          onClick={handleClick}
         >
-          <MemoizedResourceList
-            resources={resources}
-            isResourceLoading={isResourceLoading}
-            onClick={handleResourceClick}
-          />
-        </DropDown>
-      </TooltipTrigger>
-      <TooltipContent side="left" className="text-xs">
-        {tooltipContent}
-      </TooltipContent>
-    </Tooltip>
+          <div className="p-1">
+            <h4 className="mb-2 px-2 font-medium text-gray-200 text-sm">
+              Resources
+            </h4>
+            <div className="mb-2 border-border border-t" />
+            <div className="max-h-[300px] overflow-y-auto">
+              <MemoizedResourceList
+                resources={resources}
+                isResourceLoading={isResourceLoading}
+                onClick={handleResourceClick}
+              />
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }, resourcesDropdownPropsAreEqual);
