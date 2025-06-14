@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import {
   type ReactNode,
   createContext,
@@ -12,7 +13,7 @@ import {
 } from 'react';
 
 interface PaymentCelebrationContextType {
-  showCelebration: (courseTitle: string) => void;
+  showCelebration: (courseTitle: string, courseSlug: string) => void;
   hideCelebration: () => void;
 }
 
@@ -48,8 +49,10 @@ export function PaymentCelebrationProvider({
 }: PaymentCelebrationProviderProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [courseTitle, setCourseTitle] = useState('');
+  const [courseSlug, setCourseSlug] = useState('');
   const [showCelebrationUI, setShowCelebrationUI] = useState(false);
   const autoDismissTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const router = useRouter();
 
   const CELEBRATION_AUTO_DISMISS_MS = 15000;
 
@@ -58,8 +61,8 @@ export function PaymentCelebrationProvider({
     const handlePaymentSuccess = (
       event: CustomEvent<PaymentSuccessEvent['detail']>
     ) => {
-      if (event.detail?.courseTitle) {
-        showCelebration(event.detail.courseTitle);
+      if (event.detail?.courseTitle && event.detail?.courseSlug) {
+        showCelebration(event.detail.courseTitle, event.detail.courseSlug);
       }
     };
 
@@ -87,8 +90,9 @@ export function PaymentCelebrationProvider({
     };
   }, []);
 
-  const showCelebration = useCallback((title: string) => {
+  const showCelebration = useCallback((title: string, slug: string) => {
     setCourseTitle(title);
+    setCourseSlug(slug);
     setIsVisible(true);
     setShowCelebrationUI(true);
 
@@ -114,8 +118,17 @@ export function PaymentCelebrationProvider({
 
   const handleStartLearning = useCallback(() => {
     hideCelebration();
-    // Navigation is handled by the payment hook
-  }, [hideCelebration]);
+    if (courseSlug) {
+      // Use router.push for client-side navigation
+      router.push(`/course/${courseSlug}/lecture`);
+    }
+  }, [hideCelebration, courseSlug, router]);
+
+  const handleExploreCourses = useCallback(() => {
+    hideCelebration();
+    // Use router.push for client-side navigation
+    router.push('/courses');
+  }, [hideCelebration, router]);
 
   return (
     <PaymentCelebrationContext.Provider
@@ -127,6 +140,7 @@ export function PaymentCelebrationProvider({
           courseTitle={courseTitle}
           onClose={hideCelebration}
           onStartLearning={handleStartLearning}
+          onSecondaryButtonClick={handleExploreCourses}
           show={isVisible}
         />
       )}

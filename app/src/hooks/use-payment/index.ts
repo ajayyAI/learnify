@@ -12,7 +12,6 @@ import {
 } from '@/services/payment-service';
 import { EnrollmentStatus, PaymentStatus } from '@/types';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
@@ -94,7 +93,6 @@ export const usePayment = (
   { courseId, courseSlug }: UsePaymentProps,
   config: Partial<PaymentConfig> = {}
 ) => {
-  const router = useRouter();
   const queryClient = useQueryClient();
 
   // Merge default config with user-provided config
@@ -226,20 +224,17 @@ export const usePayment = (
       refetchType: 'all',
     });
 
-    // Also invalidate the specific course enrollment status
+    // Also update the specific course enrollment status
     if (courseId) {
       queryClient.setQueryData(ENROLLMENT_STATUS_KEYS.detail(courseId), {
         accessStatus: 'ENROLLED',
       });
     }
 
-    // Invalidate the router cache for the current route
-    router.refresh();
-
     // Get course data for celebration modal
     const courseData = queryClient.getQueryData<{ title: string }>([
-      'course',
-      'detail',
+      'courses',
+      'slug',
       courseSlug,
     ]);
 
@@ -256,13 +251,7 @@ export const usePayment = (
         })
       );
     }
-
-    // Navigate to the lecture section using router.push
-    // We delay this slightly to ensure the celebration modal appears first
-    setTimeout(() => {
-      router.push(`/course/${courseSlug}/lecture`);
-    }, 300);
-  }, [cleanupPolling, courseId, courseSlug, queryClient, router, updateState]);
+  }, [cleanupPolling, courseId, courseSlug, queryClient, updateState]);
 
   /**
    * Handle payment failure

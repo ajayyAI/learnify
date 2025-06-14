@@ -70,9 +70,13 @@ export const BaseCelebration = memo(
     // Animation timing constants
     const FADE_IN_DURATION_MS = 500; // Time for the modal to fade in
 
-    // Clean up timeouts on unmount
+    // Clean up timeouts and restore scroll on unmount
     useEffect(() => {
       return () => {
+        // Always restore scroll when component unmounts
+        document.body.style.overflow = '';
+
+        // Clear any pending timeouts
         if (animationTimeoutRef.current) {
           clearTimeout(animationTimeoutRef.current);
         }
@@ -122,8 +126,17 @@ export const BaseCelebration = memo(
       }
     }, [show, isVisible, isExiting]);
 
-    // Handle close with animation
+    // Handle close with animation and ensure cleanup
     const handleClose = useCallback(() => {
+      // Force cleanup of any existing timeouts
+      if (animationTimeoutRef.current) {
+        clearTimeout(animationTimeoutRef.current);
+      }
+
+      // Immediately restore scrolling when user initiates close
+      document.body.style.overflow = '';
+
+      // Call the onClose handler
       onClose();
     }, [onClose]);
 

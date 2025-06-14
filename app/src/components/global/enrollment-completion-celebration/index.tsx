@@ -7,6 +7,7 @@ interface CourseEnrollmentCelebrationProps {
   courseTitle: string;
   onClose: () => void;
   onStartLearning?: () => void;
+  onSecondaryButtonClick?: () => void;
   show: boolean;
 }
 
@@ -15,7 +16,13 @@ interface CourseEnrollmentCelebrationProps {
  * when a user successfully enrolls in a course
  */
 export const CourseEnrollmentCelebration = memo(
-  ({ onClose, onStartLearning, show }: CourseEnrollmentCelebrationProps) => {
+  ({
+    courseTitle,
+    onClose,
+    onStartLearning,
+    onSecondaryButtonClick,
+    show,
+  }: CourseEnrollmentCelebrationProps) => {
     // Handle start learning button click
     const handleStartLearning = useCallback(() => {
       if (onStartLearning) {
@@ -49,8 +56,9 @@ export const CourseEnrollmentCelebration = memo(
     // Description for enrollment celebration
     const description = (
       <p>
-        You're now part of something special. Get ready to unlock new skills and
-        achieve great things!
+        You're now enrolled in{' '}
+        <span className="font-semibold text-foreground">{courseTitle}</span>.
+        Get ready to unlock new skills and achieve great things!
       </p>
     );
 
@@ -62,7 +70,7 @@ export const CourseEnrollmentCelebration = memo(
         primaryButtonText="Start Learning"
         secondaryButtonText="Explore More"
         onPrimaryButtonClick={handleStartLearning}
-        onSecondaryButtonClick={onClose}
+        onSecondaryButtonClick={onSecondaryButtonClick || onClose}
         onClose={onClose}
         show={show}
         confettiColors={[

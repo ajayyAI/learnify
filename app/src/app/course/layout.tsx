@@ -1,5 +1,4 @@
 import { createMetadata } from '@/lib/seo/metadata';
-import { PaymentCelebrationProvider } from '@/providers/payment-celebration-provider';
 import type { Metadata } from 'next';
 import type React from 'react';
 
@@ -31,9 +30,7 @@ export const metadata: Metadata = createMetadata({
 const CoursePageLayout = ({ children }: CourseLayoutProps) => {
   return (
     <div className="flex min-h-screen flex-col">
-      <PaymentCelebrationProvider>
-        <main>{children}</main>
-      </PaymentCelebrationProvider>
+      <main>{children}</main>
     </div>
   );
 };
