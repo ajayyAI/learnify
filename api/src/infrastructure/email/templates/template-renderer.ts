@@ -171,4 +171,75 @@ export class EmailTemplateService {
       currentYear: new Date().getFullYear(),
     });
   }
+
+  /**
+   * Render the course enrollment success email template
+   */
+  async renderCourseEnrollmentSuccessEmail(props: {
+    userName: string;
+    courseTitle: string;
+    courseUrl: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('course-enrollment-success', {
+      ...props,
+      currentYear: new Date().getFullYear(),
+    });
+  }
+
+  /**
+   * Render the payment failed email template
+   */
+  async renderPaymentFailedEmail(props: {
+    userName: string;
+    courseTitle: string;
+    amount: string;
+    currency: string;
+    failureReason: string;
+    paymentUrl: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('payment-failed', props);
+  }
+
+  /**
+   * Render the refund initiated email template
+   */
+  async renderRefundInitiatedEmail(props: {
+    userName: string;
+    courseTitle: string;
+    amount: string;
+    currency: string;
+    refundId: string;
+    reason: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('refund-initiated', props);
+  }
+
+  /**
+   * Render the refund success email template
+   */
+  async renderRefundSuccessEmail(props: {
+    userName: string;
+    courseTitle: string;
+    amount: string;
+    currency: string;
+    refundId: string;
+    processedDate: string;
+    coursesUrl: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('refund-success', props);
+  }
+
+  /**
+   * Render the refund failed email template
+   */
+  async renderRefundFailedEmail(props: {
+    userName: string;
+    courseTitle: string;
+    amount: string;
+    currency: string;
+    refundId: string;
+    failureReason: string;
+  }): Promise<string> {
+    return await this.templateRenderer.render('refund-failed', props);
+  }
 }

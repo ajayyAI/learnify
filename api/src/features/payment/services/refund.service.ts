@@ -1,3 +1,5 @@
+import { AppConfigService } from '@/core/config/config.service';
+import { EmailService } from '@/infrastructure/email/email.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { BadRequestException } from '@nestjs/common';
@@ -28,6 +30,8 @@ export class RefundService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly razorpayProvider: RazorpayProvider,
+    private readonly emailService: EmailService,
+    private readonly configService: AppConfigService,
   ) {
     // Initialize provider map for extensibility
     this.providerMap = new Map();
@@ -204,6 +208,7 @@ export class RefundService {
    * @param createRefundDto Original refund request
    * @returns Updated payment record
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   private async updatePaymentWithRefundDetails(
     payment: Payment & {
       enrollment?: {
@@ -271,8 +276,48 @@ export class RefundService {
         },
       });
 
-      // Send refund confirmation email
-      // TODO: Implement email notification for refunds
+      // =========
+      // EMAIL: Send refund initiated notification
+      // =========
+      try {
+        // Get user and course details for the email
+        const user = await this.prisma.user.findUnique({
+          where: { id: payment.enrollment.userId },
+          select: { email: true, name: true },
+        });
+
+        const course = await this.prisma.course.findUnique({
+          where: { id: payment.enrollment.courseId },
+          select: { title: true },
+        });
+
+        if (user && course && user.email) {
+          // Send email asynchronously to not delay the response
+          // biome-ignore lint/complexity/noVoid: <explanation>
+          void this.emailService
+            .sendRefundInitiatedEmail({
+              to: user.email,
+              userName: user.name || 'there',
+              courseTitle: course.title,
+              amount: refundAmount.toString(),
+              currency: payment.currency,
+              refundId: refundDetails.id as string,
+              reason: createRefundDto.reason || 'Customer requested refund',
+            })
+            .catch((error) => {
+              this.logger.error(
+                `Failed to send refund initiated email: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                error instanceof Error ? error.stack : undefined,
+              );
+            });
+        }
+      } catch (emailError) {
+        // Log error but don't fail the operation
+        this.logger.error(
+          `Failed to send refund initiated email: ${emailError instanceof Error ? emailError.message : 'Unknown error'}`,
+          emailError instanceof Error ? emailError.stack : undefined,
+        );
+      }
     }
 
     return updatedPayment;
@@ -381,6 +426,7 @@ export class RefundService {
    * @param refundDetails Refund details from webhook
    * @returns Updated payment
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async processRefundProcessed(
     paymentId: string,
     refundId: string,
@@ -422,7 +468,7 @@ export class RefundService {
       const enrollmentId = payment.enrollmentId;
 
       // Use a transaction to ensure both payment and enrollment updates are atomic
-      return await this.prisma.$transaction(async (tx) => {
+      const updatedPayment = await this.prisma.$transaction(async (tx) => {
         // Update payment record with refund processed information and detach from enrollment
         const updatedPayment = await tx.payment.update({
           where: { id: payment.id },
@@ -453,6 +499,54 @@ export class RefundService {
 
         return updatedPayment;
       });
+
+      // =========
+      // EMAIL: Send refund success notification
+      // =========
+      try {
+        // Get user and course details for the email
+        const user = await this.prisma.user.findFirst({
+          where: { payments: { some: { id: payment.id } } },
+          select: { email: true, name: true },
+        });
+
+        const course = await this.prisma.course.findUnique({
+          where: { id: payment.courseId || '' },
+          select: { title: true },
+        });
+
+        const coursesUrl = `${this.configService.get('FRONTEND_URL')}/courses`;
+
+        if (user && course && user.email && payment.amount) {
+          // Send email asynchronously to not delay the response
+          // biome-ignore lint/complexity/noVoid: <explanation>
+          void this.emailService
+            .sendRefundSuccessEmail({
+              to: user.email,
+              userName: user.name || 'there',
+              courseTitle: course.title,
+              amount: payment.amount.toString(),
+              currency: payment.currency,
+              refundId: refundId,
+              processedDate: new Date().toISOString(),
+              coursesUrl,
+            })
+            .catch((error) => {
+              this.logger.error(
+                `Failed to send refund success email: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                error instanceof Error ? error.stack : undefined,
+              );
+            });
+        }
+      } catch (emailError) {
+        // Log error but don't fail the operation
+        this.logger.error(
+          `Failed to send refund success email: ${emailError instanceof Error ? emailError.message : 'Unknown error'}`,
+          emailError instanceof Error ? emailError.stack : undefined,
+        );
+      }
+
+      return updatedPayment;
     } catch (error) {
       this.logger.error(
         `Failed to process refund processed webhook: ${error instanceof Error ? error.message : 'Unknown error'}`,
@@ -470,6 +564,7 @@ export class RefundService {
    * @param refundDetails Refund details from webhook
    * @returns Updated payment
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   async processRefundFailed(
     paymentId: string,
     refundId: string,
@@ -512,7 +607,7 @@ export class RefundService {
         ?.previousEnrollmentId as string | undefined;
 
       // Use a transaction to ensure both payment and enrollment updates are atomic
-      return await this.prisma.$transaction(async (tx) => {
+      const updatedPayment = await this.prisma.$transaction(async (tx) => {
         // Revert payment status to COMPLETED since refund failed
         const updatedPayment = await tx.payment.update({
           where: { id: payment.id },
@@ -554,6 +649,52 @@ export class RefundService {
 
         return updatedPayment;
       });
+
+      // =========
+      // EMAIL: Send refund failed notification
+      // =========
+      try {
+        // Get user and course details for the email
+        const user = await this.prisma.user.findFirst({
+          where: { payments: { some: { id: payment.id } } },
+          select: { email: true, name: true },
+        });
+
+        const course = await this.prisma.course.findUnique({
+          where: { id: payment.courseId || '' },
+          select: { title: true },
+        });
+
+        if (user && course && user.email && payment.amount) {
+          // Send email asynchronously to not delay the response
+          // biome-ignore lint/complexity/noVoid: <explanation>
+          void this.emailService
+            .sendRefundFailedEmail({
+              to: user.email,
+              userName: user.name || 'there',
+              courseTitle: course.title,
+              amount: payment.amount.toString(),
+              currency: payment.currency,
+              refundId: refundId,
+              failureReason:
+                (refundDetails.notes as string) || 'Unknown reason',
+            })
+            .catch((error) => {
+              this.logger.error(
+                `Failed to send refund failed email: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                error instanceof Error ? error.stack : undefined,
+              );
+            });
+        }
+      } catch (emailError) {
+        // Log error but don't fail the operation
+        this.logger.error(
+          `Failed to send refund failed email: ${emailError instanceof Error ? emailError.message : 'Unknown error'}`,
+          emailError instanceof Error ? emailError.stack : undefined,
+        );
+      }
+
+      return updatedPayment;
     } catch (error) {
       this.logger.error(
         `Failed to process refund failed webhook: ${error instanceof Error ? error.message : 'Unknown error'}`,

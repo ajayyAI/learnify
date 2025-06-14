@@ -1,0 +1,71 @@
+{{#> base-template 
+  title="Your Refund Has Been Processed"
+  preview="Good news! Your refund for the course has been successfully processed."
+}}
+  <h1 class="heading">Refund Successfully Processed</h1>
+
+  <p class="text">Hi {{userName}},</p>
+  <p class="text">
+    We're pleased to confirm that your refund for <strong>{{courseTitle}}</strong> has been successfully processed.
+  </p>
+  
+  <!--[if mso]>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+  <tr>
+  <td style="background: #ecfdf5; border-radius: 8px; padding: 20px; margin: 24px 0;">
+  <![endif]-->
+  <div style="background: #ecfdf5; border-radius: 8px; padding: 20px; margin: 24px 0;">
+    <div style="color: #047857; font-size: 18px; font-weight: 600; margin: 0 0 12px;">
+      Refund Details
+    </div>
+    <p style="margin: 0 0 8px; color: #4b5563;">
+      <strong>Course:</strong> {{courseTitle}}
+    </p>
+    <p style="margin: 0 0 8px; color: #4b5563;">
+      <strong>Amount:</strong> {{amount}} {{currency}}
+    </p>
+    <p style="margin: 0 0 8px; color: #4b5563;">
+      <strong>Refund ID:</strong> {{refundId}}
+    </p>
+    <p style="margin: 0; color: #4b5563;">
+      <strong>Date Processed:</strong> {{processedDate}}
+    </p>
+  </div>
+  <!--[if mso]>
+  </td>
+  </tr>
+  </table>
+  <![endif]-->
+
+  <p class="text">
+    The refunded amount should appear in your account within the next few business days, depending on your bank or card issuer's processing times.
+  </p>
+  
+  <p class="text">
+    Your access to the course content has now been revoked. We hope you'll consider exploring our other courses that might better match your learning needs.
+  </p>
+  
+  <div class="button-container">
+    <!--[if mso]>
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+    <tr>
+    <td style="border-radius: 8px; background-color: #6e2fdc; text-align: center;" bgcolor="#6e2fdc">
+    <a href="{{coursesUrl}}" style="background-color: #6e2fdc; border: 1px solid #6e2fdc; font-family: sans-serif; font-size: 16px; font-weight: 700; line-height: 1.2; padding: 14px 28px; text-align: center; text-decoration: none; display: block; border-radius: 8px; color: #ffffff !important;">Explore Other Courses</a>
+    </td>
+    </tr>
+    </table>
+    <![endif]-->
+    <!--[if !mso]><!-->
+    <a href="{{coursesUrl}}" class="button">Explore Other Courses</a>
+    <!--<![endif]-->
+  </div>
+
+  <p class="text">
+    Thank you for your understanding. If you have any questions about this refund or need further assistance, our support team is always here to help.
+  </p>
+  
+  <p class="text">
+    Best regards,<br>
+    The Learnify Team
+  </p>
+{{/base-template}}

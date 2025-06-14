@@ -133,4 +133,167 @@ export class EmailService {
       html,
     });
   }
+
+  /**
+   * Send a course enrollment success email
+   * @param options Email options including recipient, user details, and course information
+   */
+  async sendEnrollmentSuccessEmail(options: {
+    to: string;
+    userName: string;
+    courseTitle: string;
+    courseUrl: string;
+  }) {
+    try {
+      const html =
+        await this.emailTemplateService.renderCourseEnrollmentSuccessEmail({
+          userName: options.userName,
+          courseTitle: options.courseTitle,
+          courseUrl: options.courseUrl,
+        });
+
+      return this.sendEmail({
+        to: options.to,
+        subject: `Welcome to ${options.courseTitle}!`,
+        html,
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Send a payment failed email
+   * @param options Email options including recipient, user details, payment and course information
+   */
+  async sendPaymentFailedEmail(options: {
+    to: string;
+    userName: string;
+    courseTitle: string;
+    amount: string;
+    currency: string;
+    failureReason: string;
+    paymentUrl: string;
+  }) {
+    try {
+      const html = await this.emailTemplateService.renderPaymentFailedEmail({
+        userName: options.userName,
+        courseTitle: options.courseTitle,
+        amount: options.amount,
+        currency: options.currency,
+        failureReason:
+          options.failureReason || 'Payment could not be processed',
+        paymentUrl: options.paymentUrl,
+      });
+
+      return this.sendEmail({
+        to: options.to,
+        subject: `Payment Failed - Action Required for ${options.courseTitle}`,
+        html,
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Send a refund initiated email
+   * @param options Email options including recipient, user details, refund and course information
+   */
+  async sendRefundInitiatedEmail(options: {
+    to: string;
+    userName: string;
+    courseTitle: string;
+    amount: string;
+    currency: string;
+    refundId: string;
+    reason: string;
+  }) {
+    try {
+      const html = await this.emailTemplateService.renderRefundInitiatedEmail({
+        userName: options.userName,
+        courseTitle: options.courseTitle,
+        amount: options.amount,
+        currency: options.currency,
+        refundId: options.refundId,
+        reason: options.reason || 'Customer requested refund',
+      });
+
+      return this.sendEmail({
+        to: options.to,
+        subject: `Refund Initiated for ${options.courseTitle}`,
+        html,
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Send a refund success email
+   * @param options Email options including recipient, user details, refund and course information
+   */
+  async sendRefundSuccessEmail(options: {
+    to: string;
+    userName: string;
+    courseTitle: string;
+    amount: string;
+    currency: string;
+    refundId: string;
+    processedDate: string;
+    coursesUrl: string;
+  }) {
+    try {
+      const html = await this.emailTemplateService.renderRefundSuccessEmail({
+        userName: options.userName,
+        courseTitle: options.courseTitle,
+        amount: options.amount,
+        currency: options.currency,
+        refundId: options.refundId,
+        processedDate: options.processedDate,
+        coursesUrl: options.coursesUrl,
+      });
+
+      return this.sendEmail({
+        to: options.to,
+        subject: `Refund Processed for ${options.courseTitle}`,
+        html,
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Send a refund failed email
+   * @param options Email options including recipient, user details, refund and course information
+   */
+  async sendRefundFailedEmail(options: {
+    to: string;
+    userName: string;
+    courseTitle: string;
+    amount: string;
+    currency: string;
+    refundId: string;
+    failureReason: string;
+  }) {
+    try {
+      const html = await this.emailTemplateService.renderRefundFailedEmail({
+        userName: options.userName,
+        courseTitle: options.courseTitle,
+        amount: options.amount,
+        currency: options.currency,
+        refundId: options.refundId,
+        failureReason: options.failureReason || 'Unknown error',
+      });
+
+      return this.sendEmail({
+        to: options.to,
+        subject: `Important: Issue with Your Refund for ${options.courseTitle}`,
+        html,
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
 }

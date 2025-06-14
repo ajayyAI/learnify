@@ -1,3 +1,4 @@
+import { EmailModule } from '@/infrastructure/email/email.module';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Module } from '@nestjs/common';
 import { WebhookModule } from '../webhook/webhook.module';
@@ -13,7 +14,7 @@ import { PriceCalculationHelper } from './utils/price-calculation.helper';
  * Implements best practices for payment processing with webhooks as source of truth
  */
 @Module({
-  imports: [WebhookModule],
+  imports: [WebhookModule, EmailModule],
   controllers: [PaymentController],
   providers: [
     // Database

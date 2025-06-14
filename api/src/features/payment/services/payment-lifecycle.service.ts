@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { AppConfigService } from '@/core/config/config.service';
 import { getErrorMessage, getErrorStack } from '@/core/utils';
+import { EmailService } from '@/infrastructure/email/email.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
@@ -48,6 +50,8 @@ export class PaymentLifecycleService {
     private readonly prisma: PrismaService,
     private readonly razorpayProvider: RazorpayProvider,
     private readonly priceCalculationHelper: PriceCalculationHelper,
+    private readonly emailService: EmailService,
+    private readonly configService: AppConfigService,
   ) {
     // Initialize provider map for extensibility
     this.providerMap = new Map();
@@ -562,6 +566,53 @@ export class PaymentLifecycleService {
           });
         }
 
+        // =========
+        // EMAIL: Send enrollment success notification
+        // =========
+        try {
+          if (payment.userId && payment.courseId) {
+            const user = await tx.user.findUnique({
+              where: { id: payment.userId },
+              select: { email: true, name: true },
+            });
+
+            const course = await tx.course.findUnique({
+              where: { id: payment.courseId },
+              select: { title: true, slug: true },
+            });
+
+            const courseUrl = `${this.configService.get('FRONTEND_URL')}/courses/${course.slug}`;
+
+            if (user && course) {
+              // Send email outside transaction to prevent rollback if email fails
+              // biome-ignore lint/complexity/noVoid: <explanation>
+              void this.emailService
+                .sendEnrollmentSuccessEmail({
+                  to: user.email,
+                  userName: user.name || 'there',
+                  courseTitle: course.title,
+                  courseUrl: courseUrl,
+                })
+                .catch((error) => {
+                  this.logger.error(
+                    `Failed to send enrollment success email: ${getErrorMessage(
+                      error,
+                    )}`,
+                    getErrorStack(error),
+                  );
+                });
+            }
+          }
+        } catch (emailError) {
+          // Log error but don't fail the transaction
+          this.logger.error(
+            `Failed to send enrollment success email: ${getErrorMessage(
+              emailError,
+            )}`,
+            getErrorStack(emailError),
+          );
+        }
+
         return updatedPayment;
       });
     } catch (error) {
@@ -619,7 +670,7 @@ export class PaymentLifecycleService {
       }
 
       // Update payment status to failed
-      return await this.prisma.payment.update({
+      const updatedPayment = await this.prisma.payment.update({
         where: { id: payment.id },
         data: {
           status: PaymentStatus.FAILED,
@@ -633,7 +684,58 @@ export class PaymentLifecycleService {
             }),
           ),
         },
+        include: {
+          course: {
+            select: {
+              title: true,
+              slug: true,
+            },
+          },
+          user: {
+            select: { email: true, name: true },
+          },
+        },
       });
+
+      // =========
+      // EMAIL: Send payment failed notification
+      // =========
+      try {
+        if (updatedPayment.user && updatedPayment.course) {
+          const failureReason =
+            (failureDetails.description as string) ||
+            'Payment processing failed';
+
+          const paymentUrl = `${this.configService.get('FRONTEND_URL')}/courses/${updatedPayment.course.slug}`;
+
+          // Send email asynchronously to not delay the response
+          // biome-ignore lint/complexity/noVoid: <explanation>
+          void this.emailService
+            .sendPaymentFailedEmail({
+              to: updatedPayment.user.email,
+              userName: updatedPayment.user.name || 'there',
+              courseTitle: updatedPayment.course.title,
+              amount: updatedPayment.amount.toString(),
+              currency: updatedPayment.currency,
+              failureReason: failureReason,
+              paymentUrl: paymentUrl,
+            })
+            .catch((error) => {
+              this.logger.error(
+                `Failed to send payment failed email: ${getErrorMessage(error)}`,
+                getErrorStack(error),
+              );
+            });
+        }
+      } catch (emailError) {
+        // Log error but don't fail the operation
+        this.logger.error(
+          `Failed to send payment failed email: ${getErrorMessage(emailError)}`,
+          getErrorStack(emailError),
+        );
+      }
+
+      return updatedPayment;
     } catch (error) {
       this.logger.error(
         `Failed to process payment failed webhook: ${getErrorMessage(error)}`,

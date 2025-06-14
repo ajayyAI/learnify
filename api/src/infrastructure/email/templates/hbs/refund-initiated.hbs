@@ -1,0 +1,59 @@
+{{#> base-template 
+  title="Refund Initiated for Your Course"
+  preview="We've initiated a refund for your course purchase. Here are the details."
+}}
+  <h1 class="heading">Refund Initiated</h1>
+
+  <p class="text">Hi {{userName}},</p>
+  <p class="text">
+    We're writing to confirm that we've initiated a refund for your purchase of <strong>{{courseTitle}}</strong>.
+  </p>
+  
+  <!--[if mso]>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+  <tr>
+  <td style="background: #f0f9ff; border-radius: 8px; padding: 20px; margin: 24px 0;">
+  <![endif]-->
+  <div style="background: #f0f9ff; border-radius: 8px; padding: 20px; margin: 24px 0;">
+    <div style="color: #0369a1; font-size: 18px; font-weight: 600; margin: 0 0 12px;">
+      Refund Details
+    </div>
+    <p style="margin: 0 0 8px; color: #4b5563;">
+      <strong>Course:</strong> {{courseTitle}}
+    </p>
+    <p style="margin: 0 0 8px; color: #4b5563;">
+      <strong>Amount:</strong> {{amount}} {{currency}}
+    </p>
+    <p style="margin: 0 0 8px; color: #4b5563;">
+      <strong>Refund ID:</strong> {{refundId}}
+    </p>
+    <p style="margin: 0; color: #4b5563;">
+      <strong>Reason:</strong> {{reason}}
+    </p>
+  </div>
+  <!--[if mso]>
+  </td>
+  </tr>
+  </table>
+  <![endif]-->
+
+  <p class="text">
+    What happens next:
+  </p>
+  
+  <ol>
+    <li>Your refund is being processed by our payment provider.</li>
+    <li>This typically takes 5-10 business days to appear in your account, depending on your bank or card issuer.</li>
+    <li>We'll send you another confirmation once the refund has been successfully processed.</li>
+    <li>Your access to the course will be revoked once the refund is complete.</li>
+  </ol>
+  
+  <p class="text">
+    If you have any questions about this refund or need further assistance, please don't hesitate to contact our support team.
+  </p>
+  
+  <p class="text">
+    Thank you for your understanding,<br>
+    The Learnify Team
+  </p>
+{{/base-template}}
