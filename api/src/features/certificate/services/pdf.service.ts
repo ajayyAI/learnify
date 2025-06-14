@@ -134,14 +134,14 @@ export class PdfService {
       storageKey = updatedCert.pdfStorageKey as string;
     }
 
-    // Generate and return presigned download URL
-    const { url } = await this.s3Service.generateDownloadUrl({
-      bucketName: this.bucketName,
+    // Generate and return CloudFront signed URL
+    const { signedUrl } = this.s3Service.generateCloudFrontSignedUrl({
       objectKey: storageKey,
+      fileName: `certificate-${certificateId}.pdf`,
       expirySeconds: 60 * 60, // 1 hour validity
     });
 
-    return url;
+    return signedUrl;
   }
 
   /**
