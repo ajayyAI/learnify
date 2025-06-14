@@ -8,7 +8,7 @@ export const validationSchema = z.object({
   API_PREFIX: z.string().default('api'),
   API_VERSION: z.string().default('v1'),
   ENABLE_SWAGGER: z.coerce.boolean().default(true),
-  CORS_ORIGINS: z.string().optional(),
+  CORS_ORIGINS: z.string().default(''),
   DATABASE_URL: z.string().url(),
   AWS_REGION: z.string(),
   AWS_ACCESS_KEY_ID: z.string(),

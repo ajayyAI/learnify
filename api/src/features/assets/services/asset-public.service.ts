@@ -139,11 +139,14 @@ export class AssetPublicService {
         },
       });
 
+      const corsOrigins =
+        this.configService.get('CORS_ORIGINS')?.split(',').filter(Boolean) ||
+        [];
       const uploadResult = await this.muxService.createDirectUpload(
         {
           assetId: asset.id,
           fileName: asset.fileName,
-          corsOrigin: '*', // TODO: Restrict this in production
+          corsOrigin: corsOrigins.length > 0 ? corsOrigins.join(',') : '*',
           playbackPolicy: 'public',
         },
         prisma,
