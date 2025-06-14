@@ -208,7 +208,6 @@ export class RefundService {
    * @param createRefundDto Original refund request
    * @returns Updated payment record
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   private async updatePaymentWithRefundDetails(
     payment: Payment & {
       enrollment?: {
@@ -277,47 +276,47 @@ export class RefundService {
       });
 
       // =========
-      // EMAIL: Send refund initiated notification
+      // EMAIL: Send refund initiated notification (commented out for now): Using refund processed webhook
       // =========
-      try {
-        // Get user and course details for the email
-        const user = await this.prisma.user.findUnique({
-          where: { id: payment.enrollment.userId },
-          select: { email: true, name: true },
-        });
+      // try {
+      //   // Get user and course details for the email
+      //   const user = await this.prisma.user.findUnique({
+      //     where: { id: payment.enrollment.userId },
+      //     select: { email: true, name: true },
+      //   });
 
-        const course = await this.prisma.course.findUnique({
-          where: { id: payment.enrollment.courseId },
-          select: { title: true },
-        });
+      //   const course = await this.prisma.course.findUnique({
+      //     where: { id: payment.enrollment.courseId },
+      //     select: { title: true },
+      //   });
 
-        if (user && course && user.email) {
-          // Send email asynchronously to not delay the response
-          // biome-ignore lint/complexity/noVoid: <explanation>
-          void this.emailService
-            .sendRefundInitiatedEmail({
-              to: user.email,
-              userName: user.name || 'there',
-              courseTitle: course.title,
-              amount: refundAmount.toString(),
-              currency: payment.currency,
-              refundId: refundDetails.id as string,
-              reason: createRefundDto.reason || 'Customer requested refund',
-            })
-            .catch((error) => {
-              this.logger.error(
-                `Failed to send refund initiated email: ${error instanceof Error ? error.message : 'Unknown error'}`,
-                error instanceof Error ? error.stack : undefined,
-              );
-            });
-        }
-      } catch (emailError) {
-        // Log error but don't fail the operation
-        this.logger.error(
-          `Failed to send refund initiated email: ${emailError instanceof Error ? emailError.message : 'Unknown error'}`,
-          emailError instanceof Error ? emailError.stack : undefined,
-        );
-      }
+      //   if (user && course && user.email) {
+      //     // Send email asynchronously to not delay the response
+      //     // biome-ignore lint/complexity/noVoid: <explanation>
+      //     void this.emailService
+      //       .sendRefundInitiatedEmail({
+      //         to: user.email,
+      //         userName: user.name || 'there',
+      //         courseTitle: course.title,
+      //         amount: refundAmount.toString(),
+      //         currency: payment.currency,
+      //         refundId: refundDetails.id as string,
+      //         reason: createRefundDto.reason || 'Customer requested refund',
+      //       })
+      //       .catch((error) => {
+      //         this.logger.error(
+      //           `Failed to send refund initiated email: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      //           error instanceof Error ? error.stack : undefined,
+      //         );
+      //       });
+      //   }
+      // } catch (emailError) {
+      //   // Log error but don't fail the operation
+      //   this.logger.error(
+      //     `Failed to send refund initiated email: ${emailError instanceof Error ? emailError.message : 'Unknown error'}`,
+      //     emailError instanceof Error ? emailError.stack : undefined,
+      //   );
+      // }
     }
 
     return updatedPayment;
