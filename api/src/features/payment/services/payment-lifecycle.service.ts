@@ -145,7 +145,7 @@ export class PaymentLifecycleService {
     // Generate a unique idempotency key for this payment attempt
     const idempotencyKey = `payment_${userId}_${createPaymentDto.courseId}_${randomUUID().split('-')[0]}`;
 
-    // BEST PRACTICE: Reuse existing order if available and still valid
+    // Reuse existing order if available and still valid
     if (
       existingPayment &&
       existingPayment.status === PaymentStatus.PENDING &&
