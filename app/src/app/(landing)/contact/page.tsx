@@ -73,16 +73,16 @@ const ContactPage = () => {
               <div className="group relative mt-8 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-primary/5 to-muted/30 p-0.5 backdrop-blur-sm transition-all hover:from-primary/10 hover:to-muted/40">
                 <div className="relative h-64 w-full overflow-hidden rounded-2xl bg-background/50 md:h-80">
                   <ProgressiveImage
-                    src="/images/gradient.webp"
+                    src="/images/blue-gradient.webp"
                     alt="Our Office Space"
                     fillContainer
                     priority
                     quality={90}
                     sizes="100vw"
-                    className="object-cover blur-sm transition-all duration-500 group-hover:scale-105"
+                    className="object-cover transition-all duration-500 group-hover:scale-105"
                     containerClassName="h-full w-full"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" />
+                  {/* <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" /> */}
                   <div className="relative z-10 flex h-full flex-col justify-end p-6 text-background-foreground">
                     <h3 className="font-semibold text-2xl md:text-3xl">
                       Visit Our Office
