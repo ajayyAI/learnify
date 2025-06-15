@@ -78,10 +78,12 @@ const AccordionContent = React.memo(
     return (
       <AccordionPrimitive.Content
         ref={ref}
-        className="overflow-hidden text-sm data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+        className="overflow-hidden text-sm transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
         {...props}
       >
-        <div className={contentClassName}>{children}</div>
+        <div className={cn('overflow-hidden', contentClassName)}>
+          {children}
+        </div>
       </AccordionPrimitive.Content>
     );
   })
