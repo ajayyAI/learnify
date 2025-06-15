@@ -50,3 +50,4 @@ export { ZapDouToneBlack } from './zap-duotone-black';
 export { LearnifyLogo } from './learnify-logo';
 export { Profile } from './profile';
 export { PlayCircle } from './play';
+export { AccessibleIcon } from './accessible-icon';
