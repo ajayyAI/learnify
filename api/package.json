@@ -25,7 +25,7 @@
     "prisma:push": "prisma db push",
     "prisma:studio": "prisma studio",
     "prisma:seed": "prisma db seed",
-    "migrate": "prisma migrate dev --name init",
+    "migrate": "read -p \"Enter migration name: \" name && prisma migrate dev --name \"$name\" || echo \"Please provide a migration name\"",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {

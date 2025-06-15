@@ -10,6 +10,7 @@ import { MuxModule } from './mux/mux.module';
 import { NotificationModule } from './notification/notification.module';
 import { PaymentModule } from './payment/payment.module';
 import { S3Module } from './s3/s3.module';
+import { SupportModule } from './support/support.module';
 import { UserModule } from './user/user.module';
 import { WebhookModule } from './webhook/webhook.module';
 
@@ -26,6 +27,7 @@ const FEATURE_MODULES = [
   NotificationModule,
   WebhookModule,
   CertificateModule,
+  SupportModule,
 ];
 
 @Module({

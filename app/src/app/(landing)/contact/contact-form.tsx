@@ -1,11 +1,61 @@
+'use client';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useContactForm } from '@/hooks/support';
 import { MailIcon, MessageIcon, UserIcon } from '@/icons/contact-icons';
+import { ErrorMessage } from '@hookform/error-message';
+import { zodResolver } from '@hookform/resolvers/zod';
 import type { FC } from 'react';
+import { useCallback } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+
+// Contact form validation schema
+const contactFormSchema = z.object({
+  name: z
+    .string()
+    .min(2, 'Name must be at least 2 characters')
+    .max(100, 'Name is too long'),
+  email: z.string().email('Please enter a valid email address'),
+  message: z
+    .string()
+    .min(10, 'Message must be at least 10 characters')
+    .max(2000, 'Message is too long'),
+});
+
+type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 const ContactForm: FC = () => {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ContactFormValues>({
+    resolver: zodResolver(contactFormSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      message: '',
+    },
+  });
+
+  const { submitContact, isSubmittingContact } = useContactForm({
+    onSuccess: () => {
+      reset();
+    },
+  });
+
+  const onSubmit = useCallback(
+    (data: ContactFormValues) => {
+      submitContact(data);
+    },
+    [submitContact]
+  );
+
   return (
     <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/5 to-muted/30 p-8 backdrop-blur-sm transition-all hover:from-primary/10 hover:to-muted/40 md:p-8">
       <div className="relative z-10">
@@ -16,25 +66,29 @@ const ContactForm: FC = () => {
           <h2 className="font-semibold text-2xl">Send us a message</h2>
         </div>
 
-        <form className="space-y-6">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="first-name" className="text-muted-foreground">
-                First name
-              </Label>
-              <div className="relative">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                  <UserIcon className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <Input id="first-name" placeholder="John" className="pl-10" />
+        <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+          <div className="space-y-2">
+            <Label htmlFor="name" className="text-muted-foreground">
+              Full name
+            </Label>
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <UserIcon className="h-4 w-4 text-muted-foreground" />
               </div>
+              <Input
+                id="name"
+                placeholder="John Doe"
+                className="pl-10"
+                {...register('name')}
+              />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="last-name" className="text-muted-foreground">
-                Last name
-              </Label>
-              <Input id="last-name" placeholder="Doe" />
-            </div>
+            <ErrorMessage
+              errors={errors}
+              name="name"
+              render={({ message }) => (
+                <p className="mt-1 text-destructive text-sm">{message}</p>
+              )}
+            />
           </div>
 
           <div className="space-y-2">
@@ -50,8 +104,16 @@ const ContactForm: FC = () => {
                 placeholder="john.doe@example.com"
                 type="email"
                 className="pl-10"
+                {...register('email')}
               />
             </div>
+            <ErrorMessage
+              errors={errors}
+              name="email"
+              render={({ message }) => (
+                <p className="mt-1 text-destructive text-sm">{message}</p>
+              )}
+            />
           </div>
 
           <div className="space-y-2">
@@ -62,11 +124,23 @@ const ContactForm: FC = () => {
               className="min-h-[150px] resize-none"
               id="message"
               placeholder="Please provide as much detail as possible..."
+              {...register('message')}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="message"
+              render={({ message }) => (
+                <p className="mt-1 text-destructive text-sm">{message}</p>
+              )}
             />
           </div>
 
-          <Button className="w-full" type="submit">
-            Send Message
+          <Button
+            className="w-full"
+            type="submit"
+            disabled={isSubmittingContact}
+          >
+            {isSubmittingContact ? 'Sending...' : 'Send Message'}
           </Button>
         </form>
       </div>

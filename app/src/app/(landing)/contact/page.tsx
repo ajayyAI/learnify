@@ -103,7 +103,7 @@ const ContactPage = () => {
         <Separator className="my-16" />
 
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/5 to-muted/30 p-8 backdrop-blur-sm md:p-10">
+          <div className="group relative mx-auto max-w-4xl overflow-hidden rounded-2xl bg-gradient-to-br from-primary/5 to-muted/30 p-8 backdrop-blur-sm md:p-10">
             <div className="relative z-10">
               <h2 className="mb-8 text-center font-semibold text-2xl md:text-3xl">
                 Frequently Asked Questions
@@ -118,12 +118,12 @@ const ContactPage = () => {
                   <AccordionItem
                     key={faq.value}
                     value={faq.value}
-                    className="rounded-lg border border-border/50 bg-background/30 p-4 transition-all hover:border-primary/30 hover:bg-background/50"
+                    className="rounded-lg border border-border/50 bg-background/30 p-4 transition-all duration-300 hover:border-primary/30 hover:bg-background/50 hover:shadow-sm"
                   >
-                    <AccordionTrigger className="flex w-full items-center justify-between py-4 text-left font-medium text-sm transition-all hover:underline [&[data-state=open]>svg]:rotate-180">
+                    <AccordionTrigger className="flex w-full items-center justify-between py-4 text-left font-medium text-sm transition-all duration-300 hover:text-primary [&[data-state=open]>svg]:rotate-180">
                       {faq.question}
                     </AccordionTrigger>
-                    <AccordionContent className="overflow-hidden pt-2 text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]">
+                    <AccordionContent className="overflow-hidden pt-2 text-muted-foreground leading-relaxed">
                       {faq.answer}
                     </AccordionContent>
                   </AccordionItem>
