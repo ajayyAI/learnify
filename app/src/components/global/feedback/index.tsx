@@ -11,7 +11,7 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { FeedbackFormSchema, type FeedbackFormValues } from './feedback.schema';
 
-type Sentiment = '😍' | '😊' | '😐' | '☹️' | '😡';
+type Sentiment = '😡' | '☹️' | '😐' | '😊' | '😍';
 type Step = 1 | 2 | 'success';
 
 interface Metadata {
@@ -200,7 +200,7 @@ export function Feedback({
                         </div>
                         <div>
                           <div className="mb-4 flex items-center gap-2">
-                            {(['😍', '😊', '😐', '☹️', '😡'] as const).map(
+                            {(['😡', '☹️', '😐', '😊', '😍'] as const).map(
                               (emoji) => (
                                 <Button
                                   key={emoji}
@@ -332,7 +332,7 @@ export function Feedback({
                   {title}
                 </span>
                 <div className="flex items-center gap-2">
-                  {(['😍', '😊', '😐', '☹️', '😡'] as const).map((emoji) => (
+                  {(['😡', '☹️', '😐', '😊', '😍'] as const).map((emoji) => (
                     <Button
                       key={emoji}
                       onClick={() => setSentiment(emoji)}

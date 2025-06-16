@@ -1,5 +1,6 @@
 'use client';
 
+import { FeedbackCard } from '@/components/global/feedback/feedback-card';
 import { cn } from '@/lib/utils';
 import { useCourseWatchingCtx } from '@/providers/course-watching-provider';
 import { useLectureUIStore } from '@/store/lecture';
@@ -88,10 +89,17 @@ function LecturePage() {
         </div>
       </div>
 
-      {/* Course Description - Hide when in fullscreen mode */}
+      {/* Course Description and Feedback - Hide when in fullscreen mode */}
       {!isFullscreen && (
-        <div className="mx-auto w-full max-w-6xl px-4 py-6">
-          <CourseDescription slug={slug} />
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
+          <div className="space-y-6">
+            <CourseDescription slug={slug} />
+          </div>
+
+          {/* Feedback Card */}
+          <div className="mt-8">
+            <FeedbackCard />
+          </div>
         </div>
       )}
     </>

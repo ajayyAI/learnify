@@ -1,4 +1,5 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
+import { FeedbackCard } from '@/components/global/feedback/feedback-card';
 import GradientText from '@/components/global/gradient-text';
 import ProgressiveImage from '@/components/global/progressive-image';
 import {
@@ -102,8 +103,8 @@ const ContactPage = () => {
 
         <Separator className="my-16" />
 
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="group relative mx-auto max-w-4xl overflow-hidden rounded-2xl bg-gradient-to-br from-primary/5 to-muted/30 p-8 backdrop-blur-sm md:p-10">
+        <div className="mx-auto max-w-7xl py-4">
+          <div className="group relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-gradient-to-br from-primary/5 to-muted/30 p-8 backdrop-blur-sm">
             <div className="relative z-10">
               <h2 className="mb-8 text-center font-semibold text-2xl md:text-3xl">
                 Frequently Asked Questions
@@ -133,6 +134,11 @@ const ContactPage = () => {
             <div className="-right-16 -top-16 absolute h-48 w-48 rounded-full bg-primary/10 blur-3xl transition-all duration-500 group-hover:scale-110" />
             <div className="-bottom-12 -left-12 absolute h-36 w-36 rounded-full bg-primary/5 blur-3xl transition-all duration-500 group-hover:scale-110" />
           </div>
+        </div>
+
+        {/* Feedback Section */}
+        <div className="mx-auto mt-16 max-w-7xl py-4">
+          <FeedbackCard />
         </div>
       </div>
     </>

@@ -1,3 +1,4 @@
+import { FeedbackCard } from '@/components/global/feedback/feedback-card';
 import { AccessibleIcon } from '@/icons/accessible-icon';
 import { createMetadata } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
@@ -101,6 +102,10 @@ const AboutPage = () => {
             <div className="-bottom-12 -left-12 absolute h-36 w-36 rounded-full bg-primary/5 blur-3xl transition-all duration-500 group-hover:scale-110" />
             <div className="-right-8 -translate-y-1/2 absolute top-1/2 h-24 w-24 rounded-full bg-primary/10 blur-3xl transition-all duration-500 group-hover:scale-110" />
           </div>
+        </div>
+
+        <div className="mt-16">
+          <FeedbackCard />
         </div>
       </div>
     </section>
