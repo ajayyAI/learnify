@@ -27,6 +27,11 @@ export interface ImageCropperProps {
   originalFile: File;
 
   /**
+   * Optional note to display below the cropper
+   */
+  note?: string;
+
+  /**
    * Aspect ratio for the crop (width/height)
    * Example: 16/9, 1/1, 4/3
    */
@@ -123,7 +128,7 @@ async function createImage(url: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Gets a cropped image from the source image and crop area
+ * Gets a cropped image from the source image and crop area with optimized compression
  */
 async function getCroppedImg(
   imageSrc: string,
@@ -157,6 +162,8 @@ async function getCroppedImg(
 
     if (!cropCtx) throw new Error('Canvas context not available');
 
+    // Apply high-quality image smoothing
+    cropCtx.imageSmoothingEnabled = true;
     cropCtx.imageSmoothingQuality = 'high';
     cropCtx.drawImage(
       image,
@@ -174,12 +181,20 @@ async function getCroppedImg(
     const resizeCanvas = document.createElement('canvas');
     resizeCanvas.width = targetWidth;
     resizeCanvas.height = targetHeight;
-    const resizeCtx = resizeCanvas.getContext('2d');
+    const resizeCtx = resizeCanvas.getContext('2d', { alpha: false }); // Disable alpha for better performance
 
     if (!resizeCtx) throw new Error('Resize canvas context not available');
 
+    // Apply high-quality image smoothing
     resizeCtx.imageSmoothingEnabled = true;
     resizeCtx.imageSmoothingQuality = 'high';
+
+    // Fill with white background for better WebP compression
+    if (outputFormat === 'webp') {
+      resizeCtx.fillStyle = '#FFFFFF';
+      resizeCtx.fillRect(0, 0, targetWidth, targetHeight);
+    }
+
     resizeCtx.drawImage(
       cropCanvas,
       0,
@@ -195,18 +210,40 @@ async function getCroppedImg(
     // Convert to the specified format with the specified quality
     const mimeType = `image/${outputFormat}`;
 
+    // Use progressive compression attempts to get optimal file size
     return new Promise<Blob>((resolve, reject) => {
       try {
+        // First attempt with specified quality
         resizeCanvas.toBlob(
           (blob) => {
             if (blob) {
-              // Check if the optimized image is larger than maxSizeBytes
+              // If the blob is too large, try with lower quality
               if (blob.size > maxSizeBytes) {
-                // If it's too large, try with lower quality
+                // Try with fallback quality
                 resizeCanvas.toBlob(
-                  (smallerBlob) => {
-                    if (smallerBlob) resolve(smallerBlob);
-                    else reject(new Error('Failed to optimize image'));
+                  (mediumBlob) => {
+                    if (!mediumBlob) {
+                      reject(new Error('Failed to optimize image'));
+                      return;
+                    }
+
+                    // If still too large, try with even lower quality
+                    if (mediumBlob.size > maxSizeBytes) {
+                      const lowestQuality = Math.max(
+                        0.5,
+                        fallbackQuality - 0.2
+                      );
+                      resizeCanvas.toBlob(
+                        (smallestBlob) => {
+                          if (smallestBlob) resolve(smallestBlob);
+                          else resolve(mediumBlob); // Use the medium quality if lowest fails
+                        },
+                        mimeType,
+                        lowestQuality
+                      );
+                    } else {
+                      resolve(mediumBlob);
+                    }
                   },
                   mimeType,
                   fallbackQuality
@@ -221,8 +258,12 @@ async function getCroppedImg(
           mimeType,
           quality
         );
-      } catch (_error) {
-        reject(new Error('Failed to create blob from canvas'));
+      } catch (error) {
+        reject(
+          new Error(
+            `Failed to create blob from canvas: ${error instanceof Error ? error.message : String(error)}`
+          )
+        );
       }
     });
   } catch (error) {
@@ -244,7 +285,7 @@ export const ImageCropper: FC<ImageCropperProps> = ({
   outputFormat = 'webp',
   quality = 0.85,
   fallbackQuality = 0.75,
-  maxSizeBytes = 1024 * 1024, // 1MB
+  maxSizeBytes = 1 * 1024 * 1024, // 1MB
   title = 'Crop Image',
   description = 'Crop your image to the desired size.',
   cancelText = 'Cancel',
@@ -252,6 +293,7 @@ export const ImageCropper: FC<ImageCropperProps> = ({
   processingText = 'Processing...',
   onCancel,
   onComplete,
+  note,
 }) => {
   const [crop, setCrop] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState<number>(1);
@@ -333,6 +375,11 @@ export const ImageCropper: FC<ImageCropperProps> = ({
             step={0.1}
             onValueChange={(values: number[]) => setZoom(values[0])}
           />
+          {note && (
+            <div className="mt-2 text-center text-muted-foreground text-xs">
+              {note}
+            </div>
+          )}
         </div>
         <DialogFooter className="mt-4 flex justify-end space-x-2">
           <Button variant="secondary" onClick={onCancel} size="sm">

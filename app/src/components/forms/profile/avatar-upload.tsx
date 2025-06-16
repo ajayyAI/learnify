@@ -6,6 +6,7 @@ import { useConfirmAssetUpload } from '@/hooks/assets';
 import { useS3Upload } from '@/hooks/upload';
 import { useProfileAvatarUpload } from '@/hooks/user';
 import { useSessionContext } from '@/providers/session-provider';
+import imageCompression from 'browser-image-compression';
 import { Camera, Loader2, User } from 'lucide-react';
 import Image from 'next/image';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
@@ -176,7 +177,7 @@ export function AvatarUpload({
 
   const validateFile = useCallback((file: File): string | null => {
     try {
-      const maxSize = 2 * 1024 * 1024; // 2MB default
+      const maxSize = 5 * 1024 * 1024; // 5MB limit
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
       if (file.size > maxSize) {
@@ -193,6 +194,33 @@ export function AvatarUpload({
     } catch (_error) {
       toast.error('Error validating file');
       return 'Error validating file';
+    }
+  }, []);
+
+  /**
+   * Compresses an image file using browser-image-compression
+   * @param file Original image file
+   * @returns Compressed image file
+   */
+  const compressImage = useCallback(async (file: File): Promise<File> => {
+    try {
+      // Options for compression
+      const options = {
+        maxSizeMB: 1, // Max size in MB
+        maxWidthOrHeight: 1920, // Max width/height
+        useWebWorker: true,
+        fileType: 'image/webp', // Convert to WebP for better compression
+        initialQuality: 0.8, // Initial quality
+      };
+
+      // Compress the image
+      const compressedFile = await imageCompression(file, options);
+      return compressedFile;
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
+      console.error('Image compression failed:', error);
+      toast.error('Image optimization failed, using original file');
+      return file; // Return original file if compression fails
     }
   }, []);
 
@@ -255,6 +283,14 @@ export function AvatarUpload({
         await confirmUploadMutation.mutateAsync(uploadResponse.assetId);
 
         resetUpload();
+
+        // Notify user about propagation delay
+        toast.success('Profile picture updated!', {
+          description:
+            'Your new profile picture may take a few minutes to update across the site.',
+          duration: 10000,
+        });
+
         return true;
       } catch (error) {
         const errorMessage =
@@ -344,18 +380,21 @@ export function AvatarUpload({
         type: croppedBlob.type,
       });
 
+      // Compress the image
+      const compressedFile = await compressImage(file);
+
       // Create preview URL
-      const previewUrl = createUrl(file);
+      const previewUrl = createUrl(compressedFile);
 
       // Upload the file
-      await handleUpload(file, previewUrl);
+      await handleUpload(compressedFile, previewUrl);
 
       // Cleanup original file URL
       if (state.croppingFile) {
         revokeUrl(state.croppingFile);
       }
     },
-    [createUrl, handleUpload, revokeUrl, state.croppingFile]
+    [createUrl, handleUpload, revokeUrl, state.croppingFile, compressImage]
   );
 
   return (
@@ -441,6 +480,7 @@ export function AvatarUpload({
           title="Crop Profile Picture"
           description="Adjust your profile picture"
           confirmText="Save"
+          note="Note: Your new profile picture may take a few minutes to update across the site"
           onCancel={handleCropperCancel}
           onComplete={handleCropperComplete}
         />
