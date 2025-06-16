@@ -78,7 +78,7 @@ const ContactForm: FC = () => {
               <Input
                 id="name"
                 placeholder="John Doe"
-                className="pl-10"
+                className="border border-muted-foreground/20 bg-background/80 pl-10"
                 {...register('name')}
               />
             </div>
@@ -103,7 +103,7 @@ const ContactForm: FC = () => {
                 id="email"
                 placeholder="john.doe@example.com"
                 type="email"
-                className="pl-10"
+                className="border border-muted-foreground/20 bg-background/80 pl-10"
                 {...register('email')}
               />
             </div>
@@ -121,7 +121,7 @@ const ContactForm: FC = () => {
               Message
             </Label>
             <Textarea
-              className="min-h-[150px] resize-none"
+              className="min-h-[150px] resize-none border border-muted-foreground/20 bg-background/80"
               id="message"
               placeholder="Please provide as much detail as possible..."
               {...register('message')}
