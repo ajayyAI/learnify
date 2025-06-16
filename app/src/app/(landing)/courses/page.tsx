@@ -7,7 +7,8 @@ import { getQueryClient } from '@/utils/get-query-client';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import CourseList from './_components/course-list';
+import { Suspense } from 'react';
+import CourseList, { CourseListSkeleton } from './_components/course-list';
 
 export const metadata: Metadata = createMetadata({
   title: 'Browse Courses',
@@ -29,6 +30,8 @@ const CoursesPage = async () => {
   const client = getQueryClient();
   const params = { status: PublishStatus.PUBLISHED };
   const coursesPrefetchKey = [...COURSE_KEYS.lists(), params];
+
+  // Prefetch the query on the server
   await client.prefetchQuery({
     queryKey: coursesPrefetchKey,
     queryFn: async () => {
@@ -47,8 +50,8 @@ const CoursesPage = async () => {
     },
   });
 
+  // Get the prefetched data
   const queryData = client.getQueryData(coursesPrefetchKey);
-
   if (
     !queryData ||
     (queryData as { courses: Course[] }).courses?.length === 0
@@ -56,13 +59,17 @@ const CoursesPage = async () => {
     notFound();
   }
 
+  const courses = (queryData as { courses: Course[] }).courses;
+
   return (
     <HydrationBoundary state={dehydrate(client)}>
       <BackdropGradient
         container="fixed inset-0 overflow-hidden -z-10"
         className="mt-10 ml-10 h-[420px] w-[420px] opacity-30"
       />
-      <CourseList />
+      <Suspense fallback={<CourseListSkeleton />}>
+        <CourseList courses={courses} />
+      </Suspense>
     </HydrationBoundary>
   );
 };

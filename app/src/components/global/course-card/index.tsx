@@ -1,17 +1,16 @@
-'use client';
-
+import ProgressiveImage from '@/components/global/progressive-image';
 import { RatingStars } from '@/components/global/rating-star';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Course } from '@/types';
-import Image from 'next/image';
 import Link from 'next/link';
 
-const formatCurrency = (value: number): string =>
-  new Intl.NumberFormat('en-IN', {
+const formatCurrency = (value: number): string => {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(value);
+};
 
 const CourseCard = ({ course }: { course: Course }) => {
   const originalPrice = course.price;
@@ -25,11 +24,10 @@ const CourseCard = ({ course }: { course: Course }) => {
     <Link href={`/course/${course.slug}`} className="block">
       <Card className="min-h-[320px] w-full overflow-hidden rounded-lg border bg-themeGray/30 shadow-md transition-shadow duration-300 hover:bg-themeGray/50 hover:shadow-lg">
         <div className="relative aspect-video w-full">
-          <Image
+          <ProgressiveImage
             src={course.thumbnailUrl || '/images/course-placeholder.jpg'}
             alt={course.title}
-            fill
-            className="object-cover"
+            fillContainer
             sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
             priority
           />
