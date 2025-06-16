@@ -30,11 +30,21 @@ export class SupportRepository {
    * @returns Created feedback
    */
   async createFeedback(data: FeedbackDto) {
+    // Only store essential metadata
+    const metadata = data.metadata
+      ? {
+          url: data.metadata.url,
+          timestamp: data.metadata.timestamp,
+        }
+      : undefined;
+
     return await this.prisma.feedback.create({
       data: {
         name: data.name,
         email: data.email,
         message: data.message,
+        sentiment: data.sentiment,
+        metadata: metadata,
       },
     });
   }

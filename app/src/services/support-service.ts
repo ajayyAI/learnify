@@ -10,10 +10,23 @@ export interface ContactFormData {
   [key: string]: unknown;
 }
 
+/**
+ * Simplified feedback metadata interface
+ */
+export interface FeedbackMetadata {
+  url?: string;
+  timestamp?: string;
+}
+
+/**
+ * Feedback form data interface
+ */
 export interface FeedbackFormData {
-  name: string;
+  name?: string;
   email: string;
   message: string;
+  sentiment?: string;
+  metadata?: FeedbackMetadata;
   [key: string]: unknown;
 }
 

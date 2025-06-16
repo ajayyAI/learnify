@@ -62,8 +62,14 @@ export class SupportController {
   @Post('feedback')
   @Public()
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Submit feedback' })
-  @ApiBody({ type: FeedbackDto })
+  @ApiOperation({
+    summary: 'Submit feedback',
+    description: 'Submit user feedback with sentiment and metadata information',
+  })
+  @ApiBody({
+    type: FeedbackDto,
+    description: 'Feedback data including sentiment emoji and browser metadata',
+  })
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: 'Feedback submitted successfully',

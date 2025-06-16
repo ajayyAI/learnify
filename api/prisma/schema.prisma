@@ -579,14 +579,17 @@ model ContactMessage {
 
 model Feedback {
   id        String   @id @default(cuid())
-  name      String   @db.VarChar(100)
+  name      String?  @db.VarChar(100)
   email     String   @db.VarChar(255)
   message   String   @db.Text
+  sentiment String?  @db.VarChar(10)
+  metadata  Json?
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([email])
   @@index([isRead])
+  @@index([sentiment])
   @@map("feedback")
 }
