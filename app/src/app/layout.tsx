@@ -11,6 +11,7 @@ import { ReactQueryProvider } from '@/providers/react-query';
 import { SessionProvider } from '@/providers/session-provider';
 import type { Metadata } from 'next';
 import { PublicEnvScript } from 'next-runtime-env';
+import Script from 'next/script';
 import type { ReactNode } from 'react';
 
 type RootLayoutProperties = {
@@ -36,6 +37,12 @@ export default function RootLayout({ children }: RootLayoutProperties) {
       <head>
         <PublicEnvScript />
         <UmamiAnalytics />
+        <Script
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+          strategy="beforeInteractive"
+          async
+          defer
+        />
       </head>
       <body>
         <AuthModalProvider>

@@ -7,6 +7,7 @@ export interface ContactFormData {
   name: string;
   email: string;
   message: string;
+  token: string;
   [key: string]: unknown;
 }
 
@@ -39,6 +40,27 @@ export const submitContactForm = async (
   data: ContactFormData
 ): Promise<ApiClientResponse<void>> => {
   try {
+    // First validate the Turnstile token
+    const tokenValidation = await fetch('/api/turnstile/validate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ token: data.token }),
+    });
+
+    const tokenResult = await tokenValidation.json();
+
+    if (!tokenResult.success) {
+      return {
+        data: null,
+        error: 'Security verification failed. Please try again.',
+        status: 400,
+        success: false,
+      };
+    }
+
+    // If token is valid, proceed with form submission
     const response = await apiClient<void>(`${SUPPORT_BASE_PATH}/contact`, {
       method: 'POST',
       body: data,

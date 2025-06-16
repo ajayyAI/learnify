@@ -13,6 +13,7 @@ export const SERVER = createEnv({
     SENTRY_DSN: z.string().optional(),
     VERCEL: z.string().optional(),
     ANALYZE: z.string().optional(),
+    TURNSTILE_SECRET_KEY: z.string().optional(),
   },
 
   experimental__runtimeEnv: process.env,

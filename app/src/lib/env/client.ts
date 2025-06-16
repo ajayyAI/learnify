@@ -12,4 +12,5 @@ export const PUBLIC = {
     DOMAIN: env('NEXT_PUBLIC_UMAMI_DOMAIN') || '',
     HOST: env('NEXT_PUBLIC_UMAMI_HOST') || 'https://analytics.umami.is',
   },
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: env('NEXT_PUBLIC_TURNSTILE_SITE_KEY'),
 } as const;
