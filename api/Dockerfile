@@ -94,10 +94,6 @@ COPY --from=builder --chown=nestjs:nestjs /app/public ./public
 # Switch to non-root user
 USER nestjs
 
-# Health check using the dedicated /api/v1/health endpoint
-HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
-    CMD node -e "const http=require('http');const options={hostname:'localhost',port:process.env.PORT||3001,path:'/api/v1/health',timeout:5000};const req=http.request(options,res=>{process.exit(res.statusCode===200?0:1)});req.on('error',()=>process.exit(1));req.end();" || exit 1
-
 # Expose port
 EXPOSE 3001
 
