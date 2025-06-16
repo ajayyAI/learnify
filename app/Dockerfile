@@ -55,7 +55,7 @@ RUN --mount=type=cache,target=/root/.cache/pnpm \
 FROM node:${NODE_VERSION}-alpine AS runner
 
 # Again, tini for graceful shutdowns
-RUN apk add --no-cache dumb-init \
+RUN apk add --no-cache dumb-init curl \
  && addgroup -S nextjs && adduser -S nextjs -G nextjs
 
 WORKDIR /app

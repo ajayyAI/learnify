@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/home/node/.cache/pnpm,uid=1000,gid=1000 \
 FROM node:${NODE_VERSION}-alpine AS runtime
 
 # Install dumb-init for proper signal handling
-RUN apk add --no-cache dumb-init && \
+RUN apk add --no-cache dumb-init curl && \
     rm -rf /var/cache/apk/*
 
 # Create app user for security
