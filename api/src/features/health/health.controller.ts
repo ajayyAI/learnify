@@ -1,24 +1,14 @@
 import { Public } from '@/core/decorators/public.decorator';
-import { Controller, Get, VERSION_NEUTRAL } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 @Public()
 @ApiTags('API')
 @Controller({
-  version: VERSION_NEUTRAL,
+  version: '1',
   path: '/',
 })
 export class HealthController {
-  @Get()
-  @ApiOperation({ summary: 'Root endpoint' })
-  getRoot() {
-    return {
-      status: 'ok',
-      message: 'Learnify API is running',
-      timestamp: new Date().toISOString(),
-    };
-  }
-
   @Get('health')
   @ApiOperation({ summary: 'Check API health' })
   @ApiResponse({

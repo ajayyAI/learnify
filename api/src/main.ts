@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { RequestMethod, VersioningType } from '@nestjs/common';
+import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
@@ -20,16 +20,7 @@ async function bootstrap() {
 
   // Global prefix and versioning
   const configService = app.get(AppConfigService);
-  const apiPrefix = configService.get('API_PREFIX');
-
-  // Set global prefix while excluding the root and health paths
-  app.setGlobalPrefix(apiPrefix, {
-    exclude: [
-      { path: '/', method: RequestMethod.GET },
-      { path: 'health', method: RequestMethod.GET },
-    ],
-  });
-
+  app.setGlobalPrefix(configService.get('API_PREFIX'));
   app.enableVersioning({
     type: VersioningType.URI,
     defaultVersion: configService.get('API_VERSION'),
@@ -51,7 +42,7 @@ async function bootstrap() {
 
   const logger = app.get(Logger);
   logger.log(`Application is running on: http://localhost:${port}`);
-  logger.log(`Health check endpoint: http://localhost:${port}/health`);
+  logger.log(`Health check endpoint: http://localhost:${port}/api/v1/health`);
   logger.log(`Auth documentation: http://localhost:${port}/api/auth/reference`);
   logger.log(
     `API documentation: http://localhost:${port}/${configService.get('API_PREFIX')}/reference`,
