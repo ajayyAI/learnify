@@ -54,23 +54,29 @@ export const UserAvatar = ({
         }
       >
         {/* User info section */}
-        <div className="mb-3 flex items-center space-x-3 rounded-md p-2 hover:bg-muted/50">
-          <Avatar className="h-10 w-10 border border-white/10">
-            <AvatarImage
-              alt={`${user?.name || 'User'} avatar`}
-              src={user?.image || undefined}
-            />
-            <AvatarFallback>{user?.name?.[0] || 'U'}</AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col overflow-hidden">
-            <span className="truncate font-medium text-sm">
-              {user?.name || 'User'}
-            </span>
-            <span className="truncate text-gray-400 text-xs">
-              {user?.email || ''}
-            </span>
+        <Link
+          href="/account"
+          className="block no-underline"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mb-3 flex items-center space-x-3 rounded-md p-2 hover:bg-muted/50">
+            <Avatar className="h-10 w-10 border border-white/10">
+              <AvatarImage
+                alt={`${user?.name || 'User'} avatar`}
+                src={user?.image || undefined}
+              />
+              <AvatarFallback>{user?.name?.[0] || 'U'}</AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col overflow-hidden">
+              <span className="truncate font-medium text-sm">
+                {user?.name || 'User'}
+              </span>
+              <span className="truncate text-gray-400 text-xs">
+                {user?.email || ''}
+              </span>
+            </div>
           </div>
-        </div>
+        </Link>
 
         {/* Navigation links */}
         <div className="flex flex-col gap-y-1">
