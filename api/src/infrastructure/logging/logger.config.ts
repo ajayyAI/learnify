@@ -5,6 +5,7 @@ import type {
   Response as ExpressResponse,
 } from 'express';
 import { LoggerModule } from 'nestjs-pino';
+import pino from 'pino';
 
 interface LoggerConfig {
   serviceName: string;
@@ -30,6 +31,16 @@ export const createLoggerModule = (config: LoggerConfig) => {
               singleLine: false,
             },
           },
+
+      stream: isProduction
+        ? pino.transport({
+            target: '@logtail/pino',
+            options: {
+              sourceToken: process.env.BETTER_STACK_SOURCE_TOKEN,
+              options: { endpoint: process.env.BETTER_STACK_ENDPOINT },
+            },
+          })
+        : undefined,
 
       // Auto-logging configuration
       autoLogging: {

@@ -44,6 +44,10 @@ export const validationSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
 
   ORGANIZATION_NAME: z.string().default('learnify.io'),
+  BETTER_STACK_SOURCE_TOKEN: z
+    .string()
+    .min(1, 'Better Stack source token is required'),
+  BETTER_STACK_ENDPOINT: z.string().min(1, 'Better Stack endpoint is required'),
 });
 
 export type Config = z.infer<typeof validationSchema>;
