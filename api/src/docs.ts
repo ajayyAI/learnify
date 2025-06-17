@@ -10,7 +10,7 @@ export function setupApiDocumentation(
 ) {
   patchNestJsSwagger();
 
-  const isProduction = config.get('NODE_ENV') === 'production';
+  const isProduction = config.isProd();
 
   if (isProduction && !config.get('ENABLE_SWAGGER')) {
     return;
@@ -19,7 +19,7 @@ export function setupApiDocumentation(
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Learnify API')
     .setDescription('The Learnify API documentation')
-    .setVersion(process.env.npm_package_version || '1.0.0')
+    .setVersion(config.get('APP_VERSION'))
     .addServer(`http://localhost:${config.get('PORT')}`, 'Local environment')
     .addBearerAuth()
     .build();

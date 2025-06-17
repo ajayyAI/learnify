@@ -43,4 +43,46 @@ export class AppConfigService {
 
     return Boolean(value);
   }
+
+  /**
+   * Retrieve a numeric configuration value.
+   */
+  getNumber<T extends keyof Config>(key: T, defaultValue?: number): number {
+    const raw = this.configService.get<Config[T]>(key);
+    if (raw === undefined) {
+      if (defaultValue !== undefined) return defaultValue;
+      throw new Error(`Configuration key '${String(key)}' not found`);
+    }
+    return Number(raw);
+  }
+
+  /**
+   * Retrieve a comma-separated string config as string[]
+   */
+  getStringArray<T extends keyof Config>(
+    key: T,
+    separator = ',',
+    defaultValue: string[] = [],
+  ): string[] {
+    const raw = this.configService.get<Config[T]>(key);
+    if (raw === undefined) return defaultValue;
+    if (typeof raw !== 'string') return defaultValue;
+    return raw
+      .split(separator)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  // Convenience environment helpers
+  isProd(): boolean {
+    return this.get('NODE_ENV') === 'production';
+  }
+
+  isDev(): boolean {
+    return this.get('NODE_ENV') === 'development';
+  }
+
+  isTest(): boolean {
+    return this.get('NODE_ENV') === 'test';
+  }
 }

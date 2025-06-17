@@ -85,11 +85,3 @@ export function getErrorStack(error: unknown): string | undefined {
 
   return undefined;
 }
-
-/**
- * Determines if detailed error information should be exposed
- * based on the current environment
- */
-export function shouldExposeErrorDetails(): boolean {
-  return process.env.NODE_ENV !== 'production';
-}

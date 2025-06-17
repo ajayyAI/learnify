@@ -1,20 +1,20 @@
 import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { toNodeHandler } from 'better-auth/node';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import type { Config } from './core/config/validation.schema';
+import { AppConfigService } from './core/config/config.service';
+
 import { AuthService } from './features/auth/auth.service';
 
 export const setupMiddleware = (app: INestApplication) => {
-  const configService = app.get(ConfigService) as ConfigService<Config>;
+  const configService = app.get(AppConfigService);
 
   // Security middlewares
   app.use(
     helmet({
-      contentSecurityPolicy: configService.get('NODE_ENV') === 'production',
-      crossOriginEmbedderPolicy: configService.get('NODE_ENV') === 'production',
+      contentSecurityPolicy: configService.isProd(),
+      crossOriginEmbedderPolicy: configService.isProd(),
     }),
   );
 
@@ -25,9 +25,9 @@ export const setupMiddleware = (app: INestApplication) => {
   app.use(cookieParser());
 
   // CORS Configuration
-  const isProduction = configService.get('NODE_ENV') === 'production';
+  const isProduction = configService.isProd();
   const corsOrigins = isProduction
-    ? configService.get('CORS_ORIGINS', '').split(',').filter(Boolean)
+    ? configService.getStringArray('CORS_ORIGINS')
     : ['*'];
 
   app.enableCors({

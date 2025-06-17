@@ -18,8 +18,12 @@ async function bootstrap() {
   // Use Pino Logger
   app.useLogger(app.get(Logger));
 
-  // Global prefix and versioning
+  // Validate required configuration
   const configService = app.get(AppConfigService);
+  const requiredKeys = ['DATABASE_URL', 'RESEND_API_KEY'] as const;
+  requiredKeys.forEach((k) => configService.getRequired(k));
+
+  // Global prefix and versioning
   app.setGlobalPrefix(configService.get('API_PREFIX'));
   app.enableVersioning({
     type: VersioningType.URI,

@@ -28,12 +28,8 @@ export class ApiResponseInterceptor<T>
   implements NestInterceptor<T, ApiResponse<T>>
 {
   private readonly apiVersion: string;
-  private readonly isProduction: boolean;
-
   constructor(private readonly configService: AppConfigService) {
     this.apiVersion = this.configService.get('API_VERSION', '1.0.0');
-    this.isProduction =
-      this.configService.get('NODE_ENV', 'development') === 'production';
   }
 
   intercept(
