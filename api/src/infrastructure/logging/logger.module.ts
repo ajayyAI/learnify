@@ -1,6 +1,5 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { createLoggerModule } from './logger.config';
-import { AppLogger } from './logger.service';
 
 const PinoLoggerModule = createLoggerModule({
   serviceName: process.env.SERVICE_NAME ?? 'LEARNIFY-API',
@@ -10,8 +9,7 @@ const PinoLoggerModule = createLoggerModule({
 
 @Module({
   imports: [PinoLoggerModule],
-  providers: [AppLogger],
-  exports: [AppLogger, PinoLoggerModule],
+  exports: [PinoLoggerModule],
 })
 // biome-ignore lint/complexity/noStaticOnlyClass: <explanation>
 export class LoggerModule {
