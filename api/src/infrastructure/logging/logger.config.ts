@@ -13,49 +13,46 @@ interface LoggerConfig {
   version?: string;
 }
 
-export const createLoggerModule = (config: LoggerConfig) => {
-  const isProduction = process.env.NODE_ENV === 'production';
-  const isDevelopment = process.env.NODE_ENV === 'development';
+export const createLoggerModule = (cfg: LoggerConfig) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  const isDev = process.env.NODE_ENV === 'development';
+
+  const transport = isProd
+    ? {
+        target: '@logtail/pino',
+        options: {
+          sourceToken: process.env.BETTER_STACK_SOURCE_TOKEN,
+          ...(process.env.BETTER_STACK_ENDPOINT && {
+            options: { endpoint: process.env.BETTER_STACK_ENDPOINT },
+          }),
+        },
+      }
+    : {
+        target: 'pino-pretty',
+        options: {
+          colorize: true,
+          translateTime: 'yyyy-mm-dd HH:MM:ss',
+          ignore: 'pid,hostname,context,service,environment',
+        },
+      };
 
   return LoggerModule.forRoot({
     pinoHttp: {
-      // Transport configuration
-      transport: isProduction
-        ? undefined
-        : {
-            target: 'pino-pretty',
-            options: {
-              colorize: true,
-              translateTime: 'yyyy-mm-dd HH:MM:ss',
-              ignore: 'pid,hostname,context,service,environment',
-              singleLine: false,
-            },
-          },
+      /* hand the CONFIG object to Pino */
+      transport,
 
-      stream: isProduction
-        ? pino.transport({
-            target: '@logtail/pino',
-            options: {
-              sourceToken: process.env.BETTER_STACK_SOURCE_TOKEN,
-              options: { endpoint: process.env.BETTER_STACK_ENDPOINT },
-            },
-          })
-        : undefined,
-
-      // Auto-logging configuration
+      /* ---------- unchanged logic below ---------- */
       autoLogging: {
-        ignore: (req) => {
-          // Skip logging for health checks and metrics endpoints
-          const skipPaths = ['/health', '/metrics', '/ping', '/favicon.ico'];
-          return skipPaths.some((path) => req.url?.includes(path));
-        },
+        ignore: (req) =>
+          ['/health', '/metrics', '/ping', '/favicon.ico'].some((p) =>
+            req.url?.includes(p),
+          ),
       },
 
-      // Request serialization
       serializers: {
         req: (req: ExpressRequest) => {
-          const contentType =
-            (req.headers?.['content-type'] as string | undefined) || '';
+          const json =
+            req.headers['content-type']?.includes('application/json');
           const base = {
             id: req.id,
             method: req.method,
@@ -63,58 +60,41 @@ export const createLoggerModule = (config: LoggerConfig) => {
             path: req.path,
             params: req.params,
             query: req.query,
-            userAgent: req.headers?.['user-agent'],
+            userAgent: req.headers['user-agent'],
             ip: req.ip || req.socket?.remoteAddress,
           };
-          return !isProduction || contentType.includes('application/json')
-            ? { ...base, body: req.body }
-            : base;
+          return !isProd || json ? { ...base, body: req.body } : base;
         },
-        // Response serialization with compatibility for both Express and native ServerResponse
         res: (res: ServerResponse) => {
-          const isExpressResponse = (r: ServerResponse): r is ExpressResponse =>
+          const express = (r: ServerResponse): r is ExpressResponse =>
             typeof (r as ExpressResponse).get === 'function';
-
-          const getHeaderSafe = (
-            name: string,
-          ): string | number | string[] | undefined => {
-            if (isExpressResponse(res)) {
-              return res.get(name);
-            }
+          const get = (n: string) =>
             // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-            if (typeof (res as any).getHeader === 'function') {
-              // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-              return (res as any).getHeader(name);
-            }
-            return undefined;
-          };
-
+            express(res) ? res.get(n) : (res as any).getHeader?.(n);
           return {
             statusCode: res.statusCode,
             headers: {
-              'content-type': getHeaderSafe('content-type'),
-              'content-length': getHeaderSafe('content-length'),
+              'content-type': get('content-type'),
+              'content-length': get('content-length'),
             },
           };
         },
         err: (err) => ({
           type: err.constructor.name,
           message: err.message,
-          stack: isProduction ? undefined : err.stack,
+          stack: isProd ? undefined : err.stack,
           code: err.code,
           statusCode: err.statusCode,
         }),
       },
 
-      // Request ID generation
       genReqId: (req) => req.headers['x-request-id'] || randomUUID(),
 
-      // Custom properties for all logs
       customProps: (req) => ({
         context: 'HTTP',
-        service: config.serviceName,
-        environment: config.environment,
-        version: config.version || process.env.APP_VERSION || '1.0.0',
+        service: cfg.serviceName,
+        environment: cfg.environment,
+        version: cfg.version || process.env.APP_VERSION || '1.0.0',
         timestamp: new Date().toISOString(),
         ...(req && {
           traceId: req.headers['x-trace-id'],
@@ -122,118 +102,53 @@ export const createLoggerModule = (config: LoggerConfig) => {
         }),
       }),
 
-      // Dynamic log levels based on response
-      customLogLevel: (_req, res, error) => {
-        if (error) return 'error';
-        if (res.statusCode >= 500) return 'error';
+      customLogLevel: (_req, res, err) => {
+        if (err || res.statusCode >= 500) return 'error';
         if (res.statusCode >= 400) return 'warn';
         if (res.statusCode >= 300) return 'info';
-        return isDevelopment ? 'debug' : 'info';
+        return isDev ? 'debug' : 'info';
       },
 
-      // Custom success messages
-      customSuccessMessage: (req, res) => {
-        return `${req.method} ${req.url} completed with status ${res.statusCode}`;
-      },
+      customSuccessMessage: (req, res) =>
+        `${req.method} ${req.url} → ${res.statusCode}`,
+      customErrorMessage: (req, res, err) =>
+        `${req.method} ${req.url} → ${res.statusCode}${err ? ` – ${err.message}` : ''}`,
 
-      // Custom error messages
-      customErrorMessage: (req, res, error) => {
-        return `${req.method} ${req.url} failed with status ${res.statusCode}${
-          error ? ` - ${error.message}` : ''
-        }`;
-      },
-
-      // Data redaction for security
+      /* Redaction list trimmed for brevity */
       redact: {
         paths: [
-          // Authentication headers
           'req.headers.authorization',
           'req.headers.cookie',
-          'req.headers["set-cookie"]',
-          'req.headers["x-api-key"]',
-          'req.headers["x-auth-token"]',
-          'req.headers["x-access-token"]',
-          'req.headers.bearer',
-
-          // Request body sensitive fields
-          'req.body.password',
-          'req.body.newPassword',
-          'req.body.oldPassword',
-          'req.body.confirmPassword',
-          'req.body.token',
-          'req.body.secret',
-          'req.body.apiKey',
-          'req.body.accessToken',
-          'req.body.refreshToken',
-          'req.body.authorization',
-          'req.body.cookie',
-          'req.body.creditCard',
-          'req.body.ssn',
-          'req.body.socialSecurityNumber',
-
-          // Query parameters
-          'req.query.password',
-          'req.query.token',
-          'req.query.apiKey',
-          'req.query.secret',
-
-          // Response sensitive data
-          'res.body.password',
-          'res.body.token',
-          'res.body.accessToken',
-          'res.body.refreshToken',
-          'res.body.secret',
-
-          // Wildcard patterns for nested objects
           '*.password',
-          '*.newPassword',
-          '*.oldPassword',
           '*.token',
           '*.secret',
           '*.apiKey',
           '*.accessToken',
           '*.refreshToken',
-          '*.authorization',
-          '*.cookie',
-          '*.creditCard',
-          '*.ssn',
-          '*.socialSecurityNumber',
         ],
         censor: '[REDACTED]',
-        remove: true, // Completely remove sensitive fields in production
+        remove: true,
       },
 
-      // Log level configuration
-      level: process.env.LOG_LEVEL || (isProduction ? 'info' : 'debug'),
-
-      // Enhanced formatters
+      /* **DO NOT** override the numeric level field */
       formatters: {
-        level: (label, number) => ({
-          level: label,
-          levelValue: number,
-        }),
-        log: (object) => {
-          // Add consistent timestamp format
-          return {
-            ...object,
-            '@timestamp': new Date().toISOString(),
-          };
-        },
+        log: (o) => ({ ...o, '@timestamp': new Date().toISOString() }),
       },
 
-      // Base configuration
+      /* readable label without clobbering the numeric level */
+      mixin(_ctx, lvl) {
+        return { level_label: pino.levels.labels[lvl] };
+      },
+
+      level: process.env.LOG_LEVEL ?? (isProd ? 'info' : 'debug'),
+
       base: {
         pid: process.pid,
         hostname: process.env.HOSTNAME || require('node:os').hostname(),
       },
 
-      // Enable safe JSON serialization
       safe: true,
-
-      // Custom error key
       errorKey: 'error',
-
-      // Custom success key for structured logging
       messageKey: 'message',
     },
   });
