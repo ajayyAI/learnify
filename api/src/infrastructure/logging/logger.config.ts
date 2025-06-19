@@ -15,7 +15,6 @@ interface LoggerConfig {
 
 export const createLoggerModule = (cfg: LoggerConfig) => {
   const isProd = process.env.NODE_ENV === 'production';
-  const isDev = process.env.NODE_ENV === 'development';
 
   const transport = isProd
     ? {
@@ -104,9 +103,9 @@ export const createLoggerModule = (cfg: LoggerConfig) => {
 
       customLogLevel: (_req, res, err) => {
         if (err || res.statusCode >= 500) return 'error';
-        if (res.statusCode >= 400) return 'warn';
+        if (res.statusCode >= 400 && res.statusCode < 500) return 'warn';
         if (res.statusCode >= 300) return 'info';
-        return isDev ? 'debug' : 'info';
+        return 'info';
       },
 
       customSuccessMessage: (req, res) =>
@@ -119,12 +118,21 @@ export const createLoggerModule = (cfg: LoggerConfig) => {
         paths: [
           'req.headers.authorization',
           'req.headers.cookie',
+          'req.body.password',
+          'req.body.token',
+          'req.body.secret',
+          'req.body.apiKey',
+          'req.body.accessToken',
+          'req.body.refreshToken',
           '*.password',
           '*.token',
           '*.secret',
           '*.apiKey',
           '*.accessToken',
           '*.refreshToken',
+          'req.query.token',
+          'req.query.apiKey',
+          'req.query.password',
         ],
         censor: '[REDACTED]',
         remove: true,
@@ -137,7 +145,10 @@ export const createLoggerModule = (cfg: LoggerConfig) => {
 
       /* readable label without clobbering the numeric level */
       mixin(_ctx, lvl) {
-        return { level_label: pino.levels.labels[lvl] };
+        return {
+          level_label: pino.levels.labels[lvl],
+          ...(isProd && { environment: cfg.environment }),
+        };
       },
 
       level: process.env.LOG_LEVEL ?? (isProd ? 'info' : 'debug'),
@@ -145,6 +156,7 @@ export const createLoggerModule = (cfg: LoggerConfig) => {
       base: {
         pid: process.pid,
         hostname: process.env.HOSTNAME || require('node:os').hostname(),
+        service: cfg.serviceName,
       },
 
       safe: true,

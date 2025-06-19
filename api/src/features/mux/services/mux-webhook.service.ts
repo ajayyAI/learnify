@@ -32,27 +32,23 @@ export class MuxWebhookService {
     private readonly webhookEventService: WebhookEventService,
   ) {}
 
-  /**
-   * Handles an incoming Mux webhook event.
-   * Implements idempotency by tracking events in the database.
-   *
-   * @param rawBody - The raw webhook payload as a string.
-   * @param signature - The signature header from the webhook request.
-   * @returns A promise that resolves when the event is processed.
-   * @throws UnauthorizedException if the webhook signature is invalid.
-   * @throws BadRequestException if the webhook payload is invalid.
-   */
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
   public async handleWebhookEvent(
-    rawBody: string,
+    payload: string,
     headers: HeadersLike,
   ): Promise<{ eventId: string; eventType: string }> {
+    const signature = headers['mux-signature'];
+
+    if (!signature) {
+      this.logger.warn('Missing MUX signature header');
+      throw new UnauthorizedException('Missing MUX signature header');
+    }
     let event: UnwrapWebhookEvent;
     try {
       this.logger.debug(
         `Processing webhook with headers: ${JSON.stringify(headers)}`,
       );
-      event = this.muxService.unwrapWebhookEvent(rawBody, headers);
+      event = this.muxService.unwrapWebhookEvent(payload, headers);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';

@@ -1,4 +1,5 @@
 import { CurrentUser, Public, Roles } from '@/core/decorators';
+import type { RawBodyRequest } from '@/core/middlewares';
 import {
   BadRequestException,
   Body,
@@ -6,9 +7,9 @@ import {
   ForbiddenException,
   Get,
   Headers,
+  Logger,
   Param,
   Post,
-  type RawBodyRequest,
   Req,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -20,7 +21,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Payment, PaymentProvider, UserRole } from '@prisma/client';
-import { Request } from 'express';
 import { WEBHOOK_HEADERS } from './constants';
 import { CreatePaymentDto, VerifyPaymentDto } from './dto';
 import { CreateRefundDto } from './dto/create-refund.dto';
@@ -36,6 +36,7 @@ import { WebhookHandlerService } from './services/webhook-handler.service';
 @ApiTags('payments')
 @Controller({ path: 'payments', version: '1' })
 export class PaymentController {
+  private readonly logger = new Logger(PaymentController.name);
   constructor(
     private readonly paymentLifecycleService: PaymentLifecycleService,
     private readonly webhookHandlerService: WebhookHandlerService,
@@ -137,25 +138,38 @@ export class PaymentController {
   })
   async handleWebhook(
     @Headers(WEBHOOK_HEADERS.SIGNATURE) signature: string,
-    @Req() request: RawBodyRequest<Request>,
+    @Req() request: RawBodyRequest,
   ) {
-    if (!request.rawBody) {
+    if (!request.rawBodyBuffer) {
       throw new BadRequestException(
         'Raw body is required for webhook processing',
       );
     }
 
-    const rawBody = request.rawBody.toString();
-
     if (!signature) {
       throw new UnauthorizedException('Missing signature header');
     }
 
-    return await this.webhookHandlerService.processWebhook(
-      signature,
-      rawBody,
-      PaymentProvider.RAZORPAY,
-    );
+    if (request.rawBodyBuffer.length === 0) {
+      throw new BadRequestException('Empty webhook payload');
+    }
+
+    const payload = request.rawBody;
+
+    try {
+      return await this.webhookHandlerService.processWebhook(
+        signature,
+        payload,
+        PaymentProvider.RAZORPAY,
+      );
+    } catch (error) {
+      this.logger.error('Webhook processing failed', {
+        error: error.message,
+        signature: `${signature.substring(0, 20)}...`,
+        payloadSize: request.rawBodyBuffer.length,
+      });
+      throw error;
+    }
   }
 
   /**

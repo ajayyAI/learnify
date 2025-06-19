@@ -30,9 +30,7 @@ export class PdfService {
 
     // Initialize PDFKit generator
     this.pdfkitGenerator = new PdfkitCertificateGenerator();
-    this.logger.log(
-      'Using PDFKit for certificate generation (lightweight, Docker-friendly)',
-    );
+    this.logger.log('Using PDFKit for certificate generation');
   }
 
   /**

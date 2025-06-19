@@ -1,12 +1,15 @@
 import { Public } from '@/core/decorators';
+import type { RawBodyRequest } from '@/core/middlewares';
 import {
   BadRequestException,
   Controller,
+  Headers,
   HttpCode,
   HttpStatus,
+  Logger,
   Post,
-  type RawBodyRequest,
   Req,
+  UnauthorizedException,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -15,13 +18,14 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { MuxWebhookService } from './services/mux-webhook.service';
 
 @ApiTags('mux')
 @Public()
 @Controller({ path: 'mux', version: '1' })
 export class MuxController {
+  private readonly logger = new Logger(MuxController.name);
+
   constructor(private readonly muxWebhookService: MuxWebhookService) {}
 
   /**
@@ -52,15 +56,12 @@ export class MuxController {
     schema: {
       type: 'object',
       properties: {
-        message: { type: 'string', example: 'Webhook processed successfully' },
+        success: { type: 'boolean' },
         data: {
           type: 'object',
           properties: {
-            eventId: {
-              type: 'string',
-              example: '3a56ac3d-33da-4366-855b-f592d898409d',
-            },
-            eventType: { type: 'string', example: 'video.asset.ready' },
+            eventId: { type: 'string' },
+            eventType: { type: 'string' },
           },
         },
       },
@@ -68,7 +69,7 @@ export class MuxController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Bad request - Invalid webhook payload',
+    description: 'Invalid webhook payload or signature',
   })
   @ApiResponse({
     status: 401,
@@ -76,26 +77,49 @@ export class MuxController {
   })
   @ApiResponse({
     status: 500,
-    description: 'Internal server error - Failed to process webhook',
+    description: 'Error processing webhook',
   })
-  public async handleWebhook(@Req() request: RawBodyRequest<Request>) {
-    if (!request.rawBody) {
+  async handleWebhook(
+    @Req() request: RawBodyRequest,
+    @Headers('mux-signature') signature: string,
+  ) {
+    if (!request.rawBodyBuffer) {
       throw new BadRequestException(
         'Raw body is required for webhook processing',
       );
     }
 
-    const rawBody = request.rawBody.toString();
+    if (!signature) {
+      throw new UnauthorizedException('Missing signature header');
+    }
 
-    const { eventId, eventType } =
-      await this.muxWebhookService.handleWebhookEvent(rawBody, request.headers);
+    if (request.rawBodyBuffer.length === 0) {
+      throw new BadRequestException('Empty webhook payload');
+    }
 
-    return {
-      message: 'Webhook processed successfully',
-      data: {
-        eventId,
-        eventType,
-      },
-    };
+    const payload = request.rawBody;
+
+    try {
+      const { eventId, eventType } =
+        await this.muxWebhookService.handleWebhookEvent(
+          payload,
+          request.headers,
+        );
+
+      return {
+        success: true,
+        data: {
+          eventId,
+          eventType,
+        },
+      };
+    } catch (error) {
+      this.logger.error('MUX webhook processing failed', {
+        error: error.message,
+        signature: `${signature?.substring(0, 20)}...`,
+        payloadSize: request.rawBodyBuffer.length,
+      });
+      throw error;
+    }
   }
 }

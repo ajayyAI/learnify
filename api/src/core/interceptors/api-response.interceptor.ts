@@ -10,10 +10,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { AppConfigService } from '../config/config.service';
-import {
-  calculateProcessingTimeFromStart,
-  setupRequestTracking,
-} from '../utils/request.utils';
+import { calculateProcessingTime, getRequestId } from '../utils/request.utils';
 import {
   addRateLimitInfo,
   createApiResponse,
@@ -51,20 +48,13 @@ export class ApiResponseInterceptor<T>
       return next.handle();
     }
 
-    const requestId = setupRequestTracking(request, response);
-    const startTime = Date.now();
+    const requestId = getRequestId(request);
 
     return next
       .handle()
       .pipe(
         map((data) =>
-          this.transformSuccessResponse(
-            data,
-            request,
-            response,
-            requestId,
-            startTime,
-          ),
+          this.transformSuccessResponse(data, request, response, requestId),
         ),
       );
   }
@@ -74,10 +64,9 @@ export class ApiResponseInterceptor<T>
     request: Request,
     response: Response,
     requestId: string,
-    startTime: number,
   ): ApiResponse<T> {
     try {
-      const processingTime = calculateProcessingTimeFromStart(startTime);
+      const processingTime = calculateProcessingTime(request);
       const statusCode = response.statusCode || 200;
 
       let responseWithRateLimit: ApiResponse<T>;
@@ -116,7 +105,6 @@ export class ApiResponseInterceptor<T>
         request,
         response,
         requestId,
-        startTime,
         this.apiVersion,
       );
     }

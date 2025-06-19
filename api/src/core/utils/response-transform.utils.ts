@@ -2,6 +2,7 @@ import { ApiResponse, ApiResponseMeta, PaginatedResponse } from '@/core/types';
 import { HttpStatus, Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { isPaginatedResponse } from './pagination.utils';
+import { calculateProcessingTime } from './request.utils';
 
 const logger = new Logger('ResponseTransformUtils');
 
@@ -13,6 +14,24 @@ export function isApiResponse<T>(data: unknown): data is ApiResponse<T> {
     'meta' in data &&
     typeof (data as Record<string, unknown>).meta === 'object'
   );
+}
+
+function createBaseMeta(
+  request: Request,
+  requestId: string,
+  statusCode: number,
+  processingTime: number,
+  apiVersion: string,
+): ApiResponseMeta {
+  return {
+    timestamp: new Date().toISOString(),
+    requestId,
+    path: request.url,
+    method: request.method,
+    statusCode,
+    processingTime,
+    apiVersion,
+  };
 }
 
 export function updateExistingApiResponse<T>(
@@ -27,21 +46,34 @@ export function updateExistingApiResponse<T>(
     apiResponse.data = null;
   }
 
-  if (apiResponse.error && apiResponse.data !== null) {
+  // Only log this in development - it's a development concern, not production
+  if (
+    apiResponse.error &&
+    apiResponse.data !== null &&
+    process.env.NODE_ENV !== 'production'
+  ) {
     logger.warn(
       `[${requestId}] Response contains both data and error; setting data to null`,
     );
     apiResponse.data = null;
+  } else if (apiResponse.error && apiResponse.data !== null) {
+    // Silently fix in production
+    apiResponse.data = null;
   }
 
+  // Merge with existing meta, preserving existing values where present
   apiResponse.meta = {
+    ...createBaseMeta(
+      request,
+      requestId,
+      statusCode,
+      processingTime,
+      apiVersion,
+    ),
     ...apiResponse.meta,
+    // Ensure these critical fields are always updated
     timestamp: apiResponse.meta.timestamp || new Date().toISOString(),
     requestId: apiResponse.meta.requestId || requestId,
-    path: apiResponse.meta.path || request.url,
-    method: apiResponse.meta.method || request.method,
-    statusCode: apiResponse.meta.statusCode || statusCode,
-    processingTime: apiResponse.meta.processingTime || processingTime,
     apiVersion,
   };
 
@@ -56,6 +88,14 @@ export function createApiResponse<T>(
   processingTime: number,
   apiVersion: string,
 ): ApiResponse<T> {
+  const baseMeta = createBaseMeta(
+    request,
+    requestId,
+    statusCode,
+    processingTime,
+    apiVersion,
+  );
+
   if (isPaginatedResponse(data)) {
     const paginatedData = data as PaginatedResponse<unknown>;
     return {
@@ -69,31 +109,14 @@ export function createApiResponse<T>(
           },
         },
       } as unknown as T,
-      meta: {
-        timestamp: new Date().toISOString(),
-        requestId,
-        path: request.url,
-        method: request.method,
-        statusCode,
-        processingTime,
-        apiVersion,
-      },
+      meta: baseMeta,
     };
   }
 
-  const responseData = data === undefined ? null : data;
   return {
     success: true,
-    data: responseData,
-    meta: {
-      timestamp: new Date().toISOString(),
-      requestId,
-      path: request.url,
-      method: request.method,
-      statusCode,
-      processingTime,
-      apiVersion,
-    },
+    data: data === undefined ? null : data,
+    meta: baseMeta,
   };
 }
 
@@ -102,27 +125,30 @@ export function createFallbackResponse<T>(
   request: Request,
   response: Response,
   requestId: string,
-  startTime: number,
   apiVersion: string,
 ): ApiResponse<T> {
-  const processingTime = Date.now() - startTime;
+  const processingTime = calculateProcessingTime(request);
 
-  logger.warn(
-    `[${requestId}] Using fallback response due to transformation error`,
-  );
+  // Only log fallback usage in development/debug mode
+  if (
+    process.env.NODE_ENV !== 'production' ||
+    process.env.LOG_LEVEL === 'debug'
+  ) {
+    logger.warn(
+      `[${requestId}] Using fallback response due to transformation error`,
+    );
+  }
 
   return {
     success: true,
     data: data === undefined ? null : data,
-    meta: {
-      timestamp: new Date().toISOString(),
+    meta: createBaseMeta(
+      request,
       requestId,
-      path: request.url,
-      method: request.method,
-      statusCode: response.statusCode || HttpStatus.OK,
+      response.statusCode || HttpStatus.OK,
       processingTime,
       apiVersion,
-    },
+    ),
   };
 }
 

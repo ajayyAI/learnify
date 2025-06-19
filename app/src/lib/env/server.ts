@@ -7,7 +7,6 @@ if (typeof window !== 'undefined') {
 
 export const SERVER = createEnv({
   server: {
-    SESSION_SECRET_KEY: z.string().min(1),
     SENTRY_ORG: z.string().optional(),
     SENTRY_PROJECT: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
