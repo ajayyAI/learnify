@@ -2,121 +2,113 @@ import {
   ArgumentsHost,
   Catch,
   ExceptionFilter,
+  HttpException,
   HttpStatus,
   Inject,
-  Logger,
 } from '@nestjs/common';
-import { Request, Response } from 'express';
 
-import { ApiResponse, ErrorCode } from '@/core/types';
+import { ErrorCode } from '@/core/types';
 import { AppConfigService } from '../config/config.service';
-import { createApiError, getErrorMessage, getErrorStack } from '../utils';
-import { handleApiError } from '../utils/error-handler.utils';
-import {
-  calculateProcessingTime,
-  createResponseMetadata,
-  setupRequestTracking,
-} from '../utils/request.utils';
+import { ErrorResponseBuilder } from '../utils/error-response.utils';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  private readonly logger = new Logger(AllExceptionsFilter.name);
+  private readonly errorResponseBuilder: ErrorResponseBuilder;
 
   constructor(
     @Inject(AppConfigService) private readonly configService: AppConfigService,
-  ) {}
+  ) {
+    this.errorResponseBuilder = new ErrorResponseBuilder(configService);
+  }
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    const ctx = host.switchToHttp();
-    const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
+    const isProduction = this.configService.isProd();
+    const { statusCode, errorCode, message, details } = this.processException(
+      exception,
+      isProduction,
+    );
 
-    const requestId = setupRequestTracking(request, response);
-    const startTime = Date.now();
-    const apiVersion = this.configService.get('API_VERSION', '1.0.0');
-    const isProduction =
-      this.configService.get('NODE_ENV', 'development') === 'production';
-
-    try {
-      const httpException = handleApiError(
-        exception,
-        request,
-        requestId,
-        startTime,
-        apiVersion,
-        isProduction,
-      );
-
-      const statusCode = httpException.getStatus();
-      const errorResponse = httpException.getResponse() as ApiResponse<null>;
-
-      response.status(statusCode).json(errorResponse);
-
-      this.logException(
-        exception,
-        requestId,
-        statusCode,
-        errorResponse.error?.message || 'Unknown error',
-      );
-    } catch (error) {
-      this.handleExceptionProcessingError(error, response, request, requestId);
-    }
+    this.errorResponseBuilder.buildErrorResponse(
+      exception,
+      host,
+      statusCode,
+      errorCode,
+      message,
+      details,
+    );
   }
 
-  private logException(
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
+  private processException(
     exception: unknown,
-    requestId: string,
-    statusCode: number,
-    message: string,
-  ): void {
-    if (statusCode >= 500) {
-      this.logger.error(
-        `[${requestId}] Server error: ${message}`,
-        getErrorStack(exception),
-      );
-    } else if (statusCode >= 400) {
-      this.logger.warn(`[${requestId}] Client error: ${message}`);
+    isProduction: boolean,
+  ): {
+    statusCode: number;
+    errorCode: ErrorCode;
+    message: string;
+    details?: string;
+  } {
+    let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
+    let errorCode = ErrorCode.INTERNAL_ERROR;
+    let message = 'Internal server error';
+    let details: string | undefined;
+
+    if (exception instanceof HttpException) {
+      statusCode = exception.getStatus();
+      errorCode = this.mapStatusToErrorCode(statusCode);
+
+      const response = exception.getResponse();
+      if (typeof response === 'string') {
+        message = isProduction
+          ? this.getSafeErrorMessage(statusCode)
+          : response;
+      } else if (typeof response === 'object') {
+        // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+        const responseObj = response as any;
+        message = isProduction
+          ? this.getSafeErrorMessage(statusCode)
+          : responseObj.message || responseObj.error;
+        details = isProduction ? undefined : responseObj.message;
+      }
+    } else if (exception instanceof Error) {
+      message = isProduction ? 'Internal server error' : exception.message;
+      details = isProduction ? undefined : exception.message;
     }
+
+    return { statusCode, errorCode, message, details };
   }
 
-  private handleExceptionProcessingError(
-    error: unknown,
-    response: Response,
-    request: Request,
-    requestId: string,
-  ): void {
-    this.logger.error(
-      `[${requestId}] Error in exception filter: ${getErrorMessage(error)}`,
-      getErrorStack(error),
-    );
+  private mapStatusToErrorCode(status: number): ErrorCode {
+    const statusToErrorCodeMap: Record<number, ErrorCode> = {
+      400: ErrorCode.VALIDATION_ERROR,
+      401: ErrorCode.UNAUTHORIZED,
+      403: ErrorCode.FORBIDDEN,
+      404: ErrorCode.NOT_FOUND,
+      409: ErrorCode.CONFLICT,
+      422: ErrorCode.VALIDATION_ERROR,
+      429: ErrorCode.TOO_MANY_REQUESTS,
+      500: ErrorCode.INTERNAL_ERROR,
+      502: ErrorCode.EXTERNAL_SERVICE_ERROR,
+      503: ErrorCode.SERVICE_UNAVAILABLE,
+    };
 
-    const fallbackError = createApiError(
-      ErrorCode.INTERNAL_ERROR,
-      'Internal server error',
-    );
+    return statusToErrorCodeMap[status] || ErrorCode.INTERNAL_ERROR;
+  }
 
-    const processingTime = calculateProcessingTime(request);
-    const apiVersion = this.configService.get('API_VERSION', '1.0.0');
+  private getSafeErrorMessage(status: number): string {
+    const safeMessages: Record<number, string> = {
+      400: 'Bad Request',
+      401: 'Unauthorized',
+      403: 'Forbidden',
+      404: 'Not Found',
+      409: 'Conflict',
+      422: 'Unprocessable Entity',
+      429: 'Too Many Requests',
+      500: 'Internal Server Error',
+      502: 'Bad Gateway',
+      503: 'Service Unavailable',
+    };
 
-    const meta = createResponseMetadata(
-      request,
-      HttpStatus.INTERNAL_SERVER_ERROR,
-      requestId,
-      processingTime,
-      apiVersion,
-    );
-
-    try {
-      response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        data: null,
-        error: fallbackError,
-        meta,
-      });
-    } catch (sendError) {
-      this.logger.error(
-        `[${requestId}] Failed to send error response: ${getErrorMessage(sendError)}`,
-      );
-    }
+    return safeMessages[status] || 'Error';
   }
 }

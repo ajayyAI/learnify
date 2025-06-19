@@ -18,15 +18,15 @@ import { ZodValidationPipe } from 'nestjs-zod';
   providers: [
     {
       provide: APP_FILTER,
-      useClass: AllExceptionsFilter,
-    },
-    {
-      provide: APP_FILTER,
       useClass: ZodValidationExceptionFilter,
     },
     {
       provide: APP_FILTER,
       useClass: PrismaExceptionFilter,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
     },
     {
       provide: APP_PIPE,

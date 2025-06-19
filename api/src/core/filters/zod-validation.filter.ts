@@ -1,121 +1,74 @@
-import { ApiResponse, ErrorCode, ValidationError } from '@/core/types';
+import { ErrorCode, ValidationError } from '@/core/types';
 import {
   ArgumentsHost,
   Catch,
   ExceptionFilter,
   HttpStatus,
   Inject,
-  Logger,
 } from '@nestjs/common';
-import { Request, Response } from 'express';
 import { ZodValidationException } from 'nestjs-zod';
 import { ZodError } from 'zod';
 
 import { AppConfigService } from '../config/config.service';
-import { createApiError } from '../utils/error.utils';
-import {
-  calculateProcessingTime,
-  createResponseMetadata,
-  setupRequestTracking,
-} from '../utils/request.utils';
+import { ErrorResponseBuilder } from '../utils/error-response.utils';
 
 @Catch(ZodValidationException, ZodError)
 export class ZodValidationExceptionFilter implements ExceptionFilter {
-  private readonly logger = new Logger(ZodValidationExceptionFilter.name);
+  private readonly errorResponseBuilder: ErrorResponseBuilder;
 
   constructor(
     @Inject(AppConfigService) private readonly configService: AppConfigService,
-  ) {}
+  ) {
+    this.errorResponseBuilder = new ErrorResponseBuilder(configService);
+  }
 
   catch(
     exception: ZodValidationException | ZodError,
     host: ArgumentsHost,
   ): void {
-    const ctx = host.switchToHttp();
-    const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
+    const isProduction = this.configService.isProd();
+    const { validationErrors, details } = this.processZodError(
+      exception,
+      isProduction,
+    );
 
-    const requestId = setupRequestTracking(request, response);
-    const apiVersion = this.configService.get('API_VERSION', '1.0.0');
-    const isProduction =
-      this.configService.get('NODE_ENV', 'development') === 'production';
+    this.errorResponseBuilder.buildErrorResponse(
+      exception,
+      host,
+      HttpStatus.BAD_REQUEST,
+      ErrorCode.VALIDATION_ERROR,
+      'The provided data is invalid',
+      details,
+      validationErrors,
+    );
+  }
 
-    try {
-      const zodError =
-        exception instanceof ZodValidationException
-          ? exception.getZodError()
-          : exception;
+  private processZodError(
+    exception: ZodValidationException | ZodError,
+    isProduction: boolean,
+  ): {
+    validationErrors: ValidationError[];
+    details?: string;
+  } {
+    const zodError =
+      exception instanceof ZodValidationException
+        ? exception.getZodError()
+        : exception;
 
-      const validationErrors: ValidationError[] = zodError.errors.map((err) => {
-        const fieldPath = err.path.length > 0 ? err.path.join('.') : 'unknown';
-        return {
-          field: fieldPath,
-          message: this.formatZodErrorMessage(err.message),
-          code: err.code.toLowerCase(),
-        };
-      });
-
-      const details = isProduction
-        ? undefined
-        : zodError.format()._errors?.join(', ') || 'Validation failed';
-
-      const apiError = createApiError(
-        ErrorCode.VALIDATION_ERROR,
-        'The provided data is invalid',
-        details,
-        validationErrors,
-      );
-
-      if (!isProduction && exception.stack) {
-        apiError.stack = exception.stack;
-      }
-
-      const processingTime = calculateProcessingTime(request);
-      const meta = createResponseMetadata(
-        request,
-        HttpStatus.BAD_REQUEST,
-        requestId,
-        processingTime,
-        apiVersion,
-      );
-
-      const errorResponse: ApiResponse<null> = {
-        success: false,
-        data: null,
-        error: apiError,
-        meta,
+    const validationErrors: ValidationError[] = zodError.errors.map((err) => {
+      const fieldPath = err.path.length > 0 ? err.path.join('.') : 'unknown';
+      return {
+        field: fieldPath,
+        message: this.formatZodErrorMessage(err.message),
+        code: err.code.toLowerCase(),
       };
+    });
 
-      this.logValidationError(requestId, errorResponse, request);
+    const details = isProduction
+      ? undefined
+      : zodError.format()._errors?.join(', ') || 'Validation failed';
 
-      response.status(HttpStatus.BAD_REQUEST).json(errorResponse);
-    } catch (error) {
-      this.logger.error(
-        `[${requestId}] Error in ZodValidationExceptionFilter: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        error instanceof Error ? error.stack : undefined,
-      );
-
-      const fallbackError = createApiError(
-        ErrorCode.INTERNAL_ERROR,
-        'Internal server error',
-      );
-
-      const processingTime = calculateProcessingTime(request);
-      const meta = createResponseMetadata(
-        request,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        requestId,
-        processingTime,
-        apiVersion,
-      );
-
-      response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        data: null,
-        error: fallbackError,
-        meta,
-      });
-    }
+    return { validationErrors, details };
   }
 
   private formatZodErrorMessage(message: string): string {
@@ -125,23 +78,5 @@ export class ZodValidationExceptionFilter implements ExceptionFilter {
       .replace(/must be/g, 'should be')
       .replace(/Invalid/g, 'Invalid value')
       .trim();
-  }
-
-  private logValidationError(
-    requestId: string,
-    errorResponse: ApiResponse<null>,
-    request: Request,
-  ): void {
-    if (this.configService.get('NODE_ENV') === 'development') {
-      this.logger.debug(
-        `[${requestId}] Validation error details: ${JSON.stringify(
-          errorResponse.error,
-        )}`,
-      );
-    }
-
-    this.logger.warn(
-      `[${requestId}] Validation failed for ${request.method} ${request.url}`,
-    );
   }
 }
