@@ -1,5 +1,4 @@
 import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
-import type { CourseEditFormValues } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/schema';
 import { toast } from '@/components/ui/sonner';
 import { COURSE_KEYS, ENROLLMENT_STATUS_KEYS } from '@/constants/queries';
 import type { ApiClientResponse } from '@/lib/api/types';
@@ -13,7 +12,6 @@ import {
   getCourseEnrollmentStatus,
   getCoursesAdmin,
   hardDeleteCourse,
-  updateCourse,
   updateCourseStatus,
 } from '@/services';
 import type { CourseQueryParams } from '@/types';
@@ -192,126 +190,6 @@ export const useCreateCourse = ({
   });
 
   const handleSubmit = (data: CourseCreateFormValues) => {
-    mutate(data);
-  };
-
-  return { handleSubmit, isPending };
-};
-
-/**
- * Hook for updating an existing course with optimistic UI
- * @param options - Course ID and optional callbacks
- * @returns An object with handleSubmit function and isPending state
- */
-export const useUpdateCourse = ({
-  courseId,
-  onSuccess,
-}: {
-  courseId: string;
-  onSuccess?: (course: Course) => void;
-}) => {
-  const queryClient = useQueryClient();
-  const courseQueryKey = getCourseQueryKey(courseId);
-
-  const getOptimisticCourse = (
-    previousCourse: Course,
-    newData: CourseEditFormValues
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-  ): Course => ({
-    ...previousCourse,
-    title: newData.title !== undefined ? newData.title : previousCourse.title,
-    subtitle:
-      newData.subtitle !== undefined
-        ? newData.subtitle || ''
-        : previousCourse.subtitle || '',
-    description:
-      newData.description !== undefined
-        ? newData.description
-        : previousCourse.description || '',
-    categoryId:
-      newData.categoryId !== undefined
-        ? newData.categoryId
-        : previousCourse.categoryId,
-    level: newData.level !== undefined ? newData.level : previousCourse.level,
-    price:
-      newData.price !== undefined
-        ? Number(newData.price)
-        : previousCourse.price,
-    salePrice:
-      newData.salePrice !== undefined
-        ? newData.salePrice || null
-        : previousCourse.salePrice,
-    salePriceEndDate:
-      newData.salePriceEndDate !== undefined
-        ? newData.salePriceEndDate?.toISOString() || null
-        : previousCourse.salePriceEndDate,
-    learningObjectives:
-      newData.learningObjectives !== undefined
-        ? newData.learningObjectives
-        : previousCourse.learningObjectives,
-    prerequisites:
-      newData.prerequisites !== undefined
-        ? newData.prerequisites
-        : previousCourse.prerequisites,
-  });
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (data: CourseEditFormValues) => {
-      const response: ApiClientResponse<Course> = await updateCourse(
-        courseId,
-        data
-      );
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to update course');
-      }
-      return response.data;
-    },
-    onMutate: async (newData) => {
-      await queryClient.cancelQueries({ queryKey: courseQueryKey });
-      await queryClient.cancelQueries({ queryKey: courseListQueryKey });
-
-      const previousCourse = queryClient.getQueryData<Course>(courseQueryKey);
-      const previousCourses =
-        queryClient.getQueryData<Course[]>(courseListQueryKey);
-
-      if (previousCourse) {
-        const updatedCourse = getOptimisticCourse(previousCourse, newData);
-        queryClient.setQueryData<Course>(courseQueryKey, updatedCourse);
-
-        if (previousCourses) {
-          queryClient.setQueryData<Course[]>(
-            courseListQueryKey,
-            previousCourses.map((course) =>
-              course.id === courseId ? updatedCourse : course
-            )
-          );
-        }
-      }
-
-      return { previousCourse, previousCourses };
-    },
-    onSuccess: (data) => {
-      toast.success('Course updated successfully');
-      onSuccess?.(data);
-    },
-    onError: (error, _newData, context) => {
-      if (context?.previousCourse) {
-        queryClient.setQueryData(courseQueryKey, context.previousCourse);
-      }
-      if (context?.previousCourses) {
-        queryClient.setQueryData(courseListQueryKey, context.previousCourses);
-      }
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to update course';
-      toast.error(errorMessage);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: courseQueryKey });
-      queryClient.invalidateQueries({ queryKey: courseListQueryKey });
-    },
-  });
-
-  const handleSubmit = (data: CourseEditFormValues) => {
     mutate(data);
   };
 
