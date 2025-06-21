@@ -1,51 +1,67 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
 import {
   DndContext,
-  closestCenter,
+  DragOverlay,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
   useSensor,
   useSensors,
-  DragOverlay,
 } from '@dnd-kit/core';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import {
-  restrictToVerticalAxis,
-  restrictToParentElement,
-} from '@dnd-kit/modifiers';
-
-import { useCourseFormStore, type Chapter, type Lesson } from '../../../store/course-form-store';
-import { Button } from '@/components/ui/button';
-import { Plus, BookOpen, LayoutList } from 'lucide-react';
-
-import FormSection from '../../forms/form-section';
-import ChapterCard from './chapter-card';
+import { BookOpen, Plus } from 'lucide-react';
+import type React from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useFieldArray } from 'react-hook-form';
+import { useCourseForm } from '../../shared/course-edit/form-context';
+import FormSection from '../../shared/form-section';
+import ChapterItem from './chapter-item';
+import ContentTypeSidebar from './content-type-sidebar';
 import CourseOutlinePreview from './course-outline-preview';
 
 const CurriculumStep: React.FC = () => {
-  const { 
-    curriculum, 
-    updateCurriculum,
-    setStepValid,
-    setStepCompleted 
-  } = useCourseFormStore();
-
+  const { form } = useCourseForm();
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [draggedItem, setDraggedItem] = useState<{ type: 'chapter' | 'lesson'; item: Chapter | Lesson } | null>(null);
-  const [expandedChapters, setExpandedChapters] = useState(new Set<string>());
-  const [isAddingLesson, setIsAddingLesson] = useState<string | null>(null);
+  const [draggedItem, setDraggedItem] = useState<{
+    type: 'chapter' | 'lesson';
+    item: any;
+    sourceIndex?: number;
+    sourceChapterIndex?: number;
+  } | null>(null);
 
+  const {
+    fields: chapterFields,
+    append: appendChapter,
+    remove: removeChapter,
+    move: moveChapter,
+  } = useFieldArray({
+    control: form.control,
+    name: 'curriculum.chapters',
+  });
+
+  // Optimized sensors for better drag experience
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
+      // Require the mouse to move by 10 pixels before activating
       activationConstraint: {
-        distance: 8,
+        distance: 10,
+      },
+    }),
+    useSensor(TouchSensor, {
+      // Press delay of 250ms, with tolerance of 5px of movement
+      activationConstraint: {
+        delay: 250,
+        tolerance: 5,
       },
     }),
     useSensor(KeyboardSensor, {
@@ -53,328 +69,216 @@ const CurriculumStep: React.FC = () => {
     })
   );
 
-  // Update step validation status
-  useEffect(() => {
-    const hasContent = curriculum.chapters.some(chapter => chapter.lessons.length > 0);
-    setStepValid(3, hasContent);
-    if (hasContent) {
-      setStepCompleted(3, true);
-    }
-  }, [curriculum.chapters, setStepValid, setStepCompleted]);
+  const handleDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const { active } = event;
+      setActiveId(active.id as string);
 
-  const handleDragStart = useCallback((event: any) => {
-    const { active } = event;
-    setActiveId(active.id);
-    
-    // Find the dragged item
-    const draggedChapter = curriculum.chapters.find(chapter => chapter.id === active.id);
-    if (draggedChapter) {
-      setDraggedItem({ type: 'chapter', item: draggedChapter });
-      return;
-    }
+      const chapters = form.getValues('curriculum.chapters');
+      const activeIdStr = active.id.toString();
 
-    // Check lessons
-    for (const chapter of curriculum.chapters) {
-      const draggedLesson = chapter.lessons.find(lesson => lesson.id === active.id);
-      if (draggedLesson) {
-        setDraggedItem({ type: 'lesson', item: draggedLesson });
-        break;
-      }
-    }
-  }, [curriculum.chapters]);
-
-  const handleDragEnd = useCallback((event: any) => {
-    const { active, over } = event;
-    setActiveId(null);
-    setDraggedItem(null);
-
-    if (!over || active.id === over.id) return;
-
-    const newChapters = [...curriculum.chapters];
-
-    // Handle chapter reordering
-    if (active.id.startsWith('chapter-') && over.id.startsWith('chapter-')) {
-      const oldIndex = newChapters.findIndex(chapter => chapter.id === active.id);
-      const newIndex = newChapters.findIndex(chapter => chapter.id === over.id);
-      
-      const reorderedChapters = arrayMove(newChapters, oldIndex, newIndex);
-      const updatedChapters = reorderedChapters.map((chapter, index) => ({
-        ...chapter,
-        order: index + 1
-      }));
-      
-      updateCurriculum({ chapters: updatedChapters });
-      return;
-    }
-
-    // Handle lesson reordering within same chapter or between chapters
-    if (active.id.startsWith('lesson-')) {
-      // Find source chapter and lesson
-      let sourceChapterIndex = -1;
-      let sourceLessonIndex = -1;
-      let sourceLesson: Lesson | null = null;
-
-      for (let i = 0; i < newChapters.length; i++) {
-        const lessonIndex = newChapters[i].lessons.findIndex(lesson => lesson.id === active.id);
-        if (lessonIndex !== -1) {
-          sourceChapterIndex = i;
-          sourceLessonIndex = lessonIndex;
-          sourceLesson = newChapters[i].lessons[lessonIndex];
-          break;
+      // Only handle chapter dragging at this level
+      if (activeIdStr.startsWith('chapter-')) {
+        const chapterIndex = Number.parseInt(activeIdStr.split('-')[1]);
+        const chapter = chapters[chapterIndex];
+        if (chapter) {
+          setDraggedItem({
+            type: 'chapter',
+            item: chapter,
+            sourceIndex: chapterIndex,
+          });
         }
       }
+    },
+    [form]
+  );
 
-      if (!sourceLesson) return;
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, over } = event;
 
-      // Remove lesson from source
-      newChapters[sourceChapterIndex].lessons.splice(sourceLessonIndex, 1);
+      setActiveId(null);
+      setDraggedItem(null);
 
-      // Find target position
-      if (over.id.startsWith('chapter-')) {
-        // Dropped on chapter - add to end
-        const targetChapterIndex = newChapters.findIndex(chapter => chapter.id === over.id);
-        newChapters[targetChapterIndex].lessons.push({
-          ...sourceLesson,
-          order: newChapters[targetChapterIndex].lessons.length + 1
-        });
-      } else if (over.id.startsWith('lesson-')) {
-        // Dropped on lesson - insert before target
-        let targetChapterIndex = -1;
-        let targetLessonIndex = -1;
-
-        for (let i = 0; i < newChapters.length; i++) {
-          const lessonIndex = newChapters[i].lessons.findIndex(lesson => lesson.id === over.id);
-          if (lessonIndex !== -1) {
-            targetChapterIndex = i;
-            targetLessonIndex = lessonIndex;
-            break;
-          }
-        }
-
-        if (targetChapterIndex !== -1) {
-          newChapters[targetChapterIndex].lessons.splice(targetLessonIndex, 0, sourceLesson);
-          
-          // Reorder lessons in target chapter
-          newChapters[targetChapterIndex].lessons = newChapters[targetChapterIndex].lessons.map((lesson, index) => ({
-            ...lesson,
-            order: index + 1
-          }));
-        }
+      if (!over || active.id === over.id) {
+        return;
       }
 
-      // Reorder lessons in source chapter if different from target
-      newChapters[sourceChapterIndex].lessons = newChapters[sourceChapterIndex].lessons.map((lesson, index) => ({
-        ...lesson,
-        order: index + 1
-      }));
+      const activeIdStr = active.id.toString();
+      const overIdStr = over.id.toString();
 
-      updateCurriculum({ chapters: newChapters });
-    }
-  }, [curriculum.chapters, updateCurriculum]);
+      // Only handle chapter reordering at this level
+      if (
+        activeIdStr.startsWith('chapter-') &&
+        overIdStr.startsWith('chapter-')
+      ) {
+        const oldIndex = Number.parseInt(activeIdStr.split('-')[1]);
+        const newIndex = Number.parseInt(overIdStr.split('-')[1]);
 
-  const toggleChapter = (chapterId: string) => {
-    const newExpanded = new Set(expandedChapters);
-    if (newExpanded.has(chapterId)) {
-      newExpanded.delete(chapterId);
-    } else {
-      newExpanded.add(chapterId);
-    }
-    setExpandedChapters(newExpanded);
-  };
+        if (oldIndex !== newIndex && oldIndex >= 0 && newIndex >= 0) {
+          moveChapter(oldIndex, newIndex);
+        }
+      }
+    },
+    [moveChapter]
+  );
 
-  const addChapter = () => {
-    const newChapter: Chapter = {
+  const addChapter = useCallback(() => {
+    const newChapter = {
       id: `chapter-${Date.now()}`,
       title: 'New Chapter',
       description: 'Chapter description',
       lessons: [],
-      order: curriculum.chapters.length + 1
+      order: chapterFields.length + 1,
     };
-    
-    const updatedChapters = [...curriculum.chapters, newChapter];
-    updateCurriculum({ chapters: updatedChapters });
-    setExpandedChapters(new Set([...expandedChapters, newChapter.id]));
-  };
+    appendChapter(newChapter);
+  }, [appendChapter, chapterFields.length]);
 
-  const updateChapter = (chapterId: string, updates: Partial<Chapter>) => {
-    const updatedChapters = curriculum.chapters.map(chapter =>
-      chapter.id === chapterId ? { ...chapter, ...updates } : chapter
-    );
-    updateCurriculum({ chapters: updatedChapters });
-  };
+  // Only generate chapter IDs for the main sortable context
+  const chapterIds = useMemo(() => {
+    return chapterFields.map((_, index) => `chapter-${index}`);
+  }, [chapterFields]);
 
-  const deleteChapter = (chapterId: string) => {
-    const updatedChapters = curriculum.chapters.filter(chapter => chapter.id !== chapterId);
-    updateCurriculum({ chapters: updatedChapters });
-    const newExpanded = new Set(expandedChapters);
-    newExpanded.delete(chapterId);
-    setExpandedChapters(newExpanded);
-  };
+  // Watch chapters for the preview
+  const chapters = form.watch('curriculum.chapters') || [];
 
-  const duplicateChapter = (chapterId: string) => {
-    const chapterToDuplicate = curriculum.chapters.find(chapter => chapter.id === chapterId);
-    if (!chapterToDuplicate) return;
+  // Enhanced drag overlay component with proper portal rendering
+  const renderDragOverlay = () => {
+    if (!activeId || !draggedItem) return null;
 
-    const duplicatedChapter: Chapter = {
-      ...chapterToDuplicate,
-      id: `chapter-${Date.now()}`,
-      title: `${chapterToDuplicate.title} (Copy)`,
-      lessons: chapterToDuplicate.lessons.map(lesson => ({
-        ...lesson,
-        id: `lesson-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-      })),
-      order: curriculum.chapters.length + 1
-    };
+    if (draggedItem.type === 'chapter') {
+      return (
+        <div
+          className="rounded-xl border-2 border-primary bg-card/95 p-4 shadow-2xl backdrop-blur-sm"
+          data-overlay="true"
+          style={{
+            width: '400px', // Fixed width for consistency
+            maxWidth: '90vw',
+          }}
+        >
+          <div className="flex items-center space-x-2">
+            <BookOpen size={16} className="text-primary" />
+            <h3 className="font-semibold text-foreground">
+              {draggedItem.item.title}
+            </h3>
+          </div>
+          <p className="mt-1 text-muted-foreground text-sm">
+            {draggedItem.item.description}
+          </p>
+          <div className="mt-2 text-muted-foreground text-xs">
+            {draggedItem.item.lessons?.length || 0} lessons
+          </div>
+        </div>
+      );
+    }
 
-    const updatedChapters = [...curriculum.chapters, duplicatedChapter];
-    updateCurriculum({ chapters: updatedChapters });
-  };
-
-  const addLesson = (chapterId: string, lessonData: Partial<Lesson>) => {
-    const newLesson: Lesson = {
-      id: `lesson-${Date.now()}`,
-      title: lessonData.title || 'New Lesson',
-      description: lessonData.description || '',
-      contentType: lessonData.contentType || 'VIDEO',
-      duration: lessonData.contentType === 'VIDEO' ? '0:00' : undefined,
-      isFreePreview: false,
-      order: (curriculum.chapters.find(chapter => chapter.id === chapterId)?.lessons.length || 0) + 1
-    };
-
-    const updatedChapters = curriculum.chapters.map(chapter =>
-      chapter.id === chapterId
-        ? { ...chapter, lessons: [...chapter.lessons, newLesson] }
-        : chapter
-    );
-    updateCurriculum({ chapters: updatedChapters });
-  };
-
-  const updateLesson = (chapterId: string, lessonId: string, updates: Partial<Lesson>) => {
-    const updatedChapters = curriculum.chapters.map(chapter =>
-      chapter.id === chapterId
-        ? {
-            ...chapter,
-            lessons: chapter.lessons.map(lesson =>
-              lesson.id === lessonId ? { ...lesson, ...updates } : lesson
-            )
-          }
-        : chapter
-    );
-    updateCurriculum({ chapters: updatedChapters });
-  };
-
-  const deleteLesson = (chapterId: string, lessonId: string) => {
-    const updatedChapters = curriculum.chapters.map(chapter =>
-      chapter.id === chapterId
-        ? {
-            ...chapter,
-            lessons: chapter.lessons.filter(lesson => lesson.id !== lessonId)
-          }
-        : chapter
-    );
-    updateCurriculum({ chapters: updatedChapters });
-  };
-
-  const getAllItems = () => {
-    const items: string[] = [];
-    curriculum.chapters.forEach(chapter => {
-      items.push(chapter.id);
-      chapter.lessons.forEach(lesson => {
-        items.push(lesson.id);
-      });
-    });
-    return items;
+    return null;
   };
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Main Content Area */}
-        <div className="lg:col-span-3">
-          <FormSection
-            title="Course Structure"
-            description="Organize your course content into chapters and lessons. Drag and drop to reorder."
-            icon={<LayoutList size={20} />}
-          >
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-4">
+      {/* Main Content Area */}
+      <div className="lg:col-span-3">
+        <FormSection
+          title="Content Structure"
+          description="Organize your course content into chapters and lessons. Drag and drop to reorder."
+          icon={<BookOpen size={20} />}
+          className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
+        >
+          <div className="space-y-6">
+            {/* Chapter-level DND Context */}
+            <div
+              data-dnd-context="chapters"
+              className={activeId ? 'dnd-active' : ''}
             >
-              <div className="space-y-6">
-                {/* Add Chapter Button */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={addChapter}
-                  className="w-full h-16 border-2 border-dashed hover:border-primary hover:bg-primary/5 transition-colors"
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                modifiers={[restrictToVerticalAxis]}
+              >
+                <SortableContext
+                  items={chapterIds}
+                  strategy={verticalListSortingStrategy}
                 >
-                  <Plus size={20} className="mr-2" />
-                  Add New Chapter
-                </Button>
-
-                {/* Chapters List */}
-                <SortableContext items={getAllItems()} strategy={verticalListSortingStrategy}>
                   <div className="space-y-4">
-                    {curriculum.chapters.map((chapter) => (
-                      <ChapterCard
-                        key={chapter.id}
+                    {chapterFields.map((chapter, index) => (
+                      <ChapterItem
+                        key={`chapter-${index}`}
                         chapter={chapter}
-                        isExpanded={expandedChapters.has(chapter.id)}
-                        onToggle={() => toggleChapter(chapter.id)}
-                        onUpdate={(updates) => updateChapter(chapter.id, updates)}
-                        onDelete={() => deleteChapter(chapter.id)}
-                        onDuplicate={() => duplicateChapter(chapter.id)}
-                        onAddLesson={(lessonData) => addLesson(chapter.id, lessonData)}
-                        onUpdateLesson={(lessonId, updates) => updateLesson(chapter.id, lessonId, updates)}
-                        onDeleteLesson={(lessonId) => deleteLesson(chapter.id, lessonId)}
+                        chapterIndex={index}
+                        onDelete={() => removeChapter(index)}
                       />
                     ))}
                   </div>
                 </SortableContext>
 
-                <DragOverlay>
-                  {activeId && draggedItem ? (
-                    draggedItem.type === 'chapter' ? (
-                      <div className="bg-card border border-primary rounded-lg p-4 shadow-lg opacity-90">
-                        <h3 className="font-semibold text-foreground">{(draggedItem.item as Chapter).title}</h3>
-                      </div>
-                    ) : (
-                      <div className="bg-card border border-primary rounded-lg p-3 shadow-lg opacity-90">
-                        <span className="text-foreground">{(draggedItem.item as Lesson).title}</span>
-                      </div>
-                    )
-                  ) : null}
-                </DragOverlay>
-              </div>
-            </DndContext>
+                {/* Enhanced Drag Overlay with Portal */}
+                {typeof window !== 'undefined' &&
+                  createPortal(
+                    <DragOverlay
+                      dropAnimation={{
+                        duration: 300,
+                        easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
+                      }}
+                      style={
+                        {
+                          '--dnd-kit-transform': 'var(--translate)',
+                        } as React.CSSProperties
+                      }
+                    >
+                      {renderDragOverlay()}
+                    </DragOverlay>,
+                    document.body
+                  )}
+              </DndContext>
+            </div>
 
             {/* Empty State */}
-            {curriculum.chapters.length === 0 && (
-              <div className="text-center py-12">
-                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+            {chapterFields.length === 0 ? (
+              <div className="py-12 text-center">
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-background/30 backdrop-blur-sm">
                   <BookOpen size={32} className="text-muted-foreground" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">
+                <h3 className="mb-2 font-semibold text-foreground text-lg">
                   No chapters yet
                 </h3>
-                <p className="text-muted-foreground mb-6">
+                <p className="mb-6 text-muted-foreground">
                   Start building your course by adding your first chapter.
                 </p>
-                <Button onClick={addChapter}>
+                <Button
+                  type="button"
+                  onClick={addChapter}
+                  className="rounded-xl"
+                >
                   <Plus size={16} className="mr-2" />
                   Add First Chapter
                 </Button>
               </div>
+            ) : (
+              /* Add Chapter Button at Bottom */
+              <Button
+                type="button"
+                variant="outline"
+                onClick={addChapter}
+                className="w-full rounded-xl border-2 border-dashed bg-background/30 backdrop-blur-sm transition-all duration-200 hover:border-primary hover:bg-background/50"
+              >
+                <Plus size={20} className="mr-2" />
+                Add Another Chapter
+              </Button>
             )}
-          </FormSection>
-        </div>
+          </div>
+        </FormSection>
+      </div>
 
-        {/* Sidebar - Course Outline Preview */}
-        <div className="lg:col-span-1">
-          <CourseOutlinePreview chapters={curriculum.chapters} />
+      {/* Sidebar */}
+      <div className="space-y-6 lg:col-span-1">
+        <div className="sticky top-20">
+          <ContentTypeSidebar />
+          <div className="mt-6">
+            <CourseOutlinePreview chapters={chapters} />
+          </div>
         </div>
       </div>
     </div>

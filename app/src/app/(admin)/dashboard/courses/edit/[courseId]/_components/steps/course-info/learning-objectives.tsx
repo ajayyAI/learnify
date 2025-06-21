@@ -1,131 +1,145 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { Lightbulb, Plus, Target, Trash2 } from 'lucide-react';
 import type React from 'react';
-import type {
-  FieldErrors,
-  UseFormRegister,
-  UseFormSetValue,
-  UseFormWatch,
-} from 'react-hook-form';
-import type { CourseFormData } from './types';
+import { useEffect } from 'react';
+import { useFieldArray } from 'react-hook-form';
+import { useCourseForm } from '../../shared/course-edit/form-context';
+import FormSection from '../../shared/form-section';
 
-interface LearningObjectivesProps {
-  register: UseFormRegister<CourseFormData>;
-  setValue: UseFormSetValue<CourseFormData>;
-  watch: UseFormWatch<CourseFormData>;
-  errors: FieldErrors<CourseFormData>;
-}
+const LearningObjectives: React.FC = () => {
+  const { form } = useCourseForm();
+  const { fields, append, remove, replace } = useFieldArray({
+    control: form.control,
+    name: 'courseInfo.learningObjectives',
+  });
 
-const LearningObjectives: React.FC<LearningObjectivesProps> = ({
-  register,
-  setValue,
-  watch,
-  errors,
-}) => {
-  const objectives = watch('learningObjectives') || [''];
-
-  const addObjective = () => {
-    if (objectives.length < 8) {
-      setValue('learningObjectives', [...objectives, '']);
+  // Initialize with 3 empty objectives if none exist
+  useEffect(() => {
+    if (fields.length === 0) {
+      replace(['', '', '']);
     }
-  };
+  }, [fields.length, replace]);
 
-  const removeObjective = (index: number) => {
-    if (objectives.length > 1) {
-      const newObjectives = objectives.filter((_, i) => i !== index);
-      setValue('learningObjectives', newObjectives);
-    }
-  };
-
-  const updateObjective = (index: number, value: string) => {
-    const newObjectives = [...objectives];
-    newObjectives[index] = value;
-    setValue('learningObjectives', newObjectives);
+  const clearAllObjectives = () => {
+    replace(['', '', '']);
   };
 
   return (
-    <div className="rounded-lg border bg-card p-6">
+    <FormSection
+      title="Learning Objectives"
+      description="What will students learn in your course? List at least 3 specific learning outcomes (industry standard)."
+      icon={<Target size={20} />}
+      className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
+    >
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <Target size={20} className="text-primary" />
-          <h3 className="font-semibold text-lg">Learning Objectives</h3>
+          <span className="text-muted-foreground text-xs">
+            {fields.length}/8 objectives
+          </span>
         </div>
-        <span className="text-muted-foreground text-xs">
-          {objectives.length}/8
-        </span>
+        {fields.length > 2 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={clearAllObjectives}
+            className="h-auto p-0 text-muted-foreground text-xs hover:text-destructive"
+          >
+            Clear all
+          </Button>
+        )}
       </div>
 
-      <p className="mb-4 text-muted-foreground text-sm">
-        What will students learn in your course? List the key learning outcomes
-        and skills they'll gain.
-      </p>
-
-      <div className="space-y-3">
-        {objectives.map((objective, index) => (
-          <div key={index} className="flex items-start space-x-3">
-            <div className="mt-2 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
-              <span className="font-medium text-primary text-xs">
-                {index + 1}
-              </span>
-            </div>
-
-            <div className="flex-1">
-              <Textarea
-                value={objective}
-                onChange={(e) => updateObjective(index, e.target.value)}
-                placeholder={`Learning objective ${index + 1}...`}
-                rows={2}
-                className="resize-none"
-              />
-            </div>
-
-            {objectives.length > 1 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => removeObjective(index)}
-                className="mt-1 flex-shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 size={16} />
-              </Button>
+      <div className="space-y-4">
+        {fields.map((field, index) => (
+          <FormField
+            key={field.id}
+            control={form.control}
+            name={`courseInfo.learningObjectives.${index}`}
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-start space-x-3">
+                  <div className="mt-3 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 backdrop-blur-sm">
+                    <span className="font-medium text-primary text-sm">
+                      {index + 1}
+                    </span>
+                  </div>
+                  <FormControl>
+                    <Textarea
+                      placeholder={`Learning objective ${index + 1}...`}
+                      rows={2}
+                      className="resize-none rounded-xl border-2 bg-background/50 backdrop-blur-sm transition-all duration-200 focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20"
+                      {...field}
+                    />
+                  </FormControl>
+                  {fields.length > 2 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => remove(index)}
+                      className="mt-2 flex-shrink-0 rounded-xl text-muted-foreground transition-all duration-200 hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  )}
+                </div>
+                <FormMessage className="ml-11" />
+              </FormItem>
             )}
-          </div>
+          />
         ))}
       </div>
 
-      {objectives.length < 8 && (
+      {/* Array-level validation message */}
+      <FormField
+        control={form.control}
+        name="courseInfo.learningObjectives"
+        render={() => (
+          <FormItem>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      {fields.length < 8 && (
         <Button
           type="button"
           variant="outline"
-          onClick={addObjective}
-          className="mt-4"
+          onClick={() => append('')}
+          className="mt-6 rounded-xl border-2 border-dashed bg-background/30 backdrop-blur-sm transition-all duration-200 hover:border-primary hover:bg-background/50"
         >
           <Plus size={16} className="mr-2" />
           Add Learning Objective
         </Button>
       )}
 
-      <div className="mt-6 rounded-lg border bg-accent/50 p-4">
-        <div className="flex items-start space-x-2">
+      <div className="mt-8 rounded-xl border-2 bg-accent/10 p-6 backdrop-blur-sm">
+        <div className="flex items-start space-x-3">
           <Lightbulb size={16} className="mt-0.5 text-yellow-500" />
           <div>
-            <h4 className="mb-1 font-medium text-sm">Writing Tips</h4>
+            <h4 className="mb-2 font-medium text-sm text-yellow-600">
+              Industry Standards
+            </h4>
             <ul className="list-inside list-disc space-y-1 text-muted-foreground text-xs">
-              <li>
-                Start with action verbs (learn, understand, create, analyze)
-              </li>
-              <li>Be specific about what students will achieve</li>
-              <li>Focus on practical skills and knowledge</li>
-              <li>Keep each objective clear and measurable</li>
+              <li>Minimum 3 objectives required (industry standard)</li>
+              <li>Each objective: 10-200 characters</li>
+              <li>Start with action verbs (create, build, analyze, design)</li>
+              <li>Be specific and focus on measurable outcomes</li>
             </ul>
           </div>
         </div>
       </div>
-    </div>
+    </FormSection>
   );
 };
 

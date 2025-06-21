@@ -2,6 +2,13 @@
 
 import { Button } from '@/components/ui/button';
 import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import {
   AlertCircle,
   Image as ImageIcon,
   Lightbulb,
@@ -10,175 +17,216 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import type React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useCourseForm } from '../../shared/course-edit/form-context';
+import FormSection from '../../shared/form-section';
 
-interface CourseThumbnailUploadProps {
-  onThumbnailChange: (file: File | null, preview: string | null) => void;
-  preview: string | null;
-  existingThumbnailUrl?: string | null;
-}
-
-const CourseThumbnailUpload: React.FC<CourseThumbnailUploadProps> = ({
-  onThumbnailChange,
-  preview,
-  existingThumbnailUrl,
-}) => {
+const CourseThumbnailUpload: React.FC = () => {
+  const { form } = useCourseForm();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadError, setUploadError] = useState('');
-
-  const displayPreview = preview || existingThumbnailUrl;
-
-  const handleFileSelect = (file: File) => {
-    setUploadError('');
-
-    if (!file.type.startsWith('image/')) {
-      setUploadError('Please select an image file (JPG, PNG, WebP).');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError('Image size must be less than 5MB.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      onThumbnailChange(file, e.target?.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFileSelect(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFileSelect(file);
-  };
-
-  const handleRemoveImage = () => {
-    onThumbnailChange(null, null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
+  const [preview, setPreview] = useState<string | null>(null);
 
   return (
-    <div className="sticky top-24 rounded-lg border bg-card p-6">
-      <div className="mb-6 flex items-center space-x-2">
-        <ImageIcon size={20} className="text-primary" />
-        <h3 className="font-semibold text-lg">Course Thumbnail</h3>
-      </div>
+    <FormField
+      control={form.control}
+      name="courseInfo.thumbnail"
+      render={({ field }) => {
+        const handleFileSelect = (file: File) => {
+          setUploadError('');
+          if (!file.type.startsWith('image/')) {
+            setUploadError('Please select an image file.');
+            return;
+          }
+          if (file.size > 5 * 1024 * 1024) {
+            setUploadError('Image size must be less than 5MB.');
+            return;
+          }
+          field.onChange(file);
+        };
 
-      {displayPreview ? (
-        <div className="space-y-4">
-          <div className="group relative">
-            <Image
-              src={displayPreview}
-              alt="Course thumbnail preview"
-              width={1280}
-              height={720}
-              className="h-48 w-full rounded-lg object-cover"
-            />
-            <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
-              <Button
-                type="button"
-                variant="destructive"
-                size="icon"
-                onClick={handleRemoveImage}
-              >
-                <Trash2 size={16} />
-              </Button>
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={() => fileInputRef.current?.click()}
+        const handleRemoveImage = () => {
+          field.onChange(null);
+          setPreview(null);
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
+        };
+
+        useEffect(() => {
+          try {
+            if (field.value && typeof field.value !== 'string') {
+              // Check if it's a valid File object
+              if (field.value instanceof File) {
+                const url = URL.createObjectURL(field.value);
+                setPreview(url);
+                return () => URL.revokeObjectURL(url);
+              } else {
+                // Invalid file object (likely from localStorage/sessionStorage after refresh)
+                console.warn(
+                  'Invalid file object detected, clearing thumbnail'
+                );
+                field.onChange(null);
+                setPreview(null);
+              }
+            } else if (
+              typeof field.value === 'string' &&
+              field.value.trim() !== ''
+            ) {
+              setPreview(field.value);
+            } else {
+              setPreview(null);
+            }
+          } catch (error) {
+            console.error('Error creating object URL:', error);
+            // Clear the invalid file value and preview
+            field.onChange(null);
+            setPreview(null);
+            setUploadError('Failed to load image. Please upload again.');
+          }
+        }, [field.value, field.onChange]);
+
+        return (
+          <FormSection
+            title="Course Thumbnail"
+            icon={<ImageIcon size={20} />}
+            className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
           >
-            Change Image
-          </Button>
-        </div>
-      ) : (
-        <div
-          className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
-            isDragOver
-              ? 'border-primary bg-accent'
-              : 'border-input hover:border-primary/50'
-          }`}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <div className="flex flex-col items-center space-y-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-              <Upload size={24} className="text-primary" />
+            <FormItem>
+              <FormLabel className="font-medium text-foreground">
+                Thumbnail Image
+              </FormLabel>
+              <FormControl>
+                <div>
+                  {preview ? (
+                    <div className="space-y-4">
+                      <div className="group relative">
+                        <Image
+                          src={preview}
+                          alt="Course thumbnail preview"
+                          width={1280}
+                          height={720}
+                          className="h-48 w-full rounded-xl border-2 object-cover"
+                          onError={() => {
+                            console.error(
+                              'Image failed to load, clearing preview'
+                            );
+                            setPreview(null);
+                            field.onChange(null);
+                          }}
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            onClick={handleRemoveImage}
+                            className="rounded-xl"
+                          >
+                            <Trash2 size={16} />
+                          </Button>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full rounded-xl border-2 bg-background/50 backdrop-blur-sm transition-all duration-200 hover:bg-background"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        Change Image
+                      </Button>
+                    </div>
+                  ) : (
+                    <div
+                      className={`cursor-pointer rounded-xl border-2 border-dashed p-8 text-center backdrop-blur-sm transition-all duration-200 ${
+                        isDragOver
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border bg-background/30 hover:border-primary/50 hover:bg-background/50'
+                      }`}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDragOver(true);
+                      }}
+                      onDragLeave={(e) => {
+                        e.preventDefault();
+                        setIsDragOver(false);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setIsDragOver(false);
+                        if (e.dataTransfer.files?.[0]) {
+                          handleFileSelect(e.dataTransfer.files[0]);
+                        }
+                      }}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <div className="flex flex-col items-center space-y-4">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 backdrop-blur-sm">
+                          <Upload size={24} className="text-primary" />
+                        </div>
+                        <div>
+                          <p className="mb-1 font-medium text-foreground">
+                            Upload course thumbnail
+                          </p>
+                          <p className="text-muted-foreground text-sm">
+                            Drag and drop or click to browse
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      if (e.target.files?.[0]) {
+                        handleFileSelect(e.target.files[0]);
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+
+            {uploadError && (
+              <div className="mt-4 flex items-center space-x-2 rounded-xl border-2 border-destructive/20 bg-destructive/10 p-4 backdrop-blur-sm">
+                <AlertCircle size={14} className="text-destructive" />
+                <p className="text-destructive text-sm">{uploadError}</p>
+              </div>
+            )}
+
+            <div className="mt-6 rounded-xl border-2 bg-background/30 p-4 backdrop-blur-sm">
+              <h4 className="mb-3 font-medium text-foreground text-sm">
+                Image Guidelines
+              </h4>
+              <ul className="list-inside list-disc space-y-1 text-muted-foreground text-xs">
+                <li>Recommended size: 1280x720 pixels (16:9)</li>
+                <li>File formats: JPG, PNG, WebP</li>
+                <li>Maximum file size: 5MB</li>
+              </ul>
             </div>
-            <div>
-              <p className="mb-1 font-medium">Upload course thumbnail</p>
-              <p className="text-muted-foreground text-sm">
-                Drag and drop or click to browse
-              </p>
+
+            <div className="mt-4 rounded-xl border-2 bg-accent/10 p-4 backdrop-blur-sm">
+              <div className="flex items-start space-x-2">
+                <Lightbulb size={16} className="mt-0.5 text-yellow-500" />
+                <div>
+                  <h4 className="mb-1 font-medium text-sm text-yellow-600">
+                    Pro Tip
+                  </h4>
+                  <p className="text-muted-foreground text-xs">
+                    Use bright, high-contrast images to attract more students.
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleFileInputChange}
-        className="hidden"
-      />
-
-      {uploadError && (
-        <div className="mt-3 flex items-center space-x-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3">
-          <AlertCircle size={14} className="text-destructive" />
-          <p className="text-destructive text-sm">{uploadError}</p>
-        </div>
-      )}
-
-      <div className="mt-6 rounded-lg border bg-background p-4">
-        <h4 className="mb-2 font-medium text-sm">Image Guidelines</h4>
-        <ul className="list-inside list-disc space-y-1 text-muted-foreground text-xs">
-          <li>Recommended size: 1280x720 pixels (16:9)</li>
-          <li>File formats: JPG, PNG, WebP</li>
-          <li>Maximum file size: 5MB</li>
-        </ul>
-      </div>
-
-      <div className="mt-4 rounded-lg border bg-accent/50 p-4">
-        <div className="flex items-start space-x-2">
-          <Lightbulb size={16} className="mt-0.5 text-yellow-500" />
-          <div>
-            <h4 className="mb-1 font-medium text-sm text-yellow-600">
-              Pro Tip
-            </h4>
-            <p className="text-muted-foreground text-xs">
-              Use bright, high-contrast images to attract more students.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+          </FormSection>
+        );
+      }}
+    />
   );
 };
 

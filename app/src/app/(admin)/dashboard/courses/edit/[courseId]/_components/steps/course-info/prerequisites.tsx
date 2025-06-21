@@ -1,150 +1,170 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { Check, CheckSquare, Plus, Trash2 } from 'lucide-react';
 import type React from 'react';
-import type {
-  FieldErrors,
-  UseFormRegister,
-  UseFormSetValue,
-  UseFormWatch,
-} from 'react-hook-form';
-import type { CourseFormData } from './types';
+import { useEffect } from 'react';
+import { useFieldArray } from 'react-hook-form';
+import { useCourseForm } from '../../shared/course-edit/form-context';
+import FormSection from '../../shared/form-section';
 
-interface PrerequisitesProps {
-  register: UseFormRegister<CourseFormData>;
-  setValue: UseFormSetValue<CourseFormData>;
-  watch: UseFormWatch<CourseFormData>;
-  errors: FieldErrors<CourseFormData>;
-}
+const commonPrerequisites = [
+  'Basic computer skills',
+  'High school mathematics',
+  'Previous programming experience',
+  'Familiarity with web browsers',
+  'Access to a computer',
+  'English proficiency',
+];
 
-const Prerequisites: React.FC<PrerequisitesProps> = ({
-  register,
-  setValue,
-  watch,
-  errors,
-}) => {
-  const prerequisites = watch('prerequisites') || [''];
-  const commonPrerequisites = [
-    'Basic computer skills',
-    'High school mathematics',
-    'Previous programming experience',
-    'Familiarity with web browsers',
-    'Access to a computer',
-    'English proficiency',
-  ];
+const Prerequisites: React.FC = () => {
+  const { form } = useCourseForm();
+  const { fields, append, remove, replace } = useFieldArray({
+    control: form.control,
+    name: 'courseInfo.prerequisites',
+  });
 
-  const addPrerequisite = () => {
-    if (prerequisites.length < 6) {
-      setValue('prerequisites', [...prerequisites, '']);
+  // Initialize with one empty prerequisite if none exist
+  useEffect(() => {
+    if (fields.length === 0) {
+      replace(['']);
     }
-  };
-
-  const removePrerequisite = (index: number) => {
-    if (prerequisites.length > 1) {
-      const newPrerequisites = prerequisites.filter((_, i) => i !== index);
-      setValue('prerequisites', newPrerequisites);
-    }
-  };
-
-  const updatePrerequisite = (index: number, value: string) => {
-    const newPrerequisites = [...prerequisites];
-    newPrerequisites[index] = value;
-    setValue('prerequisites', newPrerequisites);
-  };
+  }, [fields.length, replace]);
 
   const addCommonPrerequisite = (item: string) => {
-    if (prerequisites.length < 6 && !prerequisites.includes(item)) {
-      if (prerequisites.length === 1 && prerequisites[0] === '') {
-        setValue('prerequisites', [item]);
-      } else {
-        setValue('prerequisites', [...prerequisites, item]);
-      }
+    const currentPrerequisites = form.getValues('courseInfo.prerequisites');
+    if (fields.length >= 6 || currentPrerequisites.includes(item)) return;
+
+    // If the only prerequisite is an empty string, replace it
+    if (fields.length === 1 && currentPrerequisites[0] === '') {
+      form.setValue('courseInfo.prerequisites.0', item);
+    } else {
+      append(item);
     }
+  };
+
+  const clearAllPrerequisites = () => {
+    replace(['']);
   };
 
   return (
-    <div className="rounded-lg border bg-card p-6">
+    <FormSection
+      title="Prerequisites"
+      description="What should students know before taking your course? Each prerequisite: 5-150 characters. Leave empty if none required."
+      icon={<CheckSquare size={20} />}
+      className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
+    >
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <CheckSquare size={20} className="text-primary" />
-          <h3 className="font-semibold text-lg">Prerequisites</h3>
+          <span className="text-muted-foreground text-xs">
+            {fields.length}/6 prerequisites
+          </span>
         </div>
-        <span className="text-muted-foreground text-xs">
-          {prerequisites.length}/6
-        </span>
+        {fields.length > 1 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={clearAllPrerequisites}
+            className="h-auto p-0 text-muted-foreground text-xs hover:text-destructive"
+          >
+            Clear all
+          </Button>
+        )}
       </div>
 
-      <p className="mb-4 text-muted-foreground text-sm">
-        What should students know before taking your course? Leave empty if none
-        are required.
-      </p>
-
-      <div className="space-y-3">
-        {prerequisites.map((prerequisite, index) => (
-          <div key={index} className="flex items-start space-x-3">
-            <div className="mt-2 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-secondary/20">
-              <Check size={12} className="text-secondary" />
-            </div>
-
-            <div className="flex-1">
-              <Textarea
-                value={prerequisite}
-                onChange={(e) => updatePrerequisite(index, e.target.value)}
-                placeholder={
-                  index === 0 && prerequisites.length === 1
-                    ? 'No prerequisites required (optional)'
-                    : `Prerequisite ${index + 1}...`
-                }
-                rows={2}
-                className="resize-none"
-              />
-            </div>
-
-            {prerequisites.length > 1 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => removePrerequisite(index)}
-                className="mt-1 flex-shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 size={16} />
-              </Button>
+      <div className="space-y-4">
+        {fields.map((field, index) => (
+          <FormField
+            key={field.id}
+            control={form.control}
+            name={`courseInfo.prerequisites.${index}`}
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-start space-x-3">
+                  <div className="mt-3 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-secondary/20 backdrop-blur-sm">
+                    <Check size={12} className="text-secondary-foreground" />
+                  </div>
+                  <FormControl>
+                    <Textarea
+                      placeholder={
+                        index === 0 && fields.length === 1
+                          ? 'No prerequisites required (optional)'
+                          : `Prerequisite ${index + 1}...`
+                      }
+                      rows={2}
+                      className="resize-none rounded-xl border-2 bg-background/50 backdrop-blur-sm transition-all duration-200 focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20"
+                      {...field}
+                    />
+                  </FormControl>
+                  {fields.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => remove(index)}
+                      className="mt-2 flex-shrink-0 rounded-xl text-muted-foreground transition-all duration-200 hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  )}
+                </div>
+                <FormMessage className="ml-9" />
+              </FormItem>
             )}
-          </div>
+          />
         ))}
       </div>
 
-      {prerequisites.length < 6 && (
+      {/* Array-level validation message */}
+      <FormField
+        control={form.control}
+        name="courseInfo.prerequisites"
+        render={() => (
+          <FormItem>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      {fields.length < 6 && (
         <Button
           type="button"
           variant="outline"
-          onClick={addPrerequisite}
-          className="mt-4"
+          onClick={() => append('')}
+          className="mt-6 rounded-xl border-2 border-dashed bg-background/30 backdrop-blur-sm transition-all duration-200 hover:border-primary hover:bg-background/50"
         >
           <Plus size={16} className="mr-2" />
           Add Prerequisite
         </Button>
       )}
 
-      <div className="mt-6 rounded-lg border bg-background p-4">
-        <h4 className="mb-2 font-medium text-sm">Common Prerequisites</h4>
-        <div className="flex flex-wrap gap-2">
+      <div className="mt-8 rounded-xl border-2 bg-background/30 p-6 backdrop-blur-sm">
+        <h4 className="mb-4 font-medium text-foreground text-sm">
+          Common Prerequisites
+        </h4>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {commonPrerequisites.map((item, index) => (
             <button
               key={index}
               type="button"
               onClick={() => addCommonPrerequisite(item)}
-              className="rounded-full border px-3 py-1 text-muted-foreground text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="rounded-xl border-2 bg-background/50 px-4 py-3 text-left text-muted-foreground text-xs backdrop-blur-sm transition-all duration-200 hover:border-primary/50 hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={form.watch('courseInfo.prerequisites').includes(item)}
             >
               {item}
             </button>
           ))}
         </div>
       </div>
-    </div>
+    </FormSection>
   );
 };
 

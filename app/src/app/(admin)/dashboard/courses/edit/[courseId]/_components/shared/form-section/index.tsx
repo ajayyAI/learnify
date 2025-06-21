@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import React from 'react';
+import type React from 'react';
 
 interface FormSectionProps {
   title: string;
@@ -33,11 +33,9 @@ const FormSection: React.FC<FormSectionProps> = ({
           )}
         </div>
       </div>
-      <div className={cn('space-y-6', contentClassName)}>
-        {children}
-      </div>
+      <div className={cn('space-y-6', contentClassName)}>{children}</div>
     </div>
   );
 };
 
-export default FormSection; 
+export default FormSection;

@@ -1,65 +1,68 @@
 'use client';
 
-import { useState } from 'react';
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { 
-  ChevronUp, 
-  ChevronDown, 
-  Edit2, 
-  Copy, 
-  Trash2, 
-  Plus, 
+import { cn } from '@/lib/utils';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import { useSortable } from '@dnd-kit/sortable';
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  Edit2,
   GripVertical,
-  Play,
-  FileText
+  Plus,
+  Trash2,
 } from 'lucide-react';
-import type { Chapter, Lesson } from '../../../store/course-form-store';
-import LessonItem from './lesson-item';
+import { useCallback, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { Chapter, Lesson } from '../../schema';
+import AddLessonForm, { type AddLessonFormValues } from './add-lesson-form';
+import LessonItemContainer from './lesson-item-container';
 
 interface ChapterCardProps {
   chapter: Chapter;
+  chapterIndex: number;
   isExpanded: boolean;
+  lessons: any[]; // from useFieldArray
   onToggle: () => void;
-  onUpdate: (updates: Partial<Chapter>) => void;
+  onEdit: () => void;
   onDelete: () => void;
-  onDuplicate: () => void;
   onAddLesson: (lessonData: Partial<Lesson>) => void;
-  onUpdateLesson: (lessonId: string, updates: Partial<Lesson>) => void;
-  onDeleteLesson: (lessonId: string) => void;
+  onUpdateLesson: (lessonIndex: number, updates: Partial<Lesson>) => void;
+  onDeleteLesson: (lessonIndex: number) => void;
+  onMoveLesson: (chapterIndex: number, from: number, to: number) => void;
 }
 
 const ChapterCard: React.FC<ChapterCardProps> = ({
   chapter,
+  chapterIndex,
   isExpanded,
+  lessons,
   onToggle,
-  onUpdate,
+  onEdit,
   onDelete,
-  onDuplicate,
   onAddLesson,
   onUpdateLesson,
   onDeleteLesson,
+  onMoveLesson,
 }) => {
-  const [isEditing, setIsEditing] = useState(false);
   const [isAddingLesson, setIsAddingLesson] = useState(false);
-  const [editData, setEditData] = useState({
-    title: chapter.title,
-    description: chapter.description,
-  });
-  const [newLessonData, setNewLessonData] = useState<{
-    title: string;
-    description: string;
-    contentType: 'VIDEO' | 'DOCUMENT' | 'QUIZ' | 'ASSIGNMENT';
-  }>({
-    title: '',
-    description: '',
-    contentType: 'VIDEO',
-  });
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
+  const [draggedLesson, setDraggedLesson] = useState<any | null>(null);
 
   const {
     attributes,
@@ -68,7 +71,7 @@ const ChapterCard: React.FC<ChapterCardProps> = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: chapter.id });
+  } = useSortable({ id: `chapter-${chapterIndex}` });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -76,267 +79,305 @@ const ChapterCard: React.FC<ChapterCardProps> = ({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const handleEdit = () => {
-    setIsEditing(true);
-    setEditData({
-      title: chapter.title,
-      description: chapter.description,
-    });
-  };
+  // Separate sensors for lesson DND
+  const lessonSensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 200,
+        tolerance: 5,
+      },
+    })
+  );
 
-  const handleSave = () => {
-    if (editData.title.trim()) {
-      onUpdate(editData);
-      setIsEditing(false);
-    }
-  };
+  // Generate lesson IDs for this chapter
+  const lessonIds = useMemo(() => {
+    return lessons.map((_, index) => `lesson-${chapterIndex}-${index}`);
+  }, [lessons, chapterIndex]);
 
-  const handleCancel = () => {
-    setIsEditing(false);
-    setEditData({
-      title: chapter.title,
-      description: chapter.description,
-    });
-  };
+  const handleLessonDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const { active } = event;
+      setActiveLessonId(active.id as string);
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSave();
-    } else if (e.key === 'Escape') {
-      handleCancel();
-    }
-  };
+      const activeIdStr = active.id.toString();
+      if (activeIdStr.startsWith('lesson-')) {
+        const [, , lessonIndex] = activeIdStr.split('-').map(Number);
+        const lesson = lessons[lessonIndex];
+        if (lesson) {
+          setDraggedLesson(lesson);
+        }
+      }
+    },
+    [lessons]
+  );
 
-  const handleAddLesson = () => {
-    if (newLessonData.title.trim()) {
-      onAddLesson(newLessonData);
-      setNewLessonData({
-        title: '',
-        description: '',
-        contentType: 'VIDEO',
-      });
-      setIsAddingLesson(false);
-    }
-  };
+  const handleLessonDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, over } = event;
 
-  const cancelAddLesson = () => {
+      setActiveLessonId(null);
+      setDraggedLesson(null);
+
+      if (!over || active.id === over.id) {
+        return;
+      }
+
+      const activeIdStr = active.id.toString();
+      const overIdStr = over.id.toString();
+
+      // Handle lesson reordering within the same chapter
+      if (
+        activeIdStr.startsWith('lesson-') &&
+        overIdStr.startsWith('lesson-')
+      ) {
+        const [, , sourceLessonIdx] = activeIdStr.split('-').map(Number);
+        const [, , targetLessonIdx] = overIdStr.split('-').map(Number);
+
+        if (sourceLessonIdx !== targetLessonIdx) {
+          onMoveLesson(chapterIndex, sourceLessonIdx, targetLessonIdx);
+        }
+      }
+    },
+    [chapterIndex, onMoveLesson]
+  );
+
+  const handleAddLesson = (data: AddLessonFormValues) => {
+    onAddLesson(data);
     setIsAddingLesson(false);
-    setNewLessonData({
-      title: '',
-      description: '',
-      contentType: 'VIDEO',
-    });
   };
 
   const getTotalDuration = () => {
-    return chapter.lessons.reduce((total, lesson) => {
+    // This is a placeholder, actual duration would come from video processing
+    return lessons.reduce((total, lesson) => {
       if (lesson.duration) {
         const [minutes, seconds] = lesson.duration.split(':').map(Number);
         return total + minutes * 60 + seconds;
       }
-      return total;
+      return total + 300; // Default 5 minutes per lesson
     }, 0);
   };
 
   const formatDuration = (totalSeconds: number) => {
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
+  };
+
+  const renderLessonDragOverlay = () => {
+    if (!activeLessonId || !draggedLesson) return null;
+
+    return (
+      <div
+        className="rounded-xl border-2 border-primary bg-background/95 p-3 shadow-2xl backdrop-blur-sm"
+        data-overlay="true"
+        style={{
+          width: '350px',
+          maxWidth: '90vw',
+        }}
+      >
+        <div className="flex items-center space-x-2">
+          <div className="h-3 w-3 rounded-full bg-primary" />
+          <span className="font-medium text-foreground">
+            {draggedLesson.title}
+          </span>
+        </div>
+        {draggedLesson.description && (
+          <p className="mt-1 text-muted-foreground text-sm">
+            {draggedLesson.description}
+          </p>
+        )}
+      </div>
+    );
   };
 
   return (
     <div
       ref={setNodeRef}
       style={style}
+      data-dnd-sortable-item="chapter"
       className={cn(
-        'bg-card border rounded-lg transition-all duration-200',
+        'rounded-xl border-2 bg-card/50 backdrop-blur-sm transition-all duration-200',
         isDragging ? 'shadow-lg' : 'hover:border-primary/50'
       )}
     >
       {/* Chapter Header */}
-      <div className="p-4 border-b">
+      <div className="border-border/50 border-b p-4">
         <div className="flex items-start justify-between">
-          <div className="flex items-start space-x-3 flex-1">
+          <div className="flex flex-1 items-start space-x-3">
             {/* Drag Handle */}
             <button
+              type="button"
               {...attributes}
               {...listeners}
-              className="mt-1 p-1 rounded hover:bg-muted transition-colors cursor-grab active:cursor-grabbing"
+              className="mt-1 cursor-grab rounded p-1 transition-colors duration-200 hover:bg-background/50 active:cursor-grabbing"
             >
               <GripVertical size={16} className="text-muted-foreground" />
             </button>
 
             {/* Chapter Content */}
-            <div className="flex-1 min-w-0">
-              {isEditing ? (
-                <div className="space-y-3">
-                  <Input
-                    value={editData.title}
-                    onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-                    onKeyDown={handleKeyPress}
-                    placeholder="Chapter title"
-                    autoFocus
-                  />
-                  <Textarea
-                    value={editData.description}
-                    onChange={(e) => setEditData({ ...editData, description: e.target.value })}
-                    onKeyDown={handleKeyPress}
-                    placeholder="Chapter description"
-                    rows={2}
-                    className="resize-none"
-                  />
-                  <div className="flex items-center space-x-2">
-                    <Button size="sm" onClick={handleSave}>
-                      Save
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={handleCancel}>
-                      Cancel
-                    </Button>
-                  </div>
+            <div className="min-w-0 flex-1">
+              <div>
+                <div className="mb-1 flex items-center space-x-2">
+                  <h3 className="font-semibold text-foreground text-lg">
+                    {chapter.title}
+                  </h3>
+                  <span className="rounded bg-background/50 px-2 py-1 text-muted-foreground text-xs backdrop-blur-sm">
+                    Chapter {chapterIndex + 1}
+                  </span>
                 </div>
-              ) : (
-                <div>
-                  <div className="flex items-center space-x-2 mb-1">
-                    <h3 className="text-lg font-semibold text-foreground">
-                      {chapter.title}
-                    </h3>
-                    <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
-                      Chapter {chapter.order}
-                    </span>
-                  </div>
-                  <p className="text-muted-foreground text-sm">
-                    {chapter.description}
-                  </p>
-                  <div className="flex items-center space-x-4 mt-2 text-xs text-muted-foreground">
-                    <span>{chapter.lessons.length} lessons</span>
-                    {getTotalDuration() > 0 && (
-                      <span>{formatDuration(getTotalDuration())} total</span>
-                    )}
-                  </div>
+                <p className="text-muted-foreground text-sm">
+                  {chapter.description}
+                </p>
+                <div className="mt-2 flex items-center space-x-4 text-muted-foreground text-xs">
+                  <span>{lessons.length} lessons</span>
+                  {lessons.length > 0 && (
+                    <span>{formatDuration(getTotalDuration())} total</span>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </div>
 
           {/* Chapter Actions */}
-          {!isEditing && (
-            <div className="flex items-center space-x-1 ml-4">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onToggle}
-                className="h-8 w-8 p-0"
-              >
-                {isExpanded ? (
-                  <ChevronUp size={16} />
-                ) : (
-                  <ChevronDown size={16} />
-                )}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={handleEdit}
-                className="h-8 w-8 p-0"
-              >
-                <Edit2 size={16} />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onDuplicate}
-                className="h-8 w-8 p-0"
-              >
-                <Copy size={16} />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onDelete}
-                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-              >
-                <Trash2 size={16} />
-              </Button>
-            </div>
-          )}
+          <div className="ml-4 flex items-center space-x-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onToggle}
+              className="h-8 w-8 rounded-xl p-0 transition-all duration-200 hover:bg-background/50"
+              title={isExpanded ? 'Collapse chapter' : 'Expand chapter'}
+            >
+              {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onEdit}
+              className="h-8 w-8 rounded-xl p-0 transition-all duration-200 hover:bg-background/50"
+              title="Edit chapter"
+            >
+              <Edit2 size={14} />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onDelete}
+              className="h-8 w-8 rounded-xl p-0 text-destructive transition-all duration-200 hover:bg-destructive/10 hover:text-destructive"
+              title="Delete chapter"
+            >
+              <Trash2 size={14} />
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Chapter Content - Lessons */}
       {isExpanded && (
         <div className="p-4">
-          <div className="space-y-3">
-            {/* Existing Lessons */}
-            {chapter.lessons.map((lesson) => (
-              <LessonItem
-                key={lesson.id}
-                lesson={lesson}
-                onUpdate={(updates) => onUpdateLesson(lesson.id, updates)}
-                onDelete={() => onDeleteLesson(lesson.id)}
-              />
-            ))}
-
-            {/* Add New Lesson */}
-            {isAddingLesson ? (
-              <div className="bg-muted/50 rounded-lg p-4 space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <Input
-                    value={newLessonData.title}
-                    onChange={(e) => setNewLessonData({ ...newLessonData, title: e.target.value })}
-                    placeholder="Lesson title"
-                    autoFocus
-                  />
-                  <Select
-                    value={newLessonData.contentType}
-                    onValueChange={(value) => 
-                      setNewLessonData({ ...newLessonData, contentType: value as 'VIDEO' | 'DOCUMENT' | 'QUIZ' | 'ASSIGNMENT' })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="VIDEO">Video</SelectItem>
-                      <SelectItem value="DOCUMENT">Document</SelectItem>
-                      <SelectItem value="QUIZ">Quiz</SelectItem>
-                      <SelectItem value="ASSIGNMENT">Assignment</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                
-                <Textarea
-                  value={newLessonData.description}
-                  onChange={(e) => setNewLessonData({ ...newLessonData, description: e.target.value })}
-                  placeholder="Lesson description"
-                  rows={2}
-                  className="resize-none"
-                />
-
-                <div className="flex items-center space-x-2">
-                  <Button size="sm" onClick={handleAddLesson}>
-                    Add Lesson
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={cancelAddLesson}>
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={() => setIsAddingLesson(true)}
-                className="w-full border-dashed"
+          {/* Lessons List with separate DND context */}
+          {lessons.length > 0 && (
+            <div className="mb-4">
+              <div
+                data-dnd-context={`lessons-chapter-${chapterIndex}`}
+                className={activeLessonId ? 'dnd-active' : ''}
               >
-                <Plus size={16} className="mr-2" />
-                Add Lesson
-              </Button>
-            )}
-          </div>
+                <DndContext
+                  sensors={lessonSensors}
+                  collisionDetection={closestCenter}
+                  onDragStart={handleLessonDragStart}
+                  onDragEnd={handleLessonDragEnd}
+                >
+                  <SortableContext
+                    items={lessonIds}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="space-y-2">
+                      {lessons.map((lesson, index) => (
+                        <LessonItemContainer
+                          key={lesson.id || `lesson-${chapterIndex}-${index}`}
+                          lesson={lesson}
+                          lessonIndex={index}
+                          chapterIndex={chapterIndex}
+                          onUpdate={onUpdateLesson}
+                          onDelete={onDeleteLesson}
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+
+                  {/* Lesson Drag Overlay with Portal */}
+                  {typeof window !== 'undefined' &&
+                    createPortal(
+                      <DragOverlay
+                        dropAnimation={{
+                          duration: 200,
+                          easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
+                        }}
+                        style={
+                          {
+                            '--dnd-kit-transform': 'var(--translate)',
+                          } as React.CSSProperties
+                        }
+                      >
+                        {renderLessonDragOverlay()}
+                      </DragOverlay>,
+                      document.body
+                    )}
+                </DndContext>
+              </div>
+            </div>
+          )}
+
+          {/* Add Lesson Form */}
+          {isAddingLesson && (
+            <div className="mb-4">
+              <AddLessonForm
+                onAdd={handleAddLesson}
+                onCancel={() => setIsAddingLesson(false)}
+              />
+            </div>
+          )}
+
+          {/* Add Lesson Button */}
+          {!isAddingLesson && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsAddingLesson(true)}
+              className="w-full rounded-xl border-2 border-dashed bg-background/30 backdrop-blur-sm transition-all duration-200 hover:border-primary hover:bg-background/50"
+            >
+              <Plus size={16} className="mr-2" />
+              Add Lesson
+            </Button>
+          )}
+
+          {/* Empty State */}
+          {lessons.length === 0 && !isAddingLesson && (
+            <div className="py-6 text-center">
+              <BookOpen
+                size={24}
+                className="mx-auto mb-2 text-muted-foreground"
+              />
+              <p className="text-muted-foreground text-sm">
+                No lessons in this chapter yet
+              </p>
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 };
 
-export default ChapterCard; 
+export default ChapterCard;

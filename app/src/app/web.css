@@ -66,6 +66,145 @@
   }
 }
 
+/* ============================================= */
+/* DND-KIT COMPATIBILITY & COURSE FORM STYLES */
+/* ============================================= */
+
+/* Line clamp utilities */
+.line-clamp-1 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.line-clamp-2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.line-clamp-3 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Fix for @dnd-kit DragOverlay positioning issues */
+/* This ensures the drag overlay follows the cursor correctly */
+[data-dnd-context] {
+  /* Create proper stacking context for DND */
+  position: relative;
+  z-index: auto;
+}
+
+/* DragOverlay positioning fix - CRITICAL */
+[data-overlay] {
+  /* Force overlay to follow cursor properly */
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  pointer-events: none !important;
+  z-index: 9999 !important;
+
+  /* Prevent backdrop-filter interference */
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+
+  /* Ensure proper transform origin */
+  transform-origin: 0 0 !important;
+
+  /* Prevent any inherited transforms */
+  transform: var(--dnd-kit-transform) !important;
+}
+
+/* Fix for draggable items to prevent background inheritance */
+[data-dnd-sortable-item] {
+  /* Prevent background inheritance issue in Chromium browsers */
+  position: relative;
+  z-index: 1;
+
+  /* Alternative fix using minimal transform */
+  transform: translate3d(0, 0, 0);
+}
+
+/* Improve drag and drop visual feedback */
+[data-dnd-kit-dragging="true"] {
+  cursor: grabbing !important;
+}
+
+/* Reset any backdrop filters during drag to prevent positioning issues */
+.dnd-active * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Smooth transitions for all drag operations */
+.dnd-sortable-item {
+  transition: transform 200ms ease, opacity 200ms ease;
+  /* Ensure proper stacking */
+  position: relative;
+  z-index: auto;
+}
+
+.dnd-sortable-item:hover {
+  transform: translateY(-1px);
+}
+
+/* Ensure backdrop filters don't interfere with DragOverlay positioning */
+.backdrop--blur__safari:has([data-overlay]),
+.backdrop--blur__safari [data-overlay] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.radial--blur:has([data-overlay]),
+.radial--blur [data-overlay] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+
+/* Prevent backdrop filters from creating stacking contexts during DND */
+.dnd-active .backdrop--blur__safari,
+.dnd-active .radial--blur {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+
+/* Custom scrollbar for better UX */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Improve focus states for better accessibility */
+.focus-ring:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* ============================================= */
+/* END: DND-KIT COMPATIBILITY & COURSE FORM STYLES */
+/* ============================================= */
+
 .swiper-autoheight .swiper-slide {
   height: 100% !important;
 }
@@ -140,89 +279,4 @@
   .content-scrollbar:hover::-webkit-scrollbar-thumb {
     background-color: rgba(100, 100, 100, 0.2);
   }
-}
-
-/* Base styles for sortable items */
-.sortable-item {
-  transition: transform 250ms ease;
-  will-change: transform;
-  transform-origin: center center;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  -webkit-font-smoothing: subpixel-antialiased;
-}
-
-/* Global styles for drag-and-drop enhancements */
-.is-dragging .chapter-container:not([data-is-dragging]) {
-  transition: transform 250ms ease;
-}
-
-/* Drag overlay item styling */
-.drag-overlay-item {
-  width: 100%;
-  max-width: 100%;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 150ms ease;
-  will-change: transform, opacity;
-  transform-origin: center center;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  -webkit-font-smoothing: subpixel-antialiased;
-}
-
-/* Improved drop animation */
-.is-drop-animating .sortable-item {
-  transition: transform 250ms cubic-bezier(0.2, 1, 0.1, 1) !important;
-}
-
-.is-drop-animating .chapter-container,
-.is-drop-animating .lesson-container {
-  transition: transform 250ms cubic-bezier(0.2, 1, 0.1, 1), opacity 200ms ease !important;
-  transform-style: preserve-3d;
-}
-
-.is-drop-animating .drag-overlay-item {
-  opacity: 0;
-  transition: opacity 100ms ease-out;
-}
-
-/* Prevent flickering by stabilizing elements during transitions */
-.is-dragging .chapter-container,
-.is-dragging .lesson-container,
-.is-drop-animating .chapter-container,
-.is-drop-animating .lesson-container {
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  perspective: 1000px;
-  -webkit-perspective: 1000px;
-}
-
-/* Dragging state styles */
-[data-is-dragging="true"] {
-  position: relative;
-  z-index: 10;
-}
-
-[data-is-dragging="true"]::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(110, 47, 220, 0.08);
-  border: 2px dashed rgba(110, 47, 220, 0.3);
-  border-radius: 8px;
-  pointer-events: none;
-  z-index: 5;
-}
-
-.drop-target::after {
-  display: none;
-}
-
-.is-dragging .chapter-container [data-is-over] {
-  pointer-events: none;
 }

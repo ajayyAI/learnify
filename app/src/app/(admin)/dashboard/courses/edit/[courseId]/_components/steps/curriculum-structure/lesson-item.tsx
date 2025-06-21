@@ -1,44 +1,81 @@
 'use client';
 
-import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { 
-  Edit2, 
-  Trash2, 
-  GripVertical,
-  Play,
+import {
+  CheckSquare,
+  Edit2,
+  Eye,
   FileText,
+  GripVertical,
   HelpCircle,
-  CheckSquare
+  Play,
+  Trash2,
 } from 'lucide-react';
-import type { Lesson } from '../../../store/course-form-store';
+import type { Lesson } from '../../schema';
 
 interface LessonItemProps {
   lesson: Lesson;
-  onUpdate: (updates: Partial<Lesson>) => void;
+  lessonIndex: number;
+  chapterIndex: number;
+  onEdit: () => void;
   onDelete: () => void;
 }
 
+const getContentTypeIcon = (type: string) => {
+  switch (type) {
+    case 'VIDEO':
+      return Play;
+    case 'DOCUMENT':
+      return FileText;
+    case 'QUIZ':
+      return HelpCircle;
+    case 'ASSIGNMENT':
+      return CheckSquare;
+    default:
+      return FileText;
+  }
+};
+
+const getContentTypeBadge = (type: string) => {
+  switch (type) {
+    case 'VIDEO':
+      return 'Video';
+    case 'DOCUMENT':
+      return 'Document';
+    case 'QUIZ':
+      return 'Quiz';
+    case 'ASSIGNMENT':
+      return 'Assignment';
+    default:
+      return 'Content';
+  }
+};
+
+const getContentTypeColor = (type: string) => {
+  switch (type) {
+    case 'VIDEO':
+      return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300';
+    case 'DOCUMENT':
+      return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300';
+    case 'QUIZ':
+      return 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300';
+    case 'ASSIGNMENT':
+      return 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300';
+    default:
+      return 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-300';
+  }
+};
+
 const LessonItem: React.FC<LessonItemProps> = ({
   lesson,
-  onUpdate,
+  lessonIndex,
+  chapterIndex,
+  onEdit,
   onDelete,
 }) => {
-  const [isEditing, setIsEditing] = useState(false);
-  const [editData, setEditData] = useState({
-    title: lesson.title,
-    description: lesson.description,
-    contentType: lesson.contentType,
-    isFreePreview: lesson.isFreePreview,
-  });
-
   const {
     attributes,
     listeners,
@@ -46,93 +83,12 @@ const LessonItem: React.FC<LessonItemProps> = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: lesson.id });
+  } = useSortable({ id: `lesson-${chapterIndex}-${lessonIndex}` });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
-
-  const handleEdit = () => {
-    setIsEditing(true);
-    setEditData({
-      title: lesson.title,
-      description: lesson.description,
-      contentType: lesson.contentType,
-      isFreePreview: lesson.isFreePreview,
-    });
-  };
-
-  const handleSave = () => {
-    if (editData.title.trim()) {
-      onUpdate(editData);
-      setIsEditing(false);
-    }
-  };
-
-  const handleCancel = () => {
-    setIsEditing(false);
-    setEditData({
-      title: lesson.title,
-      description: lesson.description,
-      contentType: lesson.contentType,
-      isFreePreview: lesson.isFreePreview,
-    });
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSave();
-    } else if (e.key === 'Escape') {
-      handleCancel();
-    }
-  };
-
-  const getContentTypeIcon = (type: string) => {
-    switch (type) {
-      case 'VIDEO':
-        return Play;
-      case 'DOCUMENT':
-        return FileText;
-      case 'QUIZ':
-        return HelpCircle;
-      case 'ASSIGNMENT':
-        return CheckSquare;
-      default:
-        return FileText;
-    }
-  };
-
-  const getContentTypeBadge = (type: string) => {
-    switch (type) {
-      case 'VIDEO':
-        return 'Video';
-      case 'DOCUMENT':
-        return 'Document';
-      case 'QUIZ':
-        return 'Quiz';
-      case 'ASSIGNMENT':
-        return 'Assignment';
-      default:
-        return 'Content';
-    }
-  };
-
-  const getContentTypeColor = (type: string) => {
-    switch (type) {
-      case 'VIDEO':
-        return 'bg-blue-100 text-blue-700';
-      case 'DOCUMENT':
-        return 'bg-green-100 text-green-700';
-      case 'QUIZ':
-        return 'bg-yellow-100 text-yellow-700';
-      case 'ASSIGNMENT':
-        return 'bg-purple-100 text-purple-700';
-      default:
-        return 'bg-gray-100 text-gray-700';
-    }
+    opacity: isDragging ? 0.8 : 1,
   };
 
   const ContentIcon = getContentTypeIcon(lesson.contentType);
@@ -141,145 +97,92 @@ const LessonItem: React.FC<LessonItemProps> = ({
     <div
       ref={setNodeRef}
       style={style}
+      data-dnd-sortable-item="lesson"
       className={cn(
-        'bg-background border rounded-lg p-3 transition-all duration-200',
-        isDragging ? 'shadow-lg' : 'hover:border-primary/50'
+        'rounded-xl border-2 bg-background/50 p-3 backdrop-blur-sm transition-all duration-200',
+        isDragging
+          ? 'rotate-2 scale-105 border-primary shadow-2xl'
+          : 'hover:border-primary/50 hover:shadow-md'
       )}
     >
-      {isEditing ? (
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Input
-              value={editData.title}
-              onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-              onKeyDown={handleKeyPress}
-              placeholder="Lesson title"
-              autoFocus
-            />
-            <Select
-              value={editData.contentType}
-              onValueChange={(value: 'VIDEO' | 'DOCUMENT' | 'QUIZ' | 'ASSIGNMENT') => 
-                setEditData({ ...editData, contentType: value })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="VIDEO">Video</SelectItem>
-                <SelectItem value="DOCUMENT">Document</SelectItem>
-                <SelectItem value="QUIZ">Quiz</SelectItem>
-                <SelectItem value="ASSIGNMENT">Assignment</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <Textarea
-            value={editData.description}
-            onChange={(e) => setEditData({ ...editData, description: e.target.value })}
-            onKeyDown={handleKeyPress}
-            placeholder="Lesson description"
-            rows={2}
-            className="resize-none"
-          />
+      <div className="flex items-start justify-between">
+        <div className="flex flex-1 items-start space-x-3">
+          {/* Drag Handle */}
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            className={cn(
+              'mt-1 cursor-grab rounded p-1 transition-all duration-200 hover:bg-background/50 active:cursor-grabbing',
+              isDragging && 'cursor-grabbing'
+            )}
+          >
+            <GripVertical size={14} className="text-muted-foreground" />
+          </button>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id={`free-preview-${lesson.id}`}
-                checked={editData.isFreePreview}
-                onCheckedChange={(checked) => 
-                  setEditData({ ...editData, isFreePreview: checked as boolean })
-                }
+          {/* Lesson Content */}
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center space-x-2">
+              <ContentIcon
+                size={14}
+                className="flex-shrink-0 text-muted-foreground"
               />
-              <label htmlFor={`free-preview-${lesson.id}`} className="text-sm text-muted-foreground">
-                Free preview
-              </label>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Button size="sm" onClick={handleSave}>
-                Save
-              </Button>
-              <Button size="sm" variant="outline" onClick={handleCancel}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="flex items-start justify-between">
-          <div className="flex items-start space-x-3 flex-1">
-            {/* Drag Handle */}
-            <button
-              {...attributes}
-              {...listeners}
-              className="mt-1 p-1 rounded hover:bg-muted transition-colors cursor-grab active:cursor-grabbing"
-            >
-              <GripVertical size={14} className="text-muted-foreground" />
-            </button>
-
-            {/* Lesson Content */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center space-x-2 mb-1">
-                <ContentIcon size={14} className="text-muted-foreground" />
-                <h4 className="font-medium text-foreground">
-                  {lesson.title}
-                </h4>
-                <span className={cn(
-                  'text-xs px-2 py-1 rounded',
+              <h4 className="truncate font-medium text-foreground">
+                {lesson.title}
+              </h4>
+              <span
+                className={cn(
+                  'flex-shrink-0 rounded-full px-3 py-1 font-medium text-xs backdrop-blur-sm',
                   getContentTypeColor(lesson.contentType)
-                )}>
-                  {getContentTypeBadge(lesson.contentType)}
+                )}
+              >
+                {lesson.contentType.toLowerCase()}
+              </span>
+              {lesson.isFreePreview && (
+                <span className="flex flex-shrink-0 items-center rounded-full bg-green-100 px-3 py-1 font-medium text-green-700 text-xs backdrop-blur-sm dark:bg-green-900/20 dark:text-green-300">
+                  <Eye size={10} className="mr-1" />
+                  Free
                 </span>
-                {lesson.isFreePreview && (
-                  <span className="text-xs px-2 py-1 rounded bg-green-100 text-green-700">
-                    Free
-                  </span>
-                )}
-              </div>
-              
-              {lesson.description && (
-                <p className="text-muted-foreground text-sm mb-2">
-                  {lesson.description}
-                </p>
               )}
-              
-              <div className="flex items-center space-x-3 text-xs text-muted-foreground">
-                <span>Lesson {lesson.order}</span>
-                {lesson.duration && (
-                  <span>{lesson.duration}</span>
-                )}
-                {lesson.content && (
-                  <span className="text-green-600">Uploaded</span>
-                )}
-              </div>
+            </div>
+            {lesson.description && (
+              <p className="mb-2 line-clamp-2 text-muted-foreground text-sm">
+                {lesson.description}
+              </p>
+            )}
+            <div className="flex items-center space-x-3 text-muted-foreground text-xs">
+              <span>Lesson {lesson.order}</span>
+              {lesson.duration && <span>{lesson.duration}</span>}
             </div>
           </div>
-
-          {/* Lesson Actions */}
-          <div className="flex items-center space-x-1 ml-4">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={handleEdit}
-              className="h-8 w-8 p-0"
-            >
-              <Edit2 size={14} />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={onDelete}
-              className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-            >
-              <Trash2 size={14} />
-            </Button>
-          </div>
         </div>
-      )}
+
+        {/* Lesson Actions */}
+        <div className="ml-4 flex flex-shrink-0 items-center space-x-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={onEdit}
+            className="h-7 w-7 rounded-lg p-0 transition-all duration-200 hover:bg-background/50"
+            title="Edit lesson"
+          >
+            <Edit2 size={12} />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={onDelete}
+            className="h-7 w-7 rounded-lg p-0 text-destructive transition-all duration-200 hover:bg-destructive/10 hover:text-destructive"
+            title="Delete lesson"
+          >
+            <Trash2 size={12} />
+          </Button>
+        </div>
+      </div>
     </div>
   );
 };
 
-export default LessonItem; 
+export default LessonItem;
