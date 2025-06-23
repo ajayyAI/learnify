@@ -1,7 +1,6 @@
 'use client';
 
 import { Form } from '@/components/ui/form';
-import { toast } from '@/hooks/use-toast';
 import { CourseService } from '@/services/course-service';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -24,6 +23,7 @@ import FinalReviewStep from '../../steps/final-review';
 import InstructorStep from '../../steps/instructor-details';
 import PricingAccessStep from '../../steps/pricing-access';
 
+import { toast } from '@/components/ui/sonner';
 import { FormStepWrapper } from './error-boundary';
 import { CourseFormProvider, WIZARD_STEPS } from './form-context';
 
@@ -112,26 +112,12 @@ export function CourseEditLayoutClient({
         const data = await CourseService.getCourse(courseId);
         if (data) {
           form.reset(data);
-          toast({
-            title: 'Course Loaded',
-            description: 'Course data has been loaded successfully.',
-          });
-        } else {
-          toast({
-            title: 'New Course',
-            description: 'Starting with a new course template.',
-          });
         }
       } catch (error) {
         const errorMessage =
           'Failed to load course data. Starting with a blank template.';
         console.error(errorMessage, error);
         setError(errorMessage);
-        toast({
-          title: 'Loading Error',
-          description: errorMessage,
-          variant: 'destructive',
-        });
       } finally {
         setIsFormLoaded(true);
         setIsLoading(false);
@@ -170,11 +156,7 @@ export function CourseEditLayoutClient({
     }
 
     setError(errorMessage);
-    toast({
-      title: 'Error',
-      description: errorMessage,
-      variant: 'destructive',
-    });
+    toast.error(errorMessage);
   };
 
   // Handle form submission (save draft)
@@ -188,10 +170,7 @@ export function CourseEditLayoutClient({
       const success = await CourseService.saveCourse(courseId, data);
 
       if (success) {
-        toast({
-          title: 'Success',
-          description: 'Course saved as draft successfully.',
-        });
+        toast.success('Course saved as draft successfully.');
 
         // Clear unsaved changes flag and persisted form data after successful save
         setHasUnsavedChanges(false);
@@ -219,11 +198,9 @@ export function CourseEditLayoutClient({
       const success = await CourseService.publishCourse(courseId, data);
 
       if (success) {
-        toast({
-          title: 'Success',
-          description:
-            "Course published successfully! It's now live for students.",
-        });
+        toast.success(
+          "Course published successfully! It's now live for students."
+        );
 
         // Clear unsaved changes flag and persisted form data after successful publish
         setHasUnsavedChanges(false);

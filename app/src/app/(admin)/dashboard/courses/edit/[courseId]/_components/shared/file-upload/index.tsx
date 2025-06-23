@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { toast } from '@/hooks/use-toast';
+import { toast } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
 import {
   AlertCircle,
@@ -137,30 +137,16 @@ export const FileUpload: React.FC<FileUploadProps> = ({
       // Validate file
       const validationError = validateFile(file, maxSize, accept);
       if (validationError) {
-        toast({
-          title: 'File validation error',
-          description: `${file.name}: ${validationError}`,
-          variant: 'destructive',
-        });
+        toast.error(`${file.name}: ${validationError}`);
         continue;
       }
 
       // Check file limit
       if (!multiple && files.length + newFiles.length >= 1) {
-        toast({
-          title: 'File limit exceeded',
-          description: 'Only one file is allowed',
-          variant: 'destructive',
-        });
         break;
       }
 
       if (files.length + newFiles.length >= maxFiles) {
-        toast({
-          title: 'File limit exceeded',
-          description: `Maximum ${maxFiles} files allowed`,
-          variant: 'destructive',
-        });
         break;
       }
 
@@ -210,11 +196,6 @@ export const FileUpload: React.FC<FileUploadProps> = ({
             : f
         )
       );
-
-      toast({
-        title: 'Upload successful',
-        description: `${uploadedFile.file.name} uploaded successfully`,
-      });
     } catch (error) {
       // Update status to error
       updateFiles((files: UploadedFile[]) =>
@@ -228,12 +209,6 @@ export const FileUpload: React.FC<FileUploadProps> = ({
             : f
         )
       );
-
-      toast({
-        title: 'Upload failed',
-        description: `Failed to upload ${uploadedFile.file.name}`,
-        variant: 'destructive',
-      });
     }
   };
 

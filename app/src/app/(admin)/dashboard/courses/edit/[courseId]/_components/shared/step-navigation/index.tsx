@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { toast } from '@/hooks/use-toast';
+import { toast } from '@/components/ui/sonner';
 import { ArrowLeft, ArrowRight, Save, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type React from 'react';
@@ -81,11 +81,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
     }
 
     if (!isValid) {
-      toast({
-        title: 'Validation Error',
-        description: 'Please complete all required fields before proceeding.',
-        variant: 'destructive',
-      });
+      toast.error('Please complete all required fields before proceeding.');
       return;
     }
 
@@ -119,11 +115,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
       const data = form.getValues();
       await onPublish(data);
     } else {
-      toast({
-        title: 'Validation Error',
-        description: 'Please fix all errors before publishing.',
-        variant: 'destructive',
-      });
+      toast.error('Please fix all errors before publishing.');
     }
   };
 

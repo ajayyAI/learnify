@@ -1,8 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { useCourseById } from '@/hooks/course';
-import { toast } from '@/hooks/use-toast';
 import { AlertCircle, Check, CheckCircle, Globe, Save, X } from 'lucide-react';
 import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
@@ -82,26 +82,15 @@ const PublishingSidebar: React.FC = () => {
       // Simply save the current state without validation
       console.log('Saving draft...', data);
       // This would typically call an API to save the draft
-      toast({
-        title: 'Draft Saved',
-        description: 'Your course has been saved as a draft.',
-      });
+      toast.success('Your course has been saved as a draft.');
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to save draft. Please try again.',
-        variant: 'destructive',
-      });
+      toast.error('Failed to save draft. Please try again.');
     }
   };
 
   const handlePublish = async () => {
     if (!criticalSectionsComplete) {
-      toast({
-        title: 'Validation Error',
-        description: 'Please complete all required sections before publishing.',
-        variant: 'destructive',
-      });
+      toast.error('Please complete all required sections before publishing.');
       return;
     }
 
@@ -112,24 +101,14 @@ const PublishingSidebar: React.FC = () => {
         const data = form.getValues();
         console.log('Publishing course...', data);
         // This would typically call an API to publish the course
-        toast({
-          title: 'Course Published',
-          description:
-            "Your course has been published successfully! It's now live for students.",
-        });
+        toast.success(
+          "Your course has been published successfully! It's now live for students."
+        );
       } else {
-        toast({
-          title: 'Validation Error',
-          description: 'Please fix all errors before publishing.',
-          variant: 'destructive',
-        });
+        toast.error('Please fix all errors before publishing.');
       }
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to publish course. Please try again.',
-        variant: 'destructive',
-      });
+      toast.error('Failed to publish course. Please try again.');
     }
   };
 
