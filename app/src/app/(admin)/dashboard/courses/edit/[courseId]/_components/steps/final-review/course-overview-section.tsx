@@ -1,0 +1,110 @@
+'use client';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Edit, FileText, Info } from 'lucide-react';
+import Image from 'next/image';
+import type React from 'react';
+import { useCourseForm } from '../../shared/course-edit/form-context';
+import FormSection from '../../shared/form-section';
+
+const CourseOverviewSection: React.FC = () => {
+  const { form, navigateToStep } = useCourseForm();
+  const formData = form.getValues();
+
+  const handleEditSection = () => {
+    navigateToStep('course-info');
+  };
+
+  return (
+    <FormSection
+      title="Course Overview"
+      description="Review your course information and details"
+      icon={<Info size={20} />}
+      className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleEditSection}
+          className="rounded-xl border-2 bg-background/30 backdrop-blur-sm transition-all duration-200 hover:border-primary hover:bg-background/50"
+        >
+          <Edit size={14} className="mr-1" />
+          Edit
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-6 md:flex-row">
+        <div className="w-full md:w-1/3">
+          <div className="relative aspect-video overflow-hidden rounded-xl bg-background/30 backdrop-blur-sm">
+            {formData.courseInfo.thumbnail ? (
+              <Image
+                src={formData.courseInfo.thumbnail}
+                alt={formData.courseInfo.title}
+                fill
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center">
+                <FileText size={48} className="text-muted-foreground" />
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="w-full space-y-4 md:w-2/3">
+          <h3 className="font-semibold text-foreground text-lg">
+            {formData.courseInfo.title || 'Course Title'}
+          </h3>
+          <p className="text-muted-foreground">
+            {formData.courseInfo.subtitle || 'Course Subtitle'}
+          </p>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-muted-foreground text-sm">Category</p>
+              <p className="text-foreground capitalize">
+                {formData.courseInfo.category || 'Not set'}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground text-sm">Level</p>
+              <p className="text-foreground capitalize">
+                {formData.courseInfo.level || 'Not set'}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground text-sm">Language</p>
+              <p className="text-foreground capitalize">
+                {formData.courseInfo.language === 'en'
+                  ? 'English'
+                  : formData.courseInfo.language || 'Not set'}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground text-sm">Duration</p>
+              <p className="text-foreground">
+                {formData.pricing.estimatedDuration}{' '}
+                {formData.pricing.durationUnit}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {formData.courseInfo.tags.map((tag, index) => (
+              <Badge
+                key={index}
+                className="rounded-full bg-primary/10 px-3 py-1 text-primary backdrop-blur-sm"
+              >
+                {tag}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      </div>
+    </FormSection>
+  );
+};
+
+export default CourseOverviewSection;

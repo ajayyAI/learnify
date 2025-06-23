@@ -33,7 +33,7 @@ export const WIZARD_STEPS: WizardStep[] = [
     key: 'content-upload',
     label: 'Content',
     description: 'Upload course materials',
-    path: '?step=upload-content',
+    path: '?step=content-upload',
     icon: 'UploadCloud',
   },
   {

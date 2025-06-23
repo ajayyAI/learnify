@@ -76,6 +76,8 @@ export const courseInfoSchema = z.object({
     })
     .default([]),
   thumbnail: z.any().optional(),
+  promoVideo: z.any().optional(),
+  promoVideoPreview: z.string().optional(),
 });
 
 export type CourseInfo = z.infer<typeof courseInfoSchema>;
@@ -107,23 +109,60 @@ export const curriculumSchema = z.object({
 
 export type Curriculum = z.infer<typeof curriculumSchema>;
 
+// Lesson resource schema
+const lessonResourceSchema = z
+  .object({
+    type: z.enum(['INTERNAL', 'EXTERNAL']).default('INTERNAL'),
+    title: z.string().min(1, 'Resource title is required'),
+    file: z.any().optional(),
+    url: z.string().url().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.type === 'INTERNAL') {
+        return data.file !== null && data.file !== undefined;
+      } else {
+        return data.url && data.url.trim() !== '';
+      }
+    },
+    {
+      message: 'Please provide either a file or URL based on the resource type',
+    }
+  );
+
 // Content upload schema
 export const contentUploadSchema = z.object({
-  promoVideo: z.any().optional(),
-  promoVideoPreview: z.string().optional(),
   resources: z.array(z.any()).default([]),
   lessonContents: z.record(z.any()).default({}),
+  lessonResources: z.record(z.array(lessonResourceSchema)).default({}),
 });
 
 export type ContentUpload = z.infer<typeof contentUploadSchema>;
 
-// Instructor schema
+// Instructor schema - updated to work with the actual instructor management functionality
 export const instructorSchema = z.object({
-  primaryInstructor: z.string().min(1, 'Primary instructor is required'),
-  collaborators: z.array(z.string()).default([]),
-  instructorBio: z.string().min(50, 'Bio must be at least 50 characters'),
-  credentials: z.array(z.string()).default([]),
-  socialLinks: z.record(z.string()).default({}),
+  // This will hold the course instructors data that gets managed via the UI
+  instructors: z
+    .array(
+      z.object({
+        instructorId: z.string(),
+        status: z.enum(['INVITED', 'ACCEPTED', 'DECLINED', 'REMOVED']),
+        acceptedAt: z.string().optional().nullable(),
+        isFeatured: z.boolean().optional(),
+        displayOrder: z.number().optional(),
+        instructor: z.object({
+          id: z.string(),
+          name: z.string(),
+          email: z.string(),
+          image: z.string().optional().nullable(),
+          bio: z.string().optional().nullable(),
+          headline: z.string().optional().nullable(),
+          socialLinks: z.record(z.string()).optional(),
+          website: z.string().optional().nullable(),
+        }),
+      })
+    )
+    .default([]),
 });
 
 export type Instructor = z.infer<typeof instructorSchema>;
@@ -195,6 +234,8 @@ export const getDefaultCourseFormValues = (): CourseFormData => ({
     learningObjectives: ['', '', ''],
     prerequisites: [],
     thumbnail: undefined,
+    promoVideo: undefined,
+    promoVideoPreview: undefined,
   },
   pricing: {
     basePrice: 0,
@@ -214,17 +255,12 @@ export const getDefaultCourseFormValues = (): CourseFormData => ({
     chapters: [],
   },
   content: {
-    promoVideo: undefined,
-    promoVideoPreview: undefined,
     resources: [],
     lessonContents: {},
+    lessonResources: {},
   },
   instructor: {
-    primaryInstructor: '',
-    collaborators: [],
-    instructorBio: '',
-    credentials: [],
-    socialLinks: {},
+    instructors: [],
   },
   publish: {
     publishDate: undefined,

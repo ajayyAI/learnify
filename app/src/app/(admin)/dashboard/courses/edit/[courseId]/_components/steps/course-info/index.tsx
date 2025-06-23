@@ -9,6 +9,7 @@ import CourseTagsInput from './course-tag-input';
 import CourseThumbnailUpload from './course-thumbnail-upload';
 import LearningObjectives from './learning-objectives';
 import Prerequisites from './prerequisites';
+import PromotionalVideoUpload from './promotional-video-upload';
 
 const CourseInfoStep = () => {
   const { form } = useCourseForm();
@@ -51,8 +52,9 @@ const CourseInfoStep = () => {
         </div>
 
         <div className="lg:col-span-1">
-          <div className="sticky top-24 h-fit">
+          <div className="sticky top-24 h-fit space-y-6">
             <CourseThumbnailUpload />
+            <PromotionalVideoUpload />
           </div>
         </div>
       </div>
