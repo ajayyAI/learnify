@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AdminModule } from './admin/admin.module';
 import { AssetModule } from './assets/asset.module';
 import { AuthModule } from './auth/auth.module';
 import { CertificateModule } from './certificate/certificate.module';
@@ -28,6 +29,7 @@ const FEATURE_MODULES = [
   WebhookModule,
   CertificateModule,
   SupportModule,
+  AdminModule,
 ];
 
 @Module({
