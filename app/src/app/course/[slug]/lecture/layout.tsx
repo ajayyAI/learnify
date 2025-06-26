@@ -68,33 +68,32 @@ export default async function LectureLayout({
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';
 
-  // Prefetch course structure for faster navigation
-  await queryClient.prefetchQuery({
-    queryKey: COURSE_WATCHING_KEYS.structure(slug),
-    queryFn: async () => {
-      const res = await getCourseStructure(slug, {
-        headers: { Cookie: cookie },
-      });
-      if (!res.success || !res.data) {
-        throw new Error(res.error || 'Failed to fetch course structure');
-      }
-      return res.data;
-    },
-  });
-
-  // Prefetch course description for faster loading
-  await queryClient.prefetchQuery({
-    queryKey: COURSE_WATCHING_KEYS.details(slug),
-    queryFn: async () => {
-      const res = await getCourseDetails(slug, {
-        headers: { Cookie: cookie },
-      });
-      if (!res.success || !res.data) {
-        throw new Error(res.error || 'Failed to fetch course details');
-      }
-      return res.data;
-    },
-  });
+  await Promise.all([
+    queryClient.prefetchQuery({
+      queryKey: COURSE_WATCHING_KEYS.structure(slug),
+      queryFn: async () => {
+        const res = await getCourseStructure(slug, {
+          headers: { Cookie: cookie },
+        });
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'Failed to fetch course structure');
+        }
+        return res.data;
+      },
+    }),
+    queryClient.prefetchQuery({
+      queryKey: COURSE_WATCHING_KEYS.details(slug),
+      queryFn: async () => {
+        const res = await getCourseDetails(slug, {
+          headers: { Cookie: cookie },
+        });
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'Failed to fetch course details');
+        }
+        return res.data;
+      },
+    }),
+  ]);
 
   // Get course details and structure for the nav bar
   const courseDetails = queryClient.getQueryData(
