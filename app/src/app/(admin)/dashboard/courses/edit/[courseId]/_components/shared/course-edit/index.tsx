@@ -25,16 +25,10 @@ import InstructorStep from '../../steps/instructor-details';
 import PricingAccessStep from '../../steps/pricing-access';
 
 import { toast } from '@/components/ui/sonner';
-import { FormStepWrapper } from './error-boundary';
+import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
+import { safeTransformCourseResponse } from '../../utils/course-transformation';
+import { CourseEditErrorBoundary, FormStepWrapper } from './error-boundary';
 import { CourseFormProvider, WIZARD_STEPS } from './form-context';
-
-const useAdminCourse = (_courseId: string) => {
-  return {
-    data: null, // Replace with actual course data
-    isLoading: false,
-    error: null,
-  };
-};
 
 // Main component
 export function CourseEditLayoutClient({
@@ -46,11 +40,11 @@ export function CourseEditLayoutClient({
   const searchParams = useSearchParams();
   const currentStep = searchParams.get('step') || 'course-info';
 
-  // Custom hooks
   const {
     data: courseData,
     isLoading: isCourseLoading,
     error: courseError,
+    isError,
   } = useAdminCourse(courseId);
 
   // Form persistence utilities
@@ -99,12 +93,21 @@ export function CourseEditLayoutClient({
   const [error, setError] = useState<string | null>(null);
 
   // Form setup with persistence
-  const getInitialData = () => {
+  const getInitialData = (): CourseFormData => {
     const persistedData = getPersistedData();
     if (persistedData) {
       return persistedData;
     }
-    return courseData || getDefaultCourseFormValues();
+
+    // Transform course data if available
+    if (courseData) {
+      const transformedData = safeTransformCourseResponse(courseData);
+      if (transformedData) {
+        return transformedData;
+      }
+    }
+
+    return getDefaultCourseFormValues();
   };
 
   const form = useForm<CourseFormData>({
@@ -114,7 +117,10 @@ export function CourseEditLayoutClient({
   });
 
   // Initialize save strategy AFTER form is created and with proper initial data
-  const saveStrategy = useCourseSaveStrategy(courseId, form.getValues());
+  const saveStrategy = useCourseSaveStrategy(
+    courseId,
+    getDefaultCourseFormValues()
+  );
 
   // Track form changes and notify save strategy
   useFormChangeTracker(form, {
@@ -161,25 +167,37 @@ export function CourseEditLayoutClient({
 
   // Initialize form data when course data is loaded
   useEffect(() => {
-    if (courseData && !isFormLoaded) {
-      form.reset(courseData);
-      setIsFormLoaded(true);
-    } else if (courseError && !isFormLoaded) {
+    // Don't initialize multiple times
+    if (isFormLoaded) return;
+
+    if (courseData) {
+      const transformedData = safeTransformCourseResponse(courseData);
+      if (transformedData) {
+        form.reset(transformedData);
+        setIsFormLoaded(true);
+        // Clear any previous errors
+        setError(null);
+      } else {
+        const errorMessage =
+          'Failed to transform course data. Starting with defaults.';
+        setError(errorMessage);
+        form.reset(getDefaultCourseFormValues());
+        setIsFormLoaded(true);
+      }
+    } else if (isError || courseError) {
       // Handle errors but still allow form to be used
       const errorMessage =
+        courseError?.message ||
         'Failed to load course data. Starting with a blank template.';
       setError(errorMessage);
+      form.reset(getDefaultCourseFormValues());
       setIsFormLoaded(true);
-    } else if (
-      !isCourseLoading &&
-      !courseData &&
-      !courseError &&
-      !isFormLoaded
-    ) {
-      // No data and no error - likely a new course
+    } else if (!isCourseLoading && !courseData) {
+      // No data and no error - likely a new course or data not ready yet
+      form.reset(getDefaultCourseFormValues());
       setIsFormLoaded(true);
     }
-  }, [courseData, courseError, isCourseLoading, form, isFormLoaded]);
+  }, [courseData, courseError, isError, isCourseLoading, form, isFormLoaded]);
 
   // Handle browser navigation/refresh warning
   useEffect(() => {
@@ -262,18 +280,28 @@ export function CourseEditLayoutClient({
     }
   };
 
-  // Loading state
+  // Loading state with better error handling
   if (isCourseLoading || !isFormLoaded) {
+    const loadingMessage = isCourseLoading
+      ? 'Loading course data...'
+      : 'Initializing form...';
+
     return (
       <div className="min-h-screen bg-background">
         <div className="container mx-auto max-w-7xl px-6 py-8">
           <div className="flex min-h-[400px] items-center justify-center">
             <div className="text-center">
               <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-              <h3 className="font-medium text-lg">Loading Course</h3>
-              <p className="text-muted-foreground">
-                Please wait while we load the course data...
-              </p>
+              <h3 className="font-medium text-lg">Loading Course Editor</h3>
+              <p className="text-muted-foreground">{loadingMessage}</p>
+              {error && (
+                <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+                  <p className="text-sm text-yellow-800">{error}</p>
+                  <p className="mt-1 text-xs text-yellow-600">
+                    Editor will continue loading with default values
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -282,47 +310,55 @@ export function CourseEditLayoutClient({
   }
 
   return (
-    <CourseFormProvider
-      form={form}
-      courseId={courseId}
-      currentStep={currentStep}
-      steps={WIZARD_STEPS}
-      isLoading={isCourseLoading}
-      isSaving={saveStrategy.isSaving}
-      hasUnsavedChanges={saveStrategy.hasChangedSections}
-      isFormLoaded={isFormLoaded}
-      error={error}
-      setIsLoading={() => {}} // Not used since managed by hook
-      setIsSaving={() => {}} // Not used since managed by hook
-      setHasUnsavedChanges={() => {
-        // This is managed by the save strategy now
+    <CourseEditErrorBoundary
+      onError={(error, errorInfo) => {
+        // biome-ignore lint/suspicious/noConsole: <explanation>
+        console.error('Course edit form error:', error, errorInfo);
+        setError(`Course editor error: ${error.message}`);
       }}
-      setError={setError}
-      validateCurrentStep={validateCurrentStep}
-      navigateToStep={navigateToStep}
     >
-      <div className="flex min-h-screen flex-col bg-background">
-        <WizardProgressIndicator />
-        <main className="flex-grow">
-          <Form {...form}>
-            <form className="container mx-auto max-w-7xl px-6 py-8">
-              <FormStepWrapper
-                onError={(error: Error) => handleError(error, 'render step')}
-              >
-                <div className="mb-8">{renderCurrentStep()}</div>
-              </FormStepWrapper>
-            </form>
-          </Form>
-        </main>
+      <CourseFormProvider
+        form={form}
+        courseId={courseId}
+        currentStep={currentStep}
+        steps={WIZARD_STEPS}
+        isLoading={isCourseLoading}
+        isSaving={saveStrategy.isSaving}
+        hasUnsavedChanges={saveStrategy.hasChangedSections}
+        isFormLoaded={isFormLoaded}
+        error={error}
+        setIsLoading={() => {}} // Not used since managed by hook
+        setIsSaving={() => {}} // Not used since managed by hook
+        setHasUnsavedChanges={() => {
+          // This is managed by the save strategy now
+        }}
+        setError={setError}
+        validateCurrentStep={validateCurrentStep}
+        navigateToStep={navigateToStep}
+      >
+        <div className="flex min-h-screen flex-col bg-background">
+          <WizardProgressIndicator />
+          <main className="flex-grow">
+            <Form {...form}>
+              <form className="container mx-auto max-w-7xl px-6 py-8">
+                <FormStepWrapper
+                  onError={(error: Error) => handleError(error, 'render step')}
+                >
+                  <div className="mb-8">{renderCurrentStep()}</div>
+                </FormStepWrapper>
+              </form>
+            </Form>
+          </main>
 
-        <footer className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <StepNavigation
-            hasUnsavedChanges={saveStrategy.hasChangedSections}
-            onSave={handleSave}
-            onPublish={handlePublish}
-          />
-        </footer>
-      </div>
-    </CourseFormProvider>
+          <footer className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <StepNavigation
+              hasUnsavedChanges={saveStrategy.hasChangedSections}
+              onSave={handleSave}
+              onPublish={handlePublish}
+            />
+          </footer>
+        </div>
+      </CourseFormProvider>
+    </CourseEditErrorBoundary>
   );
 }

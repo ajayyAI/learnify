@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { useCategoryName } from '@/hooks/course-form/use-category-name';
 import { Award, DollarSign, Eye, Lightbulb, Settings } from 'lucide-react';
 import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
@@ -27,6 +28,10 @@ const PricingAccessStep: React.FC = () => {
 
   const watchedPricing = form.watch('pricing');
   const watchedCourseInfo = form.watch('courseInfo');
+
+  const { categoryName: courseCategory } = useCategoryName(
+    watchedCourseInfo.category
+  );
 
   const formatPrice = (
     price: number | string | undefined,
@@ -57,10 +62,8 @@ const PricingAccessStep: React.FC = () => {
     return Math.round(((basePrice - salePrice) / basePrice) * 100);
   };
 
-  // Get course title and category from form or use defaults
   const courseTitle =
     watchedCourseInfo.title || 'Complete Web Development Bootcamp';
-  const courseCategory = watchedCourseInfo.category || 'Web Development';
 
   return (
     <div className="space-y-8">

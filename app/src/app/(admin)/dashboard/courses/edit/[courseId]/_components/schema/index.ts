@@ -166,7 +166,6 @@ export const courseInfoSchema = z.object({
     .default([]),
   thumbnail: z.any().optional(),
   promoVideo: z.any().optional(),
-  promoVideoPreview: z.string().optional(),
 });
 
 export type CourseInfo = z.infer<typeof courseInfoSchema>;
@@ -279,7 +278,6 @@ export const getDefaultCourseFormValues = (): CourseFormData => ({
     prerequisites: [],
     thumbnail: undefined,
     promoVideo: undefined,
-    promoVideoPreview: undefined,
   },
   pricing: {
     basePrice: 0,
