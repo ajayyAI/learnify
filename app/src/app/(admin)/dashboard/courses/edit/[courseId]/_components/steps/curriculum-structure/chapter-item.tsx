@@ -57,13 +57,16 @@ const ChapterItem: React.FC<ChapterItemProps> = ({
 
   const handleAddLesson = useCallback(
     (lessonData: Partial<Lesson>) => {
-      const newLesson = {
+      const newLesson: Lesson = {
         id: `lesson-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         title: lessonData.title || 'New Lesson',
         description: lessonData.description || '',
         contentType: lessonData.contentType || 'VIDEO',
         isFreePreview: lessonData.isFreePreview || false,
         order: lessonFields.length + 1,
+        resources: [],
+        duration: undefined,
+        content: undefined,
       };
       appendLesson(newLesson);
     },

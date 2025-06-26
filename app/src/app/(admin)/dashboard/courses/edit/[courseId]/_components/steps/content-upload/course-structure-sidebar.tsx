@@ -19,7 +19,6 @@ import FormSection from '../../shared/form-section';
 
 interface CourseStructureSidebarProps {
   chapters: Chapter[];
-  lessonContents: Record<string, File | string>;
   expandedChapters: Set<string>;
   selectedLesson: Lesson | null;
   uploadProgress: Record<string, number>;
@@ -38,7 +37,6 @@ const formatFileSize = (bytes: number) => {
 
 export const CourseStructureSidebar: React.FC<CourseStructureSidebarProps> = ({
   chapters,
-  lessonContents,
   expandedChapters,
   selectedLesson,
   uploadProgress,
@@ -55,7 +53,7 @@ export const CourseStructureSidebar: React.FC<CourseStructureSidebarProps> = ({
     const total = allVideoLessons.length;
     const uploaded = allVideoLessons.filter((lesson) => {
       const lessonId = lesson.id || `lesson-${allVideoLessons.indexOf(lesson)}`;
-      return lessonContents[lessonId];
+      return uploadProgress[lessonId] !== undefined;
     }).length;
     return { total, uploaded };
   };
@@ -117,12 +115,7 @@ export const CourseStructureSidebar: React.FC<CourseStructureSidebarProps> = ({
                     const lessonId =
                       lesson.id || `lesson-${chapterIndex}-${lessonIndex}`;
                     const isSelected = selectedLesson?.id === lesson.id;
-                    const isUploaded =
-                      lesson.contentType === 'DOCUMENT'
-                        ? !!lessonContents[lessonId] &&
-                          typeof lessonContents[lessonId] === 'string' &&
-                          lessonContents[lessonId].trim() !== ''
-                        : !!lessonContents[lessonId];
+                    const isUploaded = uploadProgress[lessonId] !== undefined;
                     const isUploading = uploadProgress[lessonId] !== undefined;
 
                     return (
@@ -175,11 +168,6 @@ export const CourseStructureSidebar: React.FC<CourseStructureSidebarProps> = ({
                               ? 'Video'
                               : 'Article'}
                             {lesson.duration && ` • ${lesson.duration}`}
-                            {isUploaded &&
-                              lesson.contentType === 'VIDEO' &&
-                              lessonContents[lessonId] &&
-                              typeof lessonContents[lessonId] === 'object' &&
-                              ` • ${formatFileSize((lessonContents[lessonId] as File).size || 0)}`}
                           </div>
                           {lesson.isFreePreview && (
                             <Badge variant="secondary" className="mt-1 text-xs">

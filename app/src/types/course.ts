@@ -34,6 +34,12 @@ export enum InstructorStatus {
   REMOVED = 'REMOVED',
 }
 
+export enum InstructorRole {
+  LEAD = 'LEAD',
+  CO_INSTRUCTOR = 'CO_INSTRUCTOR',
+  TEACHING_ASSISTANT = 'TEACHING_ASSISTANT',
+}
+
 export enum PublishStatus {
   DRAFT = 'DRAFT',
   PUBLISHED = 'PUBLISHED',

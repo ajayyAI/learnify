@@ -219,6 +219,7 @@ const PricingAccessStep: React.FC = () => {
                                   placeholder="0.00"
                                   className="rounded-xl border-2 bg-background/50 backdrop-blur-sm transition-all duration-200 focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20"
                                   {...field}
+                                  value={field.value ?? ''}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -241,6 +242,7 @@ const PricingAccessStep: React.FC = () => {
                                     disabled={true}
                                     className="cursor-not-allowed rounded-xl border-2 bg-background/30 opacity-50 backdrop-blur-sm"
                                     {...field}
+                                    value={field.value ?? ''}
                                   />
                                 </FormControl>
                                 <p className="mt-1 text-muted-foreground text-xs">
@@ -265,6 +267,7 @@ const PricingAccessStep: React.FC = () => {
                                     disabled={true}
                                     className="cursor-not-allowed rounded-xl border-2 bg-background/30 opacity-50 backdrop-blur-sm"
                                     {...field}
+                                    value={field.value ?? ''}
                                   />
                                 </FormControl>
                                 <p className="mt-1 text-muted-foreground text-xs">
@@ -351,91 +354,7 @@ const PricingAccessStep: React.FC = () => {
                   )}
                 />
               </div>
-
-              {/* Disabled Features */}
-              <div className="space-y-4">
-                {/* Public/Private Toggle - Disabled */}
-                <div className="flex items-center justify-between rounded-xl border-2 bg-background/30 p-4 opacity-50 backdrop-blur-sm">
-                  <div className="flex-1">
-                    <label className="font-medium text-foreground text-sm">
-                      Public Course
-                    </label>
-                    <p className="mt-1 text-muted-foreground text-xs">
-                      Make this course discoverable in course listings (Coming
-                      Soon)
-                    </p>
-                  </div>
-                  <Switch checked={true} disabled={true} />
-                </div>
-
-                {/* Enrollment Limit - Disabled */}
-                <div className="opacity-50">
-                  <FormLabel className="font-medium text-foreground">
-                    Enrollment Limit (Coming Soon)
-                  </FormLabel>
-                  <Input
-                    type="number"
-                    placeholder="Unlimited enrollment"
-                    disabled={true}
-                    className="mt-2 cursor-not-allowed rounded-xl border-2 bg-background/30 backdrop-blur-sm"
-                  />
-                  <p className="mt-1 text-muted-foreground text-xs">
-                    Currently unlimited enrollment is supported
-                  </p>
-                </div>
-              </div>
             </div>
-          </FormSection>
-
-          {/* Certificate Settings */}
-          <FormSection
-            title="Certificate Settings"
-            description="Provide completion certificates to students."
-            icon={<Award size={20} />}
-            className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
-          >
-            <FormField
-              control={form.control}
-              name="pricing.enableCertificate"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center justify-between rounded-xl border-2 bg-background/50 p-4 backdrop-blur-sm">
-                    <div className="flex-1">
-                      <FormLabel className="cursor-pointer font-medium text-foreground text-sm">
-                        Enable Certificates
-                      </FormLabel>
-                      <p className="mt-1 text-muted-foreground text-xs">
-                        Students receive a certificate upon course completion
-                      </p>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {watchedPricing.enableCertificate && (
-              <div className="mt-4 rounded-xl border-2 bg-accent/10 p-4 backdrop-blur-sm">
-                <div className="flex items-start space-x-2">
-                  <Award size={16} className="mt-0.5 text-primary" />
-                  <div>
-                    <h4 className="mb-1 font-medium text-primary text-sm">
-                      Certificate Template
-                    </h4>
-                    <p className="text-muted-foreground text-xs">
-                      A standard certificate template will be used for all
-                      completions.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
           </FormSection>
         </div>
 
@@ -523,14 +442,8 @@ const PricingAccessStep: React.FC = () => {
                         Certificate:
                       </span>
                       <div className="flex items-center space-x-1">
-                        {watchedPricing.enableCertificate ? (
-                          <>
-                            <Award size={12} className="text-primary" />
-                            <span className="text-foreground">Yes</span>
-                          </>
-                        ) : (
-                          <span className="text-muted-foreground">No</span>
-                        )}
+                        <Award size={12} className="text-primary" />
+                        <span className="text-foreground">Yes</span>
                       </div>
                     </div>
                   </div>

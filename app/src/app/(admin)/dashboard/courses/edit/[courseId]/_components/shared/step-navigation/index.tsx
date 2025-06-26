@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { ArrowLeft, ArrowRight, Save, X } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import type React from 'react';
 import { useState } from 'react';
 import type { CourseFormData } from '../../schema';
@@ -31,7 +31,6 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   onPublish,
 }) => {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [showExitDialog, setShowExitDialog] = useState(false);
 
   const { form, steps, isSaving, currentStep } = useCourseForm();
@@ -67,7 +66,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
         isValid = await form.trigger(['curriculum']);
         break;
       case 'content-upload':
-        isValid = await form.trigger(['content']);
+        isValid = true;
         break;
       case 'instructor-details':
         isValid = await form.trigger(['instructor']);
@@ -105,7 +104,12 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   const handleSave = async () => {
     // For saving drafts, we don't need full validation - just save current state
     const data = form.getValues();
-    await onSave(data);
+
+    try {
+      await onSave(data);
+    } catch (error) {
+      toast.error('Failed to save course. Please try again.');
+    }
   };
 
   const handlePublish = async () => {
@@ -145,25 +149,25 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               onClick={handleExit}
               className="text-muted-foreground hover:text-foreground"
             >
-              <X size={16} className="mr-2" />
-              Cancel
+              <X size={16} />
+              <span className="hidden sm:ml-2 sm:inline">Cancel</span>
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={handleSave}
               disabled={isSaving}
-              className="min-w-[120px]"
+              className="sm:min-w-[120px]"
             >
               {isSaving ? (
                 <>
-                  <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                  Saving...
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                  <span className="hidden sm:ml-2 sm:inline">Saving...</span>
                 </>
               ) : (
                 <>
-                  <Save size={16} className="mr-2" />
-                  Save Draft
+                  <Save size={16} />
+                  <span className="hidden sm:ml-2 sm:inline">Save Draft</span>
                 </>
               )}
             </Button>
@@ -175,10 +179,10 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
                 type="button"
                 variant="outline"
                 onClick={handlePrevious}
-                className="min-w-[120px]"
+                className="sm:min-w-[120px]"
               >
-                <ArrowLeft size={16} className="mr-2" />
-                Previous
+                <ArrowLeft size={16} />
+                <span className="hidden sm:ml-2 sm:inline">Previous</span>
               </Button>
             )}
 
@@ -187,17 +191,19 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
                 type="button"
                 onClick={handlePublish}
                 disabled={isSaving}
-                className="min-w-[120px]"
+                className="sm:min-w-[120px]"
               >
                 {isSaving ? (
                   <>
-                    <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                    Publishing...
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
+                    <span className="hidden sm:ml-2 sm:inline">
+                      Publishing...
+                    </span>
                   </>
                 ) : (
                   <>
-                    Publish Course
-                    <ArrowRight size={16} className="ml-2" />
+                    <span className="hidden sm:inline">Publish Course</span>
+                    <ArrowRight size={16} className="sm:ml-2" />
                   </>
                 )}
               </Button>
@@ -205,10 +211,10 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               <Button
                 type="button"
                 onClick={handleNext}
-                className="min-w-[120px]"
+                className="sm:min-w-[120px]"
               >
-                Next
-                <ArrowRight size={16} className="ml-2" />
+                <span className="hidden sm:inline">Next</span>
+                <ArrowRight size={16} className="sm:ml-2" />
               </Button>
             )}
           </div>

@@ -3,82 +3,79 @@
 import { RichTextEditor } from '@/components/global/rich-text-editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
-import {
-  File as FileIcon,
-  Play,
-  Plus,
-  RefreshCw,
-  Trash2,
-  Unlock,
-  UploadCloud,
-  Video,
-  X,
-} from 'lucide-react';
-import React from 'react';
-import { type Control, useFieldArray } from 'react-hook-form';
-import type { Chapter, ContentUpload, Lesson } from '../../schema';
+import { File as FileIcon, Plus, Trash2, Unlock, Video, X } from 'lucide-react';
+import React, { useState } from 'react';
+import type { Chapter, Lesson, LessonResource } from '../../schema';
 import FormSection from '../../shared/form-section';
 
 interface LessonContentUploadProps {
-  control: Control<{ content: ContentUpload }>;
   selectedChapter: Chapter | null;
   selectedLesson: Lesson | null;
   uploadProgress: Record<string, number>;
-  dragActive: boolean;
   onClearSelection: () => void;
-  onDrag: (e: React.DragEvent<HTMLDivElement>, active: boolean) => void;
-  onFileDrop: (
-    e: React.DragEvent<HTMLDivElement>,
-    field: { value: File | null; onChange: (value: File | null) => void },
-    multiple?: boolean
+  onLessonContentUpdate: (lessonId: string, content: Lesson['content']) => void;
+  onLessonResourcesUpdate: (
+    lessonId: string,
+    resources: LessonResource[]
   ) => void;
 }
 
-// Helper to format file size
-const formatFileSize = (bytes: number) => {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-};
-
-// Helper to get file type icon
-const getFileIcon = (fileType: string) => {
-  if (fileType.includes('video')) return Video;
-  if (fileType.includes('image')) return FileIcon;
-  return FileIcon;
-};
-
 export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
-  control,
   selectedChapter,
   selectedLesson,
   uploadProgress,
-  dragActive,
   onClearSelection,
-  onDrag,
-  onFileDrop,
+  onLessonContentUpdate,
+  onLessonResourcesUpdate,
 }) => {
-  const lessonId = selectedLesson?.id || 'default';
+  const [resources, setResources] = useState<LessonResource[]>(
+    selectedLesson?.resources || []
+  );
 
-  // Per-lesson resources field array
-  const {
-    fields: resourceFields,
-    append: appendResource,
-    remove: removeResource,
-  } = useFieldArray({
-    control,
-    name: `content.lessonResources.${lessonId}`,
-  });
+  // Update resources when lesson changes
+  React.useEffect(() => {
+    if (selectedLesson) {
+      setResources(selectedLesson.resources || []);
+    }
+  }, [selectedLesson?.id]);
+
+  const handleContentUpdate = (content: Lesson['content']) => {
+    if (selectedLesson?.id) {
+      onLessonContentUpdate(selectedLesson.id, content);
+    }
+  };
+
+  const handleResourcesUpdate = (updatedResources: LessonResource[]) => {
+    setResources(updatedResources);
+    if (selectedLesson?.id) {
+      onLessonResourcesUpdate(selectedLesson.id, updatedResources);
+    }
+  };
+
+  const addResource = () => {
+    const newResource: LessonResource = {
+      type: 'EXTERNAL',
+      title: '',
+      externalUrl: '',
+    };
+    handleResourcesUpdate([...resources, newResource]);
+  };
+
+  const updateResource = (
+    index: number,
+    updatedResource: Partial<LessonResource>
+  ) => {
+    const updatedResources = resources.map((resource, i) =>
+      i === index ? { ...resource, ...updatedResource } : resource
+    );
+    handleResourcesUpdate(updatedResources);
+  };
+
+  const removeResource = (index: number) => {
+    const updatedResources = resources.filter((_, i) => i !== index);
+    handleResourcesUpdate(updatedResources);
+  };
 
   if (!selectedLesson) {
     return (
@@ -96,8 +93,8 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
               <div>
                 <h3 className="font-medium text-foreground">Video Lessons</h3>
                 <p className="mt-1 text-muted-foreground text-sm">
-                  Upload video files for your video lessons. Supports MP4, MOV,
-                  and other formats.
+                  Manage video metadata and settings. Video uploads are handled
+                  separately.
                 </p>
               </div>
             </div>
@@ -159,247 +156,156 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
           </Button>
         </div>
 
-        <FormField
-          control={control}
-          name={`content.lessonContents.${lessonId}`}
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                {selectedLesson.contentType === 'DOCUMENT' ? (
-                  // Rich Text Editor for document/article content
-                  <div className="overflow-hidden rounded-xl border-2 bg-background/30 backdrop-blur-sm">
-                    <div className="border-b bg-background/50 p-4">
-                      <h4 className="mb-1 font-medium text-foreground">
-                        Article Content
-                      </h4>
-                      <p className="text-muted-foreground text-sm">
-                        Write your lesson content directly using the rich text
-                        editor below.
-                      </p>
-                    </div>
-                    <div className="p-4">
-                      <RichTextEditor
-                        value={field.value || ''}
-                        onChange={field.onChange}
-                        mode="full"
-                        placeholder="Start writing your lesson content..."
-                      />
-                    </div>
-                  </div>
-                ) : field.value ? (
-                  // File uploaded state
-                  <div className="rounded-xl border-2 bg-background/30 p-6 text-center backdrop-blur-sm">
-                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 backdrop-blur-sm">
-                      {React.createElement(
-                        getFileIcon(field.value.type || ''),
-                        {
-                          size: 24,
-                          className: 'text-primary',
-                        }
-                      )}
-                    </div>
-                    <h3 className="mb-1 font-medium text-foreground text-lg">
-                      {field.value.name}
-                    </h3>
-                    <p className="mb-6 text-muted-foreground">
-                      {formatFileSize(field.value.size)} • Uploaded
-                    </p>
+        {selectedLesson.contentType === 'DOCUMENT' ? (
+          // Rich Text Editor for document content
+          <div className="overflow-hidden rounded-xl border-2 bg-background/30 backdrop-blur-sm">
+            <div className="border-b bg-background/50 p-4">
+              <h4 className="mb-1 font-medium text-foreground">
+                Article Content
+              </h4>
+              <p className="text-muted-foreground text-sm">
+                Write your lesson content using the rich text editor below.
+              </p>
+            </div>
+            <div className="p-4">
+              <RichTextEditor
+                value={
+                  selectedLesson.content?.contentType === 'DOCUMENT'
+                    ? selectedLesson.content.body || ''
+                    : ''
+                }
+                onChange={(body) =>
+                  handleContentUpdate({
+                    contentType: 'DOCUMENT',
+                    body,
+                    wordCount: body.replace(/<[^>]*>/g, '').split(/\s+/).length,
+                    estimatedReadTime: Math.ceil(
+                      body.replace(/<[^>]*>/g, '').split(/\s+/).length / 200
+                    ),
+                  })
+                }
+                mode="full"
+                placeholder="Start writing your lesson content..."
+              />
+            </div>
+          </div>
+        ) : (
+          // Video lesson metadata
+          <div className="rounded-xl border-2 bg-background/30 p-6 text-center backdrop-blur-sm">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 backdrop-blur-sm">
+              <Video size={24} className="text-primary" />
+            </div>
+            <h3 className="mb-2 font-medium text-foreground text-lg">
+              Video Lesson
+            </h3>
+            <p className="mb-6 text-muted-foreground">
+              Video content and metadata will be managed through the asset
+              upload system. Configure lesson settings and add resources below.
+            </p>
 
-                    <div className="flex justify-center space-x-4">
-                      <Button type="button" className="rounded-xl">
-                        <Play size={16} className="mr-2" />
-                        Preview
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="rounded-xl"
-                        onClick={() => field.onChange(null)}
-                      >
-                        <RefreshCw size={16} className="mr-2" />
-                        Replace
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  // Drag & drop zone for video files
-                  <div
-                    className={cn(
-                      'cursor-pointer rounded-xl border-2 border-dashed bg-background/20 p-12 text-center backdrop-blur-sm transition-colors',
-                      dragActive && 'border-primary bg-primary/5 text-primary',
-                      'hover:border-primary/50 hover:bg-primary/5'
-                    )}
-                    onDragEnter={(e) => onDrag(e, true)}
-                    onDragLeave={(e) => onDrag(e, false)}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => onFileDrop(e, field)}
-                    onClick={() => {
-                      const fileInput = document.createElement('input');
-                      fileInput.type = 'file';
-                      fileInput.accept = 'video/*';
-                      fileInput.onchange = (e) => {
-                        const file = (e.target as HTMLInputElement).files?.[0];
-                        if (file) {
-                          field.onChange(file);
-                        }
-                      };
-                      fileInput.click();
-                    }}
-                  >
-                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 backdrop-blur-sm">
-                      <UploadCloud size={24} className="text-primary" />
-                    </div>
-                    <h3 className="mb-2 font-medium text-foreground text-lg">
-                      {dragActive ? 'Drop video here' : 'Upload Video'}
-                    </h3>
-                    <p className="mb-4 text-muted-foreground">
-                      Drag and drop your video file or click to browse
+            {selectedLesson.content?.contentType === 'VIDEO' &&
+              selectedLesson.content.mediaAssetId && (
+                <div className="mt-4 rounded-lg bg-background/50 p-3">
+                  <p className="text-foreground text-sm">
+                    <strong>Media Asset:</strong>{' '}
+                    {selectedLesson.content.mediaAssetId}
+                  </p>
+                  {selectedLesson.content.duration && (
+                    <p className="text-muted-foreground text-sm">
+                      Duration:{' '}
+                      {Math.floor(selectedLesson.content.duration / 60)}:
+                      {selectedLesson.content.duration % 60}
                     </p>
-                    <p className="text-muted-foreground text-xs">
-                      Supported formats: MP4, MOV, AVI, WMV • Max 500MB
-                    </p>
-                  </div>
-                )}
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                  )}
+                </div>
+              )}
+          </div>
+        )}
       </FormSection>
 
-      {/* Optional Resources Section */}
+      {/* Lesson Resources Section */}
       <details className="rounded-xl border-2 bg-card/30 backdrop-blur-sm">
         <summary className="cursor-pointer p-4 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground">
           <span className="inline-flex items-center gap-2">
-            Add Lesson Resources (Optional)
+            Lesson Resources ({resources.length})
           </span>
-          <span className="ml-2 text-xs opacity-60">Click to expand</span>
+          <span className="ml-2 text-xs opacity-60">Click to manage</span>
         </summary>
 
         <div className="border-border/50 border-t px-4 pb-4">
           <p className="mb-4 text-muted-foreground text-sm">
-            Add supplementary materials like worksheets, PDFs, reference files,
-            or external links for this lesson.
+            Add supplementary materials like PDFs, worksheets, or external links
+            for this lesson.
           </p>
 
           <div className="space-y-3">
-            {resourceFields.map((field, index) => (
+            {resources.map((resource, index) => (
               <div
-                key={field.id}
+                key={index}
                 className="space-y-3 rounded-xl border bg-background/50 p-4"
               >
                 {/* Resource Type Selection */}
-                <FormField
-                  control={control}
-                  name={`content.lessonResources.${lessonId}.${index}.type`}
-                  render={({ field: typeField }) => (
-                    <FormItem>
-                      <FormControl>
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            variant={
-                              typeField.value === 'INTERNAL'
-                                ? 'default'
-                                : 'outline'
-                            }
-                            size="sm"
-                            onClick={() => typeField.onChange('INTERNAL')}
-                            className="flex-1"
-                          >
-                            <UploadCloud size={14} className="mr-1" />
-                            File Upload
-                          </Button>
-                          <Button
-                            type="button"
-                            variant={
-                              typeField.value === 'EXTERNAL'
-                                ? 'default'
-                                : 'outline'
-                            }
-                            size="sm"
-                            onClick={() => typeField.onChange('EXTERNAL')}
-                            className="flex-1"
-                          >
-                            <FileIcon size={14} className="mr-1" />
-                            External Link
-                          </Button>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant={
+                      resource.type === 'INTERNAL' ? 'default' : 'outline'
+                    }
+                    size="sm"
+                    onClick={() => updateResource(index, { type: 'INTERNAL' })}
+                    className="flex-1"
+                  >
+                    <FileIcon size={14} className="mr-1" />
+                    File Upload
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={
+                      resource.type === 'EXTERNAL' ? 'default' : 'outline'
+                    }
+                    size="sm"
+                    onClick={() => updateResource(index, { type: 'EXTERNAL' })}
+                    className="flex-1"
+                  >
+                    <FileIcon size={14} className="mr-1" />
+                    External Link
+                  </Button>
+                </div>
 
                 {/* Resource Title */}
-                <FormField
-                  control={control}
-                  name={`content.lessonResources.${lessonId}.${index}.title`}
-                  render={({ field: titleField }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input
-                          placeholder="Resource title (e.g., 'Additional Reading', 'Practice Worksheet')"
-                          {...titleField}
-                          className="border-0 bg-transparent px-0 font-medium"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                <Input
+                  placeholder="Resource title (e.g., 'Additional Reading', 'Practice Worksheet')"
+                  value={resource.title}
+                  onChange={(e) =>
+                    updateResource(index, { title: e.target.value })
+                  }
+                  className="border-0 bg-transparent px-0 font-medium"
                 />
 
-                {/* Resource Content - File or URL based on type */}
-                <FormField
-                  control={control}
-                  name={`content.lessonResources.${lessonId}.${index}.type`}
-                  render={({ field: typeField }) => (
-                    <>
-                      {typeField.value === 'INTERNAL' ? (
-                        <FormField
-                          control={control}
-                          name={`content.lessonResources.${lessonId}.${index}.file`}
-                          render={({ field: fileField }) => (
-                            <FormItem>
-                              <FormControl>
-                                <Input
-                                  type="file"
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) {
-                                      fileField.onChange(file);
-                                    }
-                                  }}
-                                  className="rounded-xl border border-border"
-                                  accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.rar"
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      ) : (
-                        <FormField
-                          control={control}
-                          name={`content.lessonResources.${lessonId}.${index}.url`}
-                          render={({ field: urlField }) => (
-                            <FormItem>
-                              <FormControl>
-                                <Input
-                                  type="url"
-                                  placeholder="https://example.com/resource"
-                                  {...urlField}
-                                  className="rounded-xl border border-border"
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      )}
-                    </>
-                  )}
-                />
+                {/* Resource Content */}
+                {resource.type === 'INTERNAL' ? (
+                  <div className="rounded-lg border-2 border-dashed bg-background/30 p-4 text-center">
+                    <p className="text-muted-foreground text-sm">
+                      File uploads will be handled through the asset management
+                      system. Asset ID will be stored here when uploaded.
+                    </p>
+                    {resource.assetId && (
+                      <p className="mt-2 text-foreground text-sm">
+                        <strong>Asset ID:</strong> {resource.assetId}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <Input
+                    type="url"
+                    placeholder="https://example.com/resource"
+                    value={resource.externalUrl || ''}
+                    onChange={(e) =>
+                      updateResource(index, { externalUrl: e.target.value })
+                    }
+                    className="rounded-xl border border-border"
+                  />
+                )}
 
                 {/* Remove Resource Button */}
                 <div className="flex justify-end">
@@ -420,14 +326,7 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
             <Button
               type="button"
               variant="outline"
-              onClick={() =>
-                appendResource({
-                  type: 'INTERNAL',
-                  title: '',
-                  file: null,
-                  url: '',
-                })
-              }
+              onClick={addResource}
               className="w-full rounded-xl border-dashed"
             >
               <Plus size={16} className="mr-2" />

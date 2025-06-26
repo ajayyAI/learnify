@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useCategories } from '@/hooks/category';
 import { FileText } from 'lucide-react';
 import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
@@ -25,54 +26,35 @@ import FormSection from '../../shared/form-section';
 // Complete lists matching the old design
 const difficultyLevels = [
   {
-    value: 'beginner',
+    value: 'BEGINNER',
     label: 'Beginner',
     description: 'No prior experience required',
   },
   {
-    value: 'intermediate',
+    value: 'INTERMEDIATE',
     label: 'Intermediate',
     description: 'Some experience recommended',
   },
   {
-    value: 'advanced',
+    value: 'ADVANCED',
     label: 'Advanced',
     description: 'Extensive experience required',
   },
+  {
+    value: 'ALL_LEVELS',
+    label: 'All Levels',
+    description: 'Suitable for all learners',
+  },
 ];
 
-const languages = [
-  { value: 'en', label: 'English' },
-  { value: 'es', label: 'Spanish' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'it', label: 'Italian' },
-  { value: 'pt', label: 'Portuguese' },
-  { value: 'zh', label: 'Chinese' },
-  { value: 'ja', label: 'Japanese' },
-  { value: 'ko', label: 'Korean' },
-  { value: 'ar', label: 'Arabic' },
-];
-
-const categories = [
-  { value: 'development', label: 'Development' },
-  { value: 'business', label: 'Business' },
-  { value: 'finance', label: 'Finance & Accounting' },
-  { value: 'it-software', label: 'IT & Software' },
-  { value: 'office-productivity', label: 'Office Productivity' },
-  { value: 'personal-development', label: 'Personal Development' },
-  { value: 'design', label: 'Design' },
-  { value: 'marketing', label: 'Marketing' },
-  { value: 'lifestyle', label: 'Lifestyle' },
-  { value: 'photography', label: 'Photography & Video' },
-  { value: 'health-fitness', label: 'Health & Fitness' },
-  { value: 'music', label: 'Music' },
-  { value: 'teaching', label: 'Teaching & Academics' },
-];
+const languages = [{ value: 'en', label: 'English' }];
 
 const CourseBasicDetailsForm: React.FC = () => {
   const { form } = useCourseForm();
   const watchedSlug = form.watch('courseInfo.slug');
+
+  const { data: categories = [], isLoading: categoriesLoading } =
+    useCategories();
 
   return (
     <FormSection
@@ -112,7 +94,7 @@ const CourseBasicDetailsForm: React.FC = () => {
               </FormLabel>
               <FormControl>
                 <div className="flex items-center space-x-2">
-                  <span className="flex h-12 items-center rounded-l-xl border-2 border-r-0 bg-muted/50 px-4 text-muted-foreground text-sm backdrop-blur-sm">
+                  <span className="flex h-8 items-center rounded-l-xl border-2 border-r-0 bg-muted/50 px-2 text-muted-foreground text-xs backdrop-blur-sm">
                     learnify.io/course/
                   </span>
                   <Input
@@ -187,28 +169,30 @@ const CourseBasicDetailsForm: React.FC = () => {
                 <RadioGroup
                   onValueChange={field.onChange}
                   defaultValue={field.value}
-                  className="grid grid-cols-1 gap-4 md:grid-cols-3"
+                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
                 >
                   {difficultyLevels.map((level) => (
-                    <FormItem
+                    <label
                       key={level.value}
-                      className="flex items-center space-x-3 rounded-xl border-2 bg-background/30 p-4 transition-all duration-200 hover:border-primary/50 hover:bg-background/50 data-[state=checked]:border-primary data-[state=checked]:bg-primary/5"
+                      htmlFor={level.value}
+                      className="flex cursor-pointer items-start space-x-3 rounded-xl border bg-background/40 p-4 transition-colors duration-200 hover:border-primary/30 hover:bg-background/60 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/10 "
                     >
-                      <FormControl>
-                        <RadioGroupItem value={level.value} id={level.value} />
-                      </FormControl>
+                      {/* keep the real input for a11y, but hide it visually */}
+                      <RadioGroupItem
+                        id={level.value}
+                        value={level.value}
+                        className="sr-only"
+                      />
+
                       <div className="flex-1">
-                        <FormLabel
-                          htmlFor={level.value}
-                          className="cursor-pointer font-medium text-foreground"
-                        >
+                        <span className="font-medium text-foreground">
                           {level.label}
-                        </FormLabel>
+                        </span>
                         <p className="text-muted-foreground text-sm">
                           {level.description}
                         </p>
                       </div>
-                    </FormItem>
+                    </label>
                   ))}
                 </RadioGroup>
               </FormControl>
@@ -270,13 +254,18 @@ const CourseBasicDetailsForm: React.FC = () => {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent className="rounded-xl border-2 bg-background/95 backdrop-blur-sm">
+                    {categoriesLoading && (
+                      <div className="p-2 text-center text-muted-foreground text-sm">
+                        Loading categories...
+                      </div>
+                    )}
                     {categories.map((cat) => (
                       <SelectItem
-                        key={cat.value}
-                        value={cat.value}
+                        key={cat.id}
+                        value={cat.id}
                         className="rounded-lg"
                       >
-                        {cat.label}
+                        {cat.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

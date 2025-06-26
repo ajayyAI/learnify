@@ -1,4 +1,9 @@
+import { getAllCategories } from '@/services/category-service';
+import { getAdminCourseById } from '@/services/course-admin-service';
+import { getQueryClient } from '@/utils/get-query-client';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Suspense } from 'react';
 import { CourseEditLayoutClient } from './_components/shared/course-edit';
 
@@ -16,9 +21,38 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CourseEditPage({ params }: CourseEditPageProps) {
   const { courseId } = await params;
 
+  // Prefetch categories for faster SSR
+  const queryClient = getQueryClient();
+
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
+
+  await queryClient.prefetchQuery({
+    queryKey: ['admin', 'categories'],
+    queryFn: async () => {
+      const resp = await getAllCategories(undefined, { cookie });
+      if (!resp.success || !resp.data) {
+        throw new Error(resp.error ?? 'Failed to fetch categories');
+      }
+      return resp.data.items;
+    },
+  });
+
+  await queryClient.prefetchQuery({
+    queryKey: ['admin', 'courses', courseId],
+    queryFn: async () => {
+      const resp = await getAdminCourseById(courseId, { cookie });
+      return resp.data;
+    },
+  });
+
+  const dehydratedState = dehydrate(queryClient);
+
   return (
-    <Suspense fallback={<div>Loading course editor...</div>}>
-      <CourseEditLayoutClient courseId={courseId} />
-    </Suspense>
+    <HydrationBoundary state={dehydratedState}>
+      <Suspense fallback={<div>Loading course editor...</div>}>
+        <CourseEditLayoutClient courseId={courseId} />
+      </Suspense>
+    </HydrationBoundary>
   );
 }

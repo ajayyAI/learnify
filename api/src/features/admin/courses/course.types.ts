@@ -1,0 +1,37 @@
+import { Prisma } from '@prisma/client';
+
+export type FullCourse = Prisma.CourseGetPayload<{
+  include: {
+    category: true;
+    creator: {
+      select: {
+        id: true;
+        name: true;
+        email: true;
+        image: true;
+        bio: true;
+        headline: true;
+      };
+    };
+    thumbnail: true;
+    promoVideo: true;
+    chapters: {
+      include: {
+        lessons: {
+          include: {
+            mediaAsset: true;
+            resources: { include: { asset: true } };
+          };
+        };
+      };
+    };
+    instructors: { include: { instructor: true } };
+  };
+}>;
+
+/**  Minimal price bag used by the helper methods below */
+export interface PriceBag {
+  price: number | Prisma.Decimal | null;
+  salePrice: number | Prisma.Decimal | null;
+  salePriceEndDate: Date | null;
+}

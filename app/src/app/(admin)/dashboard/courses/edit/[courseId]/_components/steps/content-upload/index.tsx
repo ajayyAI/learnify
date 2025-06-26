@@ -10,7 +10,6 @@ import { LessonContentUpload } from './lesson-content-upload';
 const ContentUploadStep: React.FC = () => {
   const { form } = useCourseForm();
 
-  const [dragActive, setDragActive] = useState(false);
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
     new Set()
   );
@@ -22,7 +21,6 @@ const ContentUploadStep: React.FC = () => {
 
   const curriculum = form.watch('curriculum');
   const chapters = curriculum?.chapters || [];
-  const lessonContents = form.watch('content.lessonContents') || {};
 
   // Chapter expansion toggle
   const toggleChapter = (chapterId: string) => {
@@ -47,31 +45,46 @@ const ContentUploadStep: React.FC = () => {
     setSelectedLesson(null);
   };
 
-  // Drag and drop handlers
-  const handleFileDrop = (
-    e: React.DragEvent<HTMLDivElement>,
-    field: { value: File | null; onChange: (value: File | null) => void },
-    multiple = false
+  // Update lesson content in the curriculum
+  const updateLessonContent = (
+    lessonId: string,
+    content: Lesson['content']
   ) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      if (multiple) {
-        // For multiple files, we need to handle differently
-        const newFiles = Array.from(e.dataTransfer.files);
-        const currentFiles = field.value ? [field.value] : [];
-        field.onChange(newFiles[0]); // For now, just take the first file
-      } else {
-        field.onChange(e.dataTransfer.files[0]);
-      }
-    }
+    const currentChapters = form.getValues('curriculum.chapters');
+    const updatedChapters = currentChapters.map((chapter) => ({
+      ...chapter,
+      lessons: chapter.lessons.map((lesson) => {
+        if (lesson.id === lessonId) {
+          return { ...lesson, content };
+        }
+        return lesson;
+      }),
+    }));
+
+    form.setValue('curriculum.chapters', updatedChapters, {
+      shouldDirty: true,
+    });
   };
 
-  const handleDrag = (e: React.DragEvent<HTMLDivElement>, active: boolean) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(active);
+  // Update lesson resources in the curriculum
+  const updateLessonResources = (
+    lessonId: string,
+    resources: Lesson['resources']
+  ) => {
+    const currentChapters = form.getValues('curriculum.chapters');
+    const updatedChapters = currentChapters.map((chapter) => ({
+      ...chapter,
+      lessons: chapter.lessons.map((lesson) => {
+        if (lesson.id === lessonId) {
+          return { ...lesson, resources };
+        }
+        return lesson;
+      }),
+    }));
+
+    form.setValue('curriculum.chapters', updatedChapters, {
+      shouldDirty: true,
+    });
   };
 
   return (
@@ -81,7 +94,6 @@ const ContentUploadStep: React.FC = () => {
         <div className="lg:col-span-1">
           <CourseStructureSidebar
             chapters={chapters}
-            lessonContents={lessonContents}
             expandedChapters={expandedChapters}
             selectedLesson={selectedLesson}
             uploadProgress={uploadProgress}
@@ -93,14 +105,12 @@ const ContentUploadStep: React.FC = () => {
         {/* Main Content Area */}
         <div className="lg:col-span-2">
           <LessonContentUpload
-            control={form.control as any}
             selectedChapter={selectedChapter}
             selectedLesson={selectedLesson}
             uploadProgress={uploadProgress}
-            dragActive={dragActive}
             onClearSelection={clearSelection}
-            onDrag={handleDrag}
-            onFileDrop={handleFileDrop}
+            onLessonContentUpdate={updateLessonContent}
+            onLessonResourcesUpdate={updateLessonResources}
           />
         </div>
       </div>

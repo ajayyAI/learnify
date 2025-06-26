@@ -63,12 +63,29 @@ const WizardProgressIndicator: React.FC = () => {
           formData.curriculum.chapters.length > 0
         );
       case 'content-upload':
-        return !formState.errors.content;
+        // Check if lessons have content based on their type
+        const hasRequiredContent = formData.curriculum.chapters.some(
+          (chapter) =>
+            chapter.lessons.some((lesson) => {
+              if (lesson.contentType === 'DOCUMENT') {
+                return (
+                  lesson.content?.contentType === 'DOCUMENT' &&
+                  lesson.content.body
+                );
+              } else if (lesson.contentType === 'VIDEO') {
+                return (
+                  lesson.content?.contentType === 'VIDEO' &&
+                  lesson.content.mediaAssetId
+                );
+              }
+              return false;
+            })
+        );
+        return hasRequiredContent;
       case 'instructor-details':
         return (
           !formState.errors.instructor &&
-          formData.instructor.primaryInstructor &&
-          formData.instructor.instructorBio
+          formData.instructor.instructors.length > 0
         );
       case 'final-review':
         return !formState.errors.publish;
@@ -98,13 +115,13 @@ const WizardProgressIndicator: React.FC = () => {
     status: 'completed' | 'current' | 'available' | 'pending'
   ) => {
     return cn(
-      'flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all duration-300',
+      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300',
       {
         'border-primary bg-primary text-primary-foreground':
           status === 'completed',
         'border-primary bg-background text-primary ring-2 ring-primary/20':
           status === 'current',
-        'border-primary/50 bg-background text-primary/70 hover:border-primary hover:text-primary':
+        'border-primary/50 bg-background text-primary/70 group-hover:border-primary group-hover:text-primary':
           status === 'available',
         'border-border bg-muted text-muted-foreground': status === 'pending',
       }
@@ -117,30 +134,15 @@ const WizardProgressIndicator: React.FC = () => {
     return cn('font-medium text-sm transition-colors', {
       'text-primary': status === 'current',
       'text-foreground': status === 'completed',
-      'text-primary/70 hover:text-primary': status === 'available',
+      'text-muted-foreground group-hover:text-primary': status === 'available',
       'text-muted-foreground': status === 'pending',
     });
   };
 
   return (
-    <div className="top-16 z-50 border-b bg-card">
-      <div className="container mx-auto px-6 py-4">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="font-semibold text-lg">Edit Course</h2>
-            <p className="text-muted-foreground text-sm">
-              {steps.find((s) => s.id === currentStepNumber)?.description}
-            </p>
-          </div>
-
-          <div className="flex items-center space-x-4">
-            <span className="text-muted-foreground text-sm">
-              Step {currentStepNumber} of {steps.length}
-            </span>
-          </div>
-        </div>
-
-        <div className="hidden items-start md:flex">
+    <div className="top-16 z-50 rounded-3xl border-2 bg-background/80 bg-card backdrop-blur-sm">
+      <div className="container mx-auto px-6 py-3">
+        <div className="hidden items-center md:flex">
           {steps.map((step, index) => {
             const status = getStepStatus(step.key);
             const IconComponent =
@@ -151,12 +153,12 @@ const WizardProgressIndicator: React.FC = () => {
               <>
                 <div className={getStepClasses(status)}>
                   {status === 'completed' ? (
-                    <Check size={20} />
+                    <Check size={16} />
                   ) : (
-                    <IconComponent size={20} />
+                    <IconComponent size={16} />
                   )}
                 </div>
-                <div className="mt-2 w-32 text-center">
+                <div className="ml-3">
                   <p className={getLabelClasses(status)}>{step.label}</p>
                 </div>
               </>
@@ -167,12 +169,12 @@ const WizardProgressIndicator: React.FC = () => {
                 {isClickable ? (
                   <Link
                     href={step.path}
-                    className="group flex cursor-pointer flex-col items-center transition-all duration-200 hover:scale-105"
+                    className="group flex items-center transition-all duration-200"
                   >
                     {stepContent}
                   </Link>
                 ) : (
-                  <div className="group flex flex-col items-center transition-all duration-200">
+                  <div className="group flex cursor-not-allowed items-center transition-all duration-200">
                     {stepContent}
                   </div>
                 )}
@@ -180,7 +182,7 @@ const WizardProgressIndicator: React.FC = () => {
                 {index < steps.length - 1 && (
                   <div
                     className={cn(
-                      'mt-5 h-0.5 flex-1 transition-colors duration-300',
+                      'mx-4 h-0.5 flex-1 transition-colors duration-300',
                       status === 'completed' ? 'bg-primary' : 'bg-border'
                     )}
                   />
@@ -191,11 +193,13 @@ const WizardProgressIndicator: React.FC = () => {
         </div>
 
         <div className="md:hidden">
-          {/* Mobile view - simplified for now */}
+          {/* Mobile view */}
           <div className="text-center">
-            <p className="text-muted-foreground text-sm">
-              Step {currentStepNumber} of {steps.length}:{' '}
+            <p className="font-semibold text-sm">
               {steps.find((s) => s.id === currentStepNumber)?.label}
+            </p>
+            <p className="text-muted-foreground text-xs">
+              Step {currentStepNumber} of {steps.length}
             </p>
           </div>
         </div>

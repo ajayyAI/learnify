@@ -43,7 +43,7 @@ const CourseInfoStep = () => {
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="space-y-8 lg:col-span-2">
           <CourseBasicDetailsForm />
           <LearningObjectives />

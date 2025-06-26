@@ -1,10 +1,11 @@
 'use client';
 
 import { Form } from '@/components/ui/form';
-import { CourseService } from '@/services/course-service';
+import { useCourseSaveStrategy } from '@/hooks/course-form/use-course-save-strategy';
+import { useFormChangeTracker } from '@/hooks/course-form/use-form-change-tracker';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
   type CourseFormData,
@@ -27,6 +28,14 @@ import { toast } from '@/components/ui/sonner';
 import { FormStepWrapper } from './error-boundary';
 import { CourseFormProvider, WIZARD_STEPS } from './form-context';
 
+const useAdminCourse = (_courseId: string) => {
+  return {
+    data: null, // Replace with actual course data
+    isLoading: false,
+    error: null,
+  };
+};
+
 // Main component
 export function CourseEditLayoutClient({
   courseId,
@@ -37,32 +46,88 @@ export function CourseEditLayoutClient({
   const searchParams = useSearchParams();
   const currentStep = searchParams.get('step') || 'course-info';
 
+  // Custom hooks
+  const {
+    data: courseData,
+    isLoading: isCourseLoading,
+    error: courseError,
+  } = useAdminCourse(courseId);
+
+  // Form persistence utilities
+  const storageKey = `course-form-${courseId}`;
+
+  const getPersistedData = useCallback((): CourseFormData | null => {
+    try {
+      // Check if we're in the browser environment
+      if (typeof window === 'undefined') return null;
+
+      const stored = sessionStorage.getItem(storageKey);
+      return stored ? JSON.parse(stored) : null;
+    } catch (error) {
+      console.warn('Failed to load persisted form data:', error);
+      return null;
+    }
+  }, [storageKey]);
+
+  const saveFormData = useCallback(
+    (data: CourseFormData) => {
+      try {
+        // Check if we're in the browser environment
+        if (typeof window === 'undefined') return;
+
+        sessionStorage.setItem(storageKey, JSON.stringify(data));
+      } catch (error) {
+        console.warn('Failed to persist form data:', error);
+      }
+    },
+    [storageKey]
+  );
+
+  const _clearFormData = useCallback(() => {
+    try {
+      // Check if we're in the browser environment
+      if (typeof window === 'undefined') return;
+
+      sessionStorage.removeItem(storageKey);
+    } catch (error) {
+      console.warn('Failed to clear form data:', error);
+    }
+  }, [storageKey]);
+
   // Local state
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isFormLoaded, setIsFormLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form setup with persistence
-  const getPersistedData = () => {
-    if (typeof window !== 'undefined') {
-      const saved = sessionStorage.getItem(`course-form-${courseId}`);
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (error) {
-          console.error('Failed to parse saved form data:', error);
-        }
-      }
+  const getInitialData = () => {
+    const persistedData = getPersistedData();
+    if (persistedData) {
+      return persistedData;
     }
-    return getDefaultCourseFormValues();
+    return courseData || getDefaultCourseFormValues();
   };
 
   const form = useForm<CourseFormData>({
     resolver: zodResolver(courseFormSchema),
-    defaultValues: getPersistedData(),
+    defaultValues: getInitialData(),
     mode: 'onChange',
+  });
+
+  // Initialize save strategy AFTER form is created and with proper initial data
+  const saveStrategy = useCourseSaveStrategy(courseId, form.getValues());
+
+  // Track form changes and notify save strategy
+  useFormChangeTracker(form, {
+    onSectionChange: (section, data) => {
+      saveStrategy.markSectionChanged(section);
+
+      // Auto-save section if enabled
+      if (section !== 'publish') {
+        // Don't auto-save publish section
+        saveStrategy.autoSaveSection(section, data);
+      }
+    },
+    debounceMs: 500,
   });
 
   // Validation helper
@@ -87,57 +152,46 @@ export function CourseEditLayoutClient({
   // Save form data to sessionStorage on changes
   useEffect(() => {
     const subscription = form.watch((value) => {
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem(
-          `course-form-${courseId}`,
-          JSON.stringify(value)
-        );
-      }
+      saveFormData(value as CourseFormData);
 
-      // Mark as having unsaved changes only after initial load
-      if (isFormLoaded) {
-        setHasUnsavedChanges(true);
-      }
+      // This is handled by the change tracker now
     });
     return () => subscription.unsubscribe();
-  }, [form, courseId, isFormLoaded]);
+  }, [form, courseId, isFormLoaded, saveFormData]);
 
-  // Initialize form data
+  // Initialize form data when course data is loaded
   useEffect(() => {
-    const loadCourseData = async () => {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const data = await CourseService.getCourse(courseId);
-        if (data) {
-          form.reset(data);
-        }
-      } catch (error) {
-        const errorMessage =
-          'Failed to load course data. Starting with a blank template.';
-        console.error(errorMessage, error);
-        setError(errorMessage);
-      } finally {
-        setIsFormLoaded(true);
-        setIsLoading(false);
-      }
-    };
-
-    loadCourseData();
-  }, [courseId, form]);
+    if (courseData && !isFormLoaded) {
+      form.reset(courseData);
+      setIsFormLoaded(true);
+    } else if (courseError && !isFormLoaded) {
+      // Handle errors but still allow form to be used
+      const errorMessage =
+        'Failed to load course data. Starting with a blank template.';
+      setError(errorMessage);
+      setIsFormLoaded(true);
+    } else if (
+      !isCourseLoading &&
+      !courseData &&
+      !courseError &&
+      !isFormLoaded
+    ) {
+      // No data and no error - likely a new course
+      setIsFormLoaded(true);
+    }
+  }, [courseData, courseError, isCourseLoading, form, isFormLoaded]);
 
   // Handle browser navigation/refresh warning
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!hasUnsavedChanges) return;
+      if (!saveStrategy.hasChangedSections) return;
       e.preventDefault();
       (e as unknown as { returnValue: string }).returnValue = '';
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [hasUnsavedChanges]);
+  }, [saveStrategy.hasChangedSections]);
 
   // Enhanced error handler
   const handleError = (error: any, operation: string) => {
@@ -161,62 +215,30 @@ export function CourseEditLayoutClient({
 
   // Handle form submission (save draft)
   const handleSave = async (data: CourseFormData) => {
-    setIsSaving(true);
     setError(null);
 
     try {
-      console.log('Saving course data:', data);
+      const result = await saveStrategy.saveAllChanges(data);
 
-      const success = await CourseService.saveCourse(courseId, data);
-
-      if (success) {
-        toast.success('Course saved as draft successfully.');
-
-        // Clear unsaved changes flag and persisted form data after successful save
-        setHasUnsavedChanges(false);
-        if (typeof window !== 'undefined') {
-          sessionStorage.removeItem(`course-form-${courseId}`);
-        }
-      } else {
-        throw new Error('Save operation returned false');
-      }
+      // Show success message
+      toast.success('Course saved successfully!', {
+        description: 'All your changes have been saved.',
+        duration: 3000,
+      });
     } catch (error) {
       handleError(error, 'save course');
-    } finally {
-      setIsSaving(false);
     }
   };
 
   // Handle course publishing
   const handlePublish = async (data: CourseFormData) => {
-    setIsSaving(true);
     setError(null);
 
     try {
-      console.log('Publishing course data:', data);
-
-      const success = await CourseService.publishCourse(courseId, data);
-
-      if (success) {
-        toast.success(
-          "Course published successfully! It's now live for students."
-        );
-
-        // Clear unsaved changes flag and persisted form data after successful publish
-        setHasUnsavedChanges(false);
-        if (typeof window !== 'undefined') {
-          sessionStorage.removeItem(`course-form-${courseId}`);
-        }
-
-        // Redirect to courses list
-        router.push('/dashboard/courses');
-      } else {
-        throw new Error('Publish operation returned false');
-      }
+      const result = await saveStrategy.saveAndPublish(data);
+      toast.success('Course published successfully!');
     } catch (error) {
       handleError(error, 'publish course');
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -241,7 +263,7 @@ export function CourseEditLayoutClient({
   };
 
   // Loading state
-  if (isLoading || !isFormLoaded) {
+  if (isCourseLoading || !isFormLoaded) {
     return (
       <div className="min-h-screen bg-background">
         <div className="container mx-auto max-w-7xl px-6 py-8">
@@ -265,38 +287,41 @@ export function CourseEditLayoutClient({
       courseId={courseId}
       currentStep={currentStep}
       steps={WIZARD_STEPS}
-      isLoading={isLoading}
-      isSaving={isSaving}
-      hasUnsavedChanges={hasUnsavedChanges}
+      isLoading={isCourseLoading}
+      isSaving={saveStrategy.isSaving}
+      hasUnsavedChanges={saveStrategy.hasChangedSections}
       isFormLoaded={isFormLoaded}
       error={error}
-      setIsLoading={setIsLoading}
-      setIsSaving={setIsSaving}
-      setHasUnsavedChanges={setHasUnsavedChanges}
+      setIsLoading={() => {}} // Not used since managed by hook
+      setIsSaving={() => {}} // Not used since managed by hook
+      setHasUnsavedChanges={() => {
+        // This is managed by the save strategy now
+      }}
       setError={setError}
       validateCurrentStep={validateCurrentStep}
       navigateToStep={navigateToStep}
     >
-      <div className="min-h-screen bg-background">
+      <div className="flex min-h-screen flex-col bg-background">
         <WizardProgressIndicator />
+        <main className="flex-grow">
+          <Form {...form}>
+            <form className="container mx-auto max-w-7xl px-6 py-8">
+              <FormStepWrapper
+                onError={(error: Error) => handleError(error, 'render step')}
+              >
+                <div className="mb-8">{renderCurrentStep()}</div>
+              </FormStepWrapper>
+            </form>
+          </Form>
+        </main>
 
-        <Form {...form}>
-          <form className="container mx-auto max-w-7xl px-6 py-8">
-            <FormStepWrapper
-              onError={(error: Error) => handleError(error, 'render step')}
-            >
-              <div className="mb-8">{renderCurrentStep()}</div>
-            </FormStepWrapper>
-          </form>
-        </Form>
-
-        <div className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <footer className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <StepNavigation
-            hasUnsavedChanges={hasUnsavedChanges}
+            hasUnsavedChanges={saveStrategy.hasChangedSections}
             onSave={handleSave}
             onPublish={handlePublish}
           />
-        </div>
+        </footer>
       </div>
     </CourseFormProvider>
   );
