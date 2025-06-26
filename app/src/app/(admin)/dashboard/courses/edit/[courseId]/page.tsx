@@ -13,7 +13,7 @@ interface CourseEditPageProps {
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: `Edit Course - Course Management`,
+    title: 'Edit Course - Course Management',
     description: 'Edit course information and content',
   };
 }
@@ -21,30 +21,32 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CourseEditPage({ params }: CourseEditPageProps) {
   const { courseId } = await params;
 
-  // Prefetch categories for faster SSR
   const queryClient = getQueryClient();
-
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';
 
-  await queryClient.prefetchQuery({
-    queryKey: ['admin', 'categories'],
-    queryFn: async () => {
-      const resp = await getAllCategories(undefined, { cookie });
-      if (!resp.success || !resp.data) {
-        throw new Error(resp.error ?? 'Failed to fetch categories');
-      }
-      return resp.data.items;
-    },
-  });
-
-  await queryClient.prefetchQuery({
-    queryKey: ['admin', 'courses', courseId],
-    queryFn: async () => {
-      const resp = await getAdminCourseById(courseId, { cookie });
-      return resp.data;
-    },
-  });
+  await Promise.all([
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'categories'],
+      queryFn: async () => {
+        const resp = await getAllCategories(undefined, { cookie });
+        if (!resp.success || !resp.data) {
+          throw new Error(resp.error ?? 'Failed to fetch categories');
+        }
+        return resp.data.items;
+      },
+    }),
+    queryClient.prefetchQuery({
+      queryKey: ['admin', 'courses', courseId],
+      queryFn: async () => {
+        const resp = await getAdminCourseById(courseId, { cookie });
+        if (!resp.success || !resp.data) {
+          throw new Error(resp.error ?? 'Failed to fetch course details');
+        }
+        return resp.data;
+      },
+    }),
+  ]);
 
   const dehydratedState = dehydrate(queryClient);
 
