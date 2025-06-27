@@ -16,9 +16,9 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { lessonSchema } from '@/hooks/course-form/schema';
 import { FileText, Play, Plus } from 'lucide-react';
 import { useCallback } from 'react';
-import { lessonSchema } from '../../schema';
 
 // We need more fields for the add form to match the old design
 const addLessonFormSchema = lessonSchema.pick({

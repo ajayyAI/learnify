@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import type { Chapter, Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
 import {
   BookOpen,
@@ -14,7 +15,6 @@ import {
   Video,
 } from 'lucide-react';
 import type React from 'react';
-import type { Chapter, Lesson } from '../../schema';
 import FormSection from '../../shared/form-section';
 
 interface CourseStructureSidebarProps {

@@ -1,5 +1,5 @@
+import type { CourseFormData } from '@/hooks/course-form/schema';
 import type { UseFormReturn } from 'react-hook-form';
-import type { CourseFormData } from '../../schema';
 
 export interface WizardStep {
   id: number;

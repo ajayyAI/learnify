@@ -1,10 +1,10 @@
 'use client';
 
+import type { Chapter, Lesson } from '@/hooks/course-form/schema';
 import { arrayMove } from '@dnd-kit/sortable';
 import type React from 'react';
 import { useCallback, useState } from 'react';
 import { useFieldArray } from 'react-hook-form';
-import type { Chapter, Lesson } from '../../schema';
 import { useCourseForm } from '../../shared/course-edit/form-context';
 import ChapterCard from './chapter-card';
 import EditChapterForm from './edit-chapter-form';

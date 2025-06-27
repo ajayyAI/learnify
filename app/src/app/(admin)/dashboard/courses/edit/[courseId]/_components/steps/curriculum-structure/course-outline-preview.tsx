@@ -1,4 +1,5 @@
 'use client';
+import type { Chapter } from '@/hooks/course-form/schema';
 import {
   AlertCircle,
   BookOpen,
@@ -12,7 +13,6 @@ import {
   Play,
   Users,
 } from 'lucide-react';
-import type { Chapter } from '../../schema';
 import { useCourseForm } from '../../shared/course-edit/form-context';
 import FormSection from '../../shared/form-section';
 

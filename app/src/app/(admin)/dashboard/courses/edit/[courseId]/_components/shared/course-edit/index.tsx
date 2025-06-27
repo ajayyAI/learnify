@@ -1,18 +1,18 @@
 'use client';
 
 import { Form } from '@/components/ui/form';
+import {
+  type CourseFormData,
+  courseFormSchema,
+  getDefaultCourseFormValues,
+  getStepSchema,
+} from '@/hooks/course-form/schema';
 import { useCourseSaveStrategy } from '@/hooks/course-form/use-course-save-strategy';
 import { useFormChangeTracker } from '@/hooks/course-form/use-form-change-tracker';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import {
-  type CourseFormData,
-  courseFormSchema,
-  getDefaultCourseFormValues,
-  getStepSchema,
-} from '../../schema';
 import WizardProgressIndicator from '../progress-indicator';
 import StepNavigation from '../step-navigation';
 

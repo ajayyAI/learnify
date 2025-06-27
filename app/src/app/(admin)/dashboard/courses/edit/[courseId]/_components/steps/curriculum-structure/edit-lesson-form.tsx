@@ -23,10 +23,10 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { lessonSchema } from '@/hooks/course-form/schema';
 import { Edit2, FileText, Play } from 'lucide-react';
 import type React from 'react';
 import { useCallback } from 'react';
-import { lessonSchema } from '../../schema';
 
 const editLessonFormSchema = lessonSchema.pick({
   title: true,

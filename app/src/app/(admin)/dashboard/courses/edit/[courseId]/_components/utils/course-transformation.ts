@@ -1,5 +1,5 @@
+import type { CourseFormData } from '@/hooks/course-form/schema';
 import type { CourseResponse } from '@/types';
-import type { CourseFormData } from '../schema';
 
 /**
  * Transforms server course response to client form data format

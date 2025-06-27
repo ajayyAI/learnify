@@ -4,9 +4,13 @@ import { RichTextEditor } from '@/components/global/rich-text-editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import type {
+  Chapter,
+  Lesson,
+  LessonResource,
+} from '@/hooks/course-form/schema';
 import { File as FileIcon, Plus, Trash2, Unlock, Video, X } from 'lucide-react';
 import React, { useState } from 'react';
-import type { Chapter, Lesson, LessonResource } from '../../schema';
 import FormSection from '../../shared/form-section';
 
 interface LessonContentUploadProps {

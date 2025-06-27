@@ -1,8 +1,8 @@
 'use client';
 
+import type { Lesson } from '@/hooks/course-form/schema';
 import type React from 'react';
 import { useState } from 'react';
-import type { Lesson } from '../../schema';
 import { useCourseForm } from '../../shared/course-edit/form-context';
 import EditLessonForm from './edit-lesson-form';
 import LessonItem from './lesson-item';

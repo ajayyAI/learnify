@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import type { Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -14,7 +15,6 @@ import {
   Play,
   Trash2,
 } from 'lucide-react';
-import type { Lesson } from '../../schema';
 
 interface LessonItemProps {
   lesson: Lesson;

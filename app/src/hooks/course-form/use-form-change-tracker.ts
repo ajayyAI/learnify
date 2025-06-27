@@ -1,4 +1,4 @@
-import type { CourseFormData } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/schema';
+import type { CourseFormData } from '@/hooks/course-form/schema';
 import type { CourseSection, FormChangeTrackerOptions } from '@/types';
 import { isEqual } from 'lodash';
 import { useCallback, useEffect, useRef } from 'react';

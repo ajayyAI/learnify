@@ -1,6 +1,6 @@
+import type { CourseFormData } from '@/hooks/course-form/schema';
 import { createContext, useContext } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import type { CourseFormData } from '../../schema';
 import type { CourseFormState, WizardStep } from './types';
 
 export const WIZARD_STEPS: WizardStep[] = [

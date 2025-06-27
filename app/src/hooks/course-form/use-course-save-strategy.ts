@@ -1,5 +1,5 @@
-import type { CourseFormData } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/schema';
 import { toast } from '@/components/ui/sonner';
+import type { CourseFormData } from '@/hooks/course-form/schema';
 import type {
   ConflictDetails,
   CourseInfoData,

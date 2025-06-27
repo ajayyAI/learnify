@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import type { Chapter, Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
 import {
   DndContext,
@@ -29,7 +30,6 @@ import {
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Chapter, Lesson } from '../../schema';
 import AddLessonForm, { type AddLessonFormValues } from './add-lesson-form';
 import LessonItemContainer from './lesson-item-container';
 

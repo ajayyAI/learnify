@@ -12,11 +12,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
+import type { CourseFormData } from '@/hooks/course-form/schema';
 import { ArrowLeft, ArrowRight, Save, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type React from 'react';
 import { useState } from 'react';
-import type { CourseFormData } from '../../schema';
 import { useCourseForm } from '../course-edit/form-context';
 
 interface StepNavigationProps {
