@@ -18,7 +18,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
   providers: [
     {
       provide: APP_FILTER,
-      useClass: ZodValidationExceptionFilter,
+      useClass: AllExceptionsFilter,
     },
     {
       provide: APP_FILTER,
@@ -26,7 +26,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
     },
     {
       provide: APP_FILTER,
-      useClass: AllExceptionsFilter,
+      useClass: ZodValidationExceptionFilter,
     },
     {
       provide: APP_PIPE,

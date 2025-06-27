@@ -23,6 +23,9 @@ const sentryConfig = {
 
 // Base Next.js config
 let config: NextConfig = {
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
   output: 'standalone',
   images: {
     formats: ['image/avif', 'image/webp'],

@@ -27,59 +27,62 @@ export const getAllCategories = async (
   // Create a cache key based on the parameters
   const cacheKey = `all-categories-${JSON.stringify(params || {})}`;
 
-  return await unstable_cache(
-    async () => {
-      try {
-        const response = await apiClient<{
-          items: ReadonlyCategory[];
-          meta: {
-            pagination: TransformedPaginatedResponse<ReadonlyCategory>['pagination'];
-          };
-        }>(CATEGORY_BASE_PATH, {
-          params,
-          headers,
-          // Use force-cache for Next.js fetch caching
-          cache: 'force-cache',
-        });
+  const fetchCategories = async () => {
+    try {
+      const response = await apiClient<{
+        items: ReadonlyCategory[];
+        meta: {
+          pagination: TransformedPaginatedResponse<ReadonlyCategory>['pagination'];
+        };
+      }>(CATEGORY_BASE_PATH, {
+        params,
+        headers,
+        // Use force-cache for Next.js fetch caching when on the server
+        cache: typeof window === 'undefined' ? 'force-cache' : 'no-store',
+      });
 
-        if (response.data) {
-          return {
-            data: {
-              items: response.data?.items,
-              pagination: response.data?.meta?.pagination,
-            },
-            error: null,
-            status: response.status,
-            success: true,
-          };
-        }
-
+      if (response.data) {
         return {
-          data: null,
-          error: response.error,
+          data: {
+            items: response.data?.items,
+            pagination: response.data?.meta?.pagination,
+          },
+          error: null,
           status: response.status,
-          success: false,
-        };
-      } catch (error) {
-        return {
-          data: null,
-          error:
-            error instanceof Error
-              ? error.message
-              : 'Failed to fetch categories',
-          status: 500,
-          success: false,
-        };
+          success: true,
+        } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCategory>>;
       }
-    },
-    [cacheKey],
-    {
-      // Cache for 5 minutes (300 seconds)
-      revalidate: 300,
-      // Tag for cache invalidation
-      tags: ['categories'],
+
+      return {
+        data: null,
+        error: response.error,
+        status: response.status,
+        success: false,
+      } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCategory>>;
+    } catch (error) {
+      return {
+        data: null,
+        error:
+          error instanceof Error ? error.message : 'Failed to fetch categories',
+        status: 500,
+        success: false,
+      } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCategory>>;
     }
-  )();
+  };
+
+  // On the client we cannot use `unstable_cache` (server-only). Simply run the fetch.
+  if (typeof window !== 'undefined') {
+    return await fetchCategories();
+  }
+
+  // On the server we keep the cached version for performance.
+  const cachedFetch = unstable_cache(fetchCategories, [cacheKey], {
+    // Cache for 5 minutes (300 seconds)
+    revalidate: 300,
+    tags: ['categories'],
+  });
+
+  return await cachedFetch();
 };
 
 /**

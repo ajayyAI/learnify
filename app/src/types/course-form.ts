@@ -21,6 +21,11 @@ export interface SaveResult {
   success: boolean;
   version?: number;
   error?: string;
+  errorDetails?: {
+    message: string;
+    code: string;
+    details: string[];
+  } | null;
   conflicts?: ConflictDetails[];
 }
 
@@ -64,7 +69,11 @@ export interface SectionChange {
 }
 
 export interface FormChangeTrackerOptions {
-  onSectionChange: (section: CourseSection, data: SectionData['data']) => void;
+  onSectionChange: (
+    section: CourseSection,
+    data: SectionData['data'],
+    callType?: 'immediate' | 'debounced'
+  ) => void;
   debounceMs?: number;
   enableAutoSave?: boolean;
 }

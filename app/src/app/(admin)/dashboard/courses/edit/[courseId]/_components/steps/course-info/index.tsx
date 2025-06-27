@@ -13,17 +13,20 @@ import PromotionalVideoUpload from './promotional-video-upload';
 
 const CourseInfoStep = () => {
   const { form } = useCourseForm();
-  const { setValue } = form;
+  const { setValue, getValues } = form;
 
-  const title = useWatch({
+  // Watch values from the form
+  const title = useWatch({ control: form.control, name: 'courseInfo.title' });
+  const isPublished = useWatch({
     control: form.control,
-    name: 'courseInfo.title',
-  });
+    name: 'publish.publishStatus',
+  }) as 'published' | 'draft';
 
   // Debounce the title to prevent excessive slug generation
   const debouncedTitle = useDebounce(title, 300);
 
   const generateSlug = useCallback((title: string) => {
+    if (!title) return '';
     return title
       .toLowerCase()
       .replace(/&/g, 'and')
@@ -33,13 +36,26 @@ const CourseInfoStep = () => {
       .trim();
   }, []);
 
-  // Auto-generate slug from debounced title
+  // Auto-generate slug from debounced title, but only for draft courses
   useEffect(() => {
-    if (debouncedTitle) {
-      const slug = generateSlug(debouncedTitle);
-      setValue('courseInfo.slug', slug, { shouldValidate: true });
+    // Only run if the title is valid and the course is not published
+    if (debouncedTitle && isPublished !== 'published') {
+      const currentSlug = getValues('courseInfo.slug');
+      const generatedSlugFromOldTitle = generateSlug(
+        getValues('courseInfo.title')
+      );
+
+      // We only auto-update the slug if the user hasn't manually changed it.
+      // We infer this by checking if the current slug was likely generated from the previous title value.
+      if (!currentSlug || currentSlug === generatedSlugFromOldTitle) {
+        const newSlug = generateSlug(debouncedTitle);
+        setValue('courseInfo.slug', newSlug, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
     }
-  }, [debouncedTitle, setValue, generateSlug]);
+  }, [debouncedTitle, isPublished, setValue, generateSlug, getValues]);
 
   return (
     <div className="space-y-8">

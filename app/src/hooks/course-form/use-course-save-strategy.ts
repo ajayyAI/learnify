@@ -1,37 +1,35 @@
 import { toast } from '@/components/ui/sonner';
 import type { CourseFormData } from '@/hooks/course-form/schema';
+import {
+  updateCourseInfo,
+  updateCoursePricing,
+} from '@/services/course-admin-service';
 import type {
-  ConflictDetails,
   CourseInfoData,
   CourseSection,
-  CurriculumData,
-  InstructorData,
   PricingData,
-  SaveMetrics,
   SaveResult,
-  SaveStatus,
 } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-// Additional local types
-export type SaveOperation = 'auto-save' | 'manual-save' | 'publish';
+export type SaveOperation = 'manual-save' | 'publish';
 
-// Real API implementation using the course admin service
+// API implementation
 const courseAPI = {
   saveCourseInfo: async (
     courseId: string,
     data: CourseInfoData
   ): Promise<SaveResult> => {
-    try {
+    const response = await updateCourseInfo(courseId, data);
+
+    if (response.success && response.data) {
+      return { success: true };
+    } else {
       return {
         success: false,
-        error: 'Failed to save course info',
+        error: response.error || 'Failed to save course info',
       };
-    } catch (error) {
-      throw new Error(
-        error instanceof Error ? error.message : 'Network error occurred'
-      );
     }
   },
 
@@ -39,432 +37,269 @@ const courseAPI = {
     courseId: string,
     data: PricingData
   ): Promise<SaveResult> => {
-    try {
+    const response = await updateCoursePricing(courseId, data);
+
+    if (response.success && response.data) {
+      return { success: true };
+    } else {
       return {
         success: false,
-        error: 'Failed to save pricing',
+        error: response.error || 'Failed to save pricing',
       };
-    } catch (error) {
-      throw new Error(
-        error instanceof Error ? error.message : 'Network error occurred'
-      );
     }
   },
 
   saveCurriculum: async (
     courseId: string,
-    data: CurriculumData
+    data: CourseFormData['curriculum']
   ): Promise<SaveResult> => {
-    try {
-      return {
-        success: false,
-        error: 'Failed to save curriculum',
-      };
-    } catch (error) {
-      throw new Error(
-        error instanceof Error
-          ? error.message
-          : 'Curriculum save not yet implemented'
-      );
-    }
+    // Placeholder for curriculum save
+    return {
+      success: false,
+      error: 'Curriculum save not yet implemented',
+    };
   },
 
   saveInstructor: async (
     courseId: string,
-    data: InstructorData
+    data: CourseFormData['instructor']
   ): Promise<SaveResult> => {
-    try {
-      return {
-        success: false,
-        error: 'Failed to save instructor',
-      };
-    } catch (error) {
-      throw new Error(
-        error instanceof Error
-          ? error.message
-          : 'Instructor save not yet implemented'
-      );
-    }
-  },
-
-  publishCourse: async (
-    courseId: string,
-    data: CourseFormData
-  ): Promise<SaveResult> => {
-    try {
-      return {
-        success: false,
-        error: 'Failed to publish course',
-      };
-    } catch (error) {
-      throw new Error(
-        error instanceof Error ? error.message : 'Failed to publish course'
-      );
-    }
-  },
-
-  saveBatch: async (
-    courseId: string,
-    sections: Partial<CourseFormData>
-  ): Promise<SaveResult> => {
-    try {
-      return {
-        success: false,
-        error: 'Failed to save changes',
-      };
-    } catch (error) {
-      throw new Error(
-        error instanceof Error ? error.message : 'Network error occurred'
-      );
-    }
+    // Placeholder for instructor save
+    return {
+      success: false,
+      error: 'Instructor save not yet implemented',
+    };
   },
 };
 
-// Track what sections have changed
-function useChangeTracking(initialData: CourseFormData) {
-  const [changedSections, setChangedSections] = useState<Set<CourseSection>>(
-    new Set()
-  );
-  const [sectionVersions, setSectionVersions] = useState<
-    Record<CourseSection, number>
-  >({} as Record<CourseSection, number>);
+// Track user changes (not initial load changes)
+function useUserChangeTracking() {
+  const [userChangedSections, setUserChangedSections] = useState<
+    Set<CourseSection>
+  >(new Set());
 
   const markSectionChanged = useCallback((section: CourseSection) => {
-    setChangedSections((prev) => new Set([...prev, section]));
+    setUserChangedSections((prev) => {
+      if (prev.has(section)) return prev; // No change needed
+      const newSet = new Set(prev);
+      newSet.add(section);
+      return newSet;
+    });
   }, []);
 
-  const markSectionSaved = useCallback(
-    (section: CourseSection, version?: number) => {
-      setChangedSections((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(section);
-        return newSet;
-      });
-
-      if (version) {
-        setSectionVersions((prev) => ({ ...prev, [section]: version }));
-      }
-    },
-    []
-  );
-
-  const hasChangedSections = changedSections.size > 0;
-
-  const getSectionChanges = useCallback(
-    (currentData: CourseFormData) => {
-      const changes: Partial<CourseFormData> = {};
-
-      changedSections.forEach((section) => {
-        changes[section] = currentData[section] as any;
-      });
-
-      return changes;
-    },
-    [changedSections]
-  );
-
-  const resetChanges = useCallback(() => {
-    setChangedSections(new Set());
+  const markSectionSaved = useCallback((section: CourseSection) => {
+    setUserChangedSections((prev) => {
+      if (!prev.has(section)) return prev; // No change needed
+      const newSet = new Set(prev);
+      newSet.delete(section);
+      return newSet;
+    });
   }, []);
+
+  const clearAllChanges = useCallback(() => {
+    setUserChangedSections(new Set());
+  }, []);
+
+  const hasChangedSections = userChangedSections.size > 0;
 
   return {
-    changedSections,
+    userChangedSections,
     hasChangedSections,
     markSectionChanged,
     markSectionSaved,
-    getSectionChanges,
-    resetChanges,
-    sectionVersions,
+    clearAllChanges,
   };
 }
 
 // Main save strategy hook
-export function useCourseSaveStrategy(
-  courseId: string,
-  initialData: CourseFormData
-) {
+export function useCourseSaveStrategy(courseId: string) {
   const queryClient = useQueryClient();
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
-  const [metrics, setMetrics] = useState<SaveMetrics>({
-    lastSaved: null,
-    saveCount: 0,
-    errorCount: 0,
-    conflictCount: 0,
-    totalChanges: 0,
-  });
-  const [conflicts, setConflicts] = useState<ConflictDetails[]>([]);
   const [lastSaveError, setLastSaveError] = useState<string | null>(null);
 
   const {
-    changedSections,
+    userChangedSections,
     hasChangedSections,
     markSectionChanged,
     markSectionSaved,
-    getSectionChanges,
-    resetChanges,
-    sectionVersions,
-  } = useChangeTracking(initialData);
+    clearAllChanges,
+  } = useUserChangeTracking();
 
-  // Optimistic update helper
-  const applyOptimisticUpdate = useCallback(
-    (section: CourseSection, data: CourseFormData[CourseSection]) => {
-      queryClient.setQueryData(['course', courseId], (old: unknown) => ({
-        ...(old as Record<string, unknown>),
-        [section]: data,
-        updatedAt: new Date().toISOString(),
-        version: ((old as any)?.version || 0) + 1,
-      }));
-    },
-    [queryClient, courseId]
-  );
-
-  // Revert optimistic update
-  const revertOptimisticUpdate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['course', courseId] });
-  }, [queryClient, courseId]);
-
-  // Enhanced error handling
-  const handleSaveError = useCallback(
-    (error: Error, section?: CourseSection, operation = 'save') => {
-      revertOptimisticUpdate();
-      setSaveStatus('error');
-      setLastSaveError(error.message);
-      setMetrics((prev) => ({ ...prev, errorCount: prev.errorCount + 1 }));
-
-      if (error.message.includes('conflict')) {
-        setSaveStatus('conflict');
-        setMetrics((prev) => ({
-          ...prev,
-          conflictCount: prev.conflictCount + 1,
-        }));
-      }
-
-      // Show user-friendly error message
-      toast.error(`Failed to ${operation}: ${error.message}`);
-    },
-    [revertOptimisticUpdate]
-  );
-
-  // Individual section save mutations
+  // Individual section save mutation
   const saveSection = useMutation({
     mutationFn: async ({
       section,
       data,
-    }: { section: CourseSection; data: CourseFormData[CourseSection] }) => {
+      skipInvalidation = false,
+    }: {
+      section: CourseSection;
+      data: CourseFormData[CourseSection];
+      skipInvalidation?: boolean;
+    }) => {
       setLastSaveError(null);
 
-      // Apply optimistic update
-      applyOptimisticUpdate(section, data);
-
-      // Call appropriate API
       switch (section) {
         case 'courseInfo':
           return courseAPI.saveCourseInfo(courseId, data as CourseInfoData);
         case 'pricing':
           return courseAPI.savePricing(courseId, data as PricingData);
         case 'curriculum':
-          return courseAPI.saveCurriculum(courseId, data as CurriculumData);
+          return courseAPI.saveCurriculum(
+            courseId,
+            data as CourseFormData['curriculum']
+          );
         case 'instructor':
-          return courseAPI.saveInstructor(courseId, data as InstructorData);
+          return courseAPI.saveInstructor(
+            courseId,
+            data as CourseFormData['instructor']
+          );
         default:
           throw new Error(`Unknown section: ${section}`);
       }
     },
-    onSuccess: (result, { section }) => {
+    onSuccess: (result, { section, skipInvalidation }) => {
       if (result.success) {
-        markSectionSaved(section, result.version);
-        setMetrics((prev) => ({
-          ...prev,
-          lastSaved: new Date(),
-          saveCount: prev.saveCount + 1,
-        }));
-        setSaveStatus('saved');
+        markSectionSaved(section);
 
-        // Show success feedback
-        toast.success(`${section} saved successfully`);
-
-        // Reset to idle after showing success
-        setTimeout(() => setSaveStatus('idle'), 2000);
+        // Only invalidate query if not skipped (for batch operations)
+        if (!skipInvalidation) {
+          queryClient.invalidateQueries({
+            queryKey: ['admin', 'courses', courseId],
+          });
+        }
+      } else {
+        throw new Error(result.error || 'Save failed');
       }
     },
     onError: (error: Error, { section }) => {
-      handleSaveError(error, section);
+      setLastSaveError(error.message);
+      toast.error(`Failed to save ${section}: ${error.message}`);
     },
   });
 
-  // Batch save mutation
-  const saveBatch = useMutation({
-    mutationFn: async (data: Partial<CourseFormData>) => {
-      return courseAPI.saveBatch(courseId, data);
-    },
-    onSuccess: (result) => {
-      if (result.success) {
-        resetChanges();
-        setMetrics((prev) => ({
-          ...prev,
-          lastSaved: new Date(),
-          saveCount: prev.saveCount + 1,
-        }));
-        setSaveStatus('saved');
-        toast.success('All changes saved successfully');
-
-        setTimeout(() => setSaveStatus('idle'), 2000);
+  // Manual save only changed sections (more efficient)
+  const saveChangedSections = useCallback(
+    async (formData: CourseFormData, specificSections?: CourseSection[]) => {
+      if (saveSection.isPending) {
+        toast.error('Save already in progress');
+        return { success: false, error: 'Save already in progress' };
       }
-    },
-    onError: (error: Error) => {
-      setSaveStatus('error');
-      setMetrics((prev) => ({ ...prev, errorCount: prev.errorCount + 1 }));
-      toast.error('Failed to save changes. Please try again.');
-    },
-  });
 
-  // Publish mutation
-  const publishCourse = useMutation({
-    mutationFn: async (data: CourseFormData) => {
-      return courseAPI.publishCourse(courseId, data);
-    },
-    onSuccess: (result) => {
-      if (result.success) {
-        resetChanges();
-        setMetrics((prev) => ({
-          ...prev,
-          lastSaved: new Date(),
-          saveCount: prev.saveCount + 1,
-        }));
-        setSaveStatus('saved');
-        toast.success('Course published successfully!');
+      // Determine which sections to save
+      const sectionsToSave =
+        specificSections || Array.from(userChangedSections);
 
-        // Invalidate queries to refetch published state
-        queryClient.invalidateQueries({ queryKey: ['course', courseId] });
+      // Filter to only implemented sections
+      const implementedSections = sectionsToSave.filter((section) =>
+        ['courseInfo', 'pricing'].includes(section)
+      );
+
+      if (implementedSections.length === 0) {
+        toast.success('No changes to save');
+        return { success: true, message: 'No changes to save' };
       }
-    },
-    onError: (error: Error) => {
-      setSaveStatus('error');
-      setMetrics((prev) => ({ ...prev, errorCount: prev.errorCount + 1 }));
-      toast.error(`Failed to publish course: ${error.message}`);
-    },
-  });
 
-  // Save strategies
-  const saveStrategies = {
-    // Auto-save individual sections
-    autoSaveSection: useCallback(
-      async (section: CourseSection, data: CourseFormData[CourseSection]) => {
-        if (saveSection.isPending) return;
+      try {
+        // Save sections sequentially to avoid conflicts, but batch invalidations
+        const results: Array<{
+          section: CourseSection;
+          success: boolean;
+          error?: string;
+        }> = [];
 
-        setSaveStatus('saving');
-        markSectionChanged(section);
-
-        try {
-          await saveSection.mutateAsync({ section, data });
-        } catch (error) {
-          // Error handling is done in onError callback
-        }
-      },
-      [saveSection, markSectionChanged]
-    ),
-
-    // Manual save all changed sections
-    saveAllChanges: useCallback(
-      async (currentData: CourseFormData) => {
-        if (saveBatch.isPending) {
-          return { success: false, error: 'Save already in progress' };
-        }
-
-        if (!hasChangedSections) {
-          return { success: true, message: 'No changes to save' };
-        }
-
-        setSaveStatus('saving');
-        const changes = getSectionChanges(currentData);
-
-        try {
-          const result = await saveBatch.mutateAsync(changes);
-          return result;
-        } catch (error) {
-          throw error;
-        }
-      },
-      [saveBatch, hasChangedSections, getSectionChanges]
-    ),
-
-    // Save and publish
-    saveAndPublish: useCallback(
-      async (currentData: CourseFormData) => {
-        if (publishCourse.isPending) return;
-
-        setSaveStatus('saving');
-
-        // First save any pending changes
-        if (hasChangedSections) {
-          const changes = getSectionChanges(currentData);
+        for (const section of implementedSections) {
           try {
-            await saveBatch.mutateAsync(changes);
+            const sectionData = formData[section];
+            // Skip invalidation for all but the last section to batch them
+            const isLastSection =
+              section === implementedSections[implementedSections.length - 1];
+            await saveSection.mutateAsync({
+              section,
+              data: sectionData,
+              skipInvalidation: !isLastSection,
+            });
+            results.push({ section, success: true });
           } catch (error) {
-            return; // Don't proceed to publish if save fails
+            const errorMessage =
+              error instanceof Error ? error.message : 'Unknown error';
+            results.push({ section, success: false, error: errorMessage });
           }
         }
 
-        // Then publish
-        try {
-          await publishCourse.mutateAsync(currentData);
-        } catch (error) {
-          // Error handling is done in onError callback
+        // Check if all saves were successful
+        const failedSaves = results.filter((r) => !r.success);
+        if (failedSaves.length > 0) {
+          const errorSections = failedSaves.map((r) => r.section).join(', ');
+          throw new Error(`Failed to save: ${errorSections}`);
         }
-      },
-      [publishCourse, hasChangedSections, getSectionChanges, saveBatch]
-    ),
 
-    // Save specific section immediately
-    saveSectionNow: useCallback(
-      async (section: CourseSection, data: CourseFormData[CourseSection]) => {
-        if (saveSection.isPending) return;
-
-        setSaveStatus('saving');
-        markSectionChanged(section);
-
-        try {
-          await saveSection.mutateAsync({ section, data });
-        } catch (error) {
-          // Error handling is done in onError callback
-        }
-      },
-      [saveSection, markSectionChanged]
-    ),
-  };
-
-  // Conflict resolution
-  const resolveConflicts = useCallback(
-    (_resolutions: Record<string, 'mine' | 'theirs'>) => {
-      // Handle conflict resolution logic here
-      setConflicts([]);
-      setSaveStatus('idle');
-      toast.success('Conflicts resolved');
+        return { success: true, savedSections: implementedSections };
+      } catch (error) {
+        console.error('Error in saveChangedSections:', error);
+        throw error;
+      }
     },
-    []
+    [saveSection, userChangedSections]
   );
 
-  const isSaving =
-    saveSection.isPending || saveBatch.isPending || publishCourse.isPending;
+  // Save specific section only
+  const saveSingleSection = useCallback(
+    async (section: CourseSection, formData: CourseFormData) => {
+      if (saveSection.isPending) {
+        toast.error('Save already in progress');
+        return { success: false, error: 'Save already in progress' };
+      }
+
+      if (!['courseInfo', 'pricing'].includes(section)) {
+        toast.error(`${section} save not yet implemented`);
+        return { success: false, error: `${section} save not yet implemented` };
+      }
+
+      try {
+        const sectionData = formData[section];
+        await saveSection.mutateAsync({ section, data: sectionData });
+        return { success: true, savedSection: section };
+      } catch (error) {
+        console.error(`Error saving ${section}:`, error);
+        throw error;
+      }
+    },
+    [saveSection]
+  );
+
+  // Save and publish (placeholder)
+  const saveAndPublish = useCallback(
+    async (formData: CourseFormData) => {
+      // First save any pending changes
+      if (hasChangedSections) {
+        await saveChangedSections(formData);
+      }
+
+      // Then publish (placeholder)
+      toast.error('Publishing not yet implemented');
+      throw new Error('Publishing not yet implemented');
+    },
+    [hasChangedSections, saveChangedSections]
+  );
+
+  const isSaving = saveSection.isPending;
 
   return {
     // State
-    saveStatus,
     isSaving,
     hasChangedSections,
-    changedSections: Array.from(changedSections),
-    conflicts,
-    metrics,
-    sectionVersions,
+    changedSections: Array.from(userChangedSections),
     lastSaveError,
 
     // Actions
-    ...saveStrategies,
+    saveChangedSections,
+    saveSingleSection,
+    saveAndPublish,
     markSectionChanged,
-    resolveConflicts,
+
+    // Legacy alias for backwards compatibility
+    saveAllChanges: saveChangedSections,
 
     // Utilities
-    resetChanges,
-    getSectionChanges: (data: CourseFormData) => getSectionChanges(data),
+    clearAllChanges,
   };
 }

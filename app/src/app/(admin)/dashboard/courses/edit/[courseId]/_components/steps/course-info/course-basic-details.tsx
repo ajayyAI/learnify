@@ -3,6 +3,7 @@
 import { RichTextEditor } from '@/components/global/rich-text-editor';
 import {
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -52,6 +53,8 @@ const languages = [{ value: 'en', label: 'English' }];
 const CourseBasicDetailsForm: React.FC = () => {
   const { form } = useCourseForm();
   const watchedSlug = form.watch('courseInfo.slug');
+  const publishStatus = form.watch('publish.publishStatus');
+  const isPublished = publishStatus === 'published';
 
   const { data: categories = [], isLoading: categoriesLoading } =
     useCategories();
@@ -101,13 +104,20 @@ const CourseBasicDetailsForm: React.FC = () => {
                     placeholder="course-url-slug"
                     className="rounded-r-xl rounded-l-none border-2 bg-background/50 backdrop-blur-sm transition-all duration-200 focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20"
                     {...field}
+                    disabled={isPublished}
                   />
                 </div>
               </FormControl>
-              {watchedSlug && (
-                <p className="text-muted-foreground text-sm">
-                  Preview: learnify.io/course/{watchedSlug}
-                </p>
+              {isPublished ? (
+                <FormDescription>
+                  The slug cannot be changed for a published course.
+                </FormDescription>
+              ) : (
+                watchedSlug && (
+                  <p className="text-muted-foreground text-sm">
+                    Preview: learnify.io/course/{watchedSlug}
+                  </p>
+                )
               )}
               <FormMessage />
             </FormItem>

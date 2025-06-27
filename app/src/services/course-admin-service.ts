@@ -1,5 +1,5 @@
 import { type ApiClientResponse, apiClient } from '@/lib/api';
-import type { CourseResponse } from '@/types';
+import type { CourseInfoData, CourseResponse, PricingData } from '@/types';
 import { ADMIN_BASE_PATH } from './constants';
 
 export const getAdminCourseById = async (
@@ -7,15 +7,169 @@ export const getAdminCourseById = async (
   headers?: HeadersInit
 ): Promise<ApiClientResponse<CourseResponse>> => {
   try {
-    return await apiClient(`${ADMIN_BASE_PATH}/courses/${courseId}`, {
+    const response = await apiClient(`${ADMIN_BASE_PATH}/courses/${courseId}`, {
       method: 'GET',
       cache: 'no-store',
       headers,
     });
+    if (response.data) {
+      return {
+        data: response.data as unknown as CourseResponse,
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
   } catch (error) {
     return {
       data: null,
       error: error instanceof Error ? error.message : 'Failed to fetch course',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+export const updateCourseInfo = async (
+  courseId: string,
+  data: CourseInfoData,
+  headers?: HeadersInit
+): Promise<ApiClientResponse<CourseResponse>> => {
+  try {
+    // Transform client data to a server-friendly format, only including
+    // fields that have valid data to prevent validation errors on draft saves.
+    const serverData: Record<string, unknown> = {};
+
+    if (data.title && data.title.trim()) {
+      serverData.title = data.title.trim();
+    }
+    if (data.slug && data.slug.trim()) {
+      serverData.slug = data.slug.trim();
+    }
+    if (data.subtitle && data.subtitle.trim()) {
+      serverData.subtitle = data.subtitle.trim();
+    }
+    // The description has a minimum length requirement on the backend.
+    if (data.description && data.description.trim().length >= 100) {
+      serverData.description = data.description.trim();
+    }
+    if (data.level) {
+      serverData.level = data.level;
+    }
+    if (data.language) {
+      serverData.language = data.language;
+    }
+    if (data.category) {
+      serverData.categoryId = data.category;
+    }
+
+    // Filter out empty strings from learning objectives and ensure minimum count.
+    const objectives = data.learningObjectives?.filter(
+      (obj) => obj.trim() !== ''
+    );
+    if (objectives && objectives.length >= 3) {
+      serverData.learningObjectives = objectives;
+    }
+
+    // Prerequisites can be an empty array.
+    if (data.prerequisites) {
+      serverData.prerequisites = data.prerequisites.filter(
+        (req) => req.trim() !== ''
+      );
+    }
+
+    if (data.thumbnail?.id) {
+      serverData.thumbnailId = data.thumbnail.id;
+    } else if (data.thumbnail === null) {
+      serverData.thumbnailId = null;
+    }
+
+    if (data.promoVideo?.id) {
+      serverData.promoVideoId = data.promoVideo.id;
+    } else if (data.promoVideo === null) {
+      serverData.promoVideoId = null;
+    }
+
+    // Remove undefined fields before sending.
+    const cleanData = Object.fromEntries(
+      Object.entries(serverData).filter(([_, value]) => value !== undefined)
+    );
+
+    return await apiClient(`${ADMIN_BASE_PATH}/courses/${courseId}/info`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: cleanData,
+    });
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error ? error.message : 'Failed to update course info',
+      errorDetails: null,
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+export const updateCoursePricing = async (
+  courseId: string,
+  data: PricingData,
+  headers?: HeadersInit
+): Promise<ApiClientResponse<CourseResponse>> => {
+  try {
+    // Transform client pricing data to server format
+    const serverData: Record<string, unknown> = {};
+
+    if (data.isFree) {
+      // For free courses: clear all pricing
+      serverData.price = 0;
+      serverData.salePrice = null;
+      serverData.salePriceEndDate = null;
+    } else {
+      // For paid courses: set price and optional sale pricing
+      serverData.price = Number(data.basePrice);
+
+      if (data.hasSalePrice && data.salePrice && Number(data.salePrice) > 0) {
+        serverData.salePrice = Number(data.salePrice);
+
+        if (data.saleEndDate && data.saleEndTime) {
+          serverData.salePriceEndDate = new Date(
+            `${data.saleEndDate}T${data.saleEndTime}:00`
+          );
+        }
+      } else {
+        // Explicitly clear sale pricing when not using sale
+        serverData.salePrice = null;
+        serverData.salePriceEndDate = null;
+      }
+    }
+
+    return await apiClient(`${ADMIN_BASE_PATH}/courses/${courseId}/pricing`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: serverData,
+    });
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Failed to update course pricing',
       errorDetails: null,
       status: 500,
       success: false,

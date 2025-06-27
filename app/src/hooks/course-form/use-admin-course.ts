@@ -6,8 +6,13 @@ const queryKey: QueryKey = ['admin', 'courses'];
 export const useAdminCourse = (courseId: string) => {
   return useQuery({
     queryKey: [...queryKey, courseId],
-    queryFn: () => getAdminCourseById(courseId),
-    select: (response) => response.data,
+    queryFn: async () => {
+      const response = await getAdminCourseById(courseId);
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to fetch course');
+      }
+      return response.data;
+    },
     enabled: !!courseId,
     throwOnError: false,
     staleTime: 1000 * 60 * 2, // 2 minutes for editing

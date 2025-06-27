@@ -137,10 +137,12 @@ export function safeTransformCourseResponse(
     if (validateTransformedData(transformed)) {
       return transformed;
     } else {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error('Transformed data failed validation');
       return null;
     }
   } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: <explanation>
     console.error('Course transformation failed:', error);
     return null;
   }

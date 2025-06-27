@@ -6,27 +6,42 @@ import type { UseFormReturn } from 'react-hook-form';
 
 export function useFormChangeTracker(
   form: UseFormReturn<CourseFormData>,
-  options: FormChangeTrackerOptions
+  options: FormChangeTrackerOptions & {
+    courseStatus?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+    disabled?: boolean;
+  }
 ) {
-  const { onSectionChange, debounceMs = 1000 } = options;
-  const previousValuesRef = useRef<CourseFormData | null>(null);
+  const { onSectionChange, debounceMs = 1000, disabled } = options;
+
+  // Track the baseline values (after initial load/reset)
+  const baselineValuesRef = useRef<CourseFormData | null>(null);
+
+  // Track when form is being programmatically updated
+  const isFormResetActiveRef = useRef(false);
+
+  // Debounce timeouts
   const timeoutsRef = useRef<Record<CourseSection, NodeJS.Timeout>>(
     {} as Record<CourseSection, NodeJS.Timeout>
   );
-  const isInitialLoadRef = useRef(true);
 
-  // Debounced change handler with better error handling
+  // Debounced change handler
   const handleSectionChange = useCallback(
     (section: CourseSection, current: CourseFormData[CourseSection]) => {
+      if (disabled || isFormResetActiveRef.current) {
+        return;
+      }
+
       // Clear any existing timeout for this section
       if (timeoutsRef.current[section]) {
         clearTimeout(timeoutsRef.current[section]);
       }
 
-      // Set new timeout to notify about the change
+      // Set new timeout for debounced callback
       timeoutsRef.current[section] = setTimeout(() => {
         try {
-          onSectionChange(section, current);
+          const latestValues = form.getValues();
+          const latestSectionData = latestValues[section];
+          onSectionChange(section, latestSectionData, 'debounced');
         } catch (error) {
           console.error(`Error handling section change for ${section}:`, error);
         } finally {
@@ -34,33 +49,45 @@ export function useFormChangeTracker(
         }
       }, debounceMs);
     },
-    [onSectionChange, debounceMs]
+    [onSectionChange, debounceMs, disabled, form]
   );
 
+  // Check if a section has actually changed from baseline
+  const hasUserChangesInSection = useCallback(
+    (
+      section: CourseSection,
+      currentData: CourseFormData[CourseSection]
+    ): boolean => {
+      if (!baselineValuesRef.current) return false;
+
+      const baselineData = baselineValuesRef.current[section];
+      return !isEqual(currentData, baselineData);
+    },
+    []
+  );
+
+  // Main form watcher
   useEffect(() => {
     const subscription = form.watch((values, { name, type }) => {
-      if (!values || !previousValuesRef.current) {
-        // Store initial values and skip first change detection
-        if (values) {
-          previousValuesRef.current = JSON.parse(
-            JSON.stringify(values)
-          ) as CourseFormData;
-        }
-        return;
-      }
-
-      // Skip if this is the initial load
-      if (isInitialLoadRef.current) {
-        isInitialLoadRef.current = false;
+      // Skip if disabled, no values, or during form reset
+      if (disabled || !values || isFormResetActiveRef.current) {
         return;
       }
 
       const currentValues = values as CourseFormData;
-      const previousValues = previousValuesRef.current;
 
-      // If we have a specific field change, be more targeted
+      // Initialize baseline if not set
+      if (!baselineValuesRef.current) {
+        baselineValuesRef.current = JSON.parse(
+          JSON.stringify(currentValues)
+        ) as CourseFormData;
+        return;
+      }
+
+      // Handle specific field changes (user interactions)
       if (name && type === 'change') {
         const section = name.split('.')[0] as CourseSection;
+
         if (
           [
             'courseInfo',
@@ -70,178 +97,115 @@ export function useFormChangeTracker(
             'publish',
           ].includes(section)
         ) {
-          const current = currentValues[section];
-          const previous = previousValues[section];
+          const currentSectionData = currentValues[section];
 
-          // Skip if no real change
-          if (!isEqual(current, previous)) {
-            handleSectionChange(section, current);
+          // Only notify if this is a real user change from baseline
+          if (hasUserChangesInSection(section, currentSectionData)) {
+            try {
+              onSectionChange(section, currentSectionData, 'immediate');
+              handleSectionChange(section, currentSectionData);
+            } catch (error) {
+              console.error(
+                `Error in change notification for ${section}:`,
+                error
+              );
+            }
           }
         }
-        return; // Exit early for targeted changes
-      } else {
-        // Fallback to checking all sections
-        const sectionsToCheck: Array<{
-          section: CourseSection;
-          current: CourseFormData[CourseSection];
-          previous: CourseFormData[CourseSection] | undefined;
-        }> = [
-          {
-            section: 'courseInfo',
-            current: currentValues.courseInfo,
-            previous: previousValues.courseInfo,
-          },
-          {
-            section: 'pricing',
-            current: currentValues.pricing,
-            previous: previousValues.pricing,
-          },
-          {
-            section: 'curriculum',
-            current: currentValues.curriculum,
-            previous: previousValues.curriculum,
-          },
-          {
-            section: 'instructor',
-            current: currentValues.instructor,
-            previous: previousValues.instructor,
-          },
-          {
-            section: 'publish',
-            current: currentValues.publish,
-            previous: previousValues.publish,
-          },
-        ];
-
-        sectionsToCheck.forEach(({ section, current, previous }) => {
-          if (!isEqual(current, previous)) {
-            handleSectionChange(section, current);
-          }
-        });
       }
-
-      // Update the previous values reference
-      previousValuesRef.current = JSON.parse(
-        JSON.stringify(currentValues)
-      ) as CourseFormData;
     });
 
     return () => {
       subscription.unsubscribe();
-      // Clear all timeouts on cleanup
-      Object.values(timeoutsRef.current).forEach((timeout) => {
-        clearTimeout(timeout);
-      });
+      Object.values(timeoutsRef.current).forEach(clearTimeout);
     };
-  }, [form, handleSectionChange]);
+  }, [
+    form,
+    handleSectionChange,
+    onSectionChange,
+    hasUserChangesInSection,
+    disabled,
+  ]);
 
-  // Initialize with current values
+  // Cleanup timeouts
   useEffect(() => {
-    const currentValues = form.getValues();
-    if (currentValues && !previousValuesRef.current) {
-      previousValuesRef.current = JSON.parse(
-        JSON.stringify(currentValues)
+    return () => {
+      Object.values(timeoutsRef.current).forEach(clearTimeout);
+    };
+  }, []);
+
+  // Public API for managing baseline
+  const updateBaseline = useCallback(
+    (newBaseline?: CourseFormData) => {
+      const values = newBaseline || form.getValues();
+      baselineValuesRef.current = JSON.parse(
+        JSON.stringify(values)
       ) as CourseFormData;
-    }
-  }, [form]);
+    },
+    [form]
+  );
 
-  // Force immediate check for changes (useful for manual triggers)
-  const checkForChanges = useCallback(() => {
+  const markFormResetStart = useCallback(() => {
+    isFormResetActiveRef.current = true;
+  }, []);
+
+  const markFormResetEnd = useCallback(() => {
+    // Small delay to ensure form.reset() effects are complete
+    setTimeout(() => {
+      isFormResetActiveRef.current = false;
+      updateBaseline();
+    }, 100);
+  }, [updateBaseline]);
+
+  // Get sections that have changed from baseline
+  const getChangedSections = useCallback((): CourseSection[] => {
+    if (!baselineValuesRef.current) return [];
+
     const currentValues = form.getValues();
-    if (!previousValuesRef.current || !currentValues) return;
-
-    const sectionsToCheck: Array<{
-      section: CourseSection;
-      current: CourseFormData[CourseSection];
-      previous: CourseFormData[CourseSection] | undefined;
-    }> = [
-      {
-        section: 'courseInfo',
-        current: currentValues.courseInfo,
-        previous: previousValuesRef.current.courseInfo,
-      },
-      {
-        section: 'pricing',
-        current: currentValues.pricing,
-        previous: previousValuesRef.current.pricing,
-      },
-      {
-        section: 'curriculum',
-        current: currentValues.curriculum,
-        previous: previousValuesRef.current.curriculum,
-      },
-      {
-        section: 'instructor',
-        current: currentValues.instructor,
-        previous: previousValuesRef.current.instructor,
-      },
-      {
-        section: 'publish',
-        current: currentValues.publish,
-        previous: previousValuesRef.current.publish,
-      },
-    ];
-
-    sectionsToCheck.forEach(({ section, current, previous }) => {
-      if (!isEqual(current, previous)) {
-        onSectionChange(section, current);
-      }
-    });
-
-    previousValuesRef.current = JSON.parse(
-      JSON.stringify(currentValues)
-    ) as CourseFormData;
-  }, [form, onSectionChange]);
-
-  // Get list of changed sections since last check
-  const getChangedSections = useCallback(() => {
-    const currentValues = form.getValues();
-    if (!previousValuesRef.current || !currentValues) return [];
-
     const changes: CourseSection[] = [];
-    const sectionsToCheck: Array<{
-      section: CourseSection;
-      current: CourseFormData[CourseSection];
-      previous: CourseFormData[CourseSection] | undefined;
-    }> = [
-      {
-        section: 'courseInfo',
-        current: currentValues.courseInfo,
-        previous: previousValuesRef.current.courseInfo,
-      },
-      {
-        section: 'pricing',
-        current: currentValues.pricing,
-        previous: previousValuesRef.current.pricing,
-      },
-      {
-        section: 'curriculum',
-        current: currentValues.curriculum,
-        previous: previousValuesRef.current.curriculum,
-      },
-      {
-        section: 'instructor',
-        current: currentValues.instructor,
-        previous: previousValuesRef.current.instructor,
-      },
-      {
-        section: 'publish',
-        current: currentValues.publish,
-        previous: previousValuesRef.current.publish,
-      },
+
+    const sectionsToCheck: CourseSection[] = [
+      'courseInfo',
+      'pricing',
+      'curriculum',
+      'instructor',
+      'publish',
     ];
 
-    sectionsToCheck.forEach(({ section, current, previous }) => {
-      if (!isEqual(current, previous)) {
+    sectionsToCheck.forEach((section) => {
+      if (hasUserChangesInSection(section, currentValues[section])) {
         changes.push(section);
       }
     });
 
     return changes;
-  }, [form]);
+  }, [form, hasUserChangesInSection]);
+
+  // Force check for changes
+  const checkForChanges = useCallback(() => {
+    if (!baselineValuesRef.current) return;
+
+    const currentValues = form.getValues();
+    const sectionsToCheck: CourseSection[] = [
+      'courseInfo',
+      'pricing',
+      'curriculum',
+      'instructor',
+      'publish',
+    ];
+
+    sectionsToCheck.forEach((section) => {
+      if (hasUserChangesInSection(section, currentValues[section])) {
+        onSectionChange(section, currentValues[section], 'immediate');
+      }
+    });
+  }, [form, hasUserChangesInSection, onSectionChange]);
 
   return {
     checkForChanges,
     getChangedSections,
+    updateBaseline,
+    markFormResetStart,
+    markFormResetEnd,
   };
 }
