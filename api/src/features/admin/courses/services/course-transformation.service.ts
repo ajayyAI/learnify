@@ -63,7 +63,6 @@ export class CourseTransformationService {
       category: this.transformCategoryReference(course.category),
       creator: this.transformCreatorReference(course.creator),
       instructors: course.instructors
-        .filter((ci) => ci.status === InstructorStatus.ACCEPTED)
         .sort((a, b) => a.displayOrder - b.displayOrder)
         .map((ci) => this.transformInstructorReference(ci)),
       chapters: course.chapters

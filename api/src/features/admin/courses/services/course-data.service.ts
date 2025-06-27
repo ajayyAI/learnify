@@ -100,9 +100,6 @@ export class CourseDataService {
               },
             },
           },
-          where: {
-            status: 'ACCEPTED',
-          },
           orderBy: {
             displayOrder: 'asc',
           },

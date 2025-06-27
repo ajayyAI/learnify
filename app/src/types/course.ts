@@ -104,6 +104,7 @@ export type Course = {
   instructors: Array<{
     instructorId: string;
     status: InstructorStatus;
+    role: InstructorRole;
     acceptedAt?: string | null;
     isFeatured?: boolean;
     displayOrder?: number;

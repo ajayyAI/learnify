@@ -2,6 +2,7 @@ import { toast } from '@/components/ui/sonner';
 import type { CourseFormData } from '@/hooks/course-form/schema';
 import {
   updateCourseInfo,
+  updateCourseInstructors,
   updateCoursePricing,
 } from '@/services/course-admin-service';
 import type {
@@ -64,11 +65,16 @@ const courseAPI = {
     courseId: string,
     data: CourseFormData['instructor']
   ): Promise<SaveResult> => {
-    // Placeholder for instructor save
-    return {
-      success: false,
-      error: 'Instructor save not yet implemented',
-    };
+    const response = await updateCourseInstructors(courseId, data);
+
+    if (response.success && response.data) {
+      return { success: true };
+    } else {
+      return {
+        success: false,
+        error: response.error || 'Failed to save instructors',
+      };
+    }
   },
 };
 
@@ -190,7 +196,7 @@ export function useCourseSaveStrategy(courseId: string) {
 
       // Filter to only implemented sections
       const implementedSections = sectionsToSave.filter((section) =>
-        ['courseInfo', 'pricing'].includes(section)
+        ['courseInfo', 'pricing', 'instructor'].includes(section)
       );
 
       if (implementedSections.length === 0) {
@@ -249,7 +255,7 @@ export function useCourseSaveStrategy(courseId: string) {
         return { success: false, error: 'Save already in progress' };
       }
 
-      if (!['courseInfo', 'pricing'].includes(section)) {
+      if (!['courseInfo', 'pricing', 'instructor'].includes(section)) {
         toast.error(`${section} save not yet implemented`);
         return { success: false, error: `${section} save not yet implemented` };
       }

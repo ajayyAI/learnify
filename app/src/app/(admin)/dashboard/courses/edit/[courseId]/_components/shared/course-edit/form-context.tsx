@@ -1,7 +1,7 @@
 import type { CourseFormData } from '@/hooks/course-form/schema';
 import { createContext, useContext } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import type { CourseFormState, WizardStep } from './types';
+import type { CourseFormState, CourseSection, WizardStep } from './types';
 
 export const WIZARD_STEPS: WizardStep[] = [
   {
@@ -75,12 +75,10 @@ export const CourseFormProvider = ({
   hasUnsavedChanges = false,
   isFormLoaded = false,
   error = null,
-  setIsLoading = () => {},
-  setIsSaving = () => {},
-  setHasUnsavedChanges = () => {},
   setError = () => {},
   validateCurrentStep = async () => true,
   navigateToStep = () => {},
+  markSectionAsChanged = () => {},
 }: {
   children: React.ReactNode;
   form: UseFormReturn<CourseFormData>;
@@ -92,12 +90,10 @@ export const CourseFormProvider = ({
   hasUnsavedChanges?: boolean;
   isFormLoaded?: boolean;
   error?: string | null;
-  setIsLoading?: (loading: boolean) => void;
-  setIsSaving?: (saving: boolean) => void;
-  setHasUnsavedChanges?: (hasChanges: boolean) => void;
   setError?: (error: string | null) => void;
   validateCurrentStep?: () => Promise<boolean>;
   navigateToStep?: (stepKey: string) => void;
+  markSectionAsChanged?: (section: CourseSection) => void;
 }) => {
   return (
     <CourseFormContext.Provider
@@ -111,12 +107,10 @@ export const CourseFormProvider = ({
         hasUnsavedChanges,
         isFormLoaded,
         error,
-        setIsLoading,
-        setIsSaving,
-        setHasUnsavedChanges,
         setError,
         validateCurrentStep,
         navigateToStep,
+        markSectionAsChanged,
       }}
     >
       {children}

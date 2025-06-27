@@ -1,5 +1,5 @@
 import type { CourseFormData } from '@/hooks/course-form/schema';
-import type { CourseResponse } from '@/types';
+import type { CourseResponse } from '@/types/course-form';
 
 /**
  * Transforms server course response to client form data format
@@ -17,18 +17,18 @@ export function transformCourseResponseToFormData(
       level: courseResponse.level,
       language: courseResponse.language,
       category: courseResponse.category.id,
-      tags: [], // Tags not included in current response - will be empty for now
+      tags: [],
       learningObjectives:
         courseResponse.learningObjectives.length > 0
           ? courseResponse.learningObjectives
-          : ['', '', ''], // Ensure minimum 3 for form validation
+          : ['', '', ''],
       prerequisites: courseResponse.prerequisites || [],
       thumbnail: undefined,
       promoVideo: undefined,
     },
     pricing: {
       basePrice: courseResponse.price,
-      currency: 'INR', // Default currency - could be extracted from response in future
+      currency: 'INR',
       isFree: courseResponse.isFree,
       hasSalePrice: courseResponse.hasSalePrice,
       salePrice: courseResponse.salePrice,
@@ -71,9 +71,12 @@ export function transformCourseResponseToFormData(
       instructors: courseResponse.instructors.map((instructor) => ({
         instructorId: instructor.instructorId,
         status: instructor.status,
+        role: instructor.role,
         acceptedAt: instructor.acceptedAt,
-        isFeatured: instructor.isFeatured,
-        displayOrder: instructor.displayOrder,
+        isFeatured: instructor.isFeatured || false,
+        canEdit: instructor.canEdit || false,
+        canManageQA: instructor.canManageQA || false,
+        displayOrder: instructor.displayOrder || 0,
         instructor: {
           id: instructor.instructor.id,
           name: instructor.instructor.name,

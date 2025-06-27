@@ -1,46 +1,44 @@
-// Types based on the existing instructor types
-export type CourseInstructorEntry = {
+import type { User } from '@/types';
+import type { InstructorRole, InstructorStatus } from '@/types/course';
+
+export interface CourseInstructor {
   instructorId: string;
-  status: 'INVITED' | 'ACCEPTED' | 'DECLINED' | 'REMOVED';
+  status: InstructorStatus;
+  role: InstructorRole;
   acceptedAt?: string | null;
   isFeatured?: boolean;
+  canEdit?: boolean;
+  canManageQA?: boolean;
   displayOrder?: number;
-  instructor: {
-    id: string;
-    name: string;
-    email: string;
-    image?: string | null;
-    bio?: string | null;
-    headline?: string | null;
-    socialLinks?: { [key: string]: string | undefined };
-    website?: string | null;
-  };
-};
+  instructor: InstructorProfile;
+}
 
-export type InstructorUser = {
+export interface InstructorProfile {
   id: string;
   name: string;
   email: string;
-  image?: string;
-  bio?: string;
-  headline?: string;
+  image?: string | null;
+  bio?: string | null;
+  headline?: string | null;
   socialLinks?: Record<string, string>;
-  website?: string;
-};
-
-export interface InstructorCardProps {
-  entry: CourseInstructorEntry;
-  isRemoving: boolean;
-  removeInstructor: (id: string) => void;
+  website?: string | null;
 }
 
-export interface CurrentInstructorListProps {
-  instructorList: CourseInstructorEntry[];
-  isRemoving: boolean;
-  removeInstructor: (id: string) => void;
-}
-
-export interface AddInstructorFormProps {
-  courseId: string;
+export interface UserSearchProps {
+  onSelectUser: (user: User) => void;
   existingIds: string[];
 }
+
+export interface InstructorCardProps {
+  instructor: CourseInstructor;
+  index: number;
+  onRemove: () => void;
+  onUpdate: (updates: Partial<CourseInstructor>) => void;
+}
+
+export interface ValidationStatusProps {
+  instructorCount: number;
+  invalidCount: number;
+}
+
+export type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';

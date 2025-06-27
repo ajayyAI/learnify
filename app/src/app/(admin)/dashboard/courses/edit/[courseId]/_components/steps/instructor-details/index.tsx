@@ -1,144 +1,123 @@
 'use client';
 
-import { useCourseById } from '@/hooks/course';
-import { useRemoveInstructorFromCourse } from '@/hooks/instructors';
-import { AlertTriangle, CheckCircle, Lightbulb, Users } from 'lucide-react';
-import type React from 'react';
-import { useCourseForm } from '../../shared/course-edit/form-context';
-import FormSection from '../../shared/form-section';
-import { AddInstructorForm } from './add-instructor-form';
-import { CurrentInstructorList } from './instructor-list';
-import type { CourseInstructorEntry } from './types';
+import { useCourseForm } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/shared/course-edit/form-context';
+import FormSection from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/shared/form-section';
+import { toast } from '@/components/ui/sonner';
+import type { User } from '@/types';
+import { useCallback } from 'react';
+import { useFieldArray } from 'react-hook-form';
+import { REQUIRED_FIELDS } from './constants';
+import { InstructorList } from './instructor-list';
+import type { CourseInstructor } from './types';
+import { UserSearch } from './user-search';
+import { ValidationStatus } from './validation-status';
 
-const InstructorStep: React.FC = () => {
-  const { courseId } = useCourseForm();
-
-  // Fetch the actual course data to get instructors
-  const { data: course, isLoading } = useCourseById({
-    courseId,
-    options: { includeRelations: true },
+export function InstructorStep() {
+  const { form, markSectionAsChanged } = useCourseForm();
+  const { fields, append, remove, update } = useFieldArray({
+    control: form.control,
+    name: 'instructor.instructors',
   });
 
-  const { removeInstructor, isRemoving } = useRemoveInstructorFromCourse({
-    courseId,
-  });
+  const invalidInstructors = fields.filter((field) =>
+    REQUIRED_FIELDS.some((reqField) => {
+      if (reqField === 'image') return !field.instructor.image;
+      return !field.instructor[reqField];
+    })
+  );
 
-  // Get instructors from the actual course data (not form data)
-  const instructorList: CourseInstructorEntry[] = course?.instructors || [];
+  const existingInstructorIds = fields.map((field) => field.instructorId);
 
-  // Validation summary
-  const invalidList = instructorList.filter(({ instructor }) => {
-    const { headline, bio, image } = instructor;
-    return !headline || !bio || !image;
-  });
+  const handleAddInstructor = useCallback(
+    (user: User) => {
+      if (existingInstructorIds.includes(user.id)) {
+        toast.info('This user is already an instructor on this course.');
+        return;
+      }
 
-  const allValid = invalidList.length === 0;
-  const noInstructors = instructorList.length === 0;
+      append({
+        instructorId: user.id,
+        status: 'INVITED',
+        role: 'CO_INSTRUCTOR',
+        isFeatured: false,
+        canEdit: false,
+        canManageQA: false,
+        displayOrder: fields.length,
+        instructor: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+          bio: user.bio,
+          headline: user.headline,
+          website: user.website,
+          socialLinks: user.socialLinks as Record<string, string> | undefined,
+        },
+      });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-8">
-        <FormSection
-          title="Instructors"
-          description="Loading instructor information..."
-          icon={<Users size={20} />}
-          className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
-        >
-          <div className="space-y-4">
-            {[...Array(3)].map((_, i) => (
-              <div
-                key={i}
-                className="h-16 w-full animate-pulse rounded-xl bg-muted/50"
-              />
-            ))}
-          </div>
-        </FormSection>
-      </div>
-    );
-  }
+      markSectionAsChanged('instructor');
+      toast.success(`${user.name} has been added as an instructor.`);
+    },
+    [append, existingInstructorIds, fields.length, markSectionAsChanged]
+  );
+
+  const handleUpdateInstructor = useCallback(
+    (index: number, updates: Partial<CourseInstructor>) => {
+      update(index, { ...fields[index], ...updates });
+      markSectionAsChanged('instructor');
+    },
+    [update, fields, markSectionAsChanged]
+  );
+
+  const handleRemoveInstructor = useCallback(
+    (index: number) => {
+      const instructor = fields[index];
+      remove(index);
+      markSectionAsChanged('instructor');
+      toast.success(`${instructor.instructor.name} has been removed.`);
+    },
+    [remove, fields, markSectionAsChanged]
+  );
 
   return (
-    <div className="space-y-8">
-      <FormSection
-        title="Course Instructors"
-        description="Add additional instructors to collaborate on this course. Instructors need complete profiles (name, bio, headline, and image) for the course to be published."
-        icon={<Users size={20} />}
-        className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
-      >
-        <div className="space-y-6">
-          {/* Validation Summary */}
-          <div className="rounded-xl border-2 bg-muted/20 p-4 backdrop-blur-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-6 w-6 items-center justify-center">
-                {noInstructors ? (
-                  <AlertTriangle className="h-5 w-5 text-amber-500" />
-                ) : allValid ? (
-                  <CheckCircle className="h-5 w-5 text-green-500" />
-                ) : (
-                  <AlertTriangle className="h-5 w-5 text-amber-500" />
-                )}
-              </div>
-              <div>
-                <p className="font-medium text-foreground text-sm">
-                  {noInstructors
-                    ? 'Validation Issues'
-                    : allValid
-                      ? 'Validation Passed'
-                      : 'Validation Issues'}
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  {noInstructors
-                    ? 'You need at least one instructor to publish this course.'
-                    : allValid
-                      ? 'All instructors have complete profiles.'
-                      : `${invalidList.length} instructor${invalidList.length > 1 ? 's' : ''} missing profile fields.`}
-                </p>
-              </div>
+    <FormSection
+      title="Course Instructors"
+      description="Manage instructors for this course. Configure roles, permissions, and display settings."
+    >
+      <div className="space-y-6">
+        {/* Validation Status */}
+        <ValidationStatus
+          instructorCount={fields.length}
+          invalidCount={invalidInstructors.length}
+        />
+
+        {/* Main Content */}
+        <div className="space-y-4">
+          {/* Header with Add Search */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="font-semibold text-lg">Course Instructors</h3>
+              <p className="text-muted-foreground text-sm">
+                {fields.length} instructor{fields.length !== 1 ? 's' : ''}{' '}
+                configured
+              </p>
+            </div>
+            <div className="w-full sm:w-80">
+              <UserSearch
+                onSelectUser={handleAddInstructor}
+                existingIds={existingInstructorIds}
+              />
             </div>
           </div>
 
-          {/* Current Instructors */}
-          <div className="space-y-4">
-            <h3 className="font-medium text-foreground">
-              Current Instructors ({instructorList.length})
-            </h3>
-            <CurrentInstructorList
-              instructorList={instructorList}
-              isRemoving={isRemoving}
-              removeInstructor={removeInstructor}
-            />
-          </div>
-
-          {/* Add New Instructor */}
-          <div className="space-y-4">
-            <h3 className="font-medium text-foreground">Add Instructor</h3>
-            <AddInstructorForm
-              courseId={courseId}
-              existingIds={instructorList.map((inst) => inst.instructor.id)}
-            />
-          </div>
-
-          {/* Pro Tip */}
-          <div className="rounded-xl border-2 bg-accent/10 p-4 backdrop-blur-sm">
-            <div className="flex items-start space-x-3">
-              <Lightbulb size={16} className="mt-0.5 text-yellow-500" />
-              <div>
-                <h4 className="mb-2 font-medium text-sm text-yellow-600">
-                  Pro Tip
-                </h4>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  Instructors with complete profiles (bio, headline, and profile
-                  image) help build trust with students and increase course
-                  enrollment rates. Make sure all instructors have updated their
-                  profiles before publishing.
-                </p>
-              </div>
-            </div>
-          </div>
+          {/* Instructor List */}
+          <InstructorList
+            instructors={fields as CourseInstructor[]}
+            onRemoveInstructor={handleRemoveInstructor}
+            onUpdateInstructor={handleUpdateInstructor}
+          />
         </div>
-      </FormSection>
-    </div>
+      </div>
+    </FormSection>
   );
-};
-
-export default InstructorStep;
+}

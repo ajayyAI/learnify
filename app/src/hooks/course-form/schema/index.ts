@@ -201,9 +201,14 @@ export const instructorSchema = z.object({
       z.object({
         instructorId: z.string(),
         status: z.enum(['INVITED', 'ACCEPTED', 'DECLINED', 'REMOVED']),
+        role: z
+          .enum(['LEAD', 'CO_INSTRUCTOR', 'TEACHING_ASSISTANT'])
+          .default('CO_INSTRUCTOR'),
         acceptedAt: z.string().optional().nullable(),
-        isFeatured: z.boolean().optional(),
-        displayOrder: z.number().optional(),
+        isFeatured: z.boolean().optional().default(false),
+        canEdit: z.boolean().optional().default(false),
+        canManageQA: z.boolean().optional().default(false),
+        displayOrder: z.number().optional().default(0),
         instructor: z.object({
           id: z.string(),
           name: z.string(),

@@ -21,11 +21,11 @@ import ContentUploadStep from '../../steps/content-upload';
 import CourseInfoStep from '../../steps/course-info';
 import CurriculumStep from '../../steps/curriculum-structure';
 import FinalReviewStep from '../../steps/final-review';
-import InstructorStep from '../../steps/instructor-details';
 import PricingAccessStep from '../../steps/pricing-access';
 
 import { toast } from '@/components/ui/sonner';
 import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
+import { InstructorStep } from '../../steps/instructor-details';
 import { safeTransformCourseResponse } from '../../utils/course-transformation';
 import { CourseEditErrorBoundary, FormStepWrapper } from './error-boundary';
 import { CourseFormProvider, WIZARD_STEPS } from './form-context';
@@ -283,12 +283,10 @@ export function CourseEditLayoutClient({
         hasUnsavedChanges={saveStrategy.hasChangedSections}
         isFormLoaded={isFormLoaded}
         error={error}
-        setIsLoading={() => {}} // Managed by hooks
-        setIsSaving={() => {}} // Managed by hooks
-        setHasUnsavedChanges={() => {}} // Managed by hooks
         setError={setError}
         validateCurrentStep={validateCurrentStep}
         navigateToStep={navigateToStep}
+        markSectionAsChanged={saveStrategy.markSectionChanged}
       >
         <div className="flex min-h-screen flex-col bg-background">
           <WizardProgressIndicator />

@@ -1,5 +1,8 @@
 import type { CourseFormData } from '@/hooks/course-form/schema';
+import type { CourseSection } from '@/types';
 import type { UseFormReturn } from 'react-hook-form';
+
+export type { CourseSection };
 
 export interface WizardStep {
   id: number;
@@ -20,12 +23,10 @@ export interface CourseFormState {
   hasUnsavedChanges: boolean;
   isFormLoaded: boolean;
   error: string | null;
-  setIsLoading: (loading: boolean) => void;
-  setIsSaving: (saving: boolean) => void;
-  setHasUnsavedChanges: (hasChanges: boolean) => void;
   setError: (error: string | null) => void;
   validateCurrentStep: () => Promise<boolean>;
   navigateToStep: (stepKey: string) => void;
+  markSectionAsChanged: (section: CourseSection) => void;
 }
 
 export interface ErrorFallbackProps {

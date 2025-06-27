@@ -1,3 +1,4 @@
+import type { CourseFormData } from '@/hooks/course-form/schema';
 import { type ApiClientResponse, apiClient } from '@/lib/api';
 import type { CourseInfoData, CourseResponse, PricingData } from '@/types';
 import { ADMIN_BASE_PATH } from './constants';
@@ -170,6 +171,46 @@ export const updateCoursePricing = async (
         error instanceof Error
           ? error.message
           : 'Failed to update course pricing',
+      errorDetails: null,
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+export const updateCourseInstructors = async (
+  courseId: string,
+  data: CourseFormData['instructor']
+): Promise<ApiClientResponse<CourseResponse>> => {
+  try {
+    const serverData = {
+      instructors: data.instructors.map((inst) => ({
+        instructorId: inst.instructorId,
+        role: inst.role || 'CO_INSTRUCTOR',
+        isFeatured: inst.isFeatured || false,
+        canEdit: false, // Not handled by UI yet
+        canManageQA: false, // Not handled by UI yet
+        displayOrder: inst.displayOrder || 0,
+      })),
+    };
+
+    return await apiClient(
+      `${ADMIN_BASE_PATH}/courses/${courseId}/instructors`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: serverData,
+      }
+    );
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Failed to update course instructors',
       errorDetails: null,
       status: 500,
       success: false,
