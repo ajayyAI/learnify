@@ -107,7 +107,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
 
     try {
       await onSave(data);
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to save course. Please try again.');
     }
   };

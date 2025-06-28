@@ -7,11 +7,9 @@ import {
   FileText,
   Info,
   Lightbulb,
-  MousePointer,
   Move,
   Play,
   Save,
-  Settings,
   Trash2,
 } from 'lucide-react';
 
@@ -33,7 +31,7 @@ const ContentTypeSidebar = () => {
     {
       type: 'DOCUMENT',
       icon: FileText,
-      title: 'Document Lesson',
+      title: 'Article Lesson',
       description:
         'Create rich text content with embedded media and interactive elements',
       features: [
@@ -94,64 +92,32 @@ const ContentTypeSidebar = () => {
         </div>
       </div>
 
-      {/* Bulk Actions */}
-      <div className="rounded-xl border-2 bg-card/50 p-4 backdrop-blur-sm">
-        <h3 className="mb-4 flex items-center space-x-2 font-semibold text-foreground">
-          <Settings size={16} />
-          <span>Bulk Actions</span>
-        </h3>
-
-        <div className="space-y-2">
-          {bulkActions.map((action) => {
-            const IconComponent = action.icon;
-            return (
-              <button
-                key={action.action}
-                className="flex w-full items-center space-x-3 rounded-lg p-2 text-left transition-colors duration-200 hover:bg-background/50"
-                disabled
-              >
-                <IconComponent size={14} className="text-muted-foreground" />
-                <span className="text-muted-foreground text-sm">
-                  {action.label}
-                </span>
-              </button>
-            );
-          })}
-
-          <div className="border-border border-t pt-2">
-            <p className="text-muted-foreground text-xs">
-              Select multiple items to enable bulk actions
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Quick Tips */}
       <div className="rounded-xl border-2 bg-accent/10 p-4 backdrop-blur-sm">
         <h3 className="mb-4 flex items-center space-x-2 font-semibold text-foreground">
-          <Lightbulb size={16} className="text-yellow-500" />
+          <Lightbulb size={20} className="text-yellow-500" />
           <span>Quick Tips</span>
         </h3>
 
         <div className="space-y-3 text-muted-foreground text-sm">
           <div className="flex items-start space-x-2">
-            <MousePointer size={12} className="mt-1 text-primary" />
+            <Move size={16} className="mt-1 text-primary" />
             <span>Drag and drop to reorder chapters and lessons</span>
           </div>
 
           <div className="flex items-start space-x-2">
-            <Eye size={12} className="mt-1 text-primary" />
+            <Eye size={16} className="mt-1 text-primary" />
             <span>Mark lessons as free preview to attract students</span>
           </div>
 
           <div className="flex items-start space-x-2">
-            <Clock size={12} className="mt-1 text-primary" />
+            <Clock size={16} className="mt-1 text-primary" />
             <span>Video durations will be automatically detected</span>
           </div>
 
           <div className="flex items-start space-x-2">
-            <Save size={12} className="mt-1 text-primary" />
-            <span>Changes are automatically saved as drafts</span>
+            <Save size={16} className="mt-1 text-primary" />
+            <span>Click the Save button to store changes as drafts</span>
           </div>
         </div>
       </div>

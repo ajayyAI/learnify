@@ -44,9 +44,10 @@ export type VideoLessonContent = z.infer<typeof videoLessonContentSchema>;
 
 // Document lesson content schema
 export const documentLessonContentSchema = z.object({
-  body: z.string().min(1, 'Document content is required'), // Rich text content
+  body: z.string().optional().default(''), // Rich text content
   wordCount: z.number().optional(),
   estimatedReadTime: z.number().optional(), // Minutes
+  format: z.string().optional().default('html'),
 });
 
 export type DocumentLessonContent = z.infer<typeof documentLessonContentSchema>;
@@ -62,6 +63,7 @@ export const lessonSchema = z.object({
   duration: z.string().optional(), // Display duration (e.g., "10 min")
   isFreePreview: z.boolean().default(false),
   order: z.number(),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).optional(),
 
   // Content based on lesson type
   content: z
@@ -78,6 +80,7 @@ export const lessonSchema = z.object({
     .optional(),
 
   resources: z.array(lessonResourceSchema).default([]),
+  _count: z.object({ progress: z.number() }).optional(),
 });
 
 export type Lesson = z.infer<typeof lessonSchema>;

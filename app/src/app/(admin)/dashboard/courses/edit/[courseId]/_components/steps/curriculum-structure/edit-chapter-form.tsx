@@ -90,16 +90,7 @@ const EditChapterForm: React.FC<EditChapterFormProps> = ({
           onKeyDown={handleKeyPress}
           className="resize-none rounded-xl border-2 bg-background/50 backdrop-blur-sm transition-all duration-200 focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20"
         />
-        <div className="flex items-center space-x-2">
-          <Button
-            type="button"
-            size="sm"
-            disabled={!title.trim()}
-            onClick={handleSave}
-            className="rounded-xl"
-          >
-            Save
-          </Button>
+        <div className="flex items-center justify-end space-x-2">
           <Button
             type="button"
             size="sm"
@@ -108,6 +99,15 @@ const EditChapterForm: React.FC<EditChapterFormProps> = ({
             className="rounded-xl border-2 bg-background/30 backdrop-blur-sm transition-all duration-200 hover:border-primary hover:bg-background/50"
           >
             Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!title.trim()}
+            onClick={handleSave}
+            className="rounded-xl"
+          >
+            Save
           </Button>
         </div>
       </div>

@@ -9,6 +9,7 @@ import type {
   Lesson,
   LessonResource,
 } from '@/hooks/course-form/schema';
+import { ContentType } from '@/types';
 import { File as FileIcon, Plus, Trash2, Unlock, Video, X } from 'lucide-react';
 import React, { useState } from 'react';
 import FormSection from '../../shared/form-section';
@@ -180,7 +181,8 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
                 }
                 onChange={(body) =>
                   handleContentUpdate({
-                    contentType: 'DOCUMENT',
+                    contentType: ContentType.DOCUMENT,
+                    format: 'html',
                     body,
                     wordCount: body.replace(/<[^>]*>/g, '').split(/\s+/).length,
                     estimatedReadTime: Math.ceil(

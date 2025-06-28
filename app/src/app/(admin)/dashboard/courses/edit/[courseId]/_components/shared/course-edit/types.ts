@@ -1,8 +1,6 @@
 import type { CourseFormData } from '@/hooks/course-form/schema';
-import type { CourseSection } from '@/types';
+import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-
-export type { CourseSection };
 
 export interface WizardStep {
   id: number;
@@ -26,7 +24,6 @@ export interface CourseFormState {
   setError: (error: string | null) => void;
   validateCurrentStep: () => Promise<boolean>;
   navigateToStep: (stepKey: string) => void;
-  markSectionAsChanged: (section: CourseSection) => void;
 }
 
 export interface ErrorFallbackProps {
@@ -35,7 +32,7 @@ export interface ErrorFallbackProps {
 }
 
 export interface FormStepWrapperProps {
-  children: React.ReactNode;
+  children: ReactNode;
   onError: (error: Error) => void;
 }
 

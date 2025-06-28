@@ -61,6 +61,7 @@ export class CourseDataService {
                     mimeType: true,
                     muxPlaybackId: true,
                     duration: true,
+                    status: true,
                   },
                 },
                 resources: {
@@ -71,6 +72,15 @@ export class CourseDataService {
                         fileName: true,
                         mimeType: true,
                         objectKey: true,
+                      },
+                    },
+                  },
+                },
+                _count: {
+                  select: {
+                    progress: {
+                      where: {
+                        isCompleted: true,
                       },
                     },
                   },

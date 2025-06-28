@@ -1,5 +1,6 @@
 import type { CourseFormData } from '@/hooks/course-form/schema';
 import type {
+  AssetStatus,
   ContentType,
   CourseLevel,
   InstructorRole,
@@ -192,6 +193,7 @@ export interface VideoAssetReference extends AssetReference {
   muxPlaybackId?: string;
   duration?: number;
   thumbnailUrl?: string;
+  status?: AssetStatus;
 }
 
 // ===================== LESSON TYPES =====================
@@ -220,6 +222,9 @@ export interface LessonResponse {
   createdAt: string;
   updatedAt: string;
   publishedAt?: string;
+  _count?: {
+    progress: number;
+  };
 }
 
 // ===================== CHAPTER TYPES =====================

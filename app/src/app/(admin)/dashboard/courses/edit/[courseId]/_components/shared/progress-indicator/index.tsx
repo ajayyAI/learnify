@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { ContentType } from '@/types';
 import {
   Check,
   CheckCircle,
@@ -62,19 +63,21 @@ const WizardProgressIndicator: React.FC = () => {
           !formState.errors.curriculum &&
           formData.curriculum.chapters.length > 0
         );
-      case 'content-upload':
+      case 'content-upload': {
         // Check if lessons have content based on their type
         const hasRequiredContent = formData.curriculum.chapters.some(
           (chapter) =>
             chapter.lessons.some((lesson) => {
-              if (lesson.contentType === 'DOCUMENT') {
+              if (lesson.contentType === ContentType.DOCUMENT) {
                 return (
-                  lesson.content?.contentType === 'DOCUMENT' &&
+                  lesson.content?.contentType === ContentType.DOCUMENT &&
                   lesson.content.body
                 );
-              } else if (lesson.contentType === 'VIDEO') {
+              }
+
+              if (lesson.contentType === ContentType.VIDEO) {
                 return (
-                  lesson.content?.contentType === 'VIDEO' &&
+                  lesson.content?.contentType === ContentType.VIDEO &&
                   lesson.content.mediaAssetId
                 );
               }
@@ -82,6 +85,7 @@ const WizardProgressIndicator: React.FC = () => {
             })
         );
         return hasRequiredContent;
+      }
       case 'instructor-details':
         return (
           !formState.errors.instructor &&

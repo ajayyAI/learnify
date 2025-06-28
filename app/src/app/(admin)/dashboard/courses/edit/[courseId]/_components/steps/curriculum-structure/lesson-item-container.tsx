@@ -36,6 +36,8 @@ const LessonItemContainer: React.FC<LessonItemContainerProps> = ({
     setIsEditing(false);
   };
 
+  const isPublished = lessonData.status === 'PUBLISHED';
+
   return isEditing ? (
     <EditLessonForm
       initialValues={{
@@ -44,6 +46,7 @@ const LessonItemContainer: React.FC<LessonItemContainerProps> = ({
         contentType: lessonData.contentType,
         isFreePreview: lessonData.isFreePreview || false,
       }}
+      isPublished={isPublished}
       onSave={handleSave}
       onCancel={() => setIsEditing(false)}
     />

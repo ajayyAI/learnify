@@ -19,9 +19,15 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ZodValidationPipe } from 'nestjs-zod';
-import { CourseInfoUpdateDto, CoursePricingUpdateDto } from './dto';
+import {
+  CourseInfoUpdateDto,
+  CoursePricingUpdateDto,
+  CurriculumUpdateDto,
+} from './dto';
 import { CourseDataService } from './services/course-data.service';
 import { CourseUpdateService } from './services/course-update.service';
+import { CurriculumUpdateService } from './services/curriculum-update.service';
+import { LessonPublishingService } from './services/lesson-publishing.service';
 
 @ApiTags('Admin - Courses')
 @AdminOnly()
@@ -31,6 +37,8 @@ export class CoursesController {
   constructor(
     private readonly courseDataService: CourseDataService,
     private readonly courseUpdateService: CourseUpdateService,
+    private readonly curriculumUpdateService: CurriculumUpdateService,
+    private readonly lessonPublishingService: LessonPublishingService,
   ) {}
 
   @Get(':courseId')
@@ -184,6 +192,163 @@ export class CoursesController {
         throw new NotFoundException('Course not found');
       }
       throw new BadRequestException('Failed to update course pricing');
+    }
+  }
+
+  @Patch(':courseId/curriculum')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Update course curriculum structure (Admin only)',
+    description:
+      'Update chapters and lessons structure with special handling for published courses',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course to update',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiBody({
+    type: CurriculumUpdateDto,
+    description: 'Course curriculum structure to update',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Course curriculum updated successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid curriculum data or validation errors',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Course not found',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Authentication required',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Administrator privileges required',
+  })
+  async updateCourseCurriculum(
+    @Param('courseId') courseId: string,
+    @Body() updateDto: CurriculumUpdateDto,
+  ) {
+    try {
+      return await this.curriculumUpdateService.updateCourseCurriculum(
+        courseId,
+        updateDto,
+      );
+    } catch (error) {
+      if (error.message === 'Course not found') {
+        throw new NotFoundException('Course not found');
+      }
+      if (
+        error.message.includes('Cannot delete') ||
+        error.message.includes('Cannot reorder') ||
+        error.message.includes('Too many changes')
+      ) {
+        throw new BadRequestException(error.message);
+      }
+      throw new BadRequestException('Failed to update course curriculum');
+    }
+  }
+
+  @Patch(':courseId/lessons/:lessonId/publish')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Publish a lesson in a published course (Admin only)',
+    description:
+      'Publish an individual lesson in a published course. New lessons start as draft and must be published individually.',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiParam({
+    name: 'lessonId',
+    description: 'The CUID of the lesson to publish',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Lesson published successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'Lesson cannot be published (missing content, already published, etc.)',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Lesson not found',
+  })
+  async publishLesson(@Param('lessonId') lessonId: string) {
+    try {
+      return await this.lessonPublishingService.publishLesson(lessonId);
+    } catch (error) {
+      if (error.message === 'Lesson not found') {
+        throw new NotFoundException('Lesson not found');
+      }
+      if (
+        error.message.includes('Video content is still processing') ||
+        error.message.includes('must have media content') ||
+        error.message.includes('must have content') ||
+        error.message.includes('already published')
+      ) {
+        throw new BadRequestException(error.message);
+      }
+      throw new BadRequestException('Failed to publish lesson');
+    }
+  }
+
+  @Patch(':courseId/lessons/:lessonId/unpublish')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Unpublish a lesson (set to draft) (Admin only)',
+    description:
+      'Unpublish a lesson by setting it to draft status. Cannot unpublish lessons with student completions.',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiParam({
+    name: 'lessonId',
+    description: 'The CUID of the lesson to unpublish',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Lesson unpublished successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Lesson cannot be unpublished (has student completions)',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Lesson not found',
+  })
+  async unpublishLesson(@Param('lessonId') lessonId: string) {
+    try {
+      return await this.lessonPublishingService.unpublishLesson(lessonId);
+    } catch (error) {
+      if (error.message === 'Lesson not found') {
+        throw new NotFoundException('Lesson not found');
+      }
+      if (error.message.includes('Cannot unpublish lesson')) {
+        throw new BadRequestException(error.message);
+      }
+      throw new BadRequestException('Failed to unpublish lesson');
     }
   }
 }

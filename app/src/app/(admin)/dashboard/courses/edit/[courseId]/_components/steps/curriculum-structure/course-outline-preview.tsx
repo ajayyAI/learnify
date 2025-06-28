@@ -4,12 +4,10 @@ import {
   AlertCircle,
   BookOpen,
   CheckCircle,
-  CheckSquare,
   Clock,
   DollarSign,
   Eye,
   FileText,
-  HelpCircle,
   Play,
   Users,
 } from 'lucide-react';
@@ -34,10 +32,6 @@ const CourseOutlinePreview: React.FC<CourseOutlinePreviewProps> = ({
         return Play;
       case 'DOCUMENT':
         return FileText;
-      case 'QUIZ':
-        return HelpCircle;
-      case 'ASSIGNMENT':
-        return CheckSquare;
       default:
         return FileText;
     }
@@ -205,20 +199,10 @@ const CourseOutlinePreview: React.FC<CourseOutlinePreviewProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <FileText size={12} className="text-green-500" />
-                <span className="text-muted-foreground text-sm">Documents</span>
+                <span className="text-muted-foreground text-sm">Articles</span>
               </div>
               <span className="font-medium text-foreground text-sm">
                 {getContentTypeCount('DOCUMENT')}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <HelpCircle size={12} className="text-purple-500" />
-                <span className="text-muted-foreground text-sm">Quizzes</span>
-              </div>
-              <span className="font-medium text-foreground text-sm">
-                {getContentTypeCount('QUIZ')}
               </span>
             </div>
 

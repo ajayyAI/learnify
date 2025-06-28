@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
+import { PublishStatus } from '@/types';
 import {
   DndContext,
   DragOverlay,
@@ -28,9 +30,11 @@ import FormSection from '../../shared/form-section';
 import ChapterItem from './chapter-item';
 import ContentTypeSidebar from './content-type-sidebar';
 import CourseOutlinePreview from './course-outline-preview';
+import { LessonPublishingManager } from './lesson-publishing-manager';
 
 const CurriculumStep: React.FC = () => {
-  const { form } = useCourseForm();
+  const { form, courseId } = useCourseForm();
+  const { data: courseData } = useAdminCourse(courseId);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draggedItem, setDraggedItem] = useState<{
     type: 'chapter' | 'lesson';
@@ -141,6 +145,7 @@ const CurriculumStep: React.FC = () => {
 
   // Watch chapters for the preview
   const chapters = form.watch('curriculum.chapters') || [];
+  const allLessons = chapters.flatMap((chapter) => chapter.lessons);
 
   // Enhanced drag overlay component with proper portal rendering
   const renderDragOverlay = () => {
@@ -270,6 +275,15 @@ const CurriculumStep: React.FC = () => {
             )}
           </div>
         </FormSection>
+
+        {/* Lesson Publishing Manager for Published Courses */}
+        <div className="mt-8">
+          <LessonPublishingManager
+            courseId={courseId}
+            courseStatus={courseData?.status || PublishStatus.DRAFT}
+            lessons={allLessons}
+          />
+        </div>
       </div>
 
       {/* Sidebar */}

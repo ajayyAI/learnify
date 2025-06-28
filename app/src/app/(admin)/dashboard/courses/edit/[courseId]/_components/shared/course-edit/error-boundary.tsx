@@ -37,6 +37,7 @@ export class CourseEditErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    // biome-ignore lint/suspicious/noConsole: <explanation>
     console.error('CourseEditErrorBoundary caught an error:', error, errorInfo);
 
     this.setState({
@@ -139,6 +140,7 @@ export function FormStepWrapper({ children, onError }: FormStepWrapperProps) {
   return (
     <CourseEditErrorBoundary
       onError={(error, errorInfo) => {
+        // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Form step error:', error, errorInfo);
         onError(error);
       }}

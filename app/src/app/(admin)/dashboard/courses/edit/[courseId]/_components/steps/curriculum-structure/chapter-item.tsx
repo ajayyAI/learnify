@@ -21,7 +21,9 @@ const ChapterItem: React.FC<ChapterItemProps> = ({
   onDelete,
 }) => {
   const { form } = useCourseForm();
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(() =>
+    chapter.id?.startsWith('new-chapter-')
+  );
   const [isExpanded, setIsExpanded] = useState(true);
 
   const {

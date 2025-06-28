@@ -217,3 +217,102 @@ export const updateCourseInstructors = async (
     };
   }
 };
+
+// Curriculum Management Types
+export interface CurriculumUpdateData {
+  chapters: Array<{
+    id?: string;
+    title: string;
+    description?: string;
+    displayOrder: number;
+    lessons: Array<{
+      id?: string;
+      title: string;
+      description?: string;
+      contentType: 'VIDEO' | 'DOCUMENT';
+      displayOrder: number;
+      isFreePreview: boolean;
+    }>;
+  }>;
+}
+
+export const updateCourseCurriculum = async (
+  courseId: string,
+  data: CurriculumUpdateData,
+  headers?: HeadersInit
+): Promise<ApiClientResponse<CourseResponse>> => {
+  try {
+    return await apiClient(
+      `${ADMIN_BASE_PATH}/courses/${courseId}/curriculum`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...headers,
+        },
+        body: data as unknown as Record<string, unknown>,
+      }
+    );
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Failed to update course curriculum',
+      errorDetails: null,
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+export const publishLesson = async (
+  courseId: string,
+  lessonId: string,
+  headers?: HeadersInit
+): Promise<ApiClientResponse<any>> => {
+  try {
+    return await apiClient(
+      `${ADMIN_BASE_PATH}/courses/${courseId}/lessons/${lessonId}/publish`,
+      {
+        method: 'PATCH',
+        headers,
+      }
+    );
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error ? error.message : 'Failed to publish lesson',
+      errorDetails: null,
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+export const unpublishLesson = async (
+  courseId: string,
+  lessonId: string,
+  headers?: HeadersInit
+): Promise<ApiClientResponse<any>> => {
+  try {
+    return await apiClient(
+      `${ADMIN_BASE_PATH}/courses/${courseId}/lessons/${lessonId}/unpublish`,
+      {
+        method: 'PATCH',
+        headers,
+      }
+    );
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error ? error.message : 'Failed to unpublish lesson',
+      errorDetails: null,
+      status: 500,
+      success: false,
+    };
+  }
+};

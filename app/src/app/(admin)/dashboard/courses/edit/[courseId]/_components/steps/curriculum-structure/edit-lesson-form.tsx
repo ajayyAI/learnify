@@ -39,12 +39,14 @@ type EditLessonFormValues = z.infer<typeof editLessonFormSchema>;
 
 interface EditLessonFormProps {
   initialValues: EditLessonFormValues;
+  isPublished: boolean;
   onSave: (data: EditLessonFormValues) => void;
   onCancel: () => void;
 }
 
 const EditLessonForm: React.FC<EditLessonFormProps> = ({
   initialValues,
+  isPublished,
   onSave,
   onCancel,
 }) => {
@@ -133,6 +135,7 @@ const EditLessonForm: React.FC<EditLessonFormProps> = ({
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
+                    disabled={isPublished}
                   >
                     <FormControl>
                       <SelectTrigger className="rounded-xl border-2 bg-background/50 backdrop-blur-sm transition-all duration-200 focus:border-primary focus:ring-2 focus:ring-primary/20">
@@ -144,16 +147,15 @@ const EditLessonForm: React.FC<EditLessonFormProps> = ({
                         Video Lesson
                       </SelectItem>
                       <SelectItem value="DOCUMENT" className="rounded-lg">
-                        Document Lesson
-                      </SelectItem>
-                      <SelectItem value="QUIZ" className="rounded-lg">
-                        Quiz
-                      </SelectItem>
-                      <SelectItem value="ASSIGNMENT" className="rounded-lg">
-                        Assignment
+                        Article Lesson
                       </SelectItem>
                     </SelectContent>
                   </Select>
+                  {isPublished && (
+                    <p className="mt-1 text-muted-foreground text-xs">
+                      Content type cannot be changed for a published lesson.
+                    </p>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
@@ -215,7 +217,7 @@ const EditLessonForm: React.FC<EditLessonFormProps> = ({
               ) : (
                 <>
                   <FileText size={14} />
-                  <span>Document content will be created in the next step</span>
+                  <span>Article content will be created in the next step</span>
                 </>
               )}
             </div>

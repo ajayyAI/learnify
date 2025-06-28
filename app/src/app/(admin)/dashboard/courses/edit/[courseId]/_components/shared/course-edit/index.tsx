@@ -7,8 +7,8 @@ import {
   getDefaultCourseFormValues,
   getStepSchema,
 } from '@/hooks/course-form/schema';
-import { useCourseSaveStrategy } from '@/hooks/course-form/use-course-save-strategy';
-import { useFormChangeTracker } from '@/hooks/course-form/use-form-change-tracker';
+import { useCourseSaveManager } from '@/hooks/course-form/use-course-save-manager';
+import { useFormSectionTracker } from '@/hooks/course-form/use-form-section-tracker';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -58,17 +58,13 @@ export function CourseEditLayoutClient({
     mode: 'onChange',
   });
 
-  // Initialize save strategy
-  const saveStrategy = useCourseSaveStrategy(courseId);
-
-  // Track form changes (manual save only)
-  const changeTracker = useFormChangeTracker(form, {
-    onSectionChange: (section, _data, _callType) => {
-      // Mark section as changed for manual save tracking
-      saveStrategy.markSectionChanged(section);
-    },
-    disabled: false,
+  // Track form changes using the new section tracker
+  const tracker = useFormSectionTracker(form, {
+    disabled: !isFormLoaded,
   });
+
+  // Initialize save manager with the tracker instance
+  const saveManager = useCourseSaveManager(courseId, form, tracker);
 
   // Initialize form data when course data is loaded
   useEffect(() => {
@@ -78,36 +74,36 @@ export function CourseEditLayoutClient({
       const transformedData = safeTransformCourseResponse(courseData);
       if (transformedData) {
         // Mark form reset start to prevent change detection
-        changeTracker.markFormResetStart();
+        tracker.markFormResetStart();
 
         form.reset(transformedData);
         setIsFormLoaded(true);
         setError(null);
 
         // Mark form reset end and update baseline
-        changeTracker.markFormResetEnd();
+        tracker.markFormResetEnd();
       } else {
         setError('Failed to transform course data. Starting with defaults.');
-        changeTracker.markFormResetStart();
+        tracker.markFormResetStart();
         form.reset(getDefaultCourseFormValues());
         setIsFormLoaded(true);
-        changeTracker.markFormResetEnd();
+        tracker.markFormResetEnd();
       }
     } else if (isError || courseError) {
       const errorMessage =
         courseError?.message ||
         'Failed to load course data. Starting with a blank template.';
       setError(errorMessage);
-      changeTracker.markFormResetStart();
+      tracker.markFormResetStart();
       form.reset(getDefaultCourseFormValues());
       setIsFormLoaded(true);
-      changeTracker.markFormResetEnd();
+      tracker.markFormResetEnd();
     } else if (!isCourseLoading && !courseData) {
       // No data and no error - new course or data not ready
-      changeTracker.markFormResetStart();
+      tracker.markFormResetStart();
       form.reset(getDefaultCourseFormValues());
       setIsFormLoaded(true);
-      changeTracker.markFormResetEnd();
+      tracker.markFormResetEnd();
     }
   }, [
     courseData,
@@ -116,13 +112,13 @@ export function CourseEditLayoutClient({
     isCourseLoading,
     form,
     isFormLoaded,
-    changeTracker,
+    tracker,
   ]);
 
   // Prevent data loss on page refresh
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (saveStrategy.hasChangedSections) {
+      if (tracker.hasChangedSections) {
         e.preventDefault();
         (e as unknown as { returnValue: string }).returnValue = '';
       }
@@ -130,7 +126,7 @@ export function CourseEditLayoutClient({
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [saveStrategy.hasChangedSections]);
+  }, [tracker.hasChangedSections]);
 
   // Step validation
   const validateCurrentStep = async (): Promise<boolean> => {
@@ -179,7 +175,7 @@ export function CourseEditLayoutClient({
       setError(null);
 
       try {
-        const result = await saveStrategy.saveChangedSections(data);
+        const result = await saveManager.saveChangedSections(data);
 
         if (result.success) {
           if (result.savedSections && result.savedSections.length > 0) {
@@ -198,7 +194,7 @@ export function CourseEditLayoutClient({
         handleError(error, 'save course');
       }
     },
-    [saveStrategy, handleError]
+    [saveManager, handleError]
   );
 
   // Publish
@@ -207,13 +203,13 @@ export function CourseEditLayoutClient({
       setError(null);
 
       try {
-        await saveStrategy.saveAndPublish(data);
+        await saveManager.saveAndPublish(data);
         toast.success('Course published successfully!');
       } catch (error) {
         handleError(error, 'publish course');
       }
     },
-    [saveStrategy, handleError]
+    [saveManager, handleError]
   );
 
   // Render current step
@@ -279,14 +275,13 @@ export function CourseEditLayoutClient({
         currentStep={currentStep}
         steps={WIZARD_STEPS}
         isLoading={isCourseLoading}
-        isSaving={saveStrategy.isSaving}
-        hasUnsavedChanges={saveStrategy.hasChangedSections}
+        isSaving={saveManager.isSaving}
+        hasUnsavedChanges={tracker.hasChangedSections}
         isFormLoaded={isFormLoaded}
         error={error}
         setError={setError}
         validateCurrentStep={validateCurrentStep}
         navigateToStep={navigateToStep}
-        markSectionAsChanged={saveStrategy.markSectionChanged}
       >
         <div className="flex min-h-screen flex-col bg-background">
           <WizardProgressIndicator />
@@ -295,6 +290,7 @@ export function CourseEditLayoutClient({
               <form className="container mx-auto max-w-7xl px-6 py-8">
                 <FormStepWrapper
                   onError={(error: Error) => {
+                    // biome-ignore lint/suspicious/noConsole: <explanation>
                     console.error('Form step render error:', error);
                     setError(`Form step error: ${error.message}`);
                     toast.error('Error rendering form step');
@@ -308,7 +304,7 @@ export function CourseEditLayoutClient({
 
           <footer className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <StepNavigation
-              hasUnsavedChanges={saveStrategy.hasChangedSections}
+              hasUnsavedChanges={tracker.hasChangedSections}
               onSave={handleSave}
               onPublish={handlePublish}
             />

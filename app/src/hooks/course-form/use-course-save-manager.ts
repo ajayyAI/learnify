@@ -1,6 +1,8 @@
 import { toast } from '@/components/ui/sonner';
 import type { CourseFormData } from '@/hooks/course-form/schema';
 import {
+  type CurriculumUpdateData,
+  updateCourseCurriculum,
   updateCourseInfo,
   updateCourseInstructors,
   updateCoursePricing,
@@ -13,8 +15,32 @@ import type {
 } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
+import type { useFormSectionTracker } from './use-form-section-tracker';
 
 export type SaveOperation = 'manual-save' | 'publish';
+
+// Transform client curriculum data to server format
+function transformCurriculumToServerFormat(
+  curriculum: CourseFormData['curriculum']
+): CurriculumUpdateData {
+  return {
+    chapters: curriculum.chapters.map((chapter, chapterIndex) => ({
+      id: chapter.id,
+      title: chapter.title,
+      description: chapter.description || undefined,
+      displayOrder: chapter.order || chapterIndex + 1,
+      lessons: chapter.lessons.map((lesson, lessonIndex) => ({
+        id: lesson.id,
+        title: lesson.title,
+        description: lesson.description || undefined,
+        contentType: lesson.contentType,
+        displayOrder: lesson.order || lessonIndex + 1,
+        isFreePreview: lesson.isFreePreview,
+      })),
+    })),
+  };
+}
 
 // API implementation
 const courseAPI = {
@@ -54,11 +80,39 @@ const courseAPI = {
     courseId: string,
     data: CourseFormData['curriculum']
   ): Promise<SaveResult> => {
-    // Placeholder for curriculum save
-    return {
-      success: false,
-      error: 'Curriculum save not yet implemented',
-    };
+    try {
+      const transformedData = transformCurriculumToServerFormat(data);
+      const response = await updateCourseCurriculum(courseId, transformedData);
+
+      if (response.success && response.data) {
+        return { success: true };
+      } else {
+        return {
+          success: false,
+          error: response.error || 'Failed to save curriculum',
+        };
+      }
+    } catch (error) {
+      // Handle specific curriculum update errors
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to save curriculum';
+
+      if (
+        errorMessage.includes('Cannot delete') ||
+        errorMessage.includes('Cannot reorder') ||
+        errorMessage.includes('Too many changes')
+      ) {
+        return {
+          success: false,
+          error: errorMessage,
+        };
+      }
+
+      return {
+        success: false,
+        error: errorMessage,
+      };
+    }
   },
 
   saveInstructor: async (
@@ -78,57 +132,34 @@ const courseAPI = {
   },
 };
 
-// Track user changes (not initial load changes)
-function useUserChangeTracking() {
-  const [userChangedSections, setUserChangedSections] = useState<
-    Set<CourseSection>
-  >(new Set());
+/**
+ * @typedef {ReturnType<typeof useFormSectionTracker>} FormSectionTracker
+ */
 
-  const markSectionChanged = useCallback((section: CourseSection) => {
-    setUserChangedSections((prev) => {
-      if (prev.has(section)) return prev; // No change needed
-      const newSet = new Set(prev);
-      newSet.add(section);
-      return newSet;
-    });
-  }, []);
-
-  const markSectionSaved = useCallback((section: CourseSection) => {
-    setUserChangedSections((prev) => {
-      if (!prev.has(section)) return prev; // No change needed
-      const newSet = new Set(prev);
-      newSet.delete(section);
-      return newSet;
-    });
-  }, []);
-
-  const clearAllChanges = useCallback(() => {
-    setUserChangedSections(new Set());
-  }, []);
-
-  const hasChangedSections = userChangedSections.size > 0;
-
-  return {
-    userChangedSections,
-    hasChangedSections,
-    markSectionChanged,
-    markSectionSaved,
-    clearAllChanges,
-  };
-}
-
-// Main save strategy hook
-export function useCourseSaveStrategy(courseId: string) {
+/**
+ * @function useCourseSaveManager
+ * @description Manages the logic for saving and publishing course data.
+ * This hook is responsible for making API calls to update different sections of the course.
+ * It integrates with `useFormSectionTracker` to only save sections that have actual changes.
+ *
+ * @param {string} courseId - The ID of the course being edited.
+ * @param {UseFormReturn<CourseFormData>} form - The React Hook Form instance.
+ * @param {FormSectionTracker} tracker - The form section tracker instance.
+ *
+ * @returns An object containing the save manager's state and methods:
+ * - `isSaving`: A boolean indicating if a save operation is in progress.
+ * - `lastSaveError`: The error message from the last failed save operation.
+ * - `saveChangedSections`: A function to save all sections that have unsaved changes.
+ * - `saveSingleSection`: A function to save a specific section.
+ * - `saveAndPublish`: A function to save all changes and then publish the course.
+ */
+export function useCourseSaveManager(
+  courseId: string,
+  form: UseFormReturn<CourseFormData>,
+  tracker: ReturnType<typeof useFormSectionTracker>
+) {
   const queryClient = useQueryClient();
   const [lastSaveError, setLastSaveError] = useState<string | null>(null);
-
-  const {
-    userChangedSections,
-    hasChangedSections,
-    markSectionChanged,
-    markSectionSaved,
-    clearAllChanges,
-  } = useUserChangeTracking();
 
   // Individual section save mutation
   const saveSection = useMutation({
@@ -164,9 +195,8 @@ export function useCourseSaveStrategy(courseId: string) {
     },
     onSuccess: (result, { section, skipInvalidation }) => {
       if (result.success) {
-        markSectionSaved(section);
+        tracker.markSectionSaved(section);
 
-        // Only invalidate query if not skipped (for batch operations)
         if (!skipInvalidation) {
           queryClient.invalidateQueries({
             queryKey: ['admin', 'courses', courseId],
@@ -190,13 +220,12 @@ export function useCourseSaveStrategy(courseId: string) {
         return { success: false, error: 'Save already in progress' };
       }
 
-      // Determine which sections to save
-      const sectionsToSave =
-        specificSections || Array.from(userChangedSections);
+      // Determine which sections to save from the tracker
+      const sectionsToSave = specificSections || tracker.getChangedSections();
 
       // Filter to only implemented sections
       const implementedSections = sectionsToSave.filter((section) =>
-        ['courseInfo', 'pricing', 'instructor'].includes(section)
+        ['courseInfo', 'pricing', 'curriculum', 'instructor'].includes(section)
       );
 
       if (implementedSections.length === 0) {
@@ -244,7 +273,7 @@ export function useCourseSaveStrategy(courseId: string) {
         throw error;
       }
     },
-    [saveSection, userChangedSections]
+    [saveSection, tracker]
   );
 
   // Save specific section only
@@ -255,7 +284,9 @@ export function useCourseSaveStrategy(courseId: string) {
         return { success: false, error: 'Save already in progress' };
       }
 
-      if (!['courseInfo', 'pricing', 'instructor'].includes(section)) {
+      if (
+        !['courseInfo', 'pricing', 'curriculum', 'instructor'].includes(section)
+      ) {
         toast.error(`${section} save not yet implemented`);
         return { success: false, error: `${section} save not yet implemented` };
       }
@@ -276,7 +307,7 @@ export function useCourseSaveStrategy(courseId: string) {
   const saveAndPublish = useCallback(
     async (formData: CourseFormData) => {
       // First save any pending changes
-      if (hasChangedSections) {
+      if (tracker.hasChangedSections) {
         await saveChangedSections(formData);
       }
 
@@ -284,7 +315,7 @@ export function useCourseSaveStrategy(courseId: string) {
       toast.error('Publishing not yet implemented');
       throw new Error('Publishing not yet implemented');
     },
-    [hasChangedSections, saveChangedSections]
+    [tracker.hasChangedSections, saveChangedSections]
   );
 
   const isSaving = saveSection.isPending;
@@ -292,20 +323,11 @@ export function useCourseSaveStrategy(courseId: string) {
   return {
     // State
     isSaving,
-    hasChangedSections,
-    changedSections: Array.from(userChangedSections),
     lastSaveError,
 
     // Actions
     saveChangedSections,
     saveSingleSection,
     saveAndPublish,
-    markSectionChanged,
-
-    // Legacy alias for backwards compatibility
-    saveAllChanges: saveChangedSections,
-
-    // Utilities
-    clearAllChanges,
   };
 }

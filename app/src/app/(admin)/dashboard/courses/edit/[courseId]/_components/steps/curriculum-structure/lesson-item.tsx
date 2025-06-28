@@ -1,20 +1,12 @@
 'use client';
 
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import {
-  CheckSquare,
-  Edit2,
-  Eye,
-  FileText,
-  GripVertical,
-  HelpCircle,
-  Play,
-  Trash2,
-} from 'lucide-react';
+import { Edit2, Eye, FileText, GripVertical, Play, Trash2 } from 'lucide-react';
 
 interface LessonItemProps {
   lesson: Lesson;
@@ -30,27 +22,8 @@ const getContentTypeIcon = (type: string) => {
       return Play;
     case 'DOCUMENT':
       return FileText;
-    case 'QUIZ':
-      return HelpCircle;
-    case 'ASSIGNMENT':
-      return CheckSquare;
     default:
       return FileText;
-  }
-};
-
-const getContentTypeBadge = (type: string) => {
-  switch (type) {
-    case 'VIDEO':
-      return 'Video';
-    case 'DOCUMENT':
-      return 'Document';
-    case 'QUIZ':
-      return 'Quiz';
-    case 'ASSIGNMENT':
-      return 'Assignment';
-    default:
-      return 'Content';
   }
 };
 
@@ -60,12 +33,19 @@ const getContentTypeColor = (type: string) => {
       return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300';
     case 'DOCUMENT':
       return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300';
-    case 'QUIZ':
-      return 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300';
-    case 'ASSIGNMENT':
-      return 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300';
     default:
       return 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-300';
+  }
+};
+
+const getContentTypeBadge = (type: string) => {
+  switch (type) {
+    case 'VIDEO':
+      return 'Video';
+    case 'DOCUMENT':
+      return 'Article';
+    default:
+      return 'Content';
   }
 };
 
@@ -136,13 +116,13 @@ const LessonItem: React.FC<LessonItemProps> = ({
                   getContentTypeColor(lesson.contentType)
                 )}
               >
-                {lesson.contentType.toLowerCase()}
+                {getContentTypeBadge(lesson.contentType)}
               </span>
               {lesson.isFreePreview && (
-                <span className="flex flex-shrink-0 items-center rounded-full bg-green-100 px-3 py-1 font-medium text-green-700 text-xs backdrop-blur-sm dark:bg-green-900/20 dark:text-green-300">
+                <Badge className="flex flex-shrink-0 items-center rounded-full bg-green-100 px-3 py-1 font-medium text-green-700 text-xs backdrop-blur-sm dark:bg-green-900/20 dark:text-green-300">
                   <Eye size={10} className="mr-1" />
                   Free
-                </span>
+                </Badge>
               )}
             </div>
             {lesson.description && (

@@ -130,13 +130,7 @@ const AddLessonForm: React.FC<AddLessonFormProps> = ({ onAdd, onCancel }) => {
                   Video Lesson
                 </SelectItem>
                 <SelectItem value="DOCUMENT" className="rounded-lg">
-                  Document Lesson
-                </SelectItem>
-                <SelectItem value="QUIZ" className="rounded-lg">
-                  Quiz
-                </SelectItem>
-                <SelectItem value="ASSIGNMENT" className="rounded-lg">
-                  Assignment
+                  Article Lesson
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -190,7 +184,7 @@ const AddLessonForm: React.FC<AddLessonFormProps> = ({ onAdd, onCancel }) => {
             ) : (
               <>
                 <FileText size={14} />
-                <span>Document content will be created in the next step</span>
+                <span>Article content will be created in the next step</span>
               </>
             )}
           </div>

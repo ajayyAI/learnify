@@ -56,7 +56,21 @@ export function transformCourseResponseToFormData(
           duration: lesson.durationFormatted,
           isFreePreview: lesson.isFreePreview,
           order: lesson.displayOrder,
-          content: undefined,
+          status: lesson.status,
+          content:
+            lesson.contentType === 'VIDEO'
+              ? {
+                  contentType: 'VIDEO',
+                  mediaAssetId: lesson.mediaAsset?.id,
+                  processingStatus: lesson.mediaAsset?.status,
+                }
+              : lesson.contentType === 'DOCUMENT'
+                ? {
+                    contentType: 'DOCUMENT',
+                    body: lesson.content?.body ?? '',
+                    format: lesson.content?.format ?? 'html',
+                  }
+                : undefined,
           resources: lesson.resources.map((resource) => ({
             id: resource.id,
             type: resource.resourceType,
@@ -64,6 +78,7 @@ export function transformCourseResponseToFormData(
             assetId: resource.assetId,
             externalUrl: resource.externalUrl,
           })),
+          _count: lesson._count,
         })),
       })),
     },

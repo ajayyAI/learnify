@@ -13,7 +13,7 @@ import { UserSearch } from './user-search';
 import { ValidationStatus } from './validation-status';
 
 export function InstructorStep() {
-  const { form, markSectionAsChanged } = useCourseForm();
+  const { form } = useCourseForm();
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: 'instructor.instructors',
@@ -55,28 +55,25 @@ export function InstructorStep() {
         },
       });
 
-      markSectionAsChanged('instructor');
       toast.success(`${user.name} has been added as an instructor.`);
     },
-    [append, existingInstructorIds, fields.length, markSectionAsChanged]
+    [append, existingInstructorIds, fields.length]
   );
 
   const handleUpdateInstructor = useCallback(
     (index: number, updates: Partial<CourseInstructor>) => {
       update(index, { ...fields[index], ...updates });
-      markSectionAsChanged('instructor');
     },
-    [update, fields, markSectionAsChanged]
+    [update, fields]
   );
 
   const handleRemoveInstructor = useCallback(
     (index: number) => {
       const instructor = fields[index];
       remove(index);
-      markSectionAsChanged('instructor');
       toast.success(`${instructor.instructor.name} has been removed.`);
     },
-    [remove, fields, markSectionAsChanged]
+    [remove, fields]
   );
 
   return (
