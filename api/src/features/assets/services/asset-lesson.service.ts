@@ -36,7 +36,6 @@ import {
   generateObjectKey,
   mapAssetTypeToContentType,
 } from '../utils';
-import { AssetStatusService } from './asset-status.service';
 import { AssetValidationService } from './asset-validation.service';
 
 @Injectable()
@@ -52,7 +51,6 @@ export class AssetLessonService {
     private readonly muxService: MuxService,
     private readonly configService: AppConfigService,
     private readonly assetValidationService: AssetValidationService,
-    private readonly assetStatusService: AssetStatusService,
   ) {
     this.PRIVATE_BUCKET_NAME = this.configService.get(
       'AWS_PRIVATE_ASSET_BUCKET',

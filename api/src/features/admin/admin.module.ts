@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AssetCleanupModule } from './cleanup/cleanup.module';
 import { CoursesModule } from './courses/courses-admin.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { InstructorsModule } from './instructors/instructors.module';
@@ -12,6 +13,7 @@ import { UserAdminModule } from './user/user.admin.module';
     DashboardModule,
     SupportAdminModule,
     UserAdminModule,
+    AssetCleanupModule,
   ],
   exports: [CoursesModule],
 })

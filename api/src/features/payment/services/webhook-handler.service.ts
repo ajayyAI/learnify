@@ -1,4 +1,4 @@
-import { WebhookEventService } from '@/features/cron-webhook/services/webhook-event.service';
+import { WebhookEventService } from '@/features/webhook-event/webhook-event.service';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   BadRequestException,

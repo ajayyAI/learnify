@@ -2,10 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 import { getErrorMessage, getErrorStack } from '@/core/utils/error.utils';
-import { AssetCleanupDeletedService } from './asset-cleanup-deleted.service';
-import { AssetCleanupFailedService } from './asset-cleanup-failed.service';
-import { AssetCleanupOrphanedService } from './asset-cleanup-orphaned.service';
-import { AssetCleanupPendingService } from './asset-cleanup-pending.service';
+import { AssetCleanupDeletedService } from './services/asset/asset-cleanup-deleted.service';
+import { AssetCleanupFailedService } from './services/asset/asset-cleanup-failed.service';
+import { AssetCleanupOrphanedService } from './services/asset/asset-cleanup-orphaned.service';
+import { AssetCleanupPendingService } from './services/asset/asset-cleanup-pending.service';
+import { WebhookCleanupService } from './services/webhook/webhook-cleanup.service';
 
 /**
  * Orchestrator service for comprehensive asset cleanup
@@ -28,6 +29,7 @@ export class AssetCleanupService {
     private readonly failedService: AssetCleanupFailedService,
     private readonly deletedService: AssetCleanupDeletedService,
     private readonly orphanedService: AssetCleanupOrphanedService,
+    private readonly webhookService: WebhookCleanupService,
   ) {}
 
   /**
@@ -62,9 +64,17 @@ export class AssetCleanupService {
           await this.orphanedService.cleanupOrphanedAssetsAlternative();
       }
 
+      // Clean up webhook events
+      const webhookResult = await this.webhookService.cleanupWebhookEvents();
+      const totalWebhookCount =
+        webhookResult.successfulCount +
+        webhookResult.failedCount +
+        webhookResult.pendingCount;
+
       this.logger.log(
-        `Weekly asset cleanup completed: ${stalePendingCount} stale pending, ` +
-          `${failedCount} failed, ${deletedCount} deleted, ${orphanedCount} orphaned assets processed`,
+        `Weekly comprehensive cleanup completed: ${stalePendingCount} stale pending, ` +
+          `${failedCount} failed, ${deletedCount} deleted, ${orphanedCount} orphaned assets, ` +
+          `${totalWebhookCount} webhook events processed`,
       );
     } catch (error: unknown) {
       this.logger.error(
@@ -94,6 +104,31 @@ export class AssetCleanupService {
   }
 
   /**
+   * Daily job to clean up webhook events
+   * Runs at 2 AM to minimize impact on system performance
+   */
+  @Cron(CronExpression.EVERY_DAY_AT_2AM)
+  public async dailyWebhookCleanup(): Promise<void> {
+    this.logger.log('Starting daily webhook cleanup');
+
+    try {
+      const result = await this.webhookService.cleanupWebhookEvents();
+      const totalProcessed =
+        result.successfulCount + result.failedCount + result.pendingCount;
+
+      this.logger.log(
+        `Daily webhook cleanup completed: ${totalProcessed} events processed ` +
+          `(Processed: ${result.successfulCount}, Failed: ${result.failedCount}, Pending: ${result.pendingCount})`,
+      );
+    } catch (error: unknown) {
+      this.logger.error(
+        `Error during daily webhook cleanup: ${getErrorMessage(error)}`,
+        getErrorStack(error),
+      );
+    }
+  }
+
+  /**
    * Manually trigger asset cleanup with custom retention periods
    * Useful for administrative operations or testing
    *
@@ -107,11 +142,17 @@ export class AssetCleanupService {
     orphanedAssetRetentionDays?: number;
     enableS3Deletion?: boolean;
     useAlternativeOrphanedMethod?: boolean;
+    webhookSuccessfulRetentionDays?: number;
+    webhookFailedRetentionDays?: number;
+    webhookPendingRetentionDays?: number;
   }): Promise<{
     stalePendingCount: number;
     failedCount: number;
     deletedCount: number;
     orphanedCount: number;
+    webhookSuccessfulCount: number;
+    webhookFailedCount: number;
+    webhookPendingCount: number;
   }> {
     this.logger.log('Starting manual asset cleanup');
 
@@ -143,16 +184,32 @@ export class AssetCleanupService {
         }
       }
 
+      // Clean up webhook events if requested
+      const webhookResult = await this.webhookService.cleanupWebhookEvents(
+        options?.webhookSuccessfulRetentionDays,
+        options?.webhookFailedRetentionDays,
+        options?.webhookPendingRetentionDays,
+      );
+
       const result = {
         stalePendingCount,
         failedCount,
         deletedCount,
         orphanedCount,
+        webhookSuccessfulCount: webhookResult.successfulCount,
+        webhookFailedCount: webhookResult.failedCount,
+        webhookPendingCount: webhookResult.pendingCount,
       };
 
+      const totalWebhookCount =
+        webhookResult.successfulCount +
+        webhookResult.failedCount +
+        webhookResult.pendingCount;
+
       this.logger.log(
-        `Manual asset cleanup completed: ${stalePendingCount} stale pending, ` +
-          `${failedCount} failed, ${deletedCount} deleted, ${orphanedCount} orphaned assets processed`,
+        `Manual cleanup completed: ${stalePendingCount} stale pending, ` +
+          `${failedCount} failed, ${deletedCount} deleted, ${orphanedCount} orphaned assets, ` +
+          `${totalWebhookCount} webhook events processed`,
       );
 
       return result;

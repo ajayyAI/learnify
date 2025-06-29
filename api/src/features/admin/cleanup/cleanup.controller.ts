@@ -1,3 +1,4 @@
+import { AdminOnly } from '@/core/decorators';
 import { Roles } from '@/core/decorators/roles.decorator';
 import {
   Body,
@@ -9,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import { AssetCleanupService } from '../services/cleanup/asset-cleanup.service';
+import { AssetCleanupService } from './cleanup.service';
 
 /**
  * Request DTO for manual asset cleanup
@@ -39,6 +40,29 @@ class ManualAssetCleanupRequestDto {
    * Whether to delete assets from S3 storage
    */
   enableS3Deletion?: boolean;
+}
+
+/**
+ * Request DTO for manual webhook cleanup
+ */
+class ManualWebhookCleanupRequestDto {
+  /**
+   * Number of days to retain successfully processed webhook events
+   * @example 30
+   */
+  readonly successfulRetentionDays?: number;
+
+  /**
+   * Number of days to retain failed webhook events
+   * @example 90
+   */
+  readonly failedRetentionDays?: number;
+
+  /**
+   * Number of days to retain pending webhook events
+   * @example 7
+   */
+  readonly pendingRetentionDays?: number;
 }
 
 /**
@@ -72,11 +96,37 @@ class ManualAssetCleanupResponseDto {
 }
 
 /**
+ * Response DTO for manual webhook cleanup
+ */
+class ManualWebhookCleanupResponseDto {
+  /**
+   * Number of successful webhook events deleted
+   */
+  readonly successfulCount: number = 0;
+
+  /**
+   * Number of failed webhook events deleted
+   */
+  readonly failedCount: number = 0;
+
+  /**
+   * Number of pending webhook events deleted
+   */
+  readonly pendingCount: number = 0;
+
+  /**
+   * Total number of webhook events deleted
+   */
+  readonly totalDeleted: number = 0;
+}
+
+/**
  * Controller for asset cleanup operations
  * Provides endpoints for manual triggering of asset cleanup processes
  */
-@ApiTags('assets')
-@Controller({ path: 'assets', version: '1' })
+@ApiTags('Admin - Cleanup')
+@AdminOnly()
+@Controller({ path: 'admin/cleanup', version: '1' })
 export class AssetCleanupController {
   private readonly logger = new Logger(AssetCleanupController.name);
 
@@ -86,7 +136,7 @@ export class AssetCleanupController {
    * Manually trigger asset cleanup process
    * This endpoint is restricted to admin users only
    */
-  @Post('cleanup')
+  @Post('assets')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Manually trigger asset cleanup process' })
@@ -95,7 +145,7 @@ export class AssetCleanupController {
     description: 'Asset cleanup triggered successfully',
     type: ManualAssetCleanupResponseDto,
   })
-  async triggerManualCleanup(
+  async triggerManualAssetCleanup(
     @Body() request: ManualAssetCleanupRequestDto,
   ): Promise<ManualAssetCleanupResponseDto> {
     this.logger.log('Manual asset cleanup triggered by admin');
@@ -127,8 +177,52 @@ export class AssetCleanupController {
     );
 
     return {
-      ...result,
+      stalePendingCount: result.stalePendingCount,
+      failedCount: result.failedCount,
+      deletedCount: result.deletedCount,
+      orphanedCount: result.orphanedCount,
       totalProcessed,
+    };
+  }
+
+  /**
+   * Manually trigger webhook events cleanup
+   * This endpoint is restricted to admin users only
+   */
+  @Post('webhooks')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Manually trigger webhook events cleanup' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Webhook cleanup triggered successfully',
+    type: ManualWebhookCleanupResponseDto,
+  })
+  async triggerManualWebhookCleanup(
+    @Body() request: ManualWebhookCleanupRequestDto,
+  ): Promise<ManualWebhookCleanupResponseDto> {
+    this.logger.log('Manual webhook cleanup triggered by admin');
+
+    const result = await this.assetCleanupService.manualCleanup({
+      webhookSuccessfulRetentionDays: request.successfulRetentionDays,
+      webhookFailedRetentionDays: request.failedRetentionDays,
+      webhookPendingRetentionDays: request.pendingRetentionDays,
+    });
+
+    const totalDeleted =
+      result.webhookSuccessfulCount +
+      result.webhookFailedCount +
+      result.webhookPendingCount;
+
+    this.logger.log(
+      `Manual webhook cleanup completed: ${totalDeleted} webhook events processed`,
+    );
+
+    return {
+      successfulCount: result.webhookSuccessfulCount,
+      failedCount: result.webhookFailedCount,
+      pendingCount: result.webhookPendingCount,
+      totalDeleted,
     };
   }
 }
