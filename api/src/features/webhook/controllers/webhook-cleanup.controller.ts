@@ -1,4 +1,4 @@
-import { CurrentUser, Roles } from '@/core/decorators';
+import { AdminOnly, CurrentUser, Roles } from '@/core/decorators';
 import {
   Body,
   Controller,
@@ -48,9 +48,10 @@ class ManualCleanupResponseDto {
 /**
  * Controller for webhook cleanup operations
  */
-@ApiTags('webhooks')
+@ApiTags('Admin - Webhooks')
+@AdminOnly()
 @Controller({
-  path: 'webhooks',
+  path: 'admin/webhooks',
   version: '1',
 })
 export class WebhookCleanupController {
