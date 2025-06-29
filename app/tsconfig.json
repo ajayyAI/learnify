@@ -13,14 +13,13 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "moduleDetection": "force",
-
+    "noUnusedLocals": false,
     "plugins": [{ "name": "next" }],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "allowJs": true,
     "jsx": "preserve",
     "noEmit": true,
-
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],

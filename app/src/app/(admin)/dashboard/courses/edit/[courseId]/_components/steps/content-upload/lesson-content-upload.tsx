@@ -27,9 +27,7 @@ interface LessonContentUploadProps {
 }
 
 export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
-  selectedChapter,
   selectedLesson,
-  uploadProgress,
   onClearSelection,
   onLessonContentUpdate,
   onLessonResourcesUpdate,

@@ -7,12 +7,9 @@ import {
   createCourse,
   deleteCourse,
   getAllCourses,
-  getCourseById,
   getCourseBySlug,
   getCourseEnrollmentStatus,
-  getCoursesAdmin,
   hardDeleteCourse,
-  updateCourseStatus,
 } from '@/services';
 import type { CourseQueryParams } from '@/types';
 import {
@@ -33,31 +30,6 @@ const getCourseQueryKey = (id: string): QueryKey =>
   COURSE_KEYS.admin.detail(id);
 const getCourseBySlugQueryKey = (slug: string): QueryKey =>
   COURSE_KEYS.bySlugDetail(slug);
-
-/**
- * Hook for fetching a course by ID
- * @param id - Course ID
- * @returns Query result containing course data
- */
-export const useCourseById = ({
-  courseId,
-  options: { includeRelations = false },
-}: { courseId: string; options: { includeRelations?: boolean } }) => {
-  return useQuery({
-    queryKey: getCourseQueryKey(courseId),
-    queryFn: async () => {
-      const response: ApiClientResponse<Course> = await getCourseById(
-        courseId,
-        { includeRelations }
-      );
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to fetch course');
-      }
-      return response.data;
-    },
-    enabled: !!courseId,
-  });
-};
 
 /**
  * Hook for fetching a course by slug
@@ -114,7 +86,7 @@ export const useCoursesAdmin = (params?: CourseQueryParams) => {
   return useQuery<{ courses: Course[]; pagination: PaginationMeta }, Error>({
     queryKey: params ? [...COURSE_KEYS.lists(), params] : COURSE_KEYS.lists(),
     queryFn: async () => {
-      const response = await getCoursesAdmin(params);
+      const response = await getAllCourses(params);
       if (!response.success || !response.data) {
         throw new Error(response.error ?? 'Failed to fetch courses');
       }
@@ -309,84 +281,6 @@ export const useDeleteCourse = ({
   });
 
   return { deleteCourse: mutate, isDeleting: isPending };
-};
-
-/**
- * Hook for updating a course's status with optimistic UI
- * @param options - Optional success callback and validation error handler
- * @returns Object with updateStatus function and isUpdating state
- */
-export const useUpdateCourseStatus = ({
-  onSuccess,
-  onValidationError,
-}: {
-  onSuccess?: (course: Course) => void;
-  onValidationError?: (errors: string[]) => void;
-} = {}) => {
-  const queryClient = useQueryClient();
-  const { mutate, isPending } = useMutation({
-    mutationFn: async ({
-      courseId,
-      status,
-    }: { courseId: string; status: PublishStatus }) => {
-      const response: ApiClientResponse<Course> = await updateCourseStatus(
-        courseId,
-        status
-      );
-
-      if (!response.success || !response.data) {
-        // Extract validation errors from structured error details
-        if (response.errorDetails?.details) {
-          throw new Error(response.errorDetails.message, {
-            cause: { validationErrors: response.errorDetails.details },
-          });
-        }
-
-        // Handle string error response
-        throw new Error(response.error || 'Failed to update course status');
-      }
-
-      return response.data;
-    },
-    onSuccess: (data) => {
-      toast.success('Course status updated successfully');
-      onSuccess?.(data);
-    },
-    onError: (error) => {
-      // Check if this is a validation error with details
-      if (
-        error instanceof Error &&
-        error.cause &&
-        typeof error.cause === 'object' &&
-        'validationErrors' in error.cause
-      ) {
-        const validationErrors = (error.cause as { validationErrors: string[] })
-          .validationErrors;
-        if (onValidationError && Array.isArray(validationErrors)) {
-          onValidationError(validationErrors);
-          return;
-        }
-      }
-
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Failed to update course status';
-      toast.error(message);
-    },
-    onSettled: (data, _error, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: getCourseQueryKey(variables.courseId),
-      });
-      queryClient.invalidateQueries({ queryKey: courseListQueryKey });
-      if (data?.slug) {
-        queryClient.invalidateQueries({
-          queryKey: getCourseBySlugQueryKey(data.slug),
-        });
-      }
-    },
-  });
-  return { updateStatus: mutate, isUpdating: isPending };
 };
 
 interface UseCourseEnrollmentStatusOptions {

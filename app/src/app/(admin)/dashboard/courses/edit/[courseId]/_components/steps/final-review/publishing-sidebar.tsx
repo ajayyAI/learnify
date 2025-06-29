@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
-import { useCourseById } from '@/hooks/course';
+import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
 import { AlertCircle, Check, CheckCircle, Globe, Save, X } from 'lucide-react';
 import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
@@ -14,10 +14,7 @@ const PublishingSidebar: React.FC = () => {
   const errors = form.formState.errors;
 
   // Fetch instructor data for validation
-  const { data: course } = useCourseById({
-    courseId,
-    options: { includeRelations: true },
-  });
+  const { data: course } = useAdminCourse(courseId);
 
   const getTotalLessons = () => {
     return formData.curriculum.chapters.reduce(

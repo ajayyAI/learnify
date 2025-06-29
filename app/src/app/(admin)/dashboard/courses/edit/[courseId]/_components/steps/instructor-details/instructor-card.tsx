@@ -26,7 +26,6 @@ import type { InstructorCardProps } from './types';
 
 export function InstructorCard({
   instructor,
-  index,
   onRemove,
   onUpdate,
 }: InstructorCardProps) {

@@ -1,6 +1,7 @@
 export const CATEGORY_ADMIN_BASE_PATH = '/api/v1/admin/categories';
 export const CATEGORY_BASE_PATH = '/api/v1/categories';
 export const COURSE_BASE_PATH = '/api/v1/courses';
+export const COURSE_ADMIN_BASE_PATH = '/api/v1/admin/courses';
 export const USER_BASE_PATH = '/api/v1/users';
 export const USER_ADMIN_BASE_PATH = '/api/v1/admin/users';
 export const ENROLLMENT_BASE_PATH = '/api/v1/enrollments';

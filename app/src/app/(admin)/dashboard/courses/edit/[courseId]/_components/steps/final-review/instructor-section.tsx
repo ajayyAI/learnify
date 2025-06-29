@@ -3,7 +3,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useCourseById } from '@/hooks/course';
+import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
 import { AlertTriangle, CheckCircle, Edit, Users, XCircle } from 'lucide-react';
 import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
@@ -13,10 +13,7 @@ const InstructorSection: React.FC = () => {
   const { courseId, navigateToStep } = useCourseForm();
 
   // Fetch the actual course data to get instructors
-  const { data: course, isLoading } = useCourseById({
-    courseId,
-    options: { includeRelations: true },
-  });
+  const { data: course, isLoading } = useAdminCourse(courseId);
 
   const handleEditSection = () => {
     navigateToStep('instructor-details');

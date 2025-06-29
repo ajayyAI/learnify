@@ -1,14 +1,16 @@
-import { AdminOnly } from '@/core/decorators';
+import { AdminOnly, CurrentUser } from '@/core/decorators';
 import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   NotFoundException,
   Param,
   Patch,
+  Post,
   UsePipes,
 } from '@nestjs/common';
 import {
@@ -18,13 +20,16 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
 import { ZodValidationPipe } from 'nestjs-zod';
 import {
   CourseInfoUpdateDto,
   CoursePricingUpdateDto,
+  CreateCourseDto,
   CurriculumUpdateDto,
 } from './dto';
 import { CourseDataService } from './services/course-data.service';
+import { CourseManagementService } from './services/course-management.service';
 import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
 import { LessonPublishingService } from './services/lesson-publishing.service';
@@ -36,10 +41,45 @@ import { LessonPublishingService } from './services/lesson-publishing.service';
 export class CoursesController {
   constructor(
     private readonly courseDataService: CourseDataService,
+    private readonly courseManagementService: CourseManagementService,
     private readonly courseUpdateService: CourseUpdateService,
     private readonly curriculumUpdateService: CurriculumUpdateService,
     private readonly lessonPublishingService: LessonPublishingService,
   ) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a new course (Admin only)' })
+  @ApiBody({ type: CreateCourseDto })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Course created successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid input data',
+  })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Administrator privileges required',
+  })
+  async create(
+    @Body() createCourseDto: CreateCourseDto,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ) {
+    try {
+      return await this.courseManagementService.create(
+        createCourseDto,
+        user.id,
+      );
+    } catch (error) {
+      if (error.message.includes('not found')) {
+        throw new NotFoundException(error.message);
+      }
+      throw new BadRequestException('Failed to create course');
+    }
+  }
 
   @Get(':courseId')
   @HttpCode(HttpStatus.OK)
@@ -349,6 +389,71 @@ export class CoursesController {
         throw new BadRequestException(error.message);
       }
       throw new BadRequestException('Failed to unpublish lesson');
+    }
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Soft delete a course (Admin only)' })
+  @ApiParam({ name: 'id', description: 'Course ID' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Course deleted successfully',
+  })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Administrator privileges required',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Course not found',
+  })
+  async remove(@Param('id') id: string) {
+    try {
+      return await this.courseManagementService.remove(id);
+    } catch (error) {
+      if (error.message.includes('not found')) {
+        throw new NotFoundException(error.message);
+      }
+      throw new BadRequestException('Failed to delete course');
+    }
+  }
+
+  @Delete(':id/hard')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Hard delete a course (Admin only)' })
+  @ApiParam({ name: 'id', description: 'Course ID' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Course permanently deleted',
+  })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Administrator privileges required',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Course not found',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'Cannot delete a course with enrollments',
+  })
+  async hardDelete(@Param('id') id: string) {
+    try {
+      return await this.courseManagementService.hardDelete(id);
+    } catch (error) {
+      if (error.message.includes('not found')) {
+        throw new NotFoundException(error.message);
+      }
+      if (
+        error.message.includes('Cannot delete a course that has enrollments')
+      ) {
+        throw new BadRequestException(error.message);
+      }
+      throw new BadRequestException('Failed to permanently delete course');
     }
   }
 }

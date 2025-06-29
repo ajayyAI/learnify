@@ -2,6 +2,7 @@ import { PrismaModule } from '@/infrastructure/prisma/prisma.module';
 import { Module } from '@nestjs/common';
 import { CoursesController } from './courses-admin.controller';
 import { CourseDataService } from './services/course-data.service';
+import { CourseManagementService } from './services/course-management.service';
 import { CourseTransformationService } from './services/course-transformation.service';
 import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
@@ -11,6 +12,7 @@ import { LessonPublishingService } from './services/lesson-publishing.service';
   imports: [PrismaModule],
   providers: [
     CourseDataService,
+    CourseManagementService,
     CourseTransformationService,
     CourseUpdateService,
     CurriculumUpdateService,
@@ -19,6 +21,7 @@ import { LessonPublishingService } from './services/lesson-publishing.service';
   controllers: [CoursesController],
   exports: [
     CourseDataService,
+    CourseManagementService,
     CourseTransformationService,
     CourseUpdateService,
     CurriculumUpdateService,

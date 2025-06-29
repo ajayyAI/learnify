@@ -87,29 +87,6 @@ export class CourseQueryService extends BaseRepository {
   }
 
   /**
-   * Find course by ID
-   * @param id - Course ID
-   * @param includeRelations - Whether to include related data
-   * @returns Course object
-   * @throws NotFoundException if course not found
-   */
-  async findById(id: string, includeRelations = false): Promise<PrismaCourse> {
-    const course = await this.prisma.course.findUnique({
-      where: { id, deletedAt: null },
-      include: includeRelations ? INCLUDE_OPTIONS.DETAILED : undefined,
-    });
-
-    if (!course) {
-      this.logger.warn(ERROR_MESSAGES.COURSE_NOT_FOUND, id);
-      throw new NotFoundException(
-        ERROR_MESSAGES.COURSE_NOT_FOUND.replace('%s', id),
-      );
-    }
-
-    return formatCourseForPresentation(course, this.formatterOptions);
-  }
-
-  /**
    * Find course by slug
    * @param slug - Course slug
    * @param includeRelations - Whether to include related data

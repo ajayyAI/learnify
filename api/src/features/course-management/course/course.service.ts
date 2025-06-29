@@ -1,14 +1,8 @@
 import { CourseAccessStatus, PaginatedResponse } from '@/core/types';
 import { Injectable, Logger } from '@nestjs/common';
 import { Course } from '@prisma/client';
-import {
-  CourseQueryDto,
-  CreateCourseDto,
-  StatusUpdateDto,
-  UpdateCourseDto,
-} from './dto';
-import { CourseStatusResponse } from './interfaces';
-import { CourseMutationService } from './services/course-mutation.service';
+import { CourseQueryDto } from './dto';
+
 import { CourseQueryService } from './services/course-query.service';
 import { CourseStatusService } from './services/course-status.service';
 
@@ -18,34 +12,8 @@ export class CourseService {
 
   constructor(
     private readonly courseQueryService: CourseQueryService,
-    private readonly courseMutationService: CourseMutationService,
     private readonly courseStatusService: CourseStatusService,
   ) {}
-
-  /**
-   * Create a new course
-   * @param createCourseDto - Course creation data
-   * @param creatorId - ID of the creator
-   * @returns Created course
-   */
-  async create(
-    createCourseDto: CreateCourseDto,
-    creatorId: string,
-  ): Promise<Course> {
-    this.logger.log(`Creating course with title: ${createCourseDto.title}`);
-    try {
-      return await this.courseMutationService.create(
-        createCourseDto,
-        creatorId,
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to create course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
 
   /**
    * Find all courses with pagination
@@ -68,25 +36,6 @@ export class CourseService {
   }
 
   /**
-   * Find course by ID
-   * @param id - Course ID
-   * @param includeRelations - Whether to include related data
-   * @returns Course object
-   */
-  async findById(id: string, includeRelations = false): Promise<Course> {
-    this.logger.debug(`Fetching course by ID: ${id}`);
-    try {
-      return await this.courseQueryService.findById(id, includeRelations);
-    } catch (error) {
-      this.logger.error(
-        `Failed to fetch course by ID: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
    * Find course by slug
    * @param slug - Course slug
    * @param includeRelations - Whether to include related data
@@ -103,77 +52,6 @@ export class CourseService {
       );
       throw error;
     }
-  }
-
-  /**
-   * Update an existing course
-   * @param id - Course ID
-   * @param updateCourseDto - Update data
-   * @returns Updated course
-   */
-  async update(id: string, updateCourseDto: UpdateCourseDto): Promise<Course> {
-    this.logger.log(`Updating course with ID: ${id}`);
-    try {
-      return await this.courseMutationService.update(id, updateCourseDto);
-    } catch (error) {
-      this.logger.error(
-        `Failed to update course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Soft delete a course
-   * @param id - Course ID
-   * @returns Deleted course
-   */
-  async remove(id: string): Promise<Course> {
-    this.logger.log(`Soft deleting course with ID: ${id}`);
-    try {
-      return await this.courseMutationService.remove(id);
-    } catch (error) {
-      this.logger.error(
-        `Failed to soft delete course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Hard delete a course
-   * @param id - Course ID
-   * @returns Deleted course
-   */
-  async hardDelete(id: string): Promise<Course> {
-    this.logger.log(`Hard deleting course with ID: ${id}`);
-    try {
-      return await this.courseMutationService.hardDelete(id);
-    } catch (error) {
-      this.logger.error(
-        `Failed to hard delete course: ${error.message}`,
-        error.stack,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Update course status (publish/unpublish/archive)
-   * @param id - Course ID
-   * @param statusUpdateDto - Status update data
-   * @returns Updated course status response
-   */
-  async updateStatus(
-    id: string,
-    statusUpdateDto: StatusUpdateDto,
-  ): Promise<CourseStatusResponse> {
-    this.logger.log(
-      `Updating course ${id} status to ${statusUpdateDto.status}`,
-    );
-    return await this.courseStatusService.updateStatus(id, statusUpdateDto);
   }
 
   async courseEnrollmentStatus(

@@ -92,7 +92,7 @@ const ChapterItem: React.FC<ChapterItemProps> = ({
   );
 
   const handleMoveLesson = useCallback(
-    (chapterIndex: number, from: number, to: number) => {
+    (_chapterIndex: number, from: number, to: number) => {
       const currentLessons = [...lessonFields];
       const reorderedLessons = arrayMove(currentLessons, from, to);
 

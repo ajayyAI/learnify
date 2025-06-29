@@ -6,25 +6,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Course } from '@prisma/client';
-import { ERROR_MESSAGES } from '../constants/course.constants';
-import { CreateCourseDto, UpdateCourseDto } from '../dto';
-import {
-  createCourseSlug,
-  createCourseUpdateData,
-  hasContentUpdates,
-} from '../utils/course.utils';
-import { CourseValidationService } from './course-validation.service';
+import slugify from 'slugify';
+import { CreateCourseDto } from '../dto';
 
 /**
- * Service for handling course mutations (create, update, delete)
+ * Service for handling admin course management operations (create, delete)
  */
 @Injectable()
-export class CourseMutationService extends BaseRepository {
-  constructor(
-    private prisma: PrismaService,
-    private validationService: CourseValidationService,
-  ) {
-    super('CourseMutationService');
+export class CourseManagementService extends BaseRepository {
+  constructor(private prisma: PrismaService) {
+    super('CourseManagementService');
   }
 
   /**
@@ -42,12 +33,12 @@ export class CourseMutationService extends BaseRepository {
 
     if (!categoryExists) {
       throw new NotFoundException(
-        ERROR_MESSAGES.CATEGORY_NOT_FOUND.replace('%s', data.categoryId),
+        `Category with ID '${data.categoryId}' not found`,
       );
     }
 
     // Create slug from title
-    const baseSlug = createCourseSlug(data.title);
+    const baseSlug = this.createCourseSlug(data.title);
     let slug = baseSlug;
 
     // Check for duplicate slug
@@ -73,66 +64,6 @@ export class CourseMutationService extends BaseRepository {
   }
 
   /**
-   * Update an existing course
-   * @param id - Course ID
-   * @param data - Update data
-   * @returns Updated course
-   * @throws BadRequestException if validation fails
-   * @throws NotFoundException if course not found
-   */
-  async update(id: string, data: UpdateCourseDto): Promise<Course> {
-    // Validate update data
-    const validationResult = await this.validationService.validateUpdate(
-      id,
-      data,
-    );
-
-    if (!validationResult.isValid) {
-      throw new BadRequestException({
-        message: validationResult.errors[0] || ERROR_MESSAGES.INVALID_UPDATE,
-        details: validationResult.errors,
-      });
-    }
-
-    // Create update data object
-    const updateData = createCourseUpdateData(data);
-
-    // Update slug if title changed
-    if (data.title) {
-      const baseSlug = createCourseSlug(data.title);
-      let slug = baseSlug;
-
-      const slugExists = await this.prisma.course.findFirst({
-        where: { slug, id: { not: id } },
-      });
-
-      if (slugExists) {
-        slug = `${baseSlug}-${Date.now()}`;
-      }
-
-      updateData.slug = slug;
-    }
-
-    // Execute transaction to update course
-    return this.prisma.$transaction(async (tx) => {
-      const updatedCourse = await tx.course.update({
-        where: { id },
-        data: updateData,
-      });
-
-      // Update content update timestamp if content fields were updated
-      if (hasContentUpdates(data)) {
-        await tx.course.update({
-          where: { id },
-          data: { lastContentUpdateAt: new Date() },
-        });
-      }
-
-      return updatedCourse;
-    });
-  }
-
-  /**
    * Soft delete a course
    * @param id - Course ID
    * @returns Deleted course
@@ -154,7 +85,7 @@ export class CourseMutationService extends BaseRepository {
    * @param id - Course ID
    * @returns Deleted course
    * @throws NotFoundException if course not found
-   * @throws ConflictException if course has enrollments
+   * @throws BadRequestException if course has enrollments
    */
   async hardDelete(id: string): Promise<Course> {
     // First verify course exists
@@ -166,13 +97,24 @@ export class CourseMutationService extends BaseRepository {
     });
 
     if (enrollmentsCount > 0) {
-      throw new BadRequestException(ERROR_MESSAGES.DELETE_WITH_ENROLLMENTS);
+      throw new BadRequestException(
+        'Cannot delete a course that has enrollments. Use soft delete instead.',
+      );
     }
 
     // Hard delete
     return this.prisma.course.delete({
       where: { id },
     });
+  }
+
+  /**
+   * Creates a slug from a course title
+   * @param title - Course title
+   * @returns Slugified string
+   */
+  private createCourseSlug(title: string): string {
+    return slugify(title.trim(), { lower: true, strict: true });
   }
 
   /**
@@ -187,9 +129,7 @@ export class CourseMutationService extends BaseRepository {
     });
 
     if (!course) {
-      throw new NotFoundException(
-        ERROR_MESSAGES.COURSE_NOT_FOUND.replace('%s', id),
-      );
+      throw new NotFoundException(`Course with ID '${id}' not found`);
     }
 
     return course;

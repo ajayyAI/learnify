@@ -1,14 +1,41 @@
+import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
 import type { CourseFormData } from '@/hooks/course-form/schema';
 import { type ApiClientResponse, apiClient } from '@/lib/api';
-import type { CourseInfoData, CourseResponse, PricingData } from '@/types';
-import { ADMIN_BASE_PATH } from './constants';
+import type {
+  Course,
+  CourseInfoData,
+  CourseResponse,
+  PricingData,
+} from '@/types';
+import { COURSE_ADMIN_BASE_PATH } from './constants';
+
+type ReadonlyCourse = Readonly<Course>;
+type ReadonlyCourseFormValues = Readonly<CourseCreateFormValues>;
+
+// Curriculum Management Types
+export interface CurriculumUpdateData {
+  chapters: Array<{
+    id?: string;
+    title: string;
+    description?: string;
+    displayOrder: number;
+    lessons: Array<{
+      id?: string;
+      title: string;
+      description?: string;
+      contentType: 'VIDEO' | 'DOCUMENT';
+      displayOrder: number;
+      isFreePreview: boolean;
+    }>;
+  }>;
+}
 
 export const getAdminCourseById = async (
   courseId: string,
   headers?: HeadersInit
 ): Promise<ApiClientResponse<CourseResponse>> => {
   try {
-    const response = await apiClient(`${ADMIN_BASE_PATH}/courses/${courseId}`, {
+    const response = await apiClient(`${COURSE_ADMIN_BASE_PATH}/${courseId}`, {
       method: 'GET',
       cache: 'no-store',
       headers,
@@ -36,6 +63,51 @@ export const getAdminCourseById = async (
       success: false,
     };
   }
+};
+
+/**
+ * Creates a new course
+ * @param data - Course creation data
+ * @returns Created course
+ */
+export const createCourse = async (
+  data: Pick<
+    ReadonlyCourseFormValues,
+    'title' | 'categoryId' | 'subtitle' | 'level'
+  >
+): Promise<ApiClientResponse<ReadonlyCourse>> => {
+  const response = await apiClient<ReadonlyCourse>(COURSE_ADMIN_BASE_PATH, {
+    method: 'POST',
+    body: data,
+    cache: 'no-store',
+  });
+  return response;
+};
+
+/**
+ * Deletes a course (soft delete)
+ * @param id - Course ID
+ * @returns Success response
+ */
+export const deleteCourse = async (
+  id: string
+): Promise<ApiClientResponse<void>> => {
+  return await apiClient<void>(`${COURSE_ADMIN_BASE_PATH}/${id}`, {
+    method: 'DELETE',
+  });
+};
+
+/**
+ * Permanently deletes a course (hard delete)
+ * @param id - Course ID
+ * @returns Success response
+ */
+export const hardDeleteCourse = async (
+  id: string
+): Promise<ApiClientResponse<void>> => {
+  return await apiClient<void>(`${COURSE_ADMIN_BASE_PATH}/${id}/hard`, {
+    method: 'DELETE',
+  });
 };
 
 export const updateCourseInfo = async (
@@ -103,7 +175,7 @@ export const updateCourseInfo = async (
       Object.entries(serverData).filter(([_, value]) => value !== undefined)
     );
 
-    return await apiClient(`${ADMIN_BASE_PATH}/courses/${courseId}/info`, {
+    return await apiClient(`${COURSE_ADMIN_BASE_PATH}/${courseId}/info`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -156,7 +228,7 @@ export const updateCoursePricing = async (
       }
     }
 
-    return await apiClient(`${ADMIN_BASE_PATH}/courses/${courseId}/pricing`, {
+    return await apiClient(`${COURSE_ADMIN_BASE_PATH}/${courseId}/pricing`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -195,7 +267,7 @@ export const updateCourseInstructors = async (
     };
 
     return await apiClient(
-      `${ADMIN_BASE_PATH}/courses/${courseId}/instructors`,
+      `${COURSE_ADMIN_BASE_PATH}/${courseId}/instructors`,
       {
         method: 'PATCH',
         headers: {
@@ -218,41 +290,20 @@ export const updateCourseInstructors = async (
   }
 };
 
-// Curriculum Management Types
-export interface CurriculumUpdateData {
-  chapters: Array<{
-    id?: string;
-    title: string;
-    description?: string;
-    displayOrder: number;
-    lessons: Array<{
-      id?: string;
-      title: string;
-      description?: string;
-      contentType: 'VIDEO' | 'DOCUMENT';
-      displayOrder: number;
-      isFreePreview: boolean;
-    }>;
-  }>;
-}
-
 export const updateCourseCurriculum = async (
   courseId: string,
   data: CurriculumUpdateData,
   headers?: HeadersInit
 ): Promise<ApiClientResponse<CourseResponse>> => {
   try {
-    return await apiClient(
-      `${ADMIN_BASE_PATH}/courses/${courseId}/curriculum`,
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...headers,
-        },
-        body: data as unknown as Record<string, unknown>,
-      }
-    );
+    return await apiClient(`${COURSE_ADMIN_BASE_PATH}/${courseId}/curriculum`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: data as unknown as Record<string, unknown>,
+    });
   } catch (error) {
     return {
       data: null,
@@ -274,7 +325,7 @@ export const publishLesson = async (
 ): Promise<ApiClientResponse<any>> => {
   try {
     return await apiClient(
-      `${ADMIN_BASE_PATH}/courses/${courseId}/lessons/${lessonId}/publish`,
+      `${COURSE_ADMIN_BASE_PATH}/${courseId}/lessons/${lessonId}/publish`,
       {
         method: 'PATCH',
         headers,
@@ -299,7 +350,7 @@ export const unpublishLesson = async (
 ): Promise<ApiClientResponse<any>> => {
   try {
     return await apiClient(
-      `${ADMIN_BASE_PATH}/courses/${courseId}/lessons/${lessonId}/unpublish`,
+      `${COURSE_ADMIN_BASE_PATH}/${courseId}/lessons/${lessonId}/unpublish`,
       {
         method: 'PATCH',
         headers,

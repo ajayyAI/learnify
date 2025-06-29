@@ -1,4 +1,3 @@
-import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
 import { apiClient } from '@/lib/api/api-client';
 import type {
   ApiClientResponse,
@@ -11,7 +10,6 @@ import { COURSE_BASE_PATH } from './constants';
 
 // Type aliases for immutability, consistent with the category service
 type ReadonlyCourse = Readonly<Course>;
-type ReadonlyCourseFormValues = Readonly<CourseCreateFormValues>;
 
 /**
  * Retrieves all courses with pagination
@@ -24,119 +22,61 @@ export const getAllCourses = async (
   // Create a cache key based on the query parameters
   const cacheKey = `all-courses-${JSON.stringify(params || {})}`;
 
-  return await unstable_cache(
-    async () => {
-      try {
-        const response = await apiClient<{
-          items: ReadonlyCourse[];
-          meta: {
-            pagination: TransformedPaginatedResponse<ReadonlyCourse>['pagination'];
-          };
-        }>(COURSE_BASE_PATH, {
-          params,
-          // Use force-cache for Next.js fetch caching
-          cache: 'force-cache',
-        });
+  const fetchCourses = async () => {
+    try {
+      const response = await apiClient<{
+        items: ReadonlyCourse[];
+        meta: {
+          pagination: TransformedPaginatedResponse<ReadonlyCourse>['pagination'];
+        };
+      }>(COURSE_BASE_PATH, {
+        params,
+        // Use force-cache for Next.js fetch caching when on the server
+        cache: typeof window === 'undefined' ? 'force-cache' : 'no-store',
+      });
 
-        if (response.data) {
-          return {
-            data: {
-              items: response.data?.items,
-              pagination: response.data?.meta?.pagination,
-            },
-            error: null,
-            status: response.status,
-            success: true,
-          };
-        }
-
+      if (response.data) {
         return {
-          data: null,
-          error: response.error,
+          data: {
+            items: response.data?.items,
+            pagination: response.data?.meta?.pagination,
+          },
+          error: null,
           status: response.status,
-          success: false,
-        };
-      } catch (error) {
-        return {
-          data: null,
-          error:
-            error instanceof Error ? error.message : 'Failed to fetch courses',
-          status: 500,
-          success: false,
-        };
+          success: true,
+        } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCourse>>;
       }
-    },
-    [cacheKey],
-    {
-      // Cache for 5 minutes (300 seconds)
-      revalidate: 300,
-      // Tag for cache invalidation
-      tags: ['courses'],
-    }
-  )();
-};
 
-/**
- * Retrieves all courses with pagination
- * @param params - Pagination parameters
- * @returns Paginated list of courses
- */
-export const getCoursesAdmin = async (
-  params?: CourseQueryParams
-): Promise<ApiClientResponse<TransformedPaginatedResponse<ReadonlyCourse>>> => {
-  try {
-    const response = await apiClient<{
-      items: ReadonlyCourse[];
-      meta: {
-        pagination: TransformedPaginatedResponse<ReadonlyCourse>['pagination'];
-      };
-    }>(COURSE_BASE_PATH, {
-      params,
-    });
-
-    if (response.data) {
       return {
-        data: {
-          items: response.data?.items,
-          pagination: response.data?.meta?.pagination,
-        },
-        error: null,
+        data: null,
+        error: response.error,
         status: response.status,
-        success: true,
-      };
+        success: false,
+      } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCourse>>;
+    } catch (error) {
+      return {
+        data: null,
+        error:
+          error instanceof Error ? error.message : 'Failed to fetch courses',
+        status: 500,
+        success: false,
+      } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCourse>>;
     }
+  };
 
-    return {
-      data: null,
-      error: response.error,
-      status: response.status,
-      success: false,
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : 'Failed to fetch courses',
-      status: 500,
-      success: false,
-    };
+  // On the client we cannot use `unstable_cache` (server-only). Simply run the fetch.
+  if (typeof window !== 'undefined') {
+    return await fetchCourses();
   }
-};
 
-/**
- * Gets a course by its ID
- * @param id - Course ID
- * @param includeRelations - Whether to include relations
- * @returns Course data
- */
-export const getCourseById = async (
-  id: string,
-  { includeRelations = false }: { includeRelations?: boolean }
-): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}`, {
-    params: {
-      includeRelations,
-    },
+  // On the server we keep the cached version for performance.
+  const cachedFetch = unstable_cache(fetchCourses, [cacheKey], {
+    // Cache for 5 minutes (300 seconds)
+    revalidate: 300,
+    tags: ['courses'],
   });
+
+  return await cachedFetch();
 };
 
 /**
@@ -151,124 +91,37 @@ export const getCourseBySlug = async (
   { includeRelations = false }: { includeRelations?: boolean } = {},
   requestOptions?: { headers?: Record<string, string> }
 ): Promise<ApiClientResponse<Course | TransformedCourse>> => {
-  // Use unstable_cache to cache the result with a tag for invalidation
-  return await unstable_cache(
-    async () => {
-      return await apiClient<Course | TransformedCourse>(
-        `${COURSE_BASE_PATH}/slug/${slug}`,
-        {
-          params: {
-            includeRelations,
-          },
-          headers: requestOptions?.headers,
-          // Use force-cache for Next.js fetch caching
-          cache: 'force-cache',
-        }
-      );
-    },
-    // Cache key includes all parameters that affect the result
-    [`course-by-slug-${slug}-${includeRelations}`],
-    {
-      // Cache for 5 minutes (300 seconds)
-      revalidate: 300,
-      // Tags for cache invalidation
-      tags: [`course-${slug}`, 'courses'],
-    }
-  )();
-};
+  // Cache key includes all parameters that affect the result
+  const cacheKey = `course-by-slug-${slug}-${includeRelations}`;
 
-/**
- * Creates a new course
- * @param data - Course creation data
- * @returns Created course
- */
-export const createCourse = async (
-  data: Pick<
-    ReadonlyCourseFormValues,
-    'title' | 'categoryId' | 'subtitle' | 'level'
-  >
-): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  // For mutations, we use no-store to ensure we're not using cached data
-  const response = await apiClient<ReadonlyCourse>(COURSE_BASE_PATH, {
-    method: 'POST',
-    body: data,
-    cache: 'no-store',
+  const fetchCourse = async () => {
+    return await apiClient<Course | TransformedCourse>(
+      `${COURSE_BASE_PATH}/slug/${slug}`,
+      {
+        params: {
+          includeRelations,
+        },
+        headers: requestOptions?.headers,
+        // Use force-cache for Next.js fetch caching when on the server
+        cache: typeof window === 'undefined' ? 'force-cache' : 'no-store',
+      }
+    );
+  };
+
+  // On the client we cannot use `unstable_cache` (server-only). Simply run the fetch.
+  if (typeof window !== 'undefined') {
+    return await fetchCourse();
+  }
+
+  // On the server we keep the cached version for performance.
+  const cachedFetch = unstable_cache(fetchCourse, [cacheKey], {
+    // Cache for 5 minutes (300 seconds)
+    revalidate: 300,
+    // Tags for cache invalidation
+    tags: [`course-${slug}`, 'courses'],
   });
 
-  // Invalidate the courses cache tag after creating a new course
-  // This would be implemented when Next.js provides an API for this
-  // Currently, we would use revalidatePath or revalidateTag in a route handler
-
-  return response;
-};
-
-/**
- * Updates an existing course
- * @param id - Course ID
- * @param data - Course update data
- * @returns Updated course
- */
-export const updateCourse = async (
-  id: string,
-  data: Partial<ReadonlyCourseFormValues>
-): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  // For mutations, we use no-store to ensure we're not using cached data
-  const response = await apiClient<ReadonlyCourse>(
-    `${COURSE_BASE_PATH}/${id}`,
-    {
-      method: 'PATCH',
-      body: data,
-      cache: 'no-store',
-    }
-  );
-
-  // Invalidate the course and courses cache tags after updating
-  // This would be implemented when Next.js provides an API for this
-  // Currently, we would use revalidatePath or revalidateTag in a route handler
-
-  return response;
-};
-
-/**
- * Deletes a course (soft delete)
- * @param id - Course ID
- * @returns Success response
- */
-export const deleteCourse = async (
-  id: string
-): Promise<ApiClientResponse<void>> => {
-  return await apiClient<void>(`${COURSE_BASE_PATH}/${id}`, {
-    method: 'DELETE',
-  });
-};
-
-/**
- * Permanently deletes a course (hard delete)
- * @param id - Course ID
- * @returns Success response
- */
-export const hardDeleteCourse = async (
-  id: string
-): Promise<ApiClientResponse<void>> => {
-  return await apiClient<void>(`${COURSE_BASE_PATH}/${id}/hard`, {
-    method: 'DELETE',
-  });
-};
-
-/**
- * Updates the status of a course
- * @param id - Course ID
- * @param status - New status value
- * @returns Updated course
- */
-export const updateCourseStatus = async (
-  id: string,
-  status: string
-): Promise<ApiClientResponse<ReadonlyCourse>> => {
-  return await apiClient<ReadonlyCourse>(`${COURSE_BASE_PATH}/${id}/status`, {
-    method: 'PATCH',
-    body: { status },
-  });
+  return await cachedFetch();
 };
 
 /**

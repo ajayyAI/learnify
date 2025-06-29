@@ -1,24 +1,18 @@
 import { CurrentUser, Public, Roles } from '@/core/decorators';
 import {
   BadRequestException,
-  Body,
   Controller,
   DefaultValuePipe,
-  Delete,
   ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseBoolPipe,
-  Patch,
-  Post,
   Query,
-  UseGuards,
   ValidationPipe,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -27,14 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { PublishStatus, UserRole } from '@prisma/client';
 import { CourseService } from './course.service';
-import {
-  CourseQueryDto,
-  CreateCourseDto,
-  StatusUpdateDto,
-  UpdateCourseDto,
-} from './dto';
-import { CourseOwnerGuard } from './guards/course-owner.guard';
-import { CourseStatusResponse } from './interfaces';
+import { CourseQueryDto } from './dto';
 
 @ApiTags('courses')
 @Controller({
@@ -43,31 +30,6 @@ import { CourseStatusResponse } from './interfaces';
 })
 export class CourseController {
   constructor(private readonly courseService: CourseService) {}
-
-  @Post()
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a new course' })
-  @ApiBody({ type: CreateCourseDto })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: 'Course created successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid input data',
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Forbidden resource',
-  })
-  async create(
-    @Body() createCourseDto: CreateCourseDto,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ) {
-    return await this.courseService.create(createCourseDto, user.id);
-  }
 
   @Public()
   @Get()
@@ -164,53 +126,6 @@ export class CourseController {
     return await this.courseService.findAll(query);
   }
 
-  @Get(':id')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get course by ID' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiQuery({
-    name: 'includeRelations',
-    required: false,
-    type: Boolean,
-    description: 'Include related data like creator, category, chapters, etc.',
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Course details',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Course not found',
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Access denied for non-published course',
-  })
-  async findOne(
-    @Param('id') id: string,
-    @Query('includeRelations', new DefaultValuePipe(false), ParseBoolPipe)
-    includeRelations: boolean,
-    @CurrentUser() user?: { id: string; role: UserRole },
-  ) {
-    const course = await this.courseService.findById(id, includeRelations);
-
-    if (course.status !== PublishStatus.PUBLISHED) {
-      if (!user) {
-        throw new ForbiddenException('Access denied for non-published course');
-      }
-
-      const isAdmin = user.role === UserRole.ADMIN;
-      const isCreator = course.creatorId === user.id;
-
-      if (!(isAdmin || isCreator)) {
-        throw new ForbiddenException('Access denied for non-published course');
-      }
-    }
-
-    return course;
-  }
-
   @Public()
   @Get('slug/:slug')
   @HttpCode(HttpStatus.OK)
@@ -243,7 +158,7 @@ export class CourseController {
   }
 
   @Get(':courseId/enrollment-status')
-  @Roles(UserRole.ADMIN, UserRole.STUDENT, UserRole.INSTRUCTOR)
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get user enrollment status for a course' })
   @ApiParam({ name: 'courseId', description: 'Course ID' })
@@ -276,121 +191,5 @@ export class CourseController {
     );
 
     return { accessStatus };
-  }
-
-  @Patch(':id')
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Update a course' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiBody({ type: UpdateCourseDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Course updated successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid input data',
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Forbidden resource',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Course not found',
-  })
-  async update(
-    @Param('id') id: string,
-    @Body() updateCourseDto: UpdateCourseDto,
-  ) {
-    return await this.courseService.update(id, updateCourseDto);
-  }
-
-  @Patch(':id/status')
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Update course status' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiBody({ type: StatusUpdateDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Status updated successfully',
-    type: CourseStatusResponse,
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Forbidden resource',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Course not found',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid status or missing requirements',
-  })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: 'Status transition not allowed',
-  })
-  async updateStatus(
-    @Param('id') id: string,
-    @Body() statusUpdateDto: StatusUpdateDto,
-  ) {
-    return await this.courseService.updateStatus(id, statusUpdateDto);
-  }
-
-  @Delete(':id')
-  @Roles(UserRole.ADMIN)
-  @UseGuards(CourseOwnerGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Soft delete a course' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Course deleted successfully',
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Forbidden resource',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Course not found',
-  })
-  async remove(@Param('id') id: string) {
-    return await this.courseService.remove(id);
-  }
-
-  @Delete(':id/hard')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Hard delete a course (admin only)' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Course permanently deleted',
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Forbidden resource',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Course not found',
-  })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: 'Cannot delete a course with enrollments',
-  })
-  async hardDelete(@Param('id') id: string) {
-    return await this.courseService.hardDelete(id);
   }
 }
