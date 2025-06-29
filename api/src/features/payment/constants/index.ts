@@ -19,6 +19,7 @@ export enum RazorpayWebhookEvent {
   PAYMENT_CAPTURED = 'payment.captured',
   PAYMENT_FAILED = 'payment.failed',
   ORDER_PAID = 'order.paid',
+  REFUND_CREATED = 'refund.created',
   REFUND_PROCESSED = 'refund.processed',
   REFUND_FAILED = 'refund.failed',
 }
