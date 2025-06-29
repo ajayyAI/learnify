@@ -214,7 +214,7 @@ export class PaymentController {
   /**
    * Get payment by provider order ID
    */
-  @Get('by-order/:orderId')
+  @Get('admin/by-order/:orderId')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get payment by provider order ID (admin only)' })
   @ApiParam({ name: 'orderId', description: 'Provider order ID' })
@@ -232,7 +232,7 @@ export class PaymentController {
   /**
    * Get payment by provider payment ID
    */
-  @Get('by-payment/:paymentId')
+  @Get('admin/by-payment/:paymentId')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get payment by provider payment ID (admin only)' })
   @ApiParam({ name: 'paymentId', description: 'Provider payment ID' })
@@ -255,7 +255,7 @@ export class PaymentController {
    * @param createRefundDto Refund details
    * @returns Refund details
    */
-  @Post('/:paymentId/refund')
+  @Post('admin/refund/:paymentId')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Initiate a refund for a payment' })
   @ApiParam({ name: 'paymentId', description: 'Payment ID' })

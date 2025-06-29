@@ -193,7 +193,7 @@ export const paymentService = {
     refundData: RefundRequest
   ): Promise<ApiClientResponse<ReadonlyPayment>> => {
     return await apiClient<ReadonlyPayment>(
-      `${PAYMENT_BASE_PATH}/${paymentId}/refund`,
+      `${PAYMENT_BASE_PATH}/admin/refund/${paymentId}`,
       {
         method: 'POST',
         body: refundData,
