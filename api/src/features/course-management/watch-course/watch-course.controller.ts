@@ -173,6 +173,7 @@ export class WatchCourseController {
   /**
    * Get user progress for a course
    */
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @Get('/:courseId/progress')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -207,8 +208,8 @@ export class WatchCourseController {
   /**
    * Update lesson progress
    */
-  @Roles(UserRole.INSTRUCTOR, UserRole.STUDENT)
   @Patch('/lesson/:lessonId/progress')
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update lesson progress' })
   @ApiParam({ name: 'lessonId', description: 'Lesson ID' })

@@ -22,7 +22,7 @@ export class InstructorController {
 
   // ===== ACCEPT =====
   @Post(':instructorId/accept')
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Accept instructor invite' })
   @ApiParam({ name: 'courseId', description: 'Course ID' })
@@ -54,7 +54,7 @@ export class InstructorController {
 
   // ===== DECLINE =====
   @Post(':instructorId/decline')
-  @Roles(UserRole.INSTRUCTOR)
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Decline instructor invite' })
   @ApiParam({ name: 'courseId', description: 'Course ID' })
