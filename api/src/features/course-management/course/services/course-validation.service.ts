@@ -11,7 +11,6 @@ import {
   PublishStatus,
   User,
 } from '@prisma/client';
-import { validateLessonDocumentContent } from '../../lesson/utils/lesson.utils';
 import {
   LOG_MESSAGES,
   VALIDATION_ERRORS,
@@ -23,6 +22,7 @@ import {
   DependencyCount,
   ValidationResult,
 } from '../interfaces/course.interfaces';
+import { validateLessonDocumentContent } from '../utils/document.validation.utils';
 
 /**
  * Service responsible for course validation logic

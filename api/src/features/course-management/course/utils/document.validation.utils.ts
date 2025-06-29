@@ -1,6 +1,20 @@
 import { BadRequestException } from '@nestjs/common';
 import sanitizeHtml from 'sanitize-html';
-import { ContentFormat, DocumentContent } from '../types';
+
+/**
+ * Supported content formats for document-type lessons
+ */
+export type ContentFormat = 'markdown' | 'html' | 'richtext';
+
+/**
+ * Document content data structure
+ */
+export interface DocumentContent {
+  format: ContentFormat;
+  body: string;
+  readingTimeMinutes?: number;
+  lastUpdated?: string;
+}
 
 /**
  * Constants for document content validation
