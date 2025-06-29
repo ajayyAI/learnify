@@ -1,4 +1,3 @@
-import { CertificateModule } from '@/features/certificate/certificate.module';
 import { PrismaModule } from '@/infrastructure/prisma/prisma.module';
 import { Module } from '@nestjs/common';
 import { CourseController } from './course.controller';
@@ -10,7 +9,7 @@ import { CourseStatusService } from './services/course-status.service';
 import { CourseValidationService } from './services/course-validation.service';
 
 @Module({
-  imports: [PrismaModule, CertificateModule],
+  imports: [PrismaModule],
   controllers: [CourseController],
   providers: [
     CourseService,

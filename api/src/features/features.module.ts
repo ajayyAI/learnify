@@ -3,7 +3,6 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AdminModule } from './admin/admin.module';
 import { AssetModule } from './assets/asset.module';
 import { AuthModule } from './auth/auth.module';
-import { CertificateModule } from './certificate/certificate.module';
 import { CourseManagementModule } from './course-management/course-management.module';
 import { InstructorModule } from './course-management/instructor/instructor.module';
 import { HealthModule } from './health/health.module';
@@ -27,7 +26,6 @@ const FEATURE_MODULES = [
   InstructorModule,
   NotificationModule,
   WebhookModule,
-  CertificateModule,
   SupportModule,
   AdminModule,
 ];

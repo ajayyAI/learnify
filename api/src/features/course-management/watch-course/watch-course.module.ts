@@ -1,4 +1,4 @@
-import { CertificateModule } from '@/features/certificate/certificate.module';
+import { CertificateModule } from '@/features/course-management/certificate/certificate.module';
 import { PrismaModule } from '@/infrastructure/prisma/prisma.module';
 import { Module } from '@nestjs/common';
 import {
