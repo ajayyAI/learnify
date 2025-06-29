@@ -7,7 +7,7 @@ import type {
 import type { Category } from '@/types';
 import { unstable_cache } from 'next/cache';
 import { apiClient } from '../lib/api/api-client';
-import { CATEGORY_BASE_PATH } from './constants';
+import { CATEGORY_ADMIN_BASE_PATH, CATEGORY_BASE_PATH } from './constants';
 
 type ReadonlyCategory = Readonly<Category>;
 type ReadonlyCategoryFormValues = Readonly<CategoryFormValues>;
@@ -99,10 +99,13 @@ export const createCategory = async (
       name: data.name,
       description: data.description || '',
     };
-    const response = await apiClient<ReadonlyCategory>(CATEGORY_BASE_PATH, {
-      method: 'POST',
-      body,
-    });
+    const response = await apiClient<ReadonlyCategory>(
+      CATEGORY_ADMIN_BASE_PATH,
+      {
+        method: 'POST',
+        body,
+      }
+    );
     if (response.data) {
       return {
         data: response.data,
@@ -144,7 +147,7 @@ export const updateCategory = async (
     if (data.name !== undefined) body.name = data.name;
     if (data.description !== undefined) body.description = data.description;
     const response = await apiClient<ReadonlyCategory>(
-      `${CATEGORY_BASE_PATH}/${id}`,
+      `${CATEGORY_ADMIN_BASE_PATH}/${id}`,
       {
         method: 'PATCH',
         body,
@@ -184,10 +187,13 @@ export const deleteCategory = async (
   id: string
 ): Promise<ApiClientResponse<void>> => {
   try {
-    const response = await apiClient<void>(`${CATEGORY_BASE_PATH}/${id}`, {
-      method: 'DELETE',
-      cache: 'no-store',
-    });
+    const response = await apiClient<void>(
+      `${CATEGORY_ADMIN_BASE_PATH}/${id}`,
+      {
+        method: 'DELETE',
+        cache: 'no-store',
+      }
+    );
 
     return { ...response, success: response.status === 200 };
   } catch (err) {

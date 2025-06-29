@@ -1,21 +1,16 @@
-import { Roles } from '@/core/decorators';
+import { Public, Roles } from '@/core/decorators';
 import {
-  Body,
   Controller,
   DefaultValuePipe,
-  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseBoolPipe,
-  Patch,
-  Post,
   Query,
   ValidationPipe,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -25,8 +20,6 @@ import {
 import { UserRole } from '@prisma/client';
 import { CategoryService } from './category.service';
 import { CategoryQueryDto } from './dto/category-query.dto';
-import { CreateCategoryDto } from './dto/create-category.dto';
-import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @ApiTags('categories')
 @Controller({
@@ -36,28 +29,7 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
-  @Post()
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a new category' })
-  @ApiBody({ type: CreateCategoryDto })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: 'Category created successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid input data',
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Forbidden resource',
-  })
-  async create(@Body() createCategoryDto: CreateCategoryDto) {
-    return await this.categoryService.create(createCategoryDto);
-  }
-
+  @Public()
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get paginated list of categories' })
@@ -120,6 +92,7 @@ export class CategoryController {
   }
 
   @Get('flat')
+  @Public()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get flat list of all categories' })
   @ApiResponse({
@@ -131,6 +104,7 @@ export class CategoryController {
   }
 
   @Get(':id')
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get category by ID' })
   @ApiParam({ name: 'id', description: 'Category ID' })
@@ -157,6 +131,7 @@ export class CategoryController {
   }
 
   @Get('slug/:slug')
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get category by slug' })
   @ApiParam({ name: 'slug', description: 'Category slug' })
@@ -180,61 +155,5 @@ export class CategoryController {
     includeRelations: boolean,
   ) {
     return await this.categoryService.findBySlug(slug, includeRelations);
-  }
-
-  @Patch(':id')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Update a category' })
-  @ApiParam({ name: 'id', description: 'Category ID' })
-  @ApiBody({ type: UpdateCategoryDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Category updated successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid input data',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Category not found',
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Forbidden resource',
-  })
-  async update(
-    @Param('id') id: string,
-    @Body() updateCategoryDto: UpdateCategoryDto,
-  ) {
-    return await this.categoryService.update(id, updateCategoryDto);
-  }
-
-  @Delete(':id')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Delete a category' })
-  @ApiParam({ name: 'id', description: 'Category ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Category deleted successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Category not found',
-  })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Forbidden resource',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Cannot delete category with children or courses',
-  })
-  async remove(@Param('id') id: string) {
-    return await this.categoryService.remove(id);
   }
 }
