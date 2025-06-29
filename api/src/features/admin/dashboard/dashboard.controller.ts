@@ -1,4 +1,4 @@
-import { Roles } from '@/core/decorators';
+import { AdminOnly, Roles } from '@/core/decorators';
 import {
   Controller,
   DefaultValuePipe,
@@ -12,9 +12,10 @@ import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { DashboardService } from './dashboard.service';
 
-@ApiTags('Dashboard')
+@ApiTags('Admin - Dashboard')
+@AdminOnly()
 @Controller({
-  path: 'dashboard',
+  path: 'admin/dashboard',
   version: '1',
 })
 export class DashboardController {

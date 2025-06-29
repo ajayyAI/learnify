@@ -7,9 +7,7 @@ import type {
   Enrollment,
   User,
 } from '@/types';
-import { USER_BASE_PATH } from './constants';
-
-const DASHBOARD_BASE_PATH = '/api/v1/dashboard';
+import { DASHBOARD_BASE_PATH, USER_BASE_PATH } from './constants';
 
 /**
  * Get dashboard analytics data.
