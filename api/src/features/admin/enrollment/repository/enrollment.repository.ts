@@ -22,7 +22,7 @@ import {
 import { EnrollmentWithCourseDto } from '../dto/enrollment-with-course.dto';
 
 /**
- * Repository for managing course enrollments
+ * Repository for managing course enrollments (Admin scope)
  */
 @Injectable()
 export class EnrollmentRepository extends BaseRepository {

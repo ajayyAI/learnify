@@ -4,6 +4,7 @@ import { CertificateAdminModule } from './certificate/certificate.admin.module';
 import { AssetCleanupModule } from './cleanup/cleanup.module';
 import { CoursesModule } from './courses/courses-admin.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { EnrollmentAdminModule } from './enrollment/enrollment.admin.module';
 import { InstructorsModule } from './instructors/instructors.module';
 import { SupportAdminModule } from './support/support.admin.module';
 import { UserAdminModule } from './user/user.admin.module';
@@ -18,6 +19,7 @@ import { UserAdminModule } from './user/user.admin.module';
     AssetCleanupModule,
     CategoryAdminModule,
     CertificateAdminModule,
+    EnrollmentAdminModule,
   ],
   exports: [CoursesModule],
 })

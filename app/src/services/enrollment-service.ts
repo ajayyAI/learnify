@@ -6,13 +6,11 @@ import type {
   TransformedPaginatedResponse,
 } from '@/lib/api/types';
 import type { EnrolledCourseWithDetails } from '@/types';
-import type { Enrollment } from '@/types';
-import { ENROLLMENT_BASE_PATH } from './constants';
+import { ENROLLMENT_ADMIN_BASE_PATH, ENROLLMENT_BASE_PATH } from './constants';
 
 /**
  * Type aliases for immutability, consistent with other services
  */
-type ReadonlyEnrollment = Readonly<Enrollment>;
 type ReadonlyEnrolledCourseWithDetails = Readonly<EnrolledCourseWithDetails>;
 
 /**
@@ -91,66 +89,6 @@ export const getMyEnrollments = async (
   }
 };
 
-/**
- * Get a specific enrollment by ID
- * @param enrollmentId - Enrollment ID
- * @param options - Additional options for the request
- * @returns Enrollment data
- */
-export const getEnrollmentById = async (
-  enrollmentId: string,
-  options: {
-    includeProgress?: boolean;
-    includeCertificate?: boolean;
-  } = {}
-): Promise<ApiClientResponse<ReadonlyEnrollment>> => {
-  return await apiClient<ReadonlyEnrollment>(
-    `${ENROLLMENT_BASE_PATH}/${enrollmentId}`,
-    {
-      params: options,
-    }
-  );
-};
-
-/**
- * Get enrollment progress for a specific course
- * @param courseId - Course ID
- * @param userId - User ID
- * @returns Enrollment data with progress information
- */
-export const getEnrollmentProgress = async (
-  courseId: string,
-  userId: string
-): Promise<ApiClientResponse<ReadonlyEnrollment>> => {
-  return await apiClient<ReadonlyEnrollment>(
-    `${ENROLLMENT_BASE_PATH}/user/${userId}/course/${courseId}`,
-    {
-      params: {
-        includeProgress: true,
-      },
-    }
-  );
-};
-
-/**
- * Update the last accessed lesson for an enrollment
- * @param enrollmentId - Enrollment ID
- * @param lessonId - Lesson ID
- * @returns Updated enrollment
- */
-export const updateLastAccessedLesson = async (
-  enrollmentId: string,
-  lessonId: string
-): Promise<ApiClientResponse<ReadonlyEnrollment>> => {
-  return await apiClient<ReadonlyEnrollment>(
-    `${ENROLLMENT_BASE_PATH}/${enrollmentId}`,
-    {
-      method: 'PATCH',
-      body: { lastLessonId: lessonId },
-    }
-  );
-};
-
 export const getAllEnrollments = async (
   params?: EnrollmentQueryParams,
   headers?: HeadersInit
@@ -165,7 +103,7 @@ export const getAllEnrollments = async (
       meta: {
         pagination: TransformedPaginatedResponse<ReadonlyEnrolledCourseWithDetails>['pagination'];
       };
-    }>(`${ENROLLMENT_BASE_PATH}`, {
+    }>(`${ENROLLMENT_ADMIN_BASE_PATH}`, {
       params,
       headers,
     });

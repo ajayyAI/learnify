@@ -4,7 +4,7 @@ import { Enrollment, EnrollmentStatus, Prisma } from '@prisma/client';
 import { StatusUpdateDto } from '../dto';
 
 /**
- * Repository for managing enrollment status
+ * Repository for managing enrollment status (Admin scope)
  */
 @Injectable()
 export class EnrollmentStatusRepository {
