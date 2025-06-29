@@ -1,6 +1,5 @@
 import { CurrentUser, Public, Roles } from '@/core/decorators';
 import {
-  Body,
   Controller,
   ForbiddenException,
   Get,
@@ -8,25 +7,10 @@ import {
   HttpStatus,
   Logger,
   Param,
-  Patch,
-  Post,
 } from '@nestjs/common';
-import {
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import { ZodValidationPipe } from 'nestjs-zod';
 import { CertificateService } from './certificate.service';
-import {
-  GenerateCertificateDto,
-  GenerateCertificateSchema,
-  RevokeCertificateDto,
-  RevokeCertificateSchema,
-} from './dto/certificate.dto';
 import { CertificateData } from './interfaces/certificate.interface';
 import { PdfService } from './services/pdf.service';
 
@@ -48,7 +32,7 @@ export class CertificateController {
    */
   @Get('/:id')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @ApiOperation({
     summary: 'Get certificate by ID',
   })
@@ -81,7 +65,7 @@ export class CertificateController {
    */
   @Get('/user/certificates')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @ApiOperation({
     summary: 'Get all certificates for the current user',
   })
@@ -96,68 +80,11 @@ export class CertificateController {
   }
 
   /**
-   * Generate certificate (admin only)
-   */
-  @Roles(UserRole.ADMIN)
-  @Post('/generate')
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({
-    summary: 'Generate certificate for a completed course enrollment',
-  })
-  @ApiBody({ type: GenerateCertificateDto })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: 'Certificate generated successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Enrollment not found',
-  })
-  async generateCertificate(
-    @Body(new ZodValidationPipe(GenerateCertificateSchema))
-    generateDto: GenerateCertificateDto,
-  ): Promise<CertificateData> {
-    return await this.certificateService.issueCertificate(
-      generateDto.enrollmentId,
-    );
-  }
-
-  /**
-   * Revoke certificate (admin only)
-   */
-  @Roles(UserRole.ADMIN)
-  @Patch('/:id/revoke')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Revoke certificate',
-  })
-  @ApiParam({ name: 'id', description: 'Certificate ID' })
-  @ApiBody({ type: RevokeCertificateDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Certificate revoked successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Certificate not found',
-  })
-  async revokeCertificate(
-    @Param('id') id: string,
-    @Body(new ZodValidationPipe(RevokeCertificateSchema))
-    revokeDto: RevokeCertificateDto,
-  ): Promise<CertificateData> {
-    return await this.certificateService.revokeCertificateStatus(
-      id,
-      revokeDto.revocationReason,
-    );
-  }
-
-  /**
    * Get certificate PDF download URL
    */
   @Get('/:id/pdf')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.STUDENT)
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @ApiOperation({
     summary: 'Get certificate PDF download URL',
   })

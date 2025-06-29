@@ -2,7 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 /**
- * Schema for revoking a certificate
+ * Schema for revoking a certificate (Admin)
  */
 export const RevokeCertificateSchema = z.object({
   revocationReason: z
@@ -17,7 +17,7 @@ export class RevokeCertificateDto extends createZodDto(
 ) {}
 
 /**
- * Schema for generating a certificate
+ * Schema for generating a certificate (Admin)
  */
 export const GenerateCertificateSchema = z.object({
   enrollmentId: z
