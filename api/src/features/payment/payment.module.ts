@@ -1,7 +1,7 @@
 import { EmailModule } from '@/infrastructure/email/email.module';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Module } from '@nestjs/common';
-import { WebhookModule } from '../webhook/webhook.module';
+import { WebhookModule } from '../cron-webhook/webhook.module';
 import { PaymentController } from './payment.controller';
 import { RazorpayProvider } from './providers/razorpay.provider';
 import { PaymentLifecycleService } from './services/payment-lifecycle.service';

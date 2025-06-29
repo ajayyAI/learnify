@@ -1,6 +1,6 @@
 import { getErrorMessage } from '@/core/utils';
 import { AssetStatusService } from '@/features/assets/services/asset-status.service';
-import { WebhookEventService } from '@/features/webhook/services/webhook-event.service';
+import { WebhookEventService } from '@/features/cron-webhook/services/webhook-event.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { HeadersLike } from '@mux/mux-node/core.mjs';
 import { UnwrapWebhookEvent } from '@mux/mux-node/resources/webhooks.mjs';
