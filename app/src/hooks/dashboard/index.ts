@@ -1,15 +1,16 @@
 import { toast } from '@/components/ui/sonner';
 import type { PaginatedResponse } from '@/lib/api/api.response.type';
 import {
-  getAllUsers,
   getDashboardAnalytics,
   getEnrollmentChartData,
   getRecentEnrollments,
   getRecentUsers,
-  getUserById,
+} from '@/services/dashboard-admin-service';
+import {
+  getAllUsers,
   toggleUserStatus,
   updateUser,
-} from '@/services/user-service';
+} from '@/services/user-admin-service';
 import type { User } from '@/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -164,27 +165,6 @@ export const useUsersTable = (options?: {
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false, // Disable automatic refetching on window focus
     placeholderData: (previousData) => previousData, // Keep previous data while loading new data
-  });
-};
-
-/**
- * Hook to fetch a single user by ID
- */
-export const useUserDetail = (
-  userId: string,
-  options?: { enabled?: boolean }
-) => {
-  return useQuery({
-    queryKey: DASHBOARD_KEYS.users.detail(userId),
-    queryFn: async () => {
-      const response = await getUserById(userId);
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to fetch user details');
-      }
-      return response.data;
-    },
-    enabled: options?.enabled ?? !!userId,
-    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 };
 

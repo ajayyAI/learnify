@@ -1,4 +1,4 @@
-import { searchUsers } from '@/services/user-service';
+import { searchUsers } from '@/services/user-admin-service';
 import { useQuery } from '@tanstack/react-query';
 
 export const useUserSearch = (q: string) =>

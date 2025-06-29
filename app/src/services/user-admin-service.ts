@@ -1,56 +1,8 @@
 import { apiClient } from '@/lib/api/api-client';
 import type { PaginatedResponse } from '@/lib/api/api.response.type';
 import type { ApiClientResponse } from '@/lib/api/types';
-import type {
-  ChartData,
-  DashboardAnalyticsResponse,
-  Enrollment,
-  User,
-} from '@/types';
-import { DASHBOARD_BASE_PATH, USER_BASE_PATH } from './constants';
-
-/**
- * Get dashboard analytics data.
- * @returns Dashboard analytics data with trends.
- */
-export const getDashboardAnalytics = () => {
-  return apiClient<DashboardAnalyticsResponse>(
-    `${DASHBOARD_BASE_PATH}/analytics`
-  );
-};
-
-/**
- * Get enrollment chart data.
- * @param months Number of months to include in the chart.
- * @returns Enrollment chart data.
- */
-export const getEnrollmentChartData = (months = 12) => {
-  return apiClient<ChartData[]>(`${DASHBOARD_BASE_PATH}/enrollment-chart`, {
-    params: { months },
-  });
-};
-
-/**
- * Get recent enrollments.
- * @param limit Number of recent enrollments to return.
- * @returns Recent enrollments.
- */
-export const getRecentEnrollments = (limit = 10) => {
-  return apiClient<Enrollment[]>(`${DASHBOARD_BASE_PATH}/recent-enrollments`, {
-    params: { limit },
-  });
-};
-
-/**
- * Get recent users.
- * @param limit Number of recent users to return.
- * @returns Recent users.
- */
-export const getRecentUsers = (limit = 10) => {
-  return apiClient<User[]>(`${DASHBOARD_BASE_PATH}/recent-users`, {
-    params: { limit },
-  });
-};
+import type { User } from '@/types';
+import { USER_ADMIN_BASE_PATH } from './constants';
 
 /**
  * Search users by name or email.
@@ -59,7 +11,7 @@ export const getRecentUsers = (limit = 10) => {
  */
 export const searchUsers = async (query: string): Promise<User[]> => {
   const response: ApiClientResponse<User[]> = await apiClient<User[]>(
-    USER_BASE_PATH,
+    USER_ADMIN_BASE_PATH,
     {
       params: { q: query },
     }
@@ -82,7 +34,7 @@ export const getAllUsers = async (
 ): Promise<ApiClientResponse<PaginatedResponse<User>>> => {
   try {
     const response = await apiClient<PaginatedResponse<User>>(
-      `${USER_BASE_PATH}/admin/all`,
+      `${USER_ADMIN_BASE_PATH}/all`,
       {
         params: { skip, take },
       }
@@ -105,33 +57,6 @@ export const getAllUsers = async (
 };
 
 /**
- * Get user by ID.
- * @param userId User ID.
- * @returns User object.
- */
-export const getUserById = async (
-  userId: string
-): Promise<ApiClientResponse<User>> => {
-  try {
-    const response = await apiClient<User>(`${USER_BASE_PATH}/${userId}`);
-
-    return {
-      data: response.data,
-      error: response.error,
-      status: response.status,
-      success: response.success,
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : 'Failed to fetch user',
-      status: 500,
-      success: false,
-    };
-  }
-};
-
-/**
  * Update user by ID (admin only).
  * @param userId User ID.
  * @param data User data to update.
@@ -142,10 +67,13 @@ export const updateUser = async (
   data: Partial<User>
 ): Promise<ApiClientResponse<User>> => {
   try {
-    const response = await apiClient<User>(`${USER_BASE_PATH}/${userId}`, {
-      method: 'PATCH',
-      body: data,
-    });
+    const response = await apiClient<User>(
+      `${USER_ADMIN_BASE_PATH}/${userId}`,
+      {
+        method: 'PATCH',
+        body: data,
+      }
+    );
 
     return {
       data: response.data,

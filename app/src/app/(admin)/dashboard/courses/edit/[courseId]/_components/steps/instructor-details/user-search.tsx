@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
 import { useDebounce } from '@/hooks/use-debounce';
-import { searchUsers } from '@/services/user-service';
+import { useUserSearch } from '@/hooks/user-search';
 import type { User } from '@/types';
 import { Loader2, Search, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -14,9 +14,14 @@ import type { UserSearchProps } from './types';
 export function UserSearch({ onSelectUser, existingIds }: UserSearchProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<User[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const debouncedQuery = useDebounce(query, SEARCH_DEBOUNCE_MS);
+
+  const {
+    data: fetchedUsers = [],
+    isFetching: isLoading,
+    isError,
+  } = useUserSearch(debouncedQuery);
 
   useEffect(() => {
     if (debouncedQuery.length < SEARCH_MIN_LENGTH) {
@@ -25,23 +30,16 @@ export function UserSearch({ onSelectUser, existingIds }: UserSearchProps) {
       return;
     }
 
-    const fetchUsers = async () => {
-      setIsLoading(true);
-      try {
-        const users = await searchUsers(debouncedQuery);
-        const filtered = users.filter((u) => !existingIds.includes(u.id));
-        setResults(filtered);
-        setIsOpen(true);
-      } catch (error) {
-        toast.error('Failed to search for users.');
-        setIsOpen(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    if (isError) {
+      toast.error('Failed to search for users.');
+      setIsOpen(false);
+      return;
+    }
 
-    fetchUsers();
-  }, [debouncedQuery, existingIds]);
+    const filtered = fetchedUsers.filter((u) => !existingIds.includes(u.id));
+    setResults(filtered);
+    setIsOpen(true);
+  }, [debouncedQuery, existingIds, fetchedUsers, isError]);
 
   const handleSelectUser = (user: User) => {
     onSelectUser(user);
