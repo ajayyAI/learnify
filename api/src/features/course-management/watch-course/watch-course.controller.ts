@@ -207,7 +207,7 @@ export class WatchCourseController {
   /**
    * Update lesson progress
    */
-  @Roles(UserRole.ADMIN, UserRole.STUDENT)
+  @Roles(UserRole.INSTRUCTOR, UserRole.STUDENT)
   @Patch('/lesson/:lessonId/progress')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update lesson progress' })
