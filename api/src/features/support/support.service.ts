@@ -31,42 +31,4 @@ export class SupportService {
     this.logger.log(`New feedback submission from ${data.email}`);
     return await this.supportRepository.createFeedback(data);
   }
-
-  /**
-   * Get all contact messages with pagination
-   * @param skip Number of records to skip
-   * @param take Number of records to take
-   * @returns Paginated list of contact messages
-   */
-  async getContactMessages(skip?: number, take?: number) {
-    return await this.supportRepository.getContactMessages(skip, take);
-  }
-
-  /**
-   * Get all feedback submissions with pagination
-   * @param skip Number of records to skip
-   * @param take Number of records to take
-   * @returns Paginated list of feedback submissions
-   */
-  async getFeedbackSubmissions(skip?: number, take?: number) {
-    return await this.supportRepository.getFeedbackSubmissions(skip, take);
-  }
-
-  /**
-   * Mark a contact message as read
-   * @param id Contact message ID
-   * @returns Updated contact message
-   */
-  async markContactMessageAsRead(id: string) {
-    return await this.supportRepository.markContactMessageAsRead(id);
-  }
-
-  /**
-   * Mark a feedback submission as read
-   * @param id Feedback ID
-   * @returns Updated feedback
-   */
-  async markFeedbackAsRead(id: string) {
-    return await this.supportRepository.markFeedbackAsRead(id);
-  }
 }
