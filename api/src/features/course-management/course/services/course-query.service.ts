@@ -5,7 +5,7 @@ import {
   PaginatedResponse,
   TransformedCourse,
 } from '@/core/types';
-import { getThumbnailUrl } from '@/infrastructure/assets/asset-url.utils';
+import { getThumbnailUrl } from '@/core/utils/assets/asset-url.utils';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {

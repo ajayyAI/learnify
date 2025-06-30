@@ -1,6 +1,6 @@
 import { AppConfigService } from '@/core/config/config.service';
+import { generateAssetUrl } from '@/core/utils/assets/asset-url.utils';
 import { S3Service } from '@/features/s3/s3.service';
-import { generateAssetUrl } from '@/infrastructure/assets/asset-url.utils';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,

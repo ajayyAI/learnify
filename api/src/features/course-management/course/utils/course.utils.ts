@@ -1,5 +1,5 @@
 import { AppConfigService } from '@/core/config/config.service';
-import { getThumbnailUrl } from '@/infrastructure/assets/asset-url.utils';
+import { getThumbnailUrl } from '@/core/utils/assets/asset-url.utils';
 import { Logger } from '@nestjs/common';
 import { Asset, Course, Prisma } from '@prisma/client';
 import { LOG_MESSAGES } from '../constants/course.constants';

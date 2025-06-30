@@ -1,6 +1,3 @@
-/**
- * Utility functions for handling asset URLs
- */
 import { AppConfigService } from '@/core/config/config.service';
 import { Asset } from '@prisma/client';
 
@@ -11,16 +8,6 @@ export interface AssetUrlOptions {
   readonly secure?: boolean;
   readonly download?: boolean;
   readonly expiry?: number;
-}
-
-/**
- * Configuration options for Mux video URL generation
- */
-export interface MuxVideoUrlOptions {
-  readonly thumbnailTime?: number;
-  readonly width?: number;
-  readonly height?: number;
-  readonly fitMode?: 'preserve' | 'cover' | 'crop' | 'stretch';
 }
 
 /**

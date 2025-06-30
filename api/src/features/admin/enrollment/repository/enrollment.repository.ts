@@ -1,7 +1,7 @@
 import { AppConfigService } from '@/core/config/config.service';
 import { BaseRepository } from '@/core/repositories/base.repository';
 import { PaginatedResponse } from '@/core/types';
-import { getThumbnailUrl } from '@/infrastructure/assets/asset-url.utils';
+import { getThumbnailUrl } from '@/core/utils/assets/asset-url.utils';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
