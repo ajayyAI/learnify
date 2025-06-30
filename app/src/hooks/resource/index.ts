@@ -1,37 +1,127 @@
 import { toast } from '@/components/ui/sonner';
 import { useS3Upload } from '@/hooks/upload';
 import {
-  confirmAssetUpload,
   createExternalResource,
   createInternalResource,
   deleteLessonResource,
   generateResourceDownloadUrl,
-  getLessonResources,
 } from '@/services';
 import { type Resource, ResourceContentType, ResourceType } from '@/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-/**
- * Hook to fetch resources for a lesson
- */
-export const useLessonResources = (lessonId: string) => {
-  return useQuery({
-    queryKey: ['lesson', lessonId, 'resources'],
-    queryFn: async () => {
-      const response = await getLessonResources(lessonId);
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to fetch lesson resources');
-      }
-      return response.data;
+export const useResourceDownload = () => {
+  // Track loading state per resource ID
+  const [loadingResourceIds, setLoadingResourceIds] = useState<Set<string>>(
+    new Set()
+  );
+
+  // Helper to update loading state
+  const setResourceLoading = useCallback(
+    (resourceId: string, isLoading: boolean) => {
+      setLoadingResourceIds((prev) => {
+        const newSet = new Set(prev);
+        if (isLoading) {
+          newSet.add(resourceId);
+        } else {
+          newSet.delete(resourceId);
+        }
+        return newSet;
+      });
     },
-    enabled: !!lessonId,
+    []
+  );
+
+  // Main download mutation
+  const mutation = useMutation({
+    mutationFn: async (resourceId: string) => {
+      setResourceLoading(resourceId, true);
+
+      try {
+        const response = await generateResourceDownloadUrl(resourceId);
+
+        if (!response.success || !response.data) {
+          throw new Error(response.error || 'Failed to generate download URL');
+        }
+
+        return response.data;
+      } catch (error) {
+        setResourceLoading(resourceId, false);
+        throw error;
+      }
+    },
+    onSuccess: (data, resourceId) => {
+      try {
+        // Force download by creating a direct blob download
+        fetch(data.downloadUrl)
+          .then((response) => response.blob())
+          .then((blob) => {
+            // Create a blob with the correct MIME type
+            const file = new Blob([blob], { type: data.mimeType });
+
+            // Create a download link
+            const downloadUrl = URL.createObjectURL(file);
+            const link = document.createElement('a');
+
+            // Set download attributes to force download
+            link.href = downloadUrl;
+            link.setAttribute('download', data.fileName);
+            link.setAttribute('target', '_blank');
+            link.style.display = 'none';
+
+            // Append to body, click and remove
+            document.body.appendChild(link);
+            link.click();
+
+            // Clean up
+            setTimeout(() => {
+              URL.revokeObjectURL(downloadUrl);
+              document.body.removeChild(link);
+              setResourceLoading(resourceId, false);
+            }, 100);
+          })
+          .catch((_error) => {
+            // Fallback method if fetch fails
+            const link = document.createElement('a');
+            link.href = data.downloadUrl;
+            link.setAttribute('download', data.fileName);
+            link.setAttribute('target', '_blank');
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+
+            setTimeout(() => {
+              document.body.removeChild(link);
+              setResourceLoading(resourceId, false);
+            }, 100);
+          });
+      } catch (_error) {
+        setResourceLoading(resourceId, false);
+        toast.error('Download failed. Please try again.');
+      }
+    },
+    onError: (error, resourceId) => {
+      setResourceLoading(resourceId, false);
+      toast.error(
+        `Download failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    },
   });
+
+  // Check if a specific resource is currently loading
+  const isResourceLoading = useCallback(
+    (resourceId: string) => loadingResourceIds.has(resourceId),
+    [loadingResourceIds]
+  );
+
+  // Public API
+  return {
+    downloadResource: mutation.mutate,
+    isResourceLoading,
+  };
 };
 
-/**
- * Hook to create an external resource (URL-based) with optimistic updates
- */
+// ================  ADMIN ROUTES  ================
 export const useCreateExternalResource = (lessonId: string) => {
   const queryClient = useQueryClient();
 
@@ -166,27 +256,7 @@ export const useCreateInternalResource = (lessonId: string) => {
       // Step 2: Upload file to S3
       await uploadToSignedUrl(file, uploadUrl);
 
-      await confirmAssetUpload(assetId);
-
-      // Get updated resources to return a fully formed resource
-      const updatedResourcesResponse = await getLessonResources(lessonId);
-      if (!updatedResourcesResponse.success || !updatedResourcesResponse.data) {
-        throw new Error('Failed to get updated resources');
-      }
-
-      // Find the newly created resource by asset ID
-      const createdResource = updatedResourcesResponse.data.find(
-        (resource) =>
-          resource.resourceType === ResourceType.INTERNAL &&
-          'assetId' in resource &&
-          resource.assetId === assetId
-      );
-
-      if (!createdResource) {
-        throw new Error('Failed to find newly created resource');
-      }
-
-      return createdResource;
+      return { assetId };
     },
     onMutate: async ({ resourceTitle, file }) => {
       // Cancel any outgoing queries
@@ -246,26 +316,7 @@ export const useCreateInternalResource = (lessonId: string) => {
       // Return context for rollback
       return { previousResources, tempResourceId: tempResource.id };
     },
-    onSuccess: (data, _variables, context) => {
-      // Get the current cached resources
-      const currentResources =
-        queryClient.getQueryData<Resource[]>([
-          'lesson',
-          lessonId,
-          'resources',
-        ]) || [];
-
-      // Replace the temporary resource with the real one
-      const updatedResources = currentResources.map((resource) =>
-        resource.id === context.tempResourceId ? data : resource
-      );
-
-      // Update the cache with the server data
-      queryClient.setQueryData<Resource[]>(
-        ['lesson', lessonId, 'resources'],
-        updatedResources
-      );
-
+    onSuccess: () => {
       toast.success('Resource uploaded successfully');
     },
     onError: (_error, _variables, context) => {
@@ -291,126 +342,6 @@ export const useCreateInternalResource = (lessonId: string) => {
     ...mutation,
     uploadState,
     resetUpload,
-  };
-};
-
-/**
- * Hook for downloading resources
- *
- * Features:
- * - Direct file download (no new tab)
- * - Per-resource loading states
- * - Error handling with user feedback
- * - Optimized for minimal re-renders
- */
-export const useResourceDownload = () => {
-  // Track loading state per resource ID
-  const [loadingResourceIds, setLoadingResourceIds] = useState<Set<string>>(
-    new Set()
-  );
-
-  // Helper to update loading state
-  const setResourceLoading = useCallback(
-    (resourceId: string, isLoading: boolean) => {
-      setLoadingResourceIds((prev) => {
-        const newSet = new Set(prev);
-        if (isLoading) {
-          newSet.add(resourceId);
-        } else {
-          newSet.delete(resourceId);
-        }
-        return newSet;
-      });
-    },
-    []
-  );
-
-  // Main download mutation
-  const mutation = useMutation({
-    mutationFn: async (resourceId: string) => {
-      setResourceLoading(resourceId, true);
-
-      try {
-        const response = await generateResourceDownloadUrl(resourceId);
-
-        if (!response.success || !response.data) {
-          throw new Error(response.error || 'Failed to generate download URL');
-        }
-
-        return response.data;
-      } catch (error) {
-        setResourceLoading(resourceId, false);
-        throw error;
-      }
-    },
-    onSuccess: (data, resourceId) => {
-      try {
-        // Force download by creating a direct blob download
-        fetch(data.downloadUrl)
-          .then((response) => response.blob())
-          .then((blob) => {
-            // Create a blob with the correct MIME type
-            const file = new Blob([blob], { type: data.mimeType });
-
-            // Create a download link
-            const downloadUrl = URL.createObjectURL(file);
-            const link = document.createElement('a');
-
-            // Set download attributes to force download
-            link.href = downloadUrl;
-            link.setAttribute('download', data.fileName);
-            link.setAttribute('target', '_blank');
-            link.style.display = 'none';
-
-            // Append to body, click and remove
-            document.body.appendChild(link);
-            link.click();
-
-            // Clean up
-            setTimeout(() => {
-              URL.revokeObjectURL(downloadUrl);
-              document.body.removeChild(link);
-              setResourceLoading(resourceId, false);
-            }, 100);
-          })
-          .catch((_error) => {
-            // Fallback method if fetch fails
-            const link = document.createElement('a');
-            link.href = data.downloadUrl;
-            link.setAttribute('download', data.fileName);
-            link.setAttribute('target', '_blank');
-            link.style.display = 'none';
-            document.body.appendChild(link);
-            link.click();
-
-            setTimeout(() => {
-              document.body.removeChild(link);
-              setResourceLoading(resourceId, false);
-            }, 100);
-          });
-      } catch (_error) {
-        setResourceLoading(resourceId, false);
-        toast.error('Download failed. Please try again.');
-      }
-    },
-    onError: (error, resourceId) => {
-      setResourceLoading(resourceId, false);
-      toast.error(
-        `Download failed: ${error instanceof Error ? error.message : 'Unknown error'}`
-      );
-    },
-  });
-
-  // Check if a specific resource is currently loading
-  const isResourceLoading = useCallback(
-    (resourceId: string) => loadingResourceIds.has(resourceId),
-    [loadingResourceIds]
-  );
-
-  // Public API
-  return {
-    downloadResource: mutation.mutate,
-    isResourceLoading,
   };
 };
 

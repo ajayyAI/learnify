@@ -5,3 +5,4 @@ export * from './user';
 export * from './dashboard';
 export * from './resource';
 export * from './watching';
+export * from './asset';

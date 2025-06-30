@@ -1,4 +1,4 @@
-import type { VideoPlaybackData } from '@/services';
+import type { VideoPlaybackData } from './asset';
 import type { Resource } from './resource';
 import type { CourseAccessStatus } from './watching';
 

@@ -1,10 +1,8 @@
 import { AppConfigService } from '@/core/config/config.service';
 import { generateAssetUrl } from '@/core/utils/assets/asset-url.utils';
-import { S3Service } from '@/features/s3/s3.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -30,7 +28,6 @@ export interface AssetMetadata {
   statusUpdatedAt?: string;
   error?: string;
   errorTimestamp?: string;
-  pathUUID?: string;
   [key: string]: unknown;
 }
 
@@ -42,16 +39,22 @@ interface AssetForRelationUpdate
   metadata: Prisma.JsonValue;
 }
 
+/**
+ * Simplified Asset Status Service
+ * Handles status updates and relation management triggered by webhooks
+ */
 @Injectable()
 export class AssetStatusService {
   private readonly logger: Logger = new Logger(AssetStatusService.name);
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly s3Service: S3Service,
     private readonly configService: AppConfigService,
   ) {}
 
+  /**
+   * Update asset status with proper validation
+   */
   public async updateStatus(
     assetId: string,
     newStatus: AssetStatus,
@@ -142,6 +145,9 @@ export class AssetStatusService {
     }
   }
 
+  /**
+   * Check if status transition is valid
+   */
   public isValidTransition(
     currentStatus: AssetStatus,
     newStatus: AssetStatus,
@@ -150,6 +156,9 @@ export class AssetStatusService {
     return allowedTransitions.includes(newStatus);
   }
 
+  /**
+   * Update entity relations after asset becomes ready
+   */
   public async updateRelations(
     assetId: string,
     tx?: Prisma.TransactionClient,
@@ -198,8 +207,6 @@ export class AssetStatusService {
           await this.updateImageRelations(asset, metadata, client);
           break;
         case AssetType.DOCUMENT:
-          await this.updateResourceRelations(asset, metadata, client);
-          break;
         case AssetType.AUDIO:
         case AssetType.OTHER:
           await this.updateResourceRelations(asset, metadata, client);
@@ -222,6 +229,9 @@ export class AssetStatusService {
     }
   }
 
+  /**
+   * Handle video asset relations (lessons and course promos)
+   */
   private async updateVideoRelations(
     asset: AssetForRelationUpdate,
     metadata: AssetMetadata,
@@ -260,6 +270,9 @@ export class AssetStatusService {
     }
   }
 
+  /**
+   * Handle image asset relations (avatars and course thumbnails)
+   */
   private async updateImageRelations(
     asset: AssetForRelationUpdate,
     metadata: AssetMetadata,
@@ -273,7 +286,7 @@ export class AssetStatusService {
           data: { image: url },
         });
         this.logger.log(
-          `Linked image asset ${asset.id} as avatar for user ${metadata.userId} using key ${asset.objectKey}`,
+          `Linked image asset ${asset.id} as avatar for user ${metadata.userId}`,
         );
       } catch (error) {
         this.logger.error(
@@ -299,6 +312,9 @@ export class AssetStatusService {
     }
   }
 
+  /**
+   * Handle resource asset relations (lesson resources)
+   */
   private async updateResourceRelations(
     asset: AssetForRelationUpdate,
     metadata: AssetMetadata,
@@ -336,114 +352,9 @@ export class AssetStatusService {
     }
   }
 
-  public async confirmAssetUpload(
-    assetId: string,
-    verifyOwnership?: (asset: Partial<Asset>) => Promise<void>,
-  ): Promise<void> {
-    const operationDescription = `Confirm upload for asset ${assetId}`;
-    this.logger.log(`Starting: ${operationDescription}`);
-
-    await this.prisma.$transaction(
-      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-      async (tx) => {
-        const asset = await tx.asset.findUnique({
-          where: { id: assetId },
-          select: {
-            id: true,
-            status: true,
-            type: true,
-            objectKey: true,
-            bucketName: true,
-            mimeType: true,
-            fileSizeBytes: true,
-            metadata: true,
-            visibility: true,
-          },
-        });
-
-        if (!asset) {
-          throw new NotFoundException(
-            ERROR_MESSAGES.ASSET_NOT_FOUND.replace('%s', assetId),
-          );
-        }
-
-        if (asset.status !== AssetStatus.PENDING) {
-          if (asset.status === AssetStatus.READY) {
-            this.logger.warn(
-              `Attempted to confirm asset ${assetId} which is already READY.`,
-            );
-            throw new BadRequestException(
-              `Asset ${assetId} is already in READY status.`,
-            );
-          }
-          throw new BadRequestException(
-            ERROR_MESSAGES.INVALID_ASSET_STATUS.replace(
-              '%s',
-              asset.status,
-            ).replace('%s', AssetStatus.PENDING),
-          );
-        }
-
-        if (verifyOwnership) {
-          try {
-            await verifyOwnership(asset);
-            this.logger.debug(
-              `Ownership verified for asset ${assetId} confirmation.`,
-            );
-          } catch (error) {
-            this.logger.warn(
-              `Ownership verification failed for asset ${assetId}: ${error.message}`,
-            );
-            if (
-              error instanceof ForbiddenException ||
-              error instanceof NotFoundException
-            ) {
-              throw error;
-            }
-            throw new ForbiddenException(
-              `Permission denied to confirm asset ${assetId}.`,
-            );
-          }
-        } else {
-          this.logger.debug(
-            `No specific ownership verification provided for asset ${assetId}. Proceeding...`,
-          );
-        }
-
-        if (asset.bucketName === 'mux') {
-          this.logger.warn(
-            `Manual confirmation attempted for Mux asset ${assetId}. This asset status is updated via Mux webhooks.`,
-          );
-          throw new BadRequestException(
-            `Manual confirmation is not applicable for asset ${assetId} as it is processed by Mux. Status updates occur via webhooks.`,
-          );
-        }
-
-        this.logger.debug(
-          `Verifying S3 upload for non-video asset ${assetId}...`,
-        );
-        await this.s3Service.verifyS3Upload({
-          id: asset.id,
-          objectKey: asset.objectKey,
-          bucketName: asset.bucketName,
-          fileSizeBytes: asset.fileSizeBytes,
-          mimeType: asset.mimeType ?? undefined,
-        });
-        this.logger.debug(`S3 upload verified for asset ${assetId}.`);
-
-        await this.updateStatus(assetId, AssetStatus.READY, {}, tx);
-
-        await this.updateRelations(assetId, tx);
-
-        this.logger.log(`Completed: ${operationDescription}`);
-      },
-      {
-        maxWait: 10000,
-        timeout: 20000,
-      },
-    );
-  }
-
+  /**
+   * Handle asset processing failure
+   */
   public async handleAssetProcessingFailure(
     assetId: string,
     errorMessage: string,

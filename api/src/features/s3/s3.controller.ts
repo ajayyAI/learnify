@@ -3,18 +3,20 @@ import { AppConfigService } from '@/core/config/config.service';
 import { Public } from '@/core/decorators';
 import { getErrorMessage, getErrorStack } from '@/core/utils';
 import { AssetStatusService } from '@/features/assets/services/asset-status.service';
+import { WebhookEventService } from '@/features/webhook-event/webhook-event.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
   Body,
   Controller,
   Headers,
+  InternalServerErrorException,
   Logger,
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { AssetStatus } from '@prisma/client';
+import { AssetStatus, WebhookProcessingStatus } from '@prisma/client';
 import { S3EventRecord, S3UploadCallbackDto } from './dto';
 import { S3Service } from './s3.service';
 import { ProcessingResult } from './types';
@@ -22,6 +24,7 @@ import { ProcessingResult } from './types';
 /**
  * S3WebhookController handles callbacks from S3 event notifications.
  * Processes uploads and updates asset status accordingly.
+ * Production-ready with transaction safety and webhook event tracking.
  */
 @ApiTags('s3')
 @Controller({ path: 's3/webhooks', version: '1' })
@@ -34,6 +37,7 @@ export class S3WebhookController {
     private readonly assetStatusService: AssetStatusService,
     private readonly s3Service: S3Service,
     private readonly configService: AppConfigService,
+    private readonly webhookEventService: WebhookEventService,
   ) {
     // Use an environment variable that exists in the config service
     this.s3NotificationSecret = this.configService.get('AWS_SECRET_ACCESS_KEY');
@@ -64,7 +68,19 @@ export class S3WebhookController {
       // Process each record in the notification
       const results = await Promise.all(
         Records.map(async (record) => {
+          const eventId = `s3_${record.eventName}_${record.s3.bucket.name}_${record.s3.object.key}_${Date.now()}`;
+
           try {
+            // Create webhook event for tracking
+            const webhookEvent =
+              await this.webhookEventService.createOrGetEvent(
+                eventId,
+                record.eventName,
+                record,
+              );
+
+            let result: ProcessingResult;
+
             if (
               record.eventName.startsWith('ObjectCreated:Put') ||
               record.eventName.startsWith('ObjectCreated:Post') ||
@@ -72,21 +88,47 @@ export class S3WebhookController {
                 'ObjectCreated:CompleteMultipartUpload',
               )
             ) {
-              return await this.handleObjectCreated(record);
+              result = await this.handleObjectCreated(record, webhookEvent.id);
+            } else if (record.eventName.startsWith('ObjectRemoved:Delete')) {
+              result = await this.handleObjectRemoved(record, webhookEvent.id);
+            } else {
+              this.logger.warn(`Unhandled S3 event type: ${record.eventName}`);
+
+              await this.webhookEventService.updateEventStatus(
+                webhookEvent.id,
+                WebhookProcessingStatus.PROCESSED,
+                'Unhandled event type',
+              );
+
+              result = { success: false, message: 'Unhandled event type' };
             }
 
-            if (record.eventName.startsWith('ObjectRemoved:Delete')) {
-              return await this.handleObjectRemoved(record);
+            // Update webhook event status based on result
+            if (result.success) {
+              await this.webhookEventService.updateEventStatus(
+                webhookEvent.id,
+                WebhookProcessingStatus.PROCESSED,
+              );
+            } else {
+              await this.webhookEventService.updateEventStatus(
+                webhookEvent.id,
+                WebhookProcessingStatus.FAILED,
+                result.message,
+              );
             }
 
-            this.logger.warn(`Unhandled S3 event type: ${record.eventName}`);
-            return { success: false, message: 'Unhandled event type' };
+            return { ...result, eventId };
           } catch (error) {
             this.logger.error(
               `Error processing S3 record: ${getErrorMessage(error)}`,
               getErrorStack(error),
             );
-            return { success: false, message: getErrorMessage(error), error };
+            return {
+              success: false,
+              message: getErrorMessage(error),
+              error,
+              eventId,
+            };
           }
         }),
       );
@@ -128,10 +170,11 @@ export class S3WebhookController {
   }
 
   /**
-   * Handle ObjectCreated event from S3
+   * Handle ObjectCreated event from S3 with transaction safety
    */
   private async handleObjectCreated(
     record: S3EventRecord,
+    webhookEventId: string,
   ): Promise<ProcessingResult> {
     const bucketName = record.s3.bucket.name;
     const objectKey = decodeURIComponent(
@@ -159,15 +202,44 @@ export class S3WebhookController {
       };
     }
 
+    // Check if already processed to ensure idempotency
+    if (asset.status === AssetStatus.READY) {
+      this.logger.debug(`Asset ${asset.id} already processed successfully`);
+      return {
+        success: true,
+        message: 'Asset already processed',
+        assetId: asset.id,
+      };
+    }
+
     try {
-      // Verify the uploaded file
-      await this.s3Service.verifyS3Upload(asset);
+      // Use transaction for atomicity
+      await this.prisma.$transaction(
+        async (tx) => {
+          // Verify the uploaded file
+          await this.s3Service.verifyS3Upload(asset);
 
-      // Update asset status to READY
-      await this.assetStatusService.updateStatus(asset.id, AssetStatus.READY);
+          // Update asset status to READY
+          await this.assetStatusService.updateStatus(
+            asset.id,
+            AssetStatus.READY,
+            {
+              s3EventProcessed: true,
+              processedAt: new Date().toISOString(),
+            },
+            tx,
+          );
 
-      // Update relations (connect to lessons, courses, etc.)
-      await this.assetStatusService.updateRelations(asset.id);
+          // Update relations (connect to lessons, courses, etc.)
+          await this.assetStatusService.updateRelations(asset.id, tx);
+        },
+        {
+          maxWait: 10000, // 10 seconds
+          timeout: 20000, // 20 seconds
+        },
+      );
+
+      this.logger.log(`Asset ${asset.id} processed successfully from S3 event`);
 
       return {
         success: true,
@@ -175,29 +247,41 @@ export class S3WebhookController {
         assetId: asset.id,
       };
     } catch (error) {
+      const errorMessage = getErrorMessage(error);
       this.logger.error(
-        `Failed to process asset ${asset.id}: ${getErrorMessage(error)}`,
+        `Failed to process asset ${asset.id}: ${errorMessage}`,
         getErrorStack(error),
       );
 
-      // Update asset status to FAILED
-      await this.assetStatusService.updateStatus(asset.id, AssetStatus.FAILED, {
-        error: getErrorMessage(error),
-      });
+      try {
+        // Handle failure - update asset status to FAILED
+        await this.assetStatusService.handleAssetProcessingFailure(
+          asset.id,
+          errorMessage,
+          {
+            s3EventFailed: true,
+            webhookEventId,
+          },
+        );
+      } catch (failureError) {
+        this.logger.error(
+          `Critical: Failed to handle asset processing failure for ${asset.id}: ${getErrorMessage(failureError)}`,
+          getErrorStack(failureError),
+        );
+      }
 
-      return {
-        success: false,
-        message: getErrorMessage(error),
-        assetId: asset.id,
-      };
+      throw new InternalServerErrorException(
+        `Failed to process asset: ${errorMessage}`,
+      );
     }
   }
 
   /**
-   * Handle ObjectRemoved event from S3
+   * Handle ObjectRemoved event from S3 with transaction safety
    */
   private async handleObjectRemoved(
     record: S3EventRecord,
+    webhookEventId: string,
   ): Promise<ProcessingResult> {
     const bucketName = record.s3.bucket.name;
     const objectKey = decodeURIComponent(
@@ -222,26 +306,44 @@ export class S3WebhookController {
       return { success: false, message: 'Asset not found' };
     }
 
-    await this.prisma.asset.update({
-      where: { id: asset.id },
-      data: {
-        deletedAt: new Date(),
-        status: AssetStatus.FAILED,
-        metadata: {
-          // Safely merge metadata if it's an object
-          ...(typeof asset.metadata === 'object' && asset.metadata !== null
-            ? asset.metadata
-            : {}),
-          deletedViaS3Event: true,
-          deletedAt: new Date().toISOString(),
-        },
-      },
-    });
+    try {
+      // Use transaction for atomicity
+      await this.prisma.$transaction(async (tx) => {
+        await tx.asset.update({
+          where: { id: asset.id },
+          data: {
+            deletedAt: new Date(),
+            status: AssetStatus.FAILED,
+            metadata: {
+              // Safely merge metadata if it's an object
+              ...(typeof asset.metadata === 'object' && asset.metadata !== null
+                ? asset.metadata
+                : {}),
+              deletedViaS3Event: true,
+              deletedAt: new Date().toISOString(),
+              webhookEventId,
+            },
+          },
+        });
+      });
 
-    return {
-      success: true,
-      message: 'Asset marked as deleted',
-      assetId: asset.id,
-    };
+      this.logger.log(`Asset ${asset.id} marked as deleted from S3 event`);
+
+      return {
+        success: true,
+        message: 'Asset marked as deleted',
+        assetId: asset.id,
+      };
+    } catch (error) {
+      const errorMessage = getErrorMessage(error);
+      this.logger.error(
+        `Failed to handle asset deletion for ${asset.id}: ${errorMessage}`,
+        getErrorStack(error),
+      );
+
+      throw new InternalServerErrorException(
+        `Failed to handle asset deletion: ${errorMessage}`,
+      );
+    }
   }
 }

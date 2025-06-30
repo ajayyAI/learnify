@@ -2,7 +2,6 @@
 
 import { ImageCropper } from '@/components/global/image-cropper';
 import { toast } from '@/components/ui/sonner';
-import { useConfirmAssetUpload } from '@/hooks/assets';
 import { useS3Upload } from '@/hooks/upload';
 import { useProfileAvatarUpload } from '@/hooks/user';
 import { useSessionContext } from '@/providers/session-provider';
@@ -154,19 +153,6 @@ export function AvatarUpload({
     },
   });
 
-  // Asset confirmation mutation
-  const confirmUploadMutation = useConfirmAssetUpload({
-    onSuccess: (data) => {
-      dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: 100 });
-      dispatch({ type: 'SET_UPLOADING', payload: false });
-      onAvatarChange?.(data.assetId);
-    },
-    onError: (error) => {
-      toast.error(`Failed to confirm upload: ${error.message}`);
-      dispatch({ type: 'SET_UPLOADING', payload: false });
-    },
-  });
-
   const { uploadToSignedUrl, reset: resetUpload } = useS3Upload();
 
   useEffect(() => {
@@ -225,7 +211,7 @@ export function AvatarUpload({
   }, []);
 
   /**
-   * Handle file upload after cropping with proper asset confirmation
+   * Handle file upload with event notification system
    */
   const handleUpload = useCallback(
     async (file: File, previewUrl: string): Promise<boolean> => {
@@ -256,11 +242,9 @@ export function AvatarUpload({
         const uploadResult = await new Promise<boolean>((resolve) => {
           uploadToSignedUrl(file, uploadResponse.uploadUrl, {
             onProgress: (progress) => {
-              // Limit progress to 90% until confirmation is complete
-              const adjustedProgress = Math.min(progress, 90);
               dispatch({
                 type: 'SET_UPLOAD_PROGRESS',
-                payload: adjustedProgress,
+                payload: progress,
               });
             },
             onError: (error) => {
@@ -269,6 +253,13 @@ export function AvatarUpload({
               resolve(false);
             },
             onSuccess: () => {
+              // Upload completed successfully
+              dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: 100 });
+              dispatch({ type: 'SET_UPLOADING', payload: false });
+
+              // Notify parent component of the change
+              onAvatarChange?.(uploadResponse.assetId);
+
               resolve(true);
             },
           });
@@ -278,16 +269,12 @@ export function AvatarUpload({
           return false;
         }
 
-        // Step 3: Confirm the upload
-        dispatch({ type: 'SET_UPLOAD_PROGRESS', payload: 95 });
-        await confirmUploadMutation.mutateAsync(uploadResponse.assetId);
-
         resetUpload();
 
-        // Notify user about propagation delay
-        toast.success('Profile picture updated!', {
+        // Notify user about successful upload and event processing
+        toast.success('Profile picture uploaded successfully!', {
           description:
-            'Your new profile picture may take a few minutes to update across the site.',
+            'Your new profile picture will be processed and updated across the site shortly.',
           duration: 10000,
         });
 
@@ -302,10 +289,10 @@ export function AvatarUpload({
     },
     [
       avatarUploadMutation,
-      confirmUploadMutation,
       uploadToSignedUrl,
       resetUpload,
       user?.id,
+      onAvatarChange,
     ]
   );
 
@@ -412,10 +399,7 @@ export function AvatarUpload({
         aria-label="Change profile picture"
         className="group relative cursor-pointer"
         disabled={
-          disabled ||
-          state.isUploading ||
-          avatarUploadMutation.isPending ||
-          confirmUploadMutation.isPending
+          disabled || state.isUploading || avatarUploadMutation.isPending
         }
         onClick={handleAvatarClick}
         onKeyDown={handleKeyDown}
@@ -480,7 +464,7 @@ export function AvatarUpload({
           title="Crop Profile Picture"
           description="Adjust your profile picture"
           confirmText="Save"
-          note="Note: Your new profile picture may take a few minutes to update across the site"
+          note="Note: Your new profile picture will be processed and updated across the site shortly"
           onCancel={handleCropperCancel}
           onComplete={handleCropperComplete}
         />

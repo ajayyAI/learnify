@@ -2,8 +2,8 @@ import { type ApiClientResponse, apiClient } from '@/lib/api';
 import type {
   CourseAssetUploadRequest,
   CourseAssetUploadResponse,
-} from './asset-service';
-import { ASSETS_BASE_PATH, USER_BASE_PATH } from './constants';
+} from '@/types';
+import { USER_BASE_PATH } from './constants';
 
 export interface ProfileDetails {
   id: string;
@@ -114,7 +114,7 @@ export const createProfileAvatar = async (
 ): Promise<ApiClientResponse<CourseAssetUploadResponse>> => {
   try {
     const response = await apiClient<CourseAssetUploadResponse>(
-      `${ASSETS_BASE_PATH}/profile/avatar`,
+      `${USER_BASE_PATH}/profile/avatar`,
       {
         method: 'POST',
         body: data,

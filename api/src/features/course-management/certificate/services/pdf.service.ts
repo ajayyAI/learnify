@@ -1,10 +1,10 @@
 import { AppConfigService } from '@/core/config/config.service';
+import { generateCertificateKey } from '@/core/utils/s3-object-key.util';
 import { S3Service } from '@/features/s3/s3.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Certificate } from '@prisma/client';
 import { CertificateRepository } from '../repository/certificate.repository';
-import { generateCertificateObjectKey } from '../utils/certificate-key.util';
 import { getCourseInstructorNames } from '../utils/course-instructor.util';
 import { PdfkitCertificateGenerator } from './pdfkit-certificate-generator';
 
@@ -69,7 +69,10 @@ export class PdfService {
       );
 
       // Store PDF in S3
-      const objectKey = generateCertificateObjectKey(certificateId);
+      const objectKey = generateCertificateKey(
+        certificateId,
+        `certificate-${certificateId}.pdf`,
+      );
       await this.storePdfInS3(pdfBuffer, objectKey);
 
       // Update certificate with PDF storage key

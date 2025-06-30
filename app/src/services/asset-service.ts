@@ -1,104 +1,16 @@
 import { apiClient } from '@/lib/api/api-client';
 import type { ApiClientResponse } from '@/lib/api/types';
-import { ASSETS_BASE_PATH } from './constants';
-
-// Type definitions for video assets
-export interface VideoUploadRequest {
-  lessonId: string;
-  fileName: string;
-  mimeType: string;
-  fileSizeBytes: number;
-  altText?: string;
-  metadata?: Record<string, unknown>;
-  [key: string]: unknown;
-}
-
-export interface VideoUploadResponse {
-  assetId: string;
-  uploadUrl: string;
-  expiresAt: string;
-}
-
-export interface VideoPlaybackData {
-  streamingUrl: string;
-  thumbnailUrl?: string;
-  playbackId?: string;
-  hlsUrl?: string;
-  mp4Url?: string;
-  tokens?: {
-    playback: {
-      token: string;
-    };
-    thumbnail: {
-      token: string;
-    };
-  };
-  // Additional properties for content listing
-  status?: string;
-  duration?: number;
-  createdAt?: string;
-  fileName?: string;
-  lessonId?: string;
-}
-
-// Course asset types
-export interface CourseAssetUploadRequest {
-  courseId: string;
-  fileName: string;
-  mimeType: string;
-  fileSizeBytes: number;
-  altText?: string;
-  metadata?: Record<string, unknown>;
-  [key: string]: unknown;
-}
-
-export interface CourseAssetUploadResponse {
-  assetId: string;
-  uploadUrl: string;
-  expiresAt: string;
-}
-
-/**
- * Initiates a video upload for a lesson
- * @param data - Video upload request data
- * @returns Upload URL and asset ID
- */
-export const createLessonVideoAsset = async (
-  data: VideoUploadRequest
-): Promise<ApiClientResponse<VideoUploadResponse>> => {
-  try {
-    const response = await apiClient<VideoUploadResponse>(
-      `${ASSETS_BASE_PATH}/video`,
-      {
-        method: 'POST',
-        body: data,
-      }
-    );
-
-    if (response.data) {
-      return {
-        data: response.data,
-        error: null,
-        status: response.status,
-        success: true,
-      };
-    }
-
-    return {
-      data: null,
-      error: response.error,
-      status: response.status,
-      success: false,
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : 'An error occurred',
-      status: 500,
-      success: false,
-    };
-  }
-};
+import {
+  type CourseAssetUploadRequest,
+  type CourseAssetUploadResponse,
+  type Resource,
+  ResourceType,
+  type UploadUrlResponse,
+  type VideoPlaybackData,
+  type VideoUploadRequest,
+  type VideoUploadResponse,
+} from '@/types';
+import { ASSETS_ADMIN_BASE_PATH, ASSETS_BASE_PATH } from './constants';
 
 /**
  * Gets video playback data for a lesson
@@ -183,16 +95,90 @@ export const getLessonVideoPreviewData = async (
 };
 
 /**
- * Uploads a course thumbnail asset
- * @param data - Thumbnail upload data
- * @returns Asset upload response with URL for direct upload
+ * Generates a download URL for a lesson resource
+ * @param resourceId - Resource ID
+ * @returns Download URL for the resource
  */
+export const generateResourceDownloadUrl = async (
+  resourceId: string
+): Promise<
+  ApiClientResponse<{
+    downloadUrl: string;
+    fileName: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    expiresAt: string;
+  }>
+> => {
+  try {
+    const response = await apiClient<{
+      downloadUrl: string;
+      fileName: string;
+      mimeType: string;
+      fileSizeBytes: number;
+      expiresAt: string;
+    }>(`${ASSETS_BASE_PATH}/download/${resourceId}`);
+
+    return {
+      data: response.data,
+      error: response.error,
+      status: response.status,
+      success: !!response.data,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+// ================  ADMIN ROUTES  ================
+export const createLessonVideoAsset = async (
+  data: VideoUploadRequest
+): Promise<ApiClientResponse<VideoUploadResponse>> => {
+  try {
+    const response = await apiClient<VideoUploadResponse>(
+      `${ASSETS_ADMIN_BASE_PATH}/video`,
+      {
+        method: 'POST',
+        body: data,
+      }
+    );
+
+    if (response.data) {
+      return {
+        data: response.data,
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
 export const createCourseThumbnailAsset = async (
   data: CourseAssetUploadRequest
 ): Promise<ApiClientResponse<CourseAssetUploadResponse>> => {
   try {
     const response = await apiClient<CourseAssetUploadResponse>(
-      `${ASSETS_BASE_PATH}/course/thumbnail`,
+      `${ASSETS_ADMIN_BASE_PATH}/course/thumbnail`,
       {
         method: 'POST',
         body: data,
@@ -224,17 +210,12 @@ export const createCourseThumbnailAsset = async (
   }
 };
 
-/**
- * Uploads a course promo video asset
- * @param data - Promo video upload data
- * @returns Asset upload response with URL for direct upload
- */
 export const createCoursePromoVideoAsset = async (
   data: CourseAssetUploadRequest
 ): Promise<ApiClientResponse<CourseAssetUploadResponse>> => {
   try {
     const response = await apiClient<CourseAssetUploadResponse>(
-      `${ASSETS_BASE_PATH}/course/promo-video`,
+      `${ASSETS_ADMIN_BASE_PATH}/course/promo-video`,
       {
         method: 'POST',
         body: data,
@@ -266,57 +247,16 @@ export const createCoursePromoVideoAsset = async (
   }
 };
 
-/**
- * Confirms that an asset has been uploaded
- * @param assetId - Asset ID to confirm
- * @returns Confirmation result
- */
-export const confirmAssetUpload = async (
-  assetId: string
-): Promise<ApiClientResponse<{ assetId: string }>> => {
-  try {
-    const response = await apiClient<{ assetId: string }>(
-      `${ASSETS_BASE_PATH}/${assetId}/confirm`,
-      {
-        method: 'POST',
-      }
-    );
-    if (response.data) {
-      return {
-        data: response.data,
-        error: null,
-        status: response.status,
-        success: true,
-      };
-    }
-
-    return {
-      data: null,
-      error: response.error,
-      status: response.status,
-      success: false,
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : 'An error occurred',
-      status: 500,
-      success: false,
-    };
-  }
-};
-
-/**
- * Deletes an asset by its ID.
- * @param assetId - ID of the asset to delete
- */
 export const deleteAsset = async (
   assetId: string
 ): Promise<ApiClientResponse<null>> => {
   try {
-    const response = await apiClient<null>(`${ASSETS_BASE_PATH}/${assetId}`, {
-      method: 'DELETE',
-    });
+    const response = await apiClient<null>(
+      `${ASSETS_ADMIN_BASE_PATH}/${assetId}`,
+      {
+        method: 'DELETE',
+      }
+    );
     return {
       data: null,
       error: response.error,
@@ -327,6 +267,138 @@ export const deleteAsset = async (
     return {
       data: null,
       error: error instanceof Error ? error.message : 'Failed to delete asset',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+// ================  ADMIN RESOURCE ROUTES  ================
+export const deleteLessonResource = async (
+  resourceId: string
+): Promise<ApiClientResponse<void>> => {
+  try {
+    const response = await apiClient<void>(
+      `${ASSETS_ADMIN_BASE_PATH}/lesson/resource/${resourceId}`,
+      {
+        method: 'DELETE',
+      }
+    );
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: response.success,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+/**
+ * Creates a new external resource (URL-based)
+ * @param data - Resource data with URL
+ * @returns Created resource with ID
+ */
+export const createExternalResource = async ({
+  lessonId,
+  resourceTitle: title,
+  externalUrl,
+}: {
+  lessonId: string;
+  resourceTitle: string;
+  externalUrl: string;
+}): Promise<ApiClientResponse<Resource>> => {
+  try {
+    const requestData = {
+      lessonId,
+      resourceTitle: title,
+      externalUrl,
+      resourceType: ResourceType.EXTERNAL,
+    };
+
+    const response = await apiClient<Resource>(
+      `${ASSETS_ADMIN_BASE_PATH}/lesson/resource`,
+      {
+        method: 'POST',
+        body: requestData,
+      }
+    );
+
+    return {
+      data: response.data,
+      error: response.error,
+      status: response.status,
+      success: !!response.data,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+/**
+ * Creates a new internal resource (file-based) and gets S3 upload URL
+ * @param data - Resource data with file details
+ * @returns Upload URL and resource details
+ */
+export const createInternalResource = async ({
+  lessonId,
+  resourceTitle: title,
+  fileName,
+  mimeType,
+  fileSizeBytes,
+  altText,
+  metadata,
+}: {
+  lessonId: string;
+  resourceTitle: string;
+  fileName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  altText?: string;
+  metadata?: Record<string, unknown>;
+}): Promise<ApiClientResponse<UploadUrlResponse>> => {
+  try {
+    const requestData = {
+      lessonId,
+      resourceTitle: title,
+      fileName,
+      mimeType,
+      fileSizeBytes,
+      altText,
+      metadata,
+      resourceType: ResourceType.INTERNAL,
+    };
+
+    const response = await apiClient<UploadUrlResponse>(
+      `${ASSETS_ADMIN_BASE_PATH}/lesson/resource`,
+      {
+        method: 'POST',
+        body: requestData,
+      }
+    );
+
+    return {
+      data: response.data,
+      error: response.error,
+      status: response.status,
+      success: !!response.data,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
       status: 500,
       success: false,
     };

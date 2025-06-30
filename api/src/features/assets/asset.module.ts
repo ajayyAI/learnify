@@ -4,20 +4,14 @@ import { ConfigModule } from '@nestjs/config';
 import { MuxModule } from '../mux/mux.module';
 import { S3Module } from '../s3/s3.module';
 import { AssetController } from './asset.controller';
-import { AssetLessonService } from './services/asset-lesson.service';
-import { AssetPublicService } from './services/asset-public.service';
 import { AssetStatusService } from './services/asset-status.service';
 import { AssetValidationService } from './services/asset-validation.service';
+import { AssetService } from './services/asset.service';
 
 @Module({
   imports: [PrismaModule, S3Module, ConfigModule, forwardRef(() => MuxModule)],
   controllers: [AssetController],
-  providers: [
-    AssetStatusService,
-    AssetValidationService,
-    AssetPublicService,
-    AssetLessonService,
-  ],
-  exports: [AssetStatusService],
+  providers: [AssetService, AssetStatusService, AssetValidationService],
+  exports: [AssetService, AssetStatusService, AssetValidationService],
 })
 export class AssetModule {}

@@ -1,15 +1,20 @@
 import { CurrentUser, Roles } from '@/core/decorators';
 import type { User as UserType } from '@/core/types';
+import { AssetService } from '@/features/assets/services/asset.service';
 import {
   Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Patch,
+  Post,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { User } from '@prisma/client';
+import { UserAvatarDto } from './dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UserService } from './user.service';
 
@@ -22,7 +27,10 @@ import { UserService } from './user.service';
   version: '1',
 })
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly assetService: AssetService,
+  ) {}
 
   /**
    * Get current user's profile
@@ -62,5 +70,40 @@ export class UserController {
     @Body() dto: UpdateProfileDto,
   ): Promise<UserType> {
     return await this.userService.updateProfile(userId, dto);
+  }
+
+  /**
+   * Create a user avatar asset and generate an upload URL.
+   */
+  @Post('profile/avatar')
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create user avatar asset' })
+  @ApiBody({ type: UserAvatarDto })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Avatar asset created and upload URL generated',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid input data',
+  })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
+  public async createUserAvatar(
+    @Body() dto: UserAvatarDto,
+    @CurrentUser() user: User,
+  ) {
+    if (dto.userId !== user.id) {
+      throw new NotFoundException('User not found');
+    }
+
+    return await this.assetService.createUserAvatar({
+      userId: dto.userId,
+      fileName: dto.fileName,
+      mimeType: dto.mimeType,
+      fileSizeBytes: dto.fileSizeBytes,
+      altText: dto.altText,
+      metadata: dto.metadata,
+    });
   }
 }

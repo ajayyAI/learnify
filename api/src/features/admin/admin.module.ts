@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AssetAdminModule } from './asset/asset.admin.module';
 import { CategoryAdminModule } from './category/category.admin.module';
 import { CertificateAdminModule } from './certificate/certificate.admin.module';
 import { AssetCleanupModule } from './cleanup/cleanup.module';
@@ -17,6 +18,7 @@ import { UserAdminModule } from './user/user.admin.module';
     SupportAdminModule,
     UserAdminModule,
     AssetCleanupModule,
+    AssetAdminModule,
     CategoryAdminModule,
     CertificateAdminModule,
     EnrollmentAdminModule,

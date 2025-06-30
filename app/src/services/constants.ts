@@ -8,6 +8,7 @@ export const ENROLLMENT_BASE_PATH = '/api/v1/enrollments';
 export const ENROLLMENT_ADMIN_BASE_PATH = '/api/v1/admin/enrollments';
 export const COURSE_WATCHING_BASE_PATH = '/api/v1/courses/course-watching';
 export const ASSETS_BASE_PATH = '/api/v1/assets';
+export const ASSETS_ADMIN_BASE_PATH = '/api/v1/admin/assets';
 export const SUPPORT_BASE_PATH = '/api/v1/support';
 export const ADMIN_BASE_PATH = '/api/v1/admin';
 export const DASHBOARD_BASE_PATH = '/api/v1/admin/dashboard';
