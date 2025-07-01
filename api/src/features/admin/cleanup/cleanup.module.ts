@@ -1,4 +1,4 @@
-import { S3Module } from '@/features/s3/s3.module';
+import { R2Module } from '@/features/r2/r2.module';
 import { PrismaModule } from '@/infrastructure/prisma/prisma.module';
 import { Module } from '@nestjs/common';
 import { AssetCleanupController } from './cleanup.controller';
@@ -15,7 +15,7 @@ import { WebhookCleanupService } from './services/webhook/webhook-cleanup.servic
  * Provides a comprehensive set of services for managing the asset lifecycle
  */
 @Module({
-  imports: [PrismaModule, S3Module],
+  imports: [PrismaModule, R2Module],
   controllers: [AssetCleanupController],
   providers: [
     AssetCleanupBaseService,

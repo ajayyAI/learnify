@@ -11,7 +11,7 @@ export interface AssetUrlOptions {
 }
 
 /**
- * Generate a public URL for an asset using CloudFront
+ * Generate a public URL for an asset using R2 custom domain
  * @param asset - The asset object or object key
  * @param configService - NestJS config service
  * @param options - URL generation options
@@ -24,11 +24,18 @@ export function generateAssetUrl(
 ): string {
   const { download = false } = options;
 
-  // Get base URL from environment
-  const cloudfrontUrl = configService.get('CLOUDFRONT_DISTRIBUTION_URL');
+  // Get base URL from environment (fallback to R2 direct URL if no custom domain)
+  const publicDomain = configService.get('R2_PUBLIC_DOMAIN');
+  const accountId = configService.get('CLOUDFLARE_ACCOUNT_ID');
+  const publicBucket = configService.get('R2_PUBLIC_ASSET_BUCKET');
 
-  if (!cloudfrontUrl) {
-    throw new Error('CloudFront distribution URL is not configured');
+  let baseUrl: string;
+  if (publicDomain) {
+    baseUrl = `https://${publicDomain}`;
+  } else if (accountId && publicBucket) {
+    baseUrl = `https://${publicBucket}.${accountId}.r2.cloudflarestorage.com`;
+  } else {
+    throw new Error('R2 public domain or account configuration is missing');
   }
 
   // Get the object key from either an Asset object or string
@@ -40,7 +47,7 @@ export function generateAssetUrl(
 
   const queryString = download ? '?download=true' : '';
 
-  return `${cloudfrontUrl}/${encodeURIComponent(objectKey)}${queryString}`;
+  return `${baseUrl}/${encodeURIComponent(objectKey)}${queryString}`;
 }
 
 /**

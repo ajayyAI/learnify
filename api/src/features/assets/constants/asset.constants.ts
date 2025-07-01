@@ -32,8 +32,8 @@ export const LOG_MESSAGES = {
   MUX_WEBHOOK_RECEIVED: 'Received Mux webhook event: %s',
   MUX_ASSET_READY: 'Mux asset ready with playback ID: %s',
   MUX_ASSET_ERROR: 'Error processing Mux asset: %s',
-  S3_CALLBACK_RECEIVED: 'Received S3 callback for asset: %s',
-  S3_CALLBACK_PROCESSED: 'Processed S3 callback for asset: %s',
+  R2_CALLBACK_RECEIVED: 'Received r2 callback for asset: %s',
+  R2_CALLBACK_PROCESSED: 'Processed r2 callback for asset: %s',
   SERVICE_ERROR: 'Error in %s: %s',
 } as const;
 

@@ -1,5 +1,5 @@
-// Standard pattern for parsing S3 object keys: version/entity_type/year/month/entity_id/asset_type/filename
-const S3_OBJECT_KEY_PATTERN =
+// Standard pattern for parsing R2 object keys: version/entity_type/year/month/entity_id/asset_type/filename
+const R2_OBJECT_KEY_PATTERN =
   /^([^/]+)\/([^/]+)\/(\d{4})\/(\d{2})\/([^/]+)\/([^/]+)\/(.+)$/;
 
 export interface ObjectKeyConfig {
@@ -23,9 +23,9 @@ export interface ParsedObjectKey {
 }
 
 /**
- * Generate standardized S3 object key
+ * Generate standardized R2 object key
  */
-export function generateS3ObjectKey(config: ObjectKeyConfig): string {
+export function generateR2ObjectKey(config: ObjectKeyConfig): string {
   const {
     version,
     entityType,
@@ -35,12 +35,12 @@ export function generateS3ObjectKey(config: ObjectKeyConfig): string {
     date = new Date(),
   } = config;
 
-  // Create date partition (YYYY/MM format for optimal S3 performance)
+  // Create date partition (YYYY/MM format for optimal R2 performance)
   const year = date.getFullYear().toString();
   const month = (date.getMonth() + 1).toString().padStart(2, '0');
   const datePartition = `${year}/${month}`;
 
-  // Sanitize filename to ensure S3 compatibility
+  // Sanitize filename to ensure R2 compatibility
   const sanitizedFilename = sanitizeFilename(filename);
 
   // Build the complete object key
@@ -57,11 +57,11 @@ export function generateS3ObjectKey(config: ObjectKeyConfig): string {
 }
 
 /**
- * Parse an S3 object key back into its components
+ * Parse an R2 object key back into its components
  */
-export function parseS3ObjectKey(objectKey: string): ParsedObjectKey | null {
+export function parseR2ObjectKey(objectKey: string): ParsedObjectKey | null {
   // Standard pattern: version/entity_type/year/month/entity_id/asset_type/filename
-  const match = objectKey.match(S3_OBJECT_KEY_PATTERN);
+  const match = objectKey.match(R2_OBJECT_KEY_PATTERN);
 
   if (!match) {
     return null;
@@ -80,7 +80,7 @@ export function parseS3ObjectKey(objectKey: string): ParsedObjectKey | null {
 }
 
 /**
- * Sanitize filename for S3 compatibility
+ * Sanitize filename for R2 compatibility
  */
 export function sanitizeFilename(filename: string): string {
   if (!filename) {
@@ -99,7 +99,7 @@ export function sanitizeFilename(filename: string): string {
     sanitized = 'file';
   }
 
-  // Limit filename length (S3 has 1024 char limit for keys, but shorter is better)
+  // Limit filename length (R2 has 1024 char limit for keys, but shorter is better)
   const maxLength = 100;
   if (sanitized.length > maxLength) {
     const extension = getFileExtension(sanitized);
@@ -133,7 +133,7 @@ export function generateCourseAssetKey(
   assetType: 'thumbnails' | 'promo-videos',
   filename: string,
 ): string {
-  return generateS3ObjectKey({
+  return generateR2ObjectKey({
     version: 'v1',
     entityType: 'courses',
     entityId: courseId,
@@ -150,7 +150,7 @@ export function generateLessonAssetKey(
   assetType: 'videos' | 'resources',
   filename: string,
 ): string {
-  return generateS3ObjectKey({
+  return generateR2ObjectKey({
     version: 'v1',
     entityType: 'lessons',
     entityId: lessonId,
@@ -167,7 +167,7 @@ export function generateUserAssetKey(
   assetType: 'avatars',
   filename: string,
 ): string {
-  return generateS3ObjectKey({
+  return generateR2ObjectKey({
     version: 'v1',
     entityType: 'users',
     entityId: userId,
@@ -183,7 +183,7 @@ export function generateCertificateKey(
   certificateId: string,
   filename: string,
 ): string {
-  return generateS3ObjectKey({
+  return generateR2ObjectKey({
     version: 'v1',
     entityType: 'certificates',
     entityId: certificateId,
@@ -193,9 +193,9 @@ export function generateCertificateKey(
 }
 
 /**
- * Get S3 prefix for querying assets by type and date
+ * Get R2 prefix for querying assets by type and date
  */
-export function getS3QueryPrefix(
+export function getR2QueryPrefix(
   entityType: 'courses' | 'lessons' | 'users' | 'certificates',
   year?: string,
   month?: string,
@@ -216,7 +216,7 @@ export function getS3QueryPrefix(
  * Extract entity ID from object key
  */
 export function extractEntityId(objectKey: string): string | null {
-  const parsed = parseS3ObjectKey(objectKey);
+  const parsed = parseR2ObjectKey(objectKey);
   return parsed?.entityId || null;
 }
 
@@ -224,7 +224,7 @@ export function extractEntityId(objectKey: string): string | null {
  * Check if object key follows the standard format
  */
 export function isStandardObjectKey(objectKey: string): boolean {
-  return parseS3ObjectKey(objectKey) !== null;
+  return parseR2ObjectKey(objectKey) !== null;
 }
 
 /**
@@ -239,7 +239,7 @@ export function migrateLegacyKey(
   // Extract filename from legacy key
   const filename = legacyKey.split('/').pop() || 'migrated-file';
 
-  return generateS3ObjectKey({
+  return generateR2ObjectKey({
     version: 'v1',
     entityType,
     entityId,

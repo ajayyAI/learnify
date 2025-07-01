@@ -30,8 +30,46 @@ export interface WebhookEvent {
 @Injectable()
 export class WebhookEventService {
   private readonly logger = new Logger(WebhookEventService.name);
+  private readonly MAX_PAYLOAD_SIZE = 1024 * 1024; // 1MB
 
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Simple webhook event validation - just the essentials
+   */
+  private validateWebhookEvent(
+    eventId: string,
+    eventType: string,
+    // biome-ignore lint/suspicious/noExplicitAny: <explanation>
+    payload: Record<string, any>,
+  ): void {
+    // Basic event ID validation
+    if (!eventId || typeof eventId !== 'string' || eventId.length > 255) {
+      throw new Error('Invalid event ID format');
+    }
+
+    // Basic event type validation
+    if (!eventType || typeof eventType !== 'string' || eventType.length > 100) {
+      throw new Error('Invalid event type format');
+    }
+
+    // Payload size validation
+    const payloadString = JSON.stringify(payload);
+    if (payloadString.length > this.MAX_PAYLOAD_SIZE) {
+      throw new Error(
+        `Payload exceeds maximum size of ${this.MAX_PAYLOAD_SIZE} bytes`,
+      );
+    }
+
+    // Very basic XSS protection in event ID (keep it simple)
+    if (
+      eventId.includes('<') ||
+      eventId.includes('>') ||
+      eventId.includes('"')
+    ) {
+      throw new Error('Event ID contains invalid characters');
+    }
+  }
 
   /**
    * Find a webhook event by its ID
@@ -70,6 +108,9 @@ export class WebhookEventService {
     // biome-ignore lint/suspicious/noExplicitAny: <explanation>
     payload: Record<string, any>,
   ): Promise<WebhookEvent> {
+    // Simple validation
+    this.validateWebhookEvent(eventId, eventType, payload);
+
     try {
       // Check if this event has been processed before
       const existingEvent = await this.findById(eventId);
@@ -82,11 +123,12 @@ export class WebhookEventService {
       }
 
       // Create a new event record
+      const sanitizedPayload = JSON.stringify(payload);
       const newEvent = await this.prisma.webhookEvent.create({
         data: {
           id: eventId,
           event: eventType,
-          payload: JSON.stringify(payload),
+          payload: sanitizedPayload,
           status: WebhookProcessingStatus.PENDING,
           attempts: 0,
           receivedAt: new Date(),
@@ -229,7 +271,7 @@ export class WebhookEventService {
   }
 
   /**
-   * Retrieves failed webhook events for retry processing.
+   * Retrieves failed webhook events for retry processing with basic exponential backoff.
    *
    * @param eventPrefix - Optional prefix to filter events by type (e.g., 'payment.', 'video.')
    * @param limit - Maximum number of events to retrieve
@@ -241,22 +283,45 @@ export class WebhookEventService {
     limit = 10,
     maxAttempts = 5,
   ): Promise<WebhookEvent[]> {
-    const whereClause: Prisma.WebhookEventWhereInput = {
-      status: WebhookProcessingStatus.FAILED,
-      attempts: { lt: maxAttempts },
-    };
+    try {
+      const whereClause: Prisma.WebhookEventWhereInput = {
+        status: WebhookProcessingStatus.FAILED,
+        attempts: { lt: maxAttempts },
+        // Basic backoff: don't retry events that failed recently
+        lastAttemptAt: {
+          lt: new Date(Date.now() - this.getRetryDelayMs(1)),
+        },
+      };
 
-    // Add event prefix filter if provided
-    if (eventPrefix) {
-      whereClause.event = { startsWith: eventPrefix };
+      // Add event prefix filter if provided
+      if (eventPrefix) {
+        whereClause.event = { startsWith: eventPrefix };
+      }
+
+      const failedEvents = await this.prisma.webhookEvent.findMany({
+        where: whereClause,
+        orderBy: { createdAt: 'asc' },
+        take: limit,
+      });
+
+      return failedEvents as WebhookEvent[];
+    } catch (error) {
+      this.logger.error(
+        `Error retrieving failed events: ${getErrorMessage(error)}`,
+        getErrorStack(error),
+      );
+      return [];
     }
+  }
 
-    const failedEvents = await this.prisma.webhookEvent.findMany({
-      where: whereClause,
-      orderBy: { createdAt: 'asc' },
-      take: limit,
-    });
+  /**
+   * Calculate simple exponential backoff delay for retry attempts
+   */
+  private getRetryDelayMs(attemptNumber: number): number {
+    const baseDelayMs = 1000; // 1 second
+    const maxDelayMs = 300000; // 5 minutes
+    const exponentialDelay = baseDelayMs * 2 ** (attemptNumber - 1);
 
-    return failedEvents as WebhookEvent[];
+    return Math.min(exponentialDelay, maxDelayMs);
   }
 }

@@ -193,7 +193,7 @@ export class AssetCleanupOrphanedService extends AssetCleanupBaseService {
           break;
         }
 
-        // Get complete orphaned asset objects for S3 deletion
+        // Get complete orphaned asset objects for r2 deletion
         const _orphanedAssets = potentialOrphans.filter((asset) =>
           orphanedAssetIds.includes(asset.id),
         );

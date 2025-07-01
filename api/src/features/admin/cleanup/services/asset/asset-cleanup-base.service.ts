@@ -1,4 +1,4 @@
-import { S3Service } from '@/features/s3/s3.service';
+import { R2Service } from '@/features/r2/r2.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -20,12 +20,12 @@ export class AssetCleanupBaseService {
   // Batch size for processing to avoid long-running transactions
   protected readonly batchSize: number = 100;
 
-  // Flag to enable/disable S3 deletion
-  protected enableS3Deletion = true;
+  // Flag to enable/disable R2 deletion
+  protected enableR2Deletion = true;
 
   constructor(
     protected readonly prisma: PrismaService,
-    protected readonly s3Service: S3Service,
+    protected readonly r2Service: R2Service,
     protected readonly configService: ConfigService,
   ) {
     // Override defaults with environment variables if provided
@@ -49,22 +49,22 @@ export class AssetCleanupBaseService {
       this.orphanedAssetRetentionDays,
     );
 
-    this.enableS3Deletion = this.configService.get<boolean>(
-      'ENABLE_S3_DELETION',
-      this.enableS3Deletion,
+    this.enableR2Deletion = this.configService.get<boolean>(
+      'ENABLE_R2_DELETION',
+      this.enableR2Deletion,
     );
   }
 
   /**
-   * Delete assets from S3 storage
+   * Delete assets from R2 storage
    * This is a helper method used by the cleanup processes
    *
    * @param assets Array of assets with bucketName and objectKey
    */
-  protected async deleteAssetsFromS3(
+  protected async deleteAssetsFromR2(
     assets: Array<{ bucketName: string; objectKey: string }>,
   ): Promise<void> {
-    if (!this.enableS3Deletion) {
+    if (!this.enableR2Deletion) {
       return;
     }
 
@@ -76,7 +76,7 @@ export class AssetCleanupBaseService {
           continue;
         }
 
-        const success = await this.s3Service.deleteObject(
+        const success = await this.r2Service.deleteObject(
           bucketName,
           objectKey,
         );
@@ -92,7 +92,7 @@ export class AssetCleanupBaseService {
         }
       } catch (error) {
         this.logger.error(
-          `Error deleting asset from S3: ${error.message}`,
+          `Error deleting asset from R2: ${error.message}`,
           error.stack,
         );
         // Continue with next asset even if one fails

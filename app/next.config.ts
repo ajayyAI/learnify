@@ -38,13 +38,13 @@ let config: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'dqsd3q5beulcz.cloudfront.net',
+        hostname: '*.r2.cloudflarestorage.com',
         port: '',
         pathname: '/**',
       },
       {
         protocol: 'https',
-        hostname: '*.amazonaws.com',
+        hostname: '*.r2.dev',
         port: '',
         pathname: '/**',
       },

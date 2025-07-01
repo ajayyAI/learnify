@@ -46,9 +46,9 @@ export class AssetCleanupFailedService extends AssetCleanupBaseService {
 
         const assetIds = failedAssets.map((asset) => asset.id);
 
-        // Delete from S3 if enabled
-        if (this.enableS3Deletion) {
-          await this.deleteAssetsFromS3(failedAssets);
+        // Delete from R2 if enabled
+        if (this.enableR2Deletion) {
+          await this.deleteAssetsFromR2(failedAssets);
         }
 
         // Soft delete in database

@@ -42,5 +42,6 @@ yarn-error.log*
 
 # windsurf rules
 .windsurfrules
+.cursor
 
 *.tsbuildinfo

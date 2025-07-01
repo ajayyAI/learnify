@@ -37,9 +37,9 @@ class ManualAssetCleanupRequestDto {
   orphanedAssetRetentionDays?: number;
 
   /**
-   * Whether to delete assets from S3 storage
+   * Whether to delete assets from r2 storage
    */
-  enableS3Deletion?: boolean;
+  enableR2Deletion?: boolean;
 }
 
 /**
@@ -155,7 +155,7 @@ export class AssetCleanupController {
       failedAssetRetentionDays,
       deletedAssetRetentionDays,
       orphanedAssetRetentionDays,
-      enableS3Deletion,
+      enableR2Deletion,
     } = request;
 
     const result = await this.assetCleanupService.manualCleanup({
@@ -163,7 +163,7 @@ export class AssetCleanupController {
       failedAssetRetentionDays,
       deletedAssetRetentionDays,
       orphanedAssetRetentionDays,
-      enableS3Deletion,
+      enableR2Deletion,
     });
 
     const totalProcessed =

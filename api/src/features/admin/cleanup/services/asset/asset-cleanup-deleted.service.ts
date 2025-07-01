@@ -47,9 +47,9 @@ export class AssetCleanupDeletedService extends AssetCleanupBaseService {
 
         const assetIds = deletedAssets.map((asset) => asset.id);
 
-        // Delete from S3 if enabled and not already done
-        if (this.enableS3Deletion) {
-          await this.deleteAssetsFromS3(deletedAssets);
+        // Delete from R2 if enabled and not already done
+        if (this.enableR2Deletion) {
+          await this.deleteAssetsFromR2(deletedAssets);
         }
 
         // Hard delete from database

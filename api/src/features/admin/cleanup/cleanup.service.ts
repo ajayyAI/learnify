@@ -14,7 +14,7 @@ import { WebhookCleanupService } from './services/webhook/webhook-cleanup.servic
  * - Cleanup of stale pending assets
  * - Removal of orphaned assets (not linked to any content)
  * - Soft-deleted asset cleanup
- * - S3 storage cleanup for removed assets
+ * - r2 storage cleanup for removed assets
  * - Batch processing to minimize database load
  *
  * This service delegates to specialized services for each cleanup task
@@ -140,7 +140,7 @@ export class AssetCleanupService {
     failedAssetRetentionDays?: number;
     deletedAssetRetentionDays?: number;
     orphanedAssetRetentionDays?: number;
-    enableS3Deletion?: boolean;
+    enableR2Deletion?: boolean;
     useAlternativeOrphanedMethod?: boolean;
     webhookSuccessfulRetentionDays?: number;
     webhookFailedRetentionDays?: number;

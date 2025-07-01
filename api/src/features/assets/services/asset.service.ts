@@ -3,10 +3,10 @@ import {
   generateCourseAssetKey,
   generateLessonAssetKey,
   generateUserAssetKey,
-} from '@/core/utils/s3-object-key.util';
+} from '@/core/utils/r2-object-key.util';
 import { MuxService } from '@/features/mux/services/mux.service';
 import { VideoPlaybackData } from '@/features/mux/types';
-import { S3Service } from '@/features/s3/s3.service';
+import { R2Service } from '@/features/r2/r2.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
@@ -42,14 +42,14 @@ export class AssetService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly s3Service: S3Service,
+    private readonly r2Service: R2Service,
     private readonly muxService: MuxService,
     private readonly configService: AppConfigService,
     private readonly validationService: AssetValidationService,
   ) {
-    this.PUBLIC_BUCKET_NAME = this.configService.get('AWS_PUBLIC_ASSET_BUCKET');
+    this.PUBLIC_BUCKET_NAME = this.configService.get('R2_PUBLIC_ASSET_BUCKET');
     this.PRIVATE_BUCKET_NAME = this.configService.get(
-      'AWS_PRIVATE_ASSET_BUCKET',
+      'R2_PRIVATE_ASSET_BUCKET',
     );
   }
 
@@ -102,7 +102,7 @@ export class AssetService {
         },
       });
 
-      const uploadResult = await this.s3Service.generateUploadUrl({
+      const uploadResult = await this.r2Service.generateUploadUrl({
         objectKey: asset.objectKey,
         contentType: asset.mimeType,
         bucketName: asset.bucketName,
@@ -167,7 +167,7 @@ export class AssetService {
         },
       });
 
-      const uploadResult = await this.s3Service.generateUploadUrl({
+      const uploadResult = await this.r2Service.generateUploadUrl({
         objectKey: asset.objectKey,
         contentType: asset.mimeType,
         bucketName: asset.bucketName,
@@ -383,7 +383,7 @@ export class AssetService {
         },
       });
 
-      const uploadResult = await this.s3Service.generateUploadUrl({
+      const uploadResult = await this.r2Service.generateUploadUrl({
         objectKey: asset.objectKey,
         contentType: asset.mimeType,
         bucketName: this.PRIVATE_BUCKET_NAME,
@@ -491,18 +491,20 @@ export class AssetService {
     }
 
     try {
-      const cloudFrontResult = this.s3Service.generateCloudFrontSignedUrl({
+      const secureUrl = await this.r2Service.generateSecureDownloadUrl({
         objectKey: asset.objectKey,
+        bucketName: asset.bucketName,
         fileName: asset.fileName,
         expirySeconds: ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS,
       });
 
       return {
-        downloadUrl: cloudFrontResult.signedUrl,
+        downloadUrl: secureUrl.url,
         fileName: asset.fileName,
         mimeType: asset.mimeType,
         fileSizeBytes: asset.fileSizeBytes,
-        expiresAt: cloudFrontResult.expiresAt,
+        expiresAt: secureUrl.expiresAt,
+        requiresAuth: secureUrl.requiresAuth,
       };
     } catch (error) {
       this.logger.error(
@@ -759,7 +761,7 @@ export class AssetService {
         const asset = resource.asset;
 
         if (asset.bucketName !== 'mux') {
-          await this.s3Service.deleteObject(asset.bucketName, asset.objectKey);
+          await this.r2Service.deleteObject(asset.bucketName, asset.objectKey);
         }
 
         await prisma.asset.delete({

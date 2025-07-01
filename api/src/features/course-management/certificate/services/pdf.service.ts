@@ -1,6 +1,6 @@
 import { AppConfigService } from '@/core/config/config.service';
-import { generateCertificateKey } from '@/core/utils/s3-object-key.util';
-import { S3Service } from '@/features/s3/s3.service';
+import { generateCertificateKey } from '@/core/utils/r2-object-key.util';
+import { R2Service } from '@/features/r2/r2.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Certificate } from '@prisma/client';
@@ -20,11 +20,11 @@ export class PdfService {
 
   constructor(
     private readonly configService: AppConfigService,
-    private readonly s3Service: S3Service,
+    private readonly r2Service: R2Service,
     private readonly certificateRepository: CertificateRepository,
     private readonly prisma: PrismaService,
   ) {
-    this.bucketName = this.configService.get('AWS_PRIVATE_ASSET_BUCKET');
+    this.bucketName = this.configService.get('R2_PRIVATE_ASSET_BUCKET');
     this.organizationName =
       this.configService.get('ORGANIZATION_NAME') || 'Learnify';
 
@@ -34,7 +34,7 @@ export class PdfService {
   }
 
   /**
-   * Generate a PDF certificate and store it in S3
+   * Generate a PDF certificate and store it in R2
    * @param certificateId ID of the certificate to generate PDF for
    * @returns The updated certificate with PDF storage key
    */
@@ -68,12 +68,12 @@ export class PdfService {
         instructors,
       );
 
-      // Store PDF in S3
+      // Store PDF in R2
       const objectKey = generateCertificateKey(
         certificateId,
         `certificate-${certificateId}.pdf`,
       );
-      await this.storePdfInS3(pdfBuffer, objectKey);
+      await this.storePdfInR2(pdfBuffer, objectKey);
 
       // Update certificate with PDF storage key
       const updatedCertificate = await this.certificateRepository.update(
@@ -100,7 +100,7 @@ export class PdfService {
    * Get a pre-signed download URL for a certificate PDF. If the PDF is not yet generated, it will be generated and
    * uploaded first.
    * @param certificateId ID of the certificate
-   * @returns Pre-signed S3 download URL
+   * @returns Pre-signed R2 download URL
    */
   async getCertificateDownloadUrl(certificateId: string): Promise<string> {
     // Fetch certificate
@@ -123,47 +123,48 @@ export class PdfService {
       storageKey = updatedCert.pdfStorageKey as string;
     }
 
-    // Ensure the file exists in S3 (generate if missing)
+    // Ensure the file exists in R2 (generate if missing)
     try {
-      await this.s3Service.getObjectMetadata(storageKey, this.bucketName);
-    } catch (s3Err) {
+      await this.r2Service.getObjectMetadata(storageKey, this.bucketName);
+    } catch (r2Err) {
       this.logger.warn(
-        `PDF object not found in S3, regenerating: ${s3Err.message}`,
+        `PDF object not found in R2, regenerating: ${r2Err.message}`,
       );
       const updatedCert =
         await this.generateAndStoreCertificatePdf(certificateId);
       storageKey = updatedCert.pdfStorageKey as string;
     }
 
-    // Generate and return CloudFront signed URL
-    const { signedUrl } = this.s3Service.generateCloudFrontSignedUrl({
+    // Generate secure download URL using consolidated method
+    const secureUrl = await this.r2Service.generateSecureDownloadUrl({
       objectKey: storageKey,
+      bucketName: this.bucketName,
       fileName: `certificate-${certificateId}.pdf`,
       expirySeconds: 60 * 60, // 1 hour validity
     });
 
-    return signedUrl;
+    return secureUrl.url;
   }
 
   /**
-   * Store PDF buffer in S3
+   * Store PDF buffer in R2
    * @param pdfBuffer PDF buffer to store
-   * @param objectKey S3 object key
+   * @param objectKey R2 object key
    */
-  private async storePdfInS3(
+  private async storePdfInR2(
     pdfBuffer: Buffer,
     objectKey: string,
   ): Promise<void> {
     try {
       // Generate upload URL
-      const uploadUrlResult = await this.s3Service.generateUploadUrl({
+      const uploadUrlResult = await this.r2Service.generateUploadUrl({
         bucketName: this.bucketName,
         objectKey,
         contentType: 'application/pdf',
         contentLength: pdfBuffer.length,
       });
 
-      // Upload PDF to S3
+      // Upload PDF to R2
       const response = await fetch(uploadUrlResult.url, {
         method: 'PUT',
         body: pdfBuffer,
@@ -173,13 +174,13 @@ export class PdfService {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to upload PDF to S3: ${response.statusText}`);
+        throw new Error(`Failed to upload PDF to R2: ${response.statusText}`);
       }
 
-      this.logger.log(`PDF uploaded to S3: ${objectKey}`);
+      this.logger.log(`PDF uploaded to R2: ${objectKey}`);
     } catch (error) {
       this.logger.error(
-        `Failed to store PDF in S3: ${error.message}`,
+        `Failed to store PDF in R2: ${error.message}`,
         error.stack,
       );
       throw error;

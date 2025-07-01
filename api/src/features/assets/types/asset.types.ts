@@ -15,7 +15,7 @@ export interface AssetUploadResult {
   resourceId?: string;
 
   /**
-   * URL for uploading the asset to S3 (not applicable for external resources)
+   * URL for uploading the asset to r2 (not applicable for external resources)
    */
   uploadUrl: string | null;
 
@@ -44,4 +44,5 @@ export interface AssetDownloadResult {
   readonly mimeType: string;
   readonly fileSizeBytes: number;
   readonly expiresAt: Date;
+  readonly requiresAuth?: boolean;
 }

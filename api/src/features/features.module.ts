@@ -9,7 +9,7 @@ import { HealthModule } from './health/health.module';
 import { MuxModule } from './mux/mux.module';
 import { NotificationModule } from './notification/notification.module';
 import { PaymentModule } from './payment/payment.module';
-import { S3Module } from './s3/s3.module';
+import { R2Module } from './r2/r2.module';
 import { SupportModule } from './support/support.module';
 import { UserModule } from './user/user.module';
 import { WebhookEventModule } from './webhook-event/webhook-event.module';
@@ -20,7 +20,7 @@ const FEATURE_MODULES = [
   UserModule,
   CourseManagementModule,
   AssetModule,
-  S3Module,
+  R2Module,
   MuxModule,
   PaymentModule,
   InstructorModule,
