@@ -1,4 +1,5 @@
 import { AppConfigService } from '@/core/config/config.service';
+import { normalizeBaseDomain } from '@/core/utils';
 import { Asset } from '@prisma/client';
 
 /**
@@ -31,7 +32,7 @@ export function generateAssetUrl(
 
   let baseUrl: string;
   if (publicDomain) {
-    baseUrl = `https://${publicDomain}`;
+    baseUrl = normalizeBaseDomain(publicDomain);
   } else if (accountId && publicBucket) {
     baseUrl = `https://${publicBucket}.${accountId}.r2.cloudflarestorage.com`;
   } else {
@@ -47,7 +48,8 @@ export function generateAssetUrl(
 
   const queryString = download ? '?download=true' : '';
 
-  return `${baseUrl}/${encodeURIComponent(objectKey)}${queryString}`;
+  // Use encodeURI to preserve path separators but encode special characters
+  return `${baseUrl}/${encodeURI(objectKey)}${queryString}`;
 }
 
 /**

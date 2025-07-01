@@ -563,6 +563,9 @@ model WebhookEvent {
 
   @@index([event])
   @@index([status])
+  @@index([status, attempts, lastAttemptAt])
+  @@index([receivedAt])
+  @@index([createdAt])
   @@map("webhook_event")
 }
 

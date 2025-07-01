@@ -1,5 +1,9 @@
 import { AppConfigService } from '@/core/config/config.service';
-import { getErrorMessage, getErrorStack } from '@/core/utils';
+import {
+  getErrorMessage,
+  getErrorStack,
+  normalizeBaseDomain,
+} from '@/core/utils';
 import {
   DeleteObjectCommand,
   HeadObjectCommand,
@@ -348,8 +352,9 @@ export class R2Service {
       );
     }
 
-    // Build URL with proper authentication flow
-    let url = `https://${customDomain}/${objectKey}`;
+    const urlBase = normalizeBaseDomain(customDomain);
+
+    let url = `${urlBase}/${objectKey}`;
 
     // Add query parameters for file download
     const params = new URLSearchParams();
@@ -383,7 +388,9 @@ export class R2Service {
     fileName?: string,
     expirySeconds?: number,
   ): { url: string; expiresAt: Date; requiresAuth: boolean } {
-    let url = `https://${customDomain}/${objectKey}`;
+    const urlBase = normalizeBaseDomain(customDomain);
+
+    let url = `${urlBase}/${objectKey}`;
 
     if (fileName) {
       const params = new URLSearchParams({ download: fileName });

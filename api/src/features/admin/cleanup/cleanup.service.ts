@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
-import { getErrorMessage, getErrorStack } from '@/core/utils/error.utils';
+import { getErrorMessage, getErrorStack } from '@/core/utils';
 import { AssetCleanupDeletedService } from './services/asset/asset-cleanup-deleted.service';
 import { AssetCleanupFailedService } from './services/asset/asset-cleanup-failed.service';
 import { AssetCleanupOrphanedService } from './services/asset/asset-cleanup-orphaned.service';
@@ -225,4 +225,110 @@ export class AssetCleanupService {
       throw new Error(`Manual asset cleanup failed: ${errorMessage}`);
     }
   }
+
+  // /**
+  //  * Production cron job to retry failed webhook events
+  //  * Runs every 30 minutes to balance resource usage with retry responsiveness
+  //  */
+  // @Cron(CronExpression.EVERY_30_MINUTES)
+  // async retryFailedWebhooks(): Promise<void> {
+  //   this.logger.log('Starting automatic webhook retry job');
+
+  //   try {
+  //     const result: BatchRetryResult = await this.muxWebhookRetryService.retryFailedWebhookEvents();
+
+  //     // Log summary for production monitoring
+  //     this.logger.log(
+  //       `Webhook retry job completed: ${result.processed} successful, ${result.failed} failed in ${result.totalDuration}ms`
+  //     );
+
+  //     // Log individual failures for debugging
+  //     if (result.failed > 0) {
+  //       const failures = result.results.filter(r => !r.success);
+  //       for (const failure of failures) {
+  //         this.logger.warn(
+  //           `Failed to retry webhook event ${failure.eventId}: ${failure.error}`
+  //         );
+  //       }
+  //     }
+  //   } catch (error) {
+  //     this.logger.error(`Critical error in webhook retry job: ${getErrorMessage(error)}`);
+  //   }
+  // }
+
+  // /**
+  //  * Clean up old webhook events (keep last 30 days for debugging)
+  //  * Runs daily at 2 AM to avoid peak usage hours
+  //  */
+  // @Cron(CronExpression.EVERY_DAY_AT_2AM)
+  // async cleanupOldWebhookEvents(): Promise<void> {
+  //   this.logger.log('Starting webhook events cleanup');
+
+  //   try {
+  //     const thirtyDaysAgo = new Date();
+  //     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+  //     const deletedCount = await this.prisma.webhookEvent.deleteMany({
+  //       where: {
+  //         receivedAt: {
+  //           lt: thirtyDaysAgo,
+  //         },
+  //       },
+  //     });
+
+  //     this.logger.log(`Cleaned up ${deletedCount.count} old webhook events older than 30 days`);
+  //   } catch (error) {
+  //     this.logger.error(`Error cleaning up webhook events: ${getErrorMessage(error)}`);
+  //   }
+  // }
+
+  // /**
+  //  * Manual retry trigger for administrative purposes
+  //  * Returns detailed results for debugging and monitoring
+  //  */
+  // async manualRetryFailedWebhooks(): Promise<BatchRetryResult> {
+  //   this.logger.log('Manual webhook retry triggered');
+
+  //   try {
+  //     const result = await this.muxWebhookRetryService.retryFailedWebhookEvents({
+  //       batchSize: 100, // Larger batch for manual operations
+  //     });
+
+  //     this.logger.log(
+  //       `Manual retry completed: ${result.processed} processed, ${result.failed} failed`
+  //     );
+
+  //     return result;
+  //   } catch (error) {
+  //     this.logger.error(`Error in manual webhook retry: ${getErrorMessage(error)}`);
+  //     return {
+  //       processed: 0,
+  //       failed: 0,
+  //       results: [],
+  //       totalDuration: 0,
+  //     };
+  //   }
+  // }
+
+  // /**
+  //  * Get retry statistics for monitoring dashboard
+  //  */
+  // async getRetryStatistics(timeRangeHours = 24): Promise<{
+  //   totalRetries: number;
+  //   successfulRetries: number;
+  //   failedRetries: number;
+  //   averageAttempts: number;
+  // }> {
+  //   try {
+  //     return await this.muxWebhookRetryService.getRetryStatistics(timeRangeHours);
+  //   } catch (error) {
+  //     this.logger.error(`Error getting retry statistics: ${getErrorMessage(error)}`);
+  //     return {
+  //       totalRetries: 0,
+  //       successfulRetries: 0,
+  //       failedRetries: 0,
+  //       averageAttempts: 0,
+  //     };
+  //   }
+  // }
 }

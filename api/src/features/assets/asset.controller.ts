@@ -7,10 +7,12 @@ import {
   HttpStatus,
   NotFoundException,
   Param,
+  Post,
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
+import { AssetStatus, UserRole } from '@prisma/client';
 import type { User } from '@prisma/client';
+import { AssetConfirmationService } from './services/asset-confirm.service';
 import { AssetService } from './services/asset.service';
 
 /**
@@ -20,7 +22,10 @@ import { AssetService } from './services/asset.service';
 @ApiTags('assets')
 @Controller({ path: 'assets', version: '1' })
 export class AssetController {
-  constructor(private readonly assetService: AssetService) {}
+  constructor(
+    private readonly assetService: AssetService,
+    private readonly assetConfirmationService: AssetConfirmationService,
+  ) {}
 
   /**
    * Generate a download URL for a lesson resource.
@@ -102,5 +107,42 @@ export class AssetController {
       throw new NotFoundException('Preview not available');
     }
     return await this.assetService.getLessonVideoPreviewData(lessonId);
+  }
+
+  // ===============================
+  // This method handles the confirmation of a successful asset upload.
+  // It is intended to replace the webhook from R2 in the future.
+  // ===============================
+  @Post(':assetId/confirm')
+  @Roles(UserRole.INSTRUCTOR, UserRole.STUDENT)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Confirm successful asset upload' })
+  @ApiParam({ name: 'assetId', description: 'Asset ID' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Asset confirmed and processed',
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Asset not found' })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid asset status or verification failed',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Unauthorized confirmation attempt',
+  })
+  async confirmAssetUpload(
+    @Param('assetId') assetId: string,
+    @CurrentUser() user: User,
+  ) {
+    await this.assetConfirmationService.confirmAssetUpload(assetId, user);
+
+    return {
+      message: 'Asset confirmed and processed successfully',
+      data: {
+        assetId,
+        status: AssetStatus.READY,
+      },
+    };
   }
 }

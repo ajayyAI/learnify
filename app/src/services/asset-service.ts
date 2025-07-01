@@ -12,6 +12,46 @@ import {
 } from '@/types';
 import { ASSETS_ADMIN_BASE_PATH, ASSETS_BASE_PATH } from './constants';
 
+// ================
+// ASSET CONFIRMATION: This will be removed after the webhook from R2 is implemented.
+// ================
+export const confirmAssetUpload = async (
+  assetId: string
+): Promise<ApiClientResponse<{ assetId: string }>> => {
+  try {
+    const response = await apiClient<{ assetId: string }>(
+      `${ASSETS_BASE_PATH}/${assetId}/confirm`,
+      {
+        method: 'POST',
+      }
+    );
+    if (response.data) {
+      return {
+        data: response.data,
+        error: null,
+        status: response.status,
+        success: true,
+      };
+    }
+
+    return {
+      data: null,
+      error: response.error,
+      status: response.status,
+      success: false,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'An error occurred',
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+
+
 /**
  * Gets video playback data for a lesson
  * @param lessonId - Lesson ID
