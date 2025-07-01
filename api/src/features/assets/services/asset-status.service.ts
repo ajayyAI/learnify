@@ -255,13 +255,21 @@ export class AssetStatusService {
 
     if (metadata.courseId) {
       try {
-        await client.course.update({
+        // Use updateMany so the query does not throw if the course does not exist.
+        const result = await client.course.updateMany({
           where: { id: metadata.courseId },
           data: { promoVideoId: asset.id },
         });
-        this.logger.log(
-          `Linked video asset ${asset.id} as promo video for course ${metadata.courseId}`,
-        );
+
+        if (result.count === 0) {
+          this.logger.warn(
+            `Course ${metadata.courseId} not found while linking promo video asset ${asset.id}. Skipping without throwing.`,
+          );
+        } else {
+          this.logger.log(
+            `Linked video asset ${asset.id} as promo video for course ${metadata.courseId}`,
+          );
+        }
       } catch (error) {
         this.logger.error(
           `Failed to link promo video asset ${asset.id} to course ${metadata.courseId}: ${error.message}`,
@@ -281,13 +289,20 @@ export class AssetStatusService {
     if (metadata.userId) {
       try {
         const url = generateAssetUrl(asset, this.configService);
-        await client.user.update({
+        const result = await client.user.updateMany({
           where: { id: metadata.userId },
           data: { image: url },
         });
-        this.logger.log(
-          `Linked image asset ${asset.id} as avatar for user ${metadata.userId}`,
-        );
+
+        if (result.count === 0) {
+          this.logger.warn(
+            `User ${metadata.userId} not found while linking avatar asset ${asset.id}. Skipping without throwing.`,
+          );
+        } else {
+          this.logger.log(
+            `Linked image asset ${asset.id} as avatar for user ${metadata.userId}`,
+          );
+        }
       } catch (error) {
         this.logger.error(
           `Failed to link avatar asset ${asset.id} to user ${metadata.userId}: ${error.message}`,
@@ -297,13 +312,20 @@ export class AssetStatusService {
 
     if (metadata.courseId) {
       try {
-        await client.course.update({
+        const result = await client.course.updateMany({
           where: { id: metadata.courseId },
           data: { thumbnailId: asset.id },
         });
-        this.logger.log(
-          `Linked image asset ${asset.id} as thumbnail for course ${metadata.courseId}`,
-        );
+
+        if (result.count === 0) {
+          this.logger.warn(
+            `Course ${metadata.courseId} not found while linking thumbnail asset ${asset.id}. Skipping without throwing.`,
+          );
+        } else {
+          this.logger.log(
+            `Linked image asset ${asset.id} as thumbnail for course ${metadata.courseId}`,
+          );
+        }
       } catch (error) {
         this.logger.error(
           `Failed to link thumbnail asset ${asset.id} to course ${metadata.courseId}: ${error.message}`,

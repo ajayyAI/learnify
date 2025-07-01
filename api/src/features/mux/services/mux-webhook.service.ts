@@ -122,6 +122,21 @@ export class MuxWebhookService {
     const requiresAssetId = eventRequiresAssetId(type);
 
     if (requiresAssetId && !assetId) {
+      // Some upload events (e.g., video.upload.asset_created) can legitimately lack passthrough.
+      if (type === MUX_EVENTS.UPLOAD_ASSET_CREATED) {
+        this.logger.warn(
+          `No assetId in passthrough for ${type}. This is expected in some cases; marking event as processed without side-effects.`,
+        );
+
+        await this.webhookEventService.updateEventStatus(
+          webhookEvent.id,
+          WebhookProcessingStatus.PROCESSED,
+          'No assetId (skipped)',
+        );
+
+        return { eventId, eventType: type };
+      }
+
       await this.webhookEventService.updateEventStatus(
         webhookEvent.id,
         WebhookProcessingStatus.FAILED,
@@ -393,20 +408,18 @@ export class MuxWebhookService {
     tx?: Prisma.TransactionClient,
   ): Promise<void> {
     const client = tx || this.prisma;
-    const errorDetails = data.errors ?? data.messages ?? 'Unknown error';
-
     await this.assetStatusService.updateStatus(
       assetId,
       AssetStatus.FAILED,
       {
-        muxError: errorDetails,
-        errorMessage: data.messages ?? [],
+        muxError: data.errors || data.messages || 'Unknown error',
+        errorMessage: data.messages || [],
         errorTimestamp: new Date().toISOString(),
       },
       client,
     );
     this.logger.error(
-      `Mux asset error for ${assetId}: ${JSON.stringify(errorDetails)}`,
+      `Mux asset error for ${assetId}: ${JSON.stringify(data.errors || data.messages || 'Unknown error')}`,
     );
   }
 

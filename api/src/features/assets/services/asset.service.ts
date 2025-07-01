@@ -95,7 +95,7 @@ export class AssetService {
           objectKey,
           fileName: data.fileName,
           mimeType: data.mimeType,
-          fileSizeBytes: data.fileSizeBytes,
+          fileSizeBytes: BigInt(data.fileSizeBytes),
           altText: data.altText,
           isDownloadable: false,
           metadata: { ...data.metadata, userId: data.userId },
@@ -107,7 +107,7 @@ export class AssetService {
         contentType: asset.mimeType,
         bucketName: asset.bucketName,
         expirySeconds: ASSET_CONFIG.UPLOAD_EXPIRY_SECONDS,
-        contentLength: asset.fileSizeBytes,
+        contentLength: Number(asset.fileSizeBytes),
       });
 
       this.logger.debug(
@@ -160,7 +160,7 @@ export class AssetService {
           objectKey,
           fileName: data.fileName,
           mimeType: data.mimeType,
-          fileSizeBytes: data.fileSizeBytes,
+          fileSizeBytes: BigInt(data.fileSizeBytes),
           altText: data.altText,
           isDownloadable: false,
           metadata: { ...data.metadata, courseId: data.courseId },
@@ -172,7 +172,7 @@ export class AssetService {
         contentType: asset.mimeType,
         bucketName: asset.bucketName,
         expirySeconds: ASSET_CONFIG.UPLOAD_EXPIRY_SECONDS,
-        contentLength: asset.fileSizeBytes,
+        contentLength: Number(asset.fileSizeBytes),
       });
 
       this.logger.debug(`Created course thumbnail asset ${asset.id}`);
@@ -223,7 +223,7 @@ export class AssetService {
           objectKey,
           fileName: data.fileName,
           mimeType: data.mimeType,
-          fileSizeBytes: data.fileSizeBytes,
+          fileSizeBytes: BigInt(data.fileSizeBytes),
           altText: data.altText,
           isDownloadable: false,
           metadata: { ...data.metadata, courseId: data.courseId },
@@ -291,7 +291,7 @@ export class AssetService {
           objectKey,
           fileName: data.fileName,
           mimeType: data.mimeType,
-          fileSizeBytes: data.fileSizeBytes,
+          fileSizeBytes: BigInt(data.fileSizeBytes),
           altText: data.altText,
           isDownloadable: false,
           metadata: { ...data.metadata, lessonId: data.lessonId },
@@ -367,7 +367,7 @@ export class AssetService {
           objectKey,
           fileName: data.fileName,
           mimeType: data.mimeType,
-          fileSizeBytes: data.fileSizeBytes,
+          fileSizeBytes: BigInt(data.fileSizeBytes),
           altText: data.altText,
           isDownloadable: true,
           metadata: { ...data.metadata, lessonId: data.lessonId },
@@ -388,7 +388,7 @@ export class AssetService {
         contentType: asset.mimeType,
         bucketName: this.PRIVATE_BUCKET_NAME,
         expirySeconds: ASSET_CONFIG.UPLOAD_EXPIRY_SECONDS,
-        contentLength: asset.fileSizeBytes,
+        contentLength: Number(asset.fileSizeBytes),
       });
 
       this.logger.debug(
@@ -502,7 +502,7 @@ export class AssetService {
         downloadUrl: secureUrl.url,
         fileName: asset.fileName,
         mimeType: asset.mimeType,
-        fileSizeBytes: asset.fileSizeBytes,
+        fileSizeBytes: Number(asset.fileSizeBytes),
         expiresAt: secureUrl.expiresAt,
         requiresAuth: secureUrl.requiresAuth,
       };

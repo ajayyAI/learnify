@@ -107,7 +107,7 @@ export class AssetConfirmationService {
           id: asset.id,
           objectKey: asset.objectKey,
           bucketName: asset.bucketName,
-          fileSizeBytes: asset.fileSizeBytes,
+          fileSizeBytes: Number(asset.fileSizeBytes),
           mimeType: asset.mimeType ?? undefined,
         });
         this.logger.debug(`R2 upload verified for asset ${assetId}.`);
