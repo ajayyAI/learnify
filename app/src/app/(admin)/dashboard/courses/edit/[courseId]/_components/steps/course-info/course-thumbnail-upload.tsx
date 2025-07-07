@@ -18,6 +18,7 @@ import {
 import Image from 'next/image';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useCourseForm } from '../../shared/course-edit/form-context';
 import FormSection from '../../shared/form-section';
 
@@ -27,6 +28,41 @@ const CourseThumbnailUpload: React.FC = () => {
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
+
+  // Watch the thumbnail value so we can react at the top-level
+  const thumbnailValue = useWatch({
+    control: form.control,
+    name: 'courseInfo.thumbnail',
+  });
+
+  // Update preview whenever the form value changes
+  useEffect(() => {
+    try {
+      if (thumbnailValue && typeof thumbnailValue !== 'string') {
+        if (thumbnailValue instanceof File) {
+          const url = URL.createObjectURL(thumbnailValue);
+          setPreview(url);
+          return () => URL.revokeObjectURL(url);
+        }
+
+        // biome-ignore lint/suspicious/noConsole: debugging scenario already covered by linter
+        console.warn('Invalid file object detected, clearing thumbnail');
+        form.setValue('courseInfo.thumbnail', null);
+        setPreview(null);
+      } else if (
+        typeof thumbnailValue === 'string' &&
+        thumbnailValue.trim() !== ''
+      ) {
+        setPreview(thumbnailValue);
+      } else {
+        setPreview(null);
+      }
+    } catch (_error) {
+      form.setValue('courseInfo.thumbnail', null);
+      setPreview(null);
+      setUploadError('Failed to load image. Please upload again.');
+    }
+  }, [thumbnailValue, form]);
 
   return (
     <FormField
@@ -54,39 +90,6 @@ const CourseThumbnailUpload: React.FC = () => {
           }
         };
 
-        useEffect(() => {
-          try {
-            if (field.value && typeof field.value !== 'string') {
-              // Check if it's a valid File object
-              if (field.value instanceof File) {
-                const url = URL.createObjectURL(field.value);
-                setPreview(url);
-                return () => URL.revokeObjectURL(url);
-              } else {
-                // Invalid file object (likely from localStorage/sessionStorage after refresh)
-                console.warn(
-                  'Invalid file object detected, clearing thumbnail'
-                );
-                field.onChange(null);
-                setPreview(null);
-              }
-            } else if (
-              typeof field.value === 'string' &&
-              field.value.trim() !== ''
-            ) {
-              setPreview(field.value);
-            } else {
-              setPreview(null);
-            }
-          } catch (error) {
-            console.error('Error creating object URL:', error);
-            // Clear the invalid file value and preview
-            field.onChange(null);
-            setPreview(null);
-            setUploadError('Failed to load image. Please upload again.');
-          }
-        }, [field.value, field.onChange]);
-
         return (
           <FormSection
             title="Course Thumbnail"
@@ -109,6 +112,7 @@ const CourseThumbnailUpload: React.FC = () => {
                           height={720}
                           className="h-48 w-full rounded-xl border-2 object-cover"
                           onError={() => {
+                            // biome-ignore lint/suspicious/noConsole: <explanation>
                             console.error(
                               'Image failed to load, clearing preview'
                             );
@@ -138,7 +142,8 @@ const CourseThumbnailUpload: React.FC = () => {
                       </Button>
                     </div>
                   ) : (
-                    <div
+                    <button
+                      type="button"
                       className={`cursor-pointer rounded-xl border-2 border-dashed p-8 text-center backdrop-blur-sm transition-all duration-200 ${
                         isDragOver
                           ? 'border-primary bg-primary/10'
@@ -160,6 +165,12 @@ const CourseThumbnailUpload: React.FC = () => {
                         }
                       }}
                       onClick={() => fileInputRef.current?.click()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          fileInputRef.current?.click();
+                        }
+                      }}
                     >
                       <div className="flex flex-col items-center space-y-4">
                         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 backdrop-blur-sm">
@@ -174,7 +185,7 @@ const CourseThumbnailUpload: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                    </div>
+                    </button>
                   )}
                   <input
                     ref={fileInputRef}

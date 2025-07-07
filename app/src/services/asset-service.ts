@@ -50,8 +50,6 @@ export const confirmAssetUpload = async (
   }
 };
 
-
-
 /**
  * Gets video playback data for a lesson
  * @param lessonId - Lesson ID

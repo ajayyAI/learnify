@@ -1,14 +1,13 @@
 'use client';
 
 import { Form } from '@/components/ui/form';
+import { useAdminCourse, useSimpleCourseSave } from '@/hooks/course-form';
 import {
   type CourseFormData,
   courseFormSchema,
   getDefaultCourseFormValues,
   getStepSchema,
 } from '@/hooks/course-form/schema';
-import { useCourseSaveManager } from '@/hooks/course-form/use-course-save-manager';
-import { useFormSectionTracker } from '@/hooks/course-form/use-form-section-tracker';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -21,16 +20,12 @@ import ContentUploadStep from '../../steps/content-upload';
 import CourseInfoStep from '../../steps/course-info';
 import CurriculumStep from '../../steps/curriculum-structure';
 import FinalReviewStep from '../../steps/final-review';
-import PricingAccessStep from '../../steps/pricing-access';
-
-import { toast } from '@/components/ui/sonner';
-import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
 import { InstructorStep } from '../../steps/instructor-details';
+import PricingAccessStep from '../../steps/pricing-access';
 import { safeTransformCourseResponse } from '../../utils/course-transformation';
 import { CourseEditErrorBoundary, FormStepWrapper } from './error-boundary';
-import { CourseFormProvider, WIZARD_STEPS } from './form-context';
+import { CourseFormProvider } from './form-context';
 
-// Main component
 export function CourseEditLayoutClient({
   courseId,
 }: {
@@ -40,85 +35,54 @@ export function CourseEditLayoutClient({
   const searchParams = useSearchParams();
   const currentStep = searchParams.get('step') || 'course-info';
 
-  const {
-    data: courseData,
-    isLoading: isCourseLoading,
-    error: courseError,
-    isError,
-  } = useAdminCourse(courseId);
+  const { data: courseData, isLoading: isCourseLoading } =
+    useAdminCourse(courseId);
 
-  // Local state
-  const [isFormLoaded, setIsFormLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Initialize form
+  // Form setup
   const form = useForm<CourseFormData>({
     resolver: zodResolver(courseFormSchema),
     defaultValues: getDefaultCourseFormValues(),
     mode: 'onChange',
   });
 
-  // Track form changes using the new section tracker
-  const tracker = useFormSectionTracker(form, {
-    disabled: !isFormLoaded,
-  });
+  // Simple save hook
+  const saveHook = useSimpleCourseSave(
+    courseId,
+    form,
+    safeTransformCourseResponse
+  );
 
-  // Initialize save manager with the tracker instance
-  const saveManager = useCourseSaveManager(courseId, form, tracker);
+  // Local state
+  const [isFormLoaded, setIsFormLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Initialize form data when course data is loaded
   useEffect(() => {
-    if (isFormLoaded) return; // Don't reinitialize
+    if (isFormLoaded || !courseData) return;
 
-    if (courseData) {
-      const transformedData = safeTransformCourseResponse(courseData);
-      if (transformedData) {
-        // Mark form reset start to prevent change detection
-        tracker.markFormResetStart();
-
-        form.reset(transformedData);
-        setIsFormLoaded(true);
-        setError(null);
-
-        // Mark form reset end and update baseline
-        tracker.markFormResetEnd();
-      } else {
-        setError('Failed to transform course data. Starting with defaults.');
-        tracker.markFormResetStart();
-        form.reset(getDefaultCourseFormValues());
-        setIsFormLoaded(true);
-        tracker.markFormResetEnd();
-      }
-    } else if (isError || courseError) {
-      const errorMessage =
-        courseError?.message ||
-        'Failed to load course data. Starting with a blank template.';
-      setError(errorMessage);
-      tracker.markFormResetStart();
-      form.reset(getDefaultCourseFormValues());
+    const transformedData = safeTransformCourseResponse(courseData);
+    if (transformedData) {
+      form.reset(transformedData);
+      saveHook.initializeBaseline(transformedData);
       setIsFormLoaded(true);
-      tracker.markFormResetEnd();
-    } else if (!isCourseLoading && !courseData) {
-      // No data and no error - new course or data not ready
-      tracker.markFormResetStart();
-      form.reset(getDefaultCourseFormValues());
-      setIsFormLoaded(true);
-      tracker.markFormResetEnd();
+      setError(null);
+    } else {
+      setError('Failed to load course data');
     }
-  }, [
-    courseData,
-    courseError,
-    isError,
-    isCourseLoading,
-    form,
-    isFormLoaded,
-    tracker,
-  ]);
+  }, [courseData, isFormLoaded, form, saveHook]);
+
+  // Set up change detection when form is loaded
+  useEffect(() => {
+    if (!isFormLoaded) return;
+
+    const unsubscribe = saveHook.setupChangeDetection();
+    return unsubscribe;
+  }, [isFormLoaded, saveHook]);
 
   // Prevent data loss on page refresh
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (tracker.hasChangedSections) {
+      if (saveHook.isDirty) {
         e.preventDefault();
         (e as unknown as { returnValue: string }).returnValue = '';
       }
@@ -126,21 +90,22 @@ export function CourseEditLayoutClient({
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [tracker.hasChangedSections]);
+  }, [saveHook.isDirty]);
 
   // Step validation
-  const validateCurrentStep = async (): Promise<boolean> => {
+  const validateCurrentStep = useCallback(async (): Promise<boolean> => {
     const stepSchema = getStepSchema(currentStep);
     const formData = form.getValues();
 
     try {
-      stepSchema.parse(formData);
+      await stepSchema.parseAsync(formData);
       return true;
     } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error('Step validation failed:', error);
       return false;
     }
-  };
+  }, [currentStep, form]);
 
   // Navigation
   const navigateToStep = useCallback(
@@ -148,68 +113,6 @@ export function CourseEditLayoutClient({
       router.push(`?step=${stepKey}`);
     },
     [router]
-  );
-
-  // Error handling
-  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-  const handleError = useCallback((error: any, operation: string) => {
-    // biome-ignore lint/suspicious/noConsole: <explanation>
-    console.error(`Failed to ${operation}:`, error);
-
-    let errorMessage = `Failed to ${operation}. Please try again.`;
-
-    if (error?.message?.includes('network')) {
-      errorMessage =
-        'Network error. Please check your connection and try again.';
-    } else if (error?.message?.includes('validation')) {
-      errorMessage = 'Validation error. Please check all required fields.';
-    } else if (error?.message?.includes('permission')) {
-      errorMessage = "You don't have permission to perform this action.";
-    }
-    setError(errorMessage);
-  }, []);
-
-  // Manual save
-  const handleSave = useCallback(
-    async (data: CourseFormData) => {
-      setError(null);
-
-      try {
-        const result = await saveManager.saveChangedSections(data);
-
-        if (result.success) {
-          if (result.savedSections && result.savedSections.length > 0) {
-            toast.success('Course saved successfully!', {
-              description: `Saved: ${result.savedSections.join(', ')}`,
-              duration: 3000,
-            });
-          } else {
-            toast.success('No changes to save', {
-              description: 'All sections are up to date.',
-              duration: 2000,
-            });
-          }
-        }
-      } catch (error) {
-        handleError(error, 'save course');
-      }
-    },
-    [saveManager, handleError]
-  );
-
-  // Publish
-  const handlePublish = useCallback(
-    async (data: CourseFormData) => {
-      setError(null);
-
-      try {
-        await saveManager.saveAndPublish(data);
-        toast.success('Course published successfully!');
-      } catch (error) {
-        handleError(error, 'publish course');
-      }
-    },
-    [saveManager, handleError]
   );
 
   // Render current step
@@ -249,9 +152,6 @@ export function CourseEditLayoutClient({
               {error && (
                 <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-4">
                   <p className="text-sm text-yellow-800">{error}</p>
-                  <p className="mt-1 text-xs text-yellow-600">
-                    Editor will continue loading with default values
-                  </p>
                 </div>
               )}
             </div>
@@ -273,14 +173,9 @@ export function CourseEditLayoutClient({
         form={form}
         courseId={courseId}
         currentStep={currentStep}
-        steps={WIZARD_STEPS}
-        isLoading={isCourseLoading}
-        isSaving={saveManager.isSaving}
-        hasUnsavedChanges={tracker.hasChangedSections}
-        isFormLoaded={isFormLoaded}
+        isSaving={saveHook.isSaving}
+        isDirty={saveHook.isDirty}
         error={error}
-        setError={setError}
-        validateCurrentStep={validateCurrentStep}
         navigateToStep={navigateToStep}
       >
         <div className="flex min-h-screen flex-col bg-background">
@@ -293,7 +188,6 @@ export function CourseEditLayoutClient({
                     // biome-ignore lint/suspicious/noConsole: <explanation>
                     console.error('Form step render error:', error);
                     setError(`Form step error: ${error.message}`);
-                    toast.error('Error rendering form step');
                   }}
                 >
                   <div className="mb-8">{renderCurrentStep()}</div>
@@ -304,9 +198,10 @@ export function CourseEditLayoutClient({
 
           <footer className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <StepNavigation
-              hasUnsavedChanges={tracker.hasChangedSections}
-              onSave={handleSave}
-              onPublish={handlePublish}
+              isDirty={saveHook.isDirty}
+              onSave={saveHook.save}
+              onAutoSave={saveHook.autoSave}
+              validateCurrentStep={validateCurrentStep}
             />
           </footer>
         </div>

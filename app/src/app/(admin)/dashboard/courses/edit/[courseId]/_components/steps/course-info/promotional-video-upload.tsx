@@ -20,7 +20,7 @@ const PromotionalVideoUpload: React.FC = () => {
 
   // Drag and drop handlers
   const handleFileDrop = (
-    e: React.DragEvent<HTMLDivElement>,
+    e: React.DragEvent<HTMLButtonElement>,
     field: { value: File | null; onChange: (value: File | null) => void }
   ) => {
     e.preventDefault();
@@ -31,7 +31,10 @@ const PromotionalVideoUpload: React.FC = () => {
     }
   };
 
-  const handleDrag = (e: React.DragEvent<HTMLDivElement>, active: boolean) => {
+  const handleDrag = (
+    e: React.DragEvent<HTMLButtonElement>,
+    active: boolean
+  ) => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(active);
@@ -57,7 +60,15 @@ const PromotionalVideoUpload: React.FC = () => {
                       src={URL.createObjectURL(field.value)}
                       controls
                       className="h-full w-full object-cover"
-                    />
+                    >
+                      <track
+                        kind="captions"
+                        src=""
+                        srcLang="en"
+                        label="English captions"
+                        default
+                      />
+                    </video>
                   </div>
                   <div className="flex justify-end">
                     <Button
@@ -73,13 +84,29 @@ const PromotionalVideoUpload: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div
+                <button
+                  type="button"
                   className={cn(
                     'cursor-pointer rounded-xl border-2 border-dashed p-6 text-center backdrop-blur-sm transition-all duration-200',
                     dragActive
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-background/20 hover:border-primary/50'
                   )}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      const fileInput = document.createElement('input');
+                      fileInput.type = 'file';
+                      fileInput.accept = 'video/*';
+                      fileInput.onchange = (ev) => {
+                        const file = (ev.target as HTMLInputElement).files?.[0];
+                        if (file) {
+                          field.onChange(file);
+                        }
+                      };
+                      fileInput.click();
+                    }
+                  }}
                   onDragEnter={(e) => handleDrag(e, true)}
                   onDragLeave={(e) => handleDrag(e, false)}
                   onDragOver={(e) => e.preventDefault()}
@@ -88,8 +115,8 @@ const PromotionalVideoUpload: React.FC = () => {
                     const fileInput = document.createElement('input');
                     fileInput.type = 'file';
                     fileInput.accept = 'video/*';
-                    fileInput.onchange = (e) => {
-                      const file = (e.target as HTMLInputElement).files?.[0];
+                    fileInput.onchange = (ev) => {
+                      const file = (ev.target as HTMLInputElement).files?.[0];
                       if (file) {
                         field.onChange(file);
                       }
@@ -111,7 +138,7 @@ const PromotionalVideoUpload: React.FC = () => {
                   <p className="text-muted-foreground text-xs">
                     Drag and drop or click to browse
                   </p>
-                </div>
+                </button>
               )}
             </FormControl>
             <FormMessage />

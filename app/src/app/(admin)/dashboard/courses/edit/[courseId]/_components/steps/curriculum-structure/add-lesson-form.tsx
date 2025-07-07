@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import type React from 'react';
 import { useForm } from 'react-hook-form';
 import type * as z from 'zod';
 
@@ -118,6 +119,7 @@ const AddLessonForm: React.FC<AddLessonFormProps> = ({ onAdd, onCancel }) => {
           <div>
             <Select
               onValueChange={(value) =>
+                // biome-ignore lint/suspicious/noExplicitAny: <explanation>
                 form.setValue('contentType', value as any)
               }
               defaultValue={form.watch('contentType')}

@@ -114,19 +114,20 @@ export const updateCourseInfo = async (
   courseId: string,
   data: CourseInfoData,
   headers?: HeadersInit
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 ): Promise<ApiClientResponse<CourseResponse>> => {
   try {
     // Transform client data to a server-friendly format, only including
     // fields that have valid data to prevent validation errors on draft saves.
     const serverData: Record<string, unknown> = {};
 
-    if (data.title && data.title.trim()) {
+    if (data.title?.trim()) {
       serverData.title = data.title.trim();
     }
-    if (data.slug && data.slug.trim()) {
+    if (data.slug?.trim()) {
       serverData.slug = data.slug.trim();
     }
-    if (data.subtitle && data.subtitle.trim()) {
+    if (data.subtitle?.trim()) {
       serverData.subtitle = data.subtitle.trim();
     }
     // The description has a minimum length requirement on the backend.
@@ -322,7 +323,7 @@ export const publishLesson = async (
   courseId: string,
   lessonId: string,
   headers?: HeadersInit
-): Promise<ApiClientResponse<any>> => {
+): Promise<ApiClientResponse<unknown>> => {
   try {
     return await apiClient(
       `${COURSE_ADMIN_BASE_PATH}/${courseId}/lessons/${lessonId}/publish`,
@@ -347,7 +348,7 @@ export const unpublishLesson = async (
   courseId: string,
   lessonId: string,
   headers?: HeadersInit
-): Promise<ApiClientResponse<any>> => {
+): Promise<ApiClientResponse<unknown>> => {
   try {
     return await apiClient(
       `${COURSE_ADMIN_BASE_PATH}/${courseId}/lessons/${lessonId}/unpublish`,
@@ -361,6 +362,41 @@ export const unpublishLesson = async (
       data: null,
       error:
         error instanceof Error ? error.message : 'Failed to unpublish lesson',
+      errorDetails: null,
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+export const updateLessonDocumentContents = async (
+  courseId: string,
+  lessons: Array<{
+    lessonId: string;
+    body: string;
+    format?: 'html';
+    wordCount?: number;
+    estimatedReadTime?: number;
+  }>
+): Promise<ApiClientResponse<CourseResponse>> => {
+  try {
+    return await apiClient(
+      `${COURSE_ADMIN_BASE_PATH}/${courseId}/lessons/content`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: { lessons },
+      }
+    );
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Failed to update lesson content',
       errorDetails: null,
       status: 500,
       success: false,

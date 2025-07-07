@@ -73,14 +73,12 @@ const PublishingSidebar: React.FC = () => {
     .filter((s) => !s.warning)
     .every((section) => section.completed);
 
-  const handleSave = async () => {
+  const handleSave = () => {
     try {
-      const data = form.getValues();
-      // Simply save the current state without validation
-      console.log('Saving draft...', data);
+      const _data = form.getValues();
       // This would typically call an API to save the draft
       toast.success('Your course has been saved as a draft.');
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to save draft. Please try again.');
     }
   };
@@ -95,8 +93,7 @@ const PublishingSidebar: React.FC = () => {
       // Validate the entire form
       const isValid = await form.trigger();
       if (isValid) {
-        const data = form.getValues();
-        console.log('Publishing course...', data);
+        const _data = form.getValues();
         // This would typically call an API to publish the course
         toast.success(
           "Your course has been published successfully! It's now live for students."
@@ -104,7 +101,7 @@ const PublishingSidebar: React.FC = () => {
       } else {
         toast.error('Please fix all errors before publishing.');
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to publish course. Please try again.');
     }
   };

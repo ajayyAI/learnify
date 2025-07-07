@@ -12,23 +12,33 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
-import type { CourseFormData } from '@/hooks/course-form/schema';
 import { ArrowLeft, ArrowRight, Save, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type React from 'react';
 import { useState } from 'react';
 import { useCourseForm } from '../course-edit/form-context';
 
-interface StepNavigationProps {
-  hasUnsavedChanges: boolean;
-  onSave: (data: CourseFormData) => Promise<void>;
-  onPublish: (data: CourseFormData) => Promise<void>;
+interface SaveResult {
+  success: boolean;
+  error?: string;
+  savedSections?: string[];
 }
 
+interface StepNavigationProps {
+  isDirty: boolean;
+  onSave: () => Promise<SaveResult>;
+  onAutoSave: () => Promise<boolean>;
+  validateCurrentStep: () => Promise<boolean>;
+}
+
+// Regex constant for extracting courseId from the pathname
+const COURSE_ID_REGEX = /edit\/([^/?]+)/;
+
 const StepNavigation: React.FC<StepNavigationProps> = ({
-  hasUnsavedChanges,
+  isDirty,
   onSave,
-  onPublish,
+  onAutoSave,
+  validateCurrentStep,
 }) => {
   const router = useRouter();
   const [showExitDialog, setShowExitDialog] = useState(false);
@@ -43,45 +53,20 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
 
   const handleNext = async () => {
     // Validate current step using form.trigger() to show field-level errors
-    let isValid = false;
-
-    switch (currentStep) {
-      case 'course-info':
-        isValid = await form.trigger([
-          'courseInfo.title',
-          'courseInfo.slug',
-          'courseInfo.subtitle',
-          'courseInfo.description',
-          'courseInfo.level',
-          'courseInfo.language',
-          'courseInfo.category',
-          'courseInfo.learningObjectives',
-          'courseInfo.prerequisites',
-        ]);
-        break;
-      case 'pricing-access':
-        isValid = await form.trigger(['pricing']);
-        break;
-      case 'curriculum-structure':
-        isValid = await form.trigger(['curriculum']);
-        break;
-      case 'content-upload':
-        isValid = true;
-        break;
-      case 'instructor-details':
-        isValid = await form.trigger(['instructor']);
-        break;
-      case 'final-review':
-        isValid = await form.trigger(['publish']);
-        break;
-      default:
-        isValid = await form.trigger();
-        break;
-    }
+    const isValid = await validateCurrentStep();
 
     if (!isValid) {
       toast.error('Please complete all required fields before proceeding.');
       return;
+    }
+
+    // Auto-save if there are unsaved changes
+    if (isDirty) {
+      const saveSuccess = await onAutoSave();
+      if (!saveSuccess) {
+        toast.error('Failed to save changes. Please resolve and try again.');
+        return;
+      }
     }
 
     if (currentStepNumber < steps.length) {
@@ -92,8 +77,15 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
     }
   };
 
-  const handlePrevious = () => {
+  const handlePrevious = async () => {
     if (currentStepNumber > 1) {
+      if (isDirty) {
+        const saveSuccess = await onAutoSave();
+        if (!saveSuccess) {
+          toast.error('Failed to save changes. Please resolve and try again.');
+          return;
+        }
+      }
       const previousStep = steps.find((s) => s.id === currentStepNumber - 1);
       if (previousStep) {
         router.push(`?step=${previousStep.key}`);
@@ -102,11 +94,8 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   };
 
   const handleSave = async () => {
-    // For saving drafts, we don't need full validation - just save current state
-    const data = form.getValues();
-
     try {
-      await onSave(data);
+      await onSave();
     } catch (_error) {
       toast.error('Failed to save course. Please try again.');
     }
@@ -116,8 +105,17 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
     // For publishing, validate the entire form
     const isValid = await form.trigger();
     if (isValid) {
-      const data = form.getValues();
-      await onPublish(data);
+      // First save any changes
+      if (isDirty) {
+        const saveResult = await onSave();
+        if (!saveResult.success) {
+          toast.error('Please save all changes before publishing.');
+          return;
+        }
+      }
+
+      // TODO: Implement publish functionality when needed
+      toast.info('Publishing functionality will be implemented soon.');
     } else {
       toast.error('Please fix all errors before publishing.');
     }
@@ -130,7 +128,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   const confirmExit = () => {
     // Clear any persisted form data when user confirms exit
     if (typeof window !== 'undefined') {
-      const courseId = window.location.pathname.match(/edit\/([^/?]+)/)?.[1];
+      const courseId = window.location.pathname.match(COURSE_ID_REGEX)?.[1];
       if (courseId) {
         sessionStorage.removeItem(`course-form-${courseId}`);
       }
@@ -156,7 +154,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               type="button"
               variant="outline"
               onClick={handleSave}
-              disabled={isSaving}
+              disabled={isSaving || !isDirty}
               className="sm:min-w-[120px]"
             >
               {isSaving ? (
@@ -179,6 +177,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
                 type="button"
                 variant="outline"
                 onClick={handlePrevious}
+                disabled={isSaving}
                 className="sm:min-w-[120px]"
               >
                 <ArrowLeft size={16} />
@@ -211,10 +210,20 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               <Button
                 type="button"
                 onClick={handleNext}
+                disabled={isSaving}
                 className="sm:min-w-[120px]"
               >
-                <span className="hidden sm:inline">Next</span>
-                <ArrowRight size={16} className="sm:ml-2" />
+                {isSaving ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
+                    <span className="hidden sm:ml-2 sm:inline">Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Next</span>
+                    <ArrowRight size={16} className="sm:ml-2" />
+                  </>
+                )}
               </Button>
             )}
           </div>
@@ -226,7 +235,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
           <AlertDialogHeader>
             <AlertDialogTitle>Exit Course Creation</AlertDialogTitle>
             <AlertDialogDescription>
-              {hasUnsavedChanges
+              {isDirty
                 ? 'You have unsaved changes. Are you sure you want to exit? All unsaved progress will be lost.'
                 : 'Are you sure you want to exit course creation?'}
             </AlertDialogDescription>
@@ -237,7 +246,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               onClick={confirmExit}
               className="bg-destructive hover:bg-destructive/90"
             >
-              {hasUnsavedChanges ? 'Exit Without Saving' : 'Exit'}
+              {isDirty ? 'Exit Without Saving' : 'Exit'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

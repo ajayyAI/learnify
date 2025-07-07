@@ -6,6 +6,7 @@ import { CourseManagementService } from './services/course-management.service';
 import { CourseTransformationService } from './services/course-transformation.service';
 import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
+import { LessonContentUpdateService } from './services/lesson-content-update.service';
 import { LessonPublishingService } from './services/lesson-publishing.service';
 
 @Module({
@@ -17,6 +18,7 @@ import { LessonPublishingService } from './services/lesson-publishing.service';
     CourseUpdateService,
     CurriculumUpdateService,
     LessonPublishingService,
+    LessonContentUpdateService,
   ],
   controllers: [CoursesController],
   exports: [
@@ -26,6 +28,7 @@ import { LessonPublishingService } from './services/lesson-publishing.service';
     CourseUpdateService,
     CurriculumUpdateService,
     LessonPublishingService,
+    LessonContentUpdateService,
   ],
 })
 export class CoursesModule {}

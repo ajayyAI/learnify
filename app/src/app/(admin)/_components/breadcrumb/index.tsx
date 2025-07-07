@@ -12,7 +12,13 @@ import { ChevronRight } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import React from 'react';
 
-interface BreadcrumbItem {
+// Regex constants extracted for performance
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NUMBER_REGEX = /^[0-9]+$/;
+
+// Local breadcrumb item definition to avoid name clash with imported `BreadcrumbItem`
+interface NavBreadcrumbItem {
   label: string;
   href: string;
   isCurrentPage: boolean;
@@ -58,9 +64,9 @@ export function BreadcrumbNav() {
   );
 }
 
-function generateBreadcrumbs(pathname: string): BreadcrumbItem[] {
+function generateBreadcrumbs(pathname: string): NavBreadcrumbItem[] {
   const segments = pathname.split('/').filter(Boolean);
-  const breadcrumbs: BreadcrumbItem[] = [];
+  const breadcrumbs: NavBreadcrumbItem[] = [];
 
   // Handle the root dashboard case
   if (pathname === '/dashboard') {
@@ -137,15 +143,11 @@ function formatSegmentLabel(segment: string): string {
   }
 
   // Format dynamic segments (like IDs or slugs)
-  if (
-    segment.match(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    )
-  ) {
+  if (UUID_REGEX.test(segment)) {
     return 'Details';
   }
 
-  if (segment.match(/^[0-9]+$/)) {
+  if (NUMBER_REGEX.test(segment)) {
     return 'Details';
   }
 

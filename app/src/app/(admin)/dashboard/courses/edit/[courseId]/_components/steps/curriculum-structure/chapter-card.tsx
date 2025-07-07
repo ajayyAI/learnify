@@ -29,6 +29,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
+import type React from 'react';
 import { createPortal } from 'react-dom';
 import AddLessonForm, { type AddLessonFormValues } from './add-lesson-form';
 import LessonItemContainer from './lesson-item-container';
@@ -37,7 +38,7 @@ interface ChapterCardProps {
   chapter: Chapter;
   chapterIndex: number;
   isExpanded: boolean;
-  lessons: any[]; // from useFieldArray
+  lessons: Lesson[]; // from useFieldArray
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -62,7 +63,7 @@ const ChapterCard: React.FC<ChapterCardProps> = ({
 }) => {
   const [isAddingLesson, setIsAddingLesson] = useState(false);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
-  const [draggedLesson, setDraggedLesson] = useState<any | null>(null);
+  const [draggedLesson, setDraggedLesson] = useState<Lesson | null>(null);
 
   const {
     attributes,

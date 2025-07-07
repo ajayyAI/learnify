@@ -137,6 +137,7 @@ interface LessonPublishingItemProps {
   isProcessing: boolean;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 function LessonPublishingItem({
   lesson,
   onPublish,
@@ -226,9 +227,11 @@ function LessonPublishingItem({
         {!canPublishLesson(lesson) && !isPublished && (
           <div className="text-muted-foreground text-xs">
             {lesson.contentType === ContentType.VIDEO &&
+            // biome-ignore lint/suspicious/noExplicitAny: <explanation>
             !(lesson.content as any)?.mediaAssetId
               ? 'No media content'
               : lesson.contentType === ContentType.VIDEO &&
+                  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
                   (lesson.content as any)?.status !== AssetStatus.READY
                 ? 'Media processing'
                 : 'Content not ready'}

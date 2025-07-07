@@ -42,7 +42,7 @@ const InstructorSection: React.FC = () => {
         className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
       >
         <div className="space-y-4">
-          {[...Array(2)].map((_, i) => (
+          {[...new Array(2)].map((_, i) => (
             <div
               key={i}
               className="h-16 w-full animate-pulse rounded-xl bg-muted/50"
@@ -135,6 +135,7 @@ const InstructorSection: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-4">
+          {/* biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation> */}
           {instructorList.map((entry) => {
             const {
               name = '',
@@ -142,7 +143,7 @@ const InstructorSection: React.FC = () => {
               headline = '',
               bio = '',
             } = entry.instructor;
-            const { status, acceptedAt } = entry;
+            const { status } = entry;
 
             const missingFields: string[] = [];
             if (!headline) missingFields.push('headline');

@@ -2,8 +2,7 @@ import type { CourseFormData } from '@/hooks/course-form/schema';
 import type { CourseResponse } from '@/types/course-form';
 
 /**
- * Transforms server course response to client form data format
- * This handles the mapping between API response structure and form schema
+ * Simple transformation from server course response to client form data format
  */
 export function transformCourseResponseToFormData(
   courseResponse: CourseResponse
@@ -16,10 +15,10 @@ export function transformCourseResponseToFormData(
       description: courseResponse.description || '',
       level: courseResponse.level,
       language: courseResponse.language,
-      category: courseResponse.category.id,
+      category: courseResponse.category?.id || '',
       tags: [],
       learningObjectives:
-        courseResponse.learningObjectives.length > 0
+        courseResponse.learningObjectives?.length > 0
           ? courseResponse.learningObjectives
           : ['', '', ''],
       prerequisites: courseResponse.prerequisites || [],
@@ -39,7 +38,8 @@ export function transformCourseResponseToFormData(
         ? new Date(courseResponse.salePriceEndDate).toTimeString().slice(0, 5)
         : undefined,
       estimatedDuration:
-        Math.ceil(courseResponse.statistics.durationSeconds / 3600) || 1,
+        Math.ceil((courseResponse.statistics?.durationSeconds || 0) / 3600) ||
+        1,
       durationUnit: 'hours' as const,
     },
     curriculum: {
@@ -121,26 +121,7 @@ export function transformCourseResponseToFormData(
 }
 
 /**
- * Validates that the transformed data matches the form schema expectations
- */
-export function validateTransformedData(data: CourseFormData): boolean {
-  try {
-    // Basic validation checks
-    return (
-      data.courseInfo.title.length > 0 &&
-      data.courseInfo.slug.length > 0 &&
-      data.curriculum.chapters.length >= 0 &&
-      data.instructor.instructors.length >= 0 &&
-      typeof data.pricing.basePrice === 'number'
-    );
-  } catch (error) {
-    console.error('Data validation failed:', error);
-    return false;
-  }
-}
-
-/**
- * Safely transforms course response with error handling
+ * Safe transformation with basic error handling
  */
 export function safeTransformCourseResponse(
   courseResponse: CourseResponse | null | undefined
@@ -150,18 +131,8 @@ export function safeTransformCourseResponse(
   }
 
   try {
-    const transformed = transformCourseResponseToFormData(courseResponse);
-
-    if (validateTransformedData(transformed)) {
-      return transformed;
-    } else {
-      // biome-ignore lint/suspicious/noConsole: <explanation>
-      console.error('Transformed data failed validation');
-      return null;
-    }
-  } catch (error) {
-    // biome-ignore lint/suspicious/noConsole: <explanation>
-    console.error('Course transformation failed:', error);
+    return transformCourseResponseToFormData(courseResponse);
+  } catch (_error) {
     return null;
   }
 }

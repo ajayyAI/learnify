@@ -121,7 +121,7 @@ const CourseTagsInput: React.FC = () => {
             !tagInput &&
             currentTags.length > 0
           ) {
-            removeTag(currentTags[currentTags.length - 1]);
+            removeTag(currentTags.at(-1) || '');
           }
         };
 

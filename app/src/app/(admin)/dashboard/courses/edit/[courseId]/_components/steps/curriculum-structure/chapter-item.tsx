@@ -34,6 +34,7 @@ const ChapterItem: React.FC<ChapterItemProps> = ({
   } = useFieldArray({
     control: form.control,
     name: `curriculum.chapters.${chapterIndex}.lessons`,
+    keyName: 'formId',
   });
 
   const chapterData = form.watch(`curriculum.chapters.${chapterIndex}`);

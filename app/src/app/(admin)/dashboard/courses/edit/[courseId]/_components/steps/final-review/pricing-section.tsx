@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import type { PricingData } from '@/types/course-form';
 import { DollarSign, Edit } from 'lucide-react';
 import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
@@ -14,7 +15,7 @@ const PricingSection: React.FC = () => {
     navigateToStep('pricing-access');
   };
 
-  const formatPrice = (pricing: any) => {
+  const formatPrice = (pricing: PricingData) => {
     if (!pricing || pricing.isFree) return 'Free';
 
     const currencySymbols: Record<string, string> = {

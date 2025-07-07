@@ -7,8 +7,6 @@ interface EditCourseLayoutProps {
   }>;
 }
 
-export default async function EditCourseLayout({
-  children,
-}: EditCourseLayoutProps) {
+export default function EditCourseLayout({ children }: EditCourseLayoutProps) {
   return <>{children}</>;
 }

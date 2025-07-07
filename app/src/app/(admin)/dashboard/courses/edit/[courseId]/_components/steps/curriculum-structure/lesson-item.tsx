@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Edit2, Eye, FileText, GripVertical, Play, Trash2 } from 'lucide-react';
+import type React from 'react';
 
 interface LessonItemProps {
   lesson: Lesson;

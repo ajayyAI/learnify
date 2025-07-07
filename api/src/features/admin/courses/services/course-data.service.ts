@@ -53,7 +53,19 @@ export class CourseDataService {
         chapters: {
           include: {
             lessons: {
-              include: {
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                contentType: true,
+                displayOrder: true,
+                isFreePreview: true,
+                status: true,
+                durationSeconds: true,
+                content: true,
+                createdAt: true,
+                updatedAt: true,
+                publishedAt: true,
                 mediaAsset: {
                   select: {
                     id: true,

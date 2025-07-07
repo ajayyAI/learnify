@@ -167,6 +167,7 @@ export interface WizardStep {
 
 // Context types
 export interface CourseFormContextValue extends CourseFormState {
+  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
   form: any; // Will be typed properly when integrating with react-hook-form
   courseId: string;
   steps: WizardStep[];
@@ -215,6 +216,7 @@ export interface LessonResponse {
   displayOrder: number;
   isFreePreview: boolean;
   status: PublishStatus;
+  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
   content?: Record<string, any>;
   durationFormatted?: string;
   mediaAsset?: VideoAssetReference;

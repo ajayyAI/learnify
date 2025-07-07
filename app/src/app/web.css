@@ -191,6 +191,7 @@
   border-radius: 3px;
 }
 
+/* biome-ignore lint/nursery/noUnknownPseudoClass: Vendor-prefixed pseudo-class */
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground) / 0.5);
 }

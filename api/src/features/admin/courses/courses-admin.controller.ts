@@ -27,11 +27,13 @@ import {
   CoursePricingUpdateDto,
   CreateCourseDto,
   CurriculumUpdateDto,
+  LessonDocumentContentBatchUpdateDto,
 } from './dto';
 import { CourseDataService } from './services/course-data.service';
 import { CourseManagementService } from './services/course-management.service';
 import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
+import { LessonContentUpdateService } from './services/lesson-content-update.service';
 import { LessonPublishingService } from './services/lesson-publishing.service';
 
 @ApiTags('Admin - Courses')
@@ -45,6 +47,7 @@ export class CoursesController {
     private readonly courseUpdateService: CourseUpdateService,
     private readonly curriculumUpdateService: CurriculumUpdateService,
     private readonly lessonPublishingService: LessonPublishingService,
+    private readonly lessonContentUpdateService: LessonContentUpdateService,
   ) {}
 
   @Post()
@@ -390,6 +393,26 @@ export class CoursesController {
       }
       throw new BadRequestException('Failed to unpublish lesson');
     }
+  }
+
+  @Patch(':courseId/lessons/content')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Batch update lesson document content (Admin only)',
+    description:
+      'Save rich-text bodies for multiple DOCUMENT lessons in one call',
+  })
+  @ApiParam({ name: 'courseId', description: 'Course ID', type: 'string' })
+  @ApiBody({ type: LessonDocumentContentBatchUpdateDto })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Content saved' })
+  async updateLessonContentBatch(
+    @Param('courseId') courseId: string,
+    @Body() dto: LessonDocumentContentBatchUpdateDto,
+  ) {
+    return await this.lessonContentUpdateService.updateMultipleLessonDocumentContents(
+      courseId,
+      { lessons: dto.lessons },
+    );
   }
 
   @Delete(':id')

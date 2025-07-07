@@ -11,6 +11,7 @@ import {
   Play,
   Users,
 } from 'lucide-react';
+import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
 import FormSection from '../../shared/form-section';
 

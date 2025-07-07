@@ -11,7 +11,7 @@ interface CourseEditPageProps {
   params: Promise<{ courseId: string }>;
 }
 
-export async function generateMetadata(): Promise<Metadata> {
+export function generateMetadata(): Metadata {
   return {
     title: 'Edit Course - Course Management',
     description: 'Edit course information and content',

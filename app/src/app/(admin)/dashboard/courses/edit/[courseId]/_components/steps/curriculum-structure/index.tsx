@@ -38,6 +38,7 @@ const CurriculumStep: React.FC = () => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draggedItem, setDraggedItem] = useState<{
     type: 'chapter' | 'lesson';
+    // biome-ignore lint/suspicious/noExplicitAny: <explanation>
     item: any;
     sourceIndex?: number;
     sourceChapterIndex?: number;
@@ -51,6 +52,7 @@ const CurriculumStep: React.FC = () => {
   } = useFieldArray({
     control: form.control,
     name: 'curriculum.chapters',
+    keyName: 'formId',
   });
 
   // Optimized sensors for better drag experience

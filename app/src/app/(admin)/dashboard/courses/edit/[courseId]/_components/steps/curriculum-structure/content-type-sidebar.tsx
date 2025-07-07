@@ -10,7 +10,6 @@ import {
   Move,
   Play,
   Save,
-  Trash2,
 } from 'lucide-react';
 
 const ContentTypeSidebar = () => {
@@ -41,12 +40,6 @@ const ContentTypeSidebar = () => {
         'Interactive elements',
       ],
     },
-  ];
-
-  const bulkActions = [
-    { icon: Trash2, label: 'Delete Selected', action: 'delete' },
-    { icon: Move, label: 'Move to Chapter', action: 'move' },
-    { icon: Eye, label: 'Toggle Preview', action: 'preview' },
   ];
 
   return (

@@ -1,29 +1,33 @@
 'use client';
 
 import { RichTextEditor } from '@/components/global/rich-text-editor';
+import { MuxVideoUploader } from '@/components/global/video-upload/mux-video-uploader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import type {
   Chapter,
   Lesson,
   LessonResource,
 } from '@/hooks/course-form/schema';
-import { ContentType } from '@/types';
-import { File as FileIcon, Plus, Trash2, Unlock, Video, X } from 'lucide-react';
+import { AssetStatus, ContentType } from '@/types';
+import { File as FileIcon, Plus, Video, X } from 'lucide-react';
 import React, { useState } from 'react';
 import FormSection from '../../shared/form-section';
+import { ResourceItem } from './resource-item';
 
 interface LessonContentUploadProps {
   selectedChapter: Chapter | null;
   selectedLesson: Lesson | null;
-  uploadProgress: Record<string, number>;
   onClearSelection: () => void;
-  onLessonContentUpdate: (lessonId: string, content: Lesson['content']) => void;
+  onLessonContentUpdate: (
+    lessonId: string,
+    content: Lesson['content'] | undefined
+  ) => void;
   onLessonResourcesUpdate: (
     lessonId: string,
     resources: LessonResource[]
   ) => void;
+  onVideoUploadComplete?: (lessonId: string, assetId: string) => void;
 }
 
 export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
@@ -31,6 +35,7 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
   onClearSelection,
   onLessonContentUpdate,
   onLessonResourcesUpdate,
+  onVideoUploadComplete,
 }) => {
   const [resources, setResources] = useState<LessonResource[]>(
     selectedLesson?.resources || []
@@ -41,9 +46,9 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
     if (selectedLesson) {
       setResources(selectedLesson.resources || []);
     }
-  }, [selectedLesson?.id]);
+  }, [selectedLesson]);
 
-  const handleContentUpdate = (content: Lesson['content']) => {
+  const handleContentUpdate = (content: Lesson['content'] | undefined) => {
     if (selectedLesson?.id) {
       onLessonContentUpdate(selectedLesson.id, content);
     }
@@ -80,6 +85,42 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
     handleResourcesUpdate(updatedResources);
   };
 
+  // Handle successful video upload
+  const handleVideoUploadSuccess = (data: {
+    assetId: string;
+    uploadId?: string;
+    fileName: string;
+    fileSize: number;
+  }) => {
+    if (!selectedLesson?.id) return;
+
+    // Update the lesson content with video asset information
+    handleContentUpdate({
+      contentType: ContentType.VIDEO,
+      mediaAssetId: data.assetId,
+      processingStatus: AssetStatus.PROCESSING, // will be updated to READY by webhook later
+      // Duration and other metadata will be set by webhooks
+    });
+
+    // Notify parent component
+    if (selectedLesson.id) {
+      onVideoUploadComplete?.(selectedLesson.id, data.assetId);
+    }
+  };
+
+  const handleVideoUploadError = (_error: Error) => {
+    // Error handling is now managed by Mux uploader natively
+  };
+
+  const handleVideoUploadProgress = (_progress: { percentage: number }) => {
+    // Progress tracking is now handled by Mux uploader natively
+  };
+
+  const handleVideoRemoved = () => {
+    // Clear lesson content for this lesson
+    handleContentUpdate(undefined);
+  };
+
   if (!selectedLesson) {
     return (
       <FormSection
@@ -96,8 +137,8 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
               <div>
                 <h3 className="font-medium text-foreground">Video Lessons</h3>
                 <p className="mt-1 text-muted-foreground text-sm">
-                  Manage video metadata and settings. Video uploads are handled
-                  separately.
+                  Upload videos directly to Mux with progress tracking and
+                  automatic processing.
                 </p>
               </div>
             </div>
@@ -122,6 +163,17 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
     );
   }
 
+  // Check if this lesson has an existing video
+  const existingVideo =
+    selectedLesson.content?.contentType === 'VIDEO' &&
+    selectedLesson.content.mediaAssetId
+      ? {
+          assetId: selectedLesson.content.mediaAssetId,
+          fileName: selectedLesson.title || 'Video content',
+          muxPlaybackId: selectedLesson.content.muxPlaybackId,
+        }
+      : undefined;
+
   return (
     <div className="space-y-6">
       {/* Lesson Content Upload */}
@@ -138,207 +190,88 @@ export const LessonContentUpload: React.FC<LessonContentUploadProps> = ({
               ) : (
                 <FileIcon size={12} className="mr-1" />
               )}
-              {selectedLesson.contentType === 'VIDEO' ? 'Video' : 'Article'}
+              {selectedLesson.contentType}
             </Badge>
-            {selectedLesson.isFreePreview && (
-              <Badge className="rounded-full bg-accent/10 px-3 py-1 text-accent backdrop-blur-sm">
-                <Unlock size={12} className="mr-1" />
-                Free Preview
-              </Badge>
-            )}
           </div>
-
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="sm"
             onClick={onClearSelection}
-            className="rounded-xl text-muted-foreground hover:text-foreground"
+            className="h-auto p-2"
           >
-            <X size={20} />
+            <X size={16} />
           </Button>
         </div>
 
-        {selectedLesson.contentType === 'DOCUMENT' ? (
-          // Rich Text Editor for document content
-          <div className="overflow-hidden rounded-xl border-2 bg-background/30 backdrop-blur-sm">
-            <div className="border-b bg-background/50 p-4">
-              <h4 className="mb-1 font-medium text-foreground">
-                Article Content
-              </h4>
-              <p className="text-muted-foreground text-sm">
-                Write your lesson content using the rich text editor below.
-              </p>
-            </div>
-            <div className="p-4">
-              <RichTextEditor
-                value={
-                  selectedLesson.content?.contentType === 'DOCUMENT'
-                    ? selectedLesson.content.body || ''
-                    : ''
-                }
-                onChange={(body) =>
-                  handleContentUpdate({
-                    contentType: ContentType.DOCUMENT,
-                    format: 'html',
-                    body,
-                    wordCount: body.replace(/<[^>]*>/g, '').split(/\s+/).length,
-                    estimatedReadTime: Math.ceil(
-                      body.replace(/<[^>]*>/g, '').split(/\s+/).length / 200
-                    ),
-                  })
-                }
-                mode="full"
-                placeholder="Start writing your lesson content..."
-              />
-            </div>
+        {/* Video Upload Section */}
+        {selectedLesson.contentType === 'VIDEO' && (
+          <div className="space-y-4">
+            <h4 className="font-medium text-foreground">Video Content</h4>
+            <MuxVideoUploader
+              lessonId={selectedLesson.id || ''}
+              onUploadSuccess={handleVideoUploadSuccess}
+              onUploadError={handleVideoUploadError}
+              onUploadProgress={handleVideoUploadProgress}
+              onRemoveExisting={handleVideoRemoved}
+              existingVideo={existingVideo}
+              className="w-full"
+            />
           </div>
-        ) : (
-          // Video lesson metadata
-          <div className="rounded-xl border-2 bg-background/30 p-6 text-center backdrop-blur-sm">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 backdrop-blur-sm">
-              <Video size={24} className="text-primary" />
-            </div>
-            <h3 className="mb-2 font-medium text-foreground text-lg">
-              Video Lesson
-            </h3>
-            <p className="mb-6 text-muted-foreground">
-              Video content and metadata will be managed through the asset
-              upload system. Configure lesson settings and add resources below.
-            </p>
+        )}
 
-            {selectedLesson.content?.contentType === 'VIDEO' &&
-              selectedLesson.content.mediaAssetId && (
-                <div className="mt-4 rounded-lg bg-background/50 p-3">
-                  <p className="text-foreground text-sm">
-                    <strong>Media Asset:</strong>{' '}
-                    {selectedLesson.content.mediaAssetId}
-                  </p>
-                  {selectedLesson.content.duration && (
-                    <p className="text-muted-foreground text-sm">
-                      Duration:{' '}
-                      {Math.floor(selectedLesson.content.duration / 60)}:
-                      {selectedLesson.content.duration % 60}
-                    </p>
-                  )}
-                </div>
-              )}
+        {/* Document Content Section */}
+        {selectedLesson.contentType === 'DOCUMENT' && (
+          <div className="space-y-4">
+            <h4 className="font-medium text-foreground">Document Content</h4>
+            <RichTextEditor
+              value={
+                selectedLesson.content?.contentType === 'DOCUMENT'
+                  ? selectedLesson.content.body || ''
+                  : ''
+              }
+              onChange={(content) => {
+                const updated = {
+                  contentType: ContentType.DOCUMENT,
+                  body: content,
+                  format: 'html',
+                } as const;
+                handleContentUpdate(updated);
+              }}
+              placeholder="Write your lesson content here..."
+            />
           </div>
         )}
       </FormSection>
 
-      {/* Lesson Resources Section */}
-      <details className="rounded-xl border-2 bg-card/30 backdrop-blur-sm">
-        <summary className="cursor-pointer p-4 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground">
-          <span className="inline-flex items-center gap-2">
-            Lesson Resources ({resources.length})
-          </span>
-          <span className="ml-2 text-xs opacity-60">Click to manage</span>
-        </summary>
+      {/* Lesson Resources */}
+      <FormSection
+        title="Additional Resources"
+        description="Add supplementary materials for this lesson"
+        className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
+      >
+        <div className="space-y-4">
+          {resources.map((resource, index) => (
+            <ResourceItem
+              key={index}
+              lessonId={selectedLesson?.id || ''}
+              resource={resource}
+              onChange={(updated) => updateResource(index, updated)}
+              onRemove={() => removeResource(index)}
+            />
+          ))}
 
-        <div className="border-border/50 border-t px-4 pb-4">
-          <p className="mb-4 text-muted-foreground text-sm">
-            Add supplementary materials like PDFs, worksheets, or external links
-            for this lesson.
-          </p>
-
-          <div className="space-y-3">
-            {resources.map((resource, index) => (
-              <div
-                key={index}
-                className="space-y-3 rounded-xl border bg-background/50 p-4"
-              >
-                {/* Resource Type Selection */}
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant={
-                      resource.type === 'INTERNAL' ? 'default' : 'outline'
-                    }
-                    size="sm"
-                    onClick={() => updateResource(index, { type: 'INTERNAL' })}
-                    className="flex-1"
-                  >
-                    <FileIcon size={14} className="mr-1" />
-                    File Upload
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={
-                      resource.type === 'EXTERNAL' ? 'default' : 'outline'
-                    }
-                    size="sm"
-                    onClick={() => updateResource(index, { type: 'EXTERNAL' })}
-                    className="flex-1"
-                  >
-                    <FileIcon size={14} className="mr-1" />
-                    External Link
-                  </Button>
-                </div>
-
-                {/* Resource Title */}
-                <Input
-                  placeholder="Resource title (e.g., 'Additional Reading', 'Practice Worksheet')"
-                  value={resource.title}
-                  onChange={(e) =>
-                    updateResource(index, { title: e.target.value })
-                  }
-                  className="border-0 bg-transparent px-0 font-medium"
-                />
-
-                {/* Resource Content */}
-                {resource.type === 'INTERNAL' ? (
-                  <div className="rounded-lg border-2 border-dashed bg-background/30 p-4 text-center">
-                    <p className="text-muted-foreground text-sm">
-                      File uploads will be handled through the asset management
-                      system. Asset ID will be stored here when uploaded.
-                    </p>
-                    {resource.assetId && (
-                      <p className="mt-2 text-foreground text-sm">
-                        <strong>Asset ID:</strong> {resource.assetId}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <Input
-                    type="url"
-                    placeholder="https://example.com/resource"
-                    value={resource.externalUrl || ''}
-                    onChange={(e) =>
-                      updateResource(index, { externalUrl: e.target.value })
-                    }
-                    className="rounded-xl border border-border"
-                  />
-                )}
-
-                {/* Remove Resource Button */}
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeResource(index)}
-                    className="text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 size={14} className="mr-1" />
-                    Remove
-                  </Button>
-                </div>
-              </div>
-            ))}
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={addResource}
-              className="w-full rounded-xl border-dashed"
-            >
-              <Plus size={16} className="mr-2" />
-              Add Resource
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={addResource}
+            className="w-full rounded-xl"
+          >
+            <Plus size={16} className="mr-2" />
+            Add Resource
+          </Button>
         </div>
-      </details>
+      </FormSection>
     </div>
   );
 };

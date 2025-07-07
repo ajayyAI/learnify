@@ -1,9 +1,9 @@
 import type { CourseFormData } from '@/hooks/course-form/schema';
 import { type ReactNode, createContext, useContext } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import type { CourseFormState, WizardStep } from './types';
 
-export const WIZARD_STEPS: WizardStep[] = [
+// Wizard steps configuration
+export const WIZARD_STEPS = [
   {
     id: 1,
     key: 'course-info',
@@ -52,9 +52,22 @@ export const WIZARD_STEPS: WizardStep[] = [
     path: '?step=final-review',
     icon: 'CheckCircle',
   },
-];
+] as const;
 
-const CourseFormContext = createContext<CourseFormState | null>(null);
+export type WizardStep = (typeof WIZARD_STEPS)[number];
+
+interface SimpleCourseFormState {
+  form: UseFormReturn<CourseFormData>;
+  courseId: string;
+  currentStep: string;
+  steps: typeof WIZARD_STEPS;
+  isSaving: boolean;
+  isDirty: boolean;
+  error: string | null;
+  navigateToStep: (stepKey: string) => void;
+}
+
+const CourseFormContext = createContext<SimpleCourseFormState | null>(null);
 
 export const useCourseForm = () => {
   const context = useContext(CourseFormContext);
@@ -69,16 +82,9 @@ export const CourseFormProvider = ({
   form,
   courseId,
   currentStep,
-  steps = WIZARD_STEPS,
-  isLoading = false,
   isSaving = false,
-  hasUnsavedChanges = false,
-  isFormLoaded = false,
+  isDirty = false,
   error = null,
-  setError = () => {
-    /* do nothing */
-  },
-  validateCurrentStep = async () => true,
   navigateToStep = () => {
     /* do nothing */
   },
@@ -87,14 +93,9 @@ export const CourseFormProvider = ({
   form: UseFormReturn<CourseFormData>;
   courseId: string;
   currentStep: string;
-  steps?: WizardStep[];
-  isLoading?: boolean;
   isSaving?: boolean;
-  hasUnsavedChanges?: boolean;
-  isFormLoaded?: boolean;
+  isDirty?: boolean;
   error?: string | null;
-  setError?: (error: string | null) => void;
-  validateCurrentStep?: () => Promise<boolean>;
   navigateToStep?: (stepKey: string) => void;
 }) => {
   return (
@@ -103,14 +104,10 @@ export const CourseFormProvider = ({
         form,
         courseId,
         currentStep,
-        steps,
-        isLoading,
+        steps: WIZARD_STEPS,
         isSaving,
-        hasUnsavedChanges,
-        isFormLoaded,
+        isDirty,
         error,
-        setError,
-        validateCurrentStep,
         navigateToStep,
       }}
     >

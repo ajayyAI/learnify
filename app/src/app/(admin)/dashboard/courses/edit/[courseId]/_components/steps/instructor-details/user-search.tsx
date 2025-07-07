@@ -7,7 +7,7 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { useUserSearch } from '@/hooks/user-search';
 import type { User } from '@/types';
 import { Loader2, Search, UserPlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { SEARCH_DEBOUNCE_MS, SEARCH_MIN_LENGTH } from './constants';
 import type { UserSearchProps } from './types';
 
@@ -17,29 +17,51 @@ export function UserSearch({ onSelectUser, existingIds }: UserSearchProps) {
   const [isOpen, setIsOpen] = useState(false);
   const debouncedQuery = useDebounce(query, SEARCH_DEBOUNCE_MS);
 
+  // Helper to compare user arrays by id to avoid unnecessary state updates
+  const areUsersEqual = useCallback((a: User[], b: User[]) => {
+    if (a.length !== b.length) return false;
+    return a.every((user, idx) => user.id === b[idx]?.id);
+  }, []);
+
   const {
     data: fetchedUsers = [],
     isFetching: isLoading,
     isError,
   } = useUserSearch(debouncedQuery);
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   useEffect(() => {
     if (debouncedQuery.length < SEARCH_MIN_LENGTH) {
-      setResults([]);
-      setIsOpen(false);
+      if (results.length) setResults([]);
+      if (isOpen) setIsOpen(false);
       return;
     }
 
     if (isError) {
       toast.error('Failed to search for users.');
-      setIsOpen(false);
+      if (isOpen) setIsOpen(false);
       return;
     }
 
     const filtered = fetchedUsers.filter((u) => !existingIds.includes(u.id));
-    setResults(filtered);
-    setIsOpen(true);
-  }, [debouncedQuery, existingIds, fetchedUsers, isError]);
+
+    // Only update results if they have actually changed to avoid render loops
+    if (!areUsersEqual(filtered, results)) {
+      setResults(filtered);
+    }
+
+    if (!isOpen) {
+      setIsOpen(true);
+    }
+  }, [
+    debouncedQuery,
+    existingIds,
+    fetchedUsers,
+    isError,
+    results,
+    isOpen,
+    areUsersEqual,
+  ]);
 
   const handleSelectUser = (user: User) => {
     onSelectUser(user);
@@ -74,6 +96,7 @@ export function UserSearch({ onSelectUser, existingIds }: UserSearchProps) {
             <div className="p-1">
               {results.map((user) => (
                 <button
+                  type="button"
                   key={user.id}
                   onClick={() => handleSelectUser(user)}
                   className="flex w-full items-center gap-3 rounded-sm p-3 text-left hover:bg-muted/50 focus:bg-muted/50 focus:outline-none"

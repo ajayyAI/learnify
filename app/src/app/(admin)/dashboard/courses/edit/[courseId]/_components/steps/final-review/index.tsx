@@ -15,7 +15,7 @@ const FinalReviewStep: React.FC = () => {
   const formData = form.getValues();
 
   // Validation helper
-  const validationErrors = [];
+  const validationErrors: string[] = [];
   if (formData.curriculum.chapters.length === 0)
     validationErrors.push('Course has no content');
 

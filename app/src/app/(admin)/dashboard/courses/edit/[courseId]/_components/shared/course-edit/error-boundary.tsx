@@ -109,9 +109,9 @@ export class CourseEditErrorBoundary extends Component<
                       Try Again
                     </Button>
                     <Button
-                      onClick={() =>
-                        (window.location.href = '/dashboard/courses')
-                      }
+                      onClick={() => {
+                        window.location.href = '/dashboard/courses';
+                      }}
                       variant="outline"
                       size="sm"
                     >

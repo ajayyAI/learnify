@@ -1,198 +1,244 @@
 'use client';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import type { Chapter, Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
-import {
-  BookOpen,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  File as FileIcon,
-  Loader2,
-  Unlock,
-  Video,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, Play } from 'lucide-react';
 import type React from 'react';
-import FormSection from '../../shared/form-section';
 
 interface CourseStructureSidebarProps {
   chapters: Chapter[];
   expandedChapters: Set<string>;
   selectedLesson: Lesson | null;
-  uploadProgress: Record<string, number>;
   onToggleChapter: (chapterId: string) => void;
   onSelectLesson: (chapter: Chapter, lesson: Lesson) => void;
 }
-
-// Helper to format file size
-const formatFileSize = (bytes: number) => {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-};
 
 export const CourseStructureSidebar: React.FC<CourseStructureSidebarProps> = ({
   chapters,
   expandedChapters,
   selectedLesson,
-  uploadProgress,
   onToggleChapter,
   onSelectLesson,
 }) => {
-  // Get all video lessons for progress calculation
-  const allVideoLessons = chapters.flatMap((chapter) =>
-    chapter.lessons.filter((lesson) => lesson.contentType === 'VIDEO')
+  // Calculate overall progress stats
+  const totalLessons = chapters.reduce(
+    (total, chapter) => total + chapter.lessons.length,
+    0
   );
+  const lessonsWithContent = chapters.reduce((total, chapter) => {
+    return (
+      total +
+      chapter.lessons.filter((lesson) => {
+        if (!lesson.content) return false;
 
-  // Calculate upload progress
-  const getTotalUploadedContent = () => {
-    const total = allVideoLessons.length;
-    const uploaded = allVideoLessons.filter((lesson) => {
-      const lessonId = lesson.id || `lesson-${allVideoLessons.indexOf(lesson)}`;
-      return uploadProgress[lessonId] !== undefined;
-    }).length;
-    return { total, uploaded };
-  };
+        if (lesson.contentType === 'VIDEO') {
+          return (
+            lesson.content.contentType === 'VIDEO' &&
+            lesson.content.mediaAssetId &&
+            lesson.content.processingStatus === 'READY'
+          );
+        }
 
-  const getUploadProgress = () => {
-    const { total, uploaded } = getTotalUploadedContent();
-    return total > 0 ? Math.round((uploaded / total) * 100) : 0;
-  };
+        if (lesson.contentType === 'DOCUMENT') {
+          return (
+            lesson.content.contentType === 'DOCUMENT' &&
+            lesson.content.body?.trim()
+          );
+        }
+
+        return false;
+      }).length
+    );
+  }, 0);
+  const overallProgress =
+    totalLessons > 0 ? (lessonsWithContent / totalLessons) * 100 : 0;
 
   return (
-    <FormSection
-      title="Course Structure"
-      description="Select a lesson to upload content"
-      icon={<BookOpen size={20} />}
-      className="sticky top-20 rounded-xl border-2 bg-card/50 backdrop-blur-sm"
-    >
-      {/* Upload Progress */}
-      <div className="rounded-xl border-2 bg-background/30 p-4 backdrop-blur-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-sm">Upload Progress</span>
-          <span className="font-medium text-foreground text-sm">
-            {getUploadProgress()}%
-          </span>
-        </div>
-        <Progress value={getUploadProgress()} className="mt-2" />
-        <div className="mt-1 text-muted-foreground text-xs">
-          {getTotalUploadedContent().uploaded} of{' '}
-          {getTotalUploadedContent().total} video lessons uploaded
+    <div className="space-y-6">
+      {/* Course Structure Header */}
+      <div className="rounded-xl border-2 bg-card/50 p-4 backdrop-blur-sm">
+        <h3 className="mb-3 font-semibold text-foreground">Course Structure</h3>
+
+        {/* Overall Progress */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Content Progress</span>
+            <span className="font-medium text-foreground">
+              {lessonsWithContent}/{totalLessons} lessons
+            </span>
+          </div>
+          <Progress value={overallProgress} className="h-2" />
+          <p className="text-muted-foreground text-xs">
+            {Math.round(overallProgress)}% of lessons have content
+          </p>
         </div>
       </div>
 
       {/* Chapters List */}
-      <div className="space-y-3">
-        {chapters.map((chapter, chapterIndex) => {
-          const chapterId = chapter.id || `chapter-${chapterIndex}`;
-          return (
-            <div
-              key={chapterId}
-              className="overflow-hidden rounded-xl border-2 bg-background/30 backdrop-blur-sm"
+      <div className="space-y-4">
+        {chapters.map((chapter, chapterIndex) => (
+          <div
+            key={chapter.id || chapterIndex}
+            className="rounded-xl border-2 bg-card/30 backdrop-blur-sm"
+          >
+            {/* Chapter Header */}
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() =>
+                onToggleChapter(chapter.id || `chapter-${chapterIndex}`)
+              }
+              className="h-auto w-full justify-between rounded-xl p-4"
             >
-              <button
-                type="button"
-                onClick={() => onToggleChapter(chapterId)}
-                className="flex w-full items-center justify-between p-3 transition-all duration-200 hover:bg-background/50"
-              >
-                <span className="font-medium text-foreground">
-                  {chapter.title}
-                </span>
-                {expandedChapters.has(chapterId) ? (
+              <div className="flex items-center space-x-3">
+                {expandedChapters.has(
+                  chapter.id || `chapter-${chapterIndex}`
+                ) ? (
                   <ChevronDown size={16} className="text-muted-foreground" />
                 ) : (
                   <ChevronRight size={16} className="text-muted-foreground" />
                 )}
-              </button>
-
-              {expandedChapters.has(chapterId) && (
-                <div className="divide-y divide-border/50">
-                  {chapter.lessons.map((lesson, lessonIndex) => {
-                    const lessonId =
-                      lesson.id || `lesson-${chapterIndex}-${lessonIndex}`;
-                    const isSelected = selectedLesson?.id === lesson.id;
-                    const isUploaded = uploadProgress[lessonId] !== undefined;
-                    const isUploading = uploadProgress[lessonId] !== undefined;
-
-                    return (
-                      <button
-                        key={lessonId}
-                        type="button"
-                        onClick={() => onSelectLesson(chapter, lesson)}
-                        className={cn(
-                          'flex w-full items-start p-3 transition-all duration-200 hover:bg-background/50',
-                          isSelected && 'bg-primary/10 hover:bg-primary/15'
-                        )}
-                      >
-                        <div className="mt-1 mr-3">
-                          {isUploaded ? (
-                            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary">
-                              <Check
-                                size={12}
-                                className="text-primary-foreground"
-                              />
-                            </div>
-                          ) : isUploading ? (
-                            <div className="flex h-5 w-5 items-center justify-center">
-                              <Loader2
-                                size={12}
-                                className="animate-spin text-primary"
-                              />
-                            </div>
-                          ) : (
-                            <div className="flex h-5 w-5 items-center justify-center rounded border border-border">
-                              {lesson.contentType === 'VIDEO' ? (
-                                <Video
-                                  size={12}
-                                  className="text-muted-foreground"
-                                />
-                              ) : (
-                                <FileIcon
-                                  size={12}
-                                  className="text-muted-foreground"
-                                />
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 text-left">
-                          <div className="font-medium text-foreground text-sm">
-                            {lesson.title}
-                          </div>
-                          <div className="mt-1 text-muted-foreground text-xs">
-                            {lesson.contentType === 'VIDEO'
-                              ? 'Video'
-                              : 'Article'}
-                            {lesson.duration && ` • ${lesson.duration}`}
-                          </div>
-                          {lesson.isFreePreview && (
-                            <Badge variant="secondary" className="mt-1 text-xs">
-                              <Unlock size={10} className="mr-1" />
-                              Free Preview
-                            </Badge>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
+                <div className="text-left">
+                  <h4 className="font-medium text-foreground">
+                    {chapter.title}
+                  </h4>
+                  <p className="text-muted-foreground text-xs">
+                    {chapter.lessons.length} lesson
+                    {chapter.lessons.length !== 1 ? 's' : ''}
+                  </p>
                 </div>
-              )}
-            </div>
-          );
-        })}
+              </div>
+              <Badge variant="secondary" className="text-xs">
+                {chapterIndex + 1}
+              </Badge>
+            </Button>
 
-        {chapters.length === 0 && (
-          <div className="rounded-xl border-2 border-dashed bg-background/20 p-4 text-center backdrop-blur-sm">
-            <p className="text-muted-foreground text-sm">
-              No chapters found. Add some in the 'Curriculum' step.
-            </p>
+            {/* Lessons List */}
+            {expandedChapters.has(chapter.id || `chapter-${chapterIndex}`) && (
+              <div className="border-t bg-background/20 p-2">
+                {/* biome-ignore  lint/complexity/noExcessiveCognitiveComplexity: <explanation> */}
+                {chapter.lessons.map((lesson, lessonIndex) => {
+                  const isSelected = selectedLesson?.id === lesson.id;
+
+                  // Determine lesson status
+                  let lessonStatus: 'ready' | 'processing' | 'empty' = 'empty';
+                  let statusColor = 'text-muted-foreground';
+
+                  if (lesson.content) {
+                    if (lesson.contentType === 'VIDEO') {
+                      if (
+                        lesson.content.contentType === 'VIDEO' &&
+                        lesson.content.mediaAssetId
+                      ) {
+                        if (lesson.content.processingStatus === 'READY') {
+                          lessonStatus = 'ready';
+                          statusColor = 'text-green-600';
+                        } else {
+                          lessonStatus = 'processing';
+                          statusColor = 'text-orange-600';
+                        }
+                      }
+                    } else if (
+                      lesson.contentType === 'DOCUMENT' &&
+                      lesson.content.contentType === 'DOCUMENT' &&
+                      lesson.content.body?.trim()
+                    ) {
+                      lessonStatus = 'ready';
+                      statusColor = 'text-green-600';
+                    }
+                  }
+
+                  return (
+                    <Button
+                      key={lesson.id || lessonIndex}
+                      type="button"
+                      variant="ghost"
+                      onClick={() => onSelectLesson(chapter, lesson)}
+                      className={cn(
+                        'mb-1 h-auto w-full justify-start rounded-lg p-3',
+                        isSelected
+                          ? 'border border-primary/20 bg-primary/10 text-primary'
+                          : 'hover:bg-background/50'
+                      )}
+                    >
+                      <div className="flex w-full items-center space-x-3">
+                        {/* Lesson Icon */}
+                        <div className="flex-shrink-0">
+                          {lesson.contentType === 'VIDEO' ? (
+                            <Play
+                              size={14}
+                              className={cn('transition-colors', statusColor)}
+                            />
+                          ) : (
+                            <FileText
+                              size={14}
+                              className={cn('transition-colors', statusColor)}
+                            />
+                          )}
+                        </div>
+
+                        {/* Lesson Info */}
+                        <div className="min-w-0 flex-1 text-left">
+                          <p
+                            className={cn(
+                              'truncate font-medium text-sm',
+                              isSelected ? 'text-primary' : 'text-foreground'
+                            )}
+                          >
+                            {lesson.title}
+                          </p>
+                          <div className="flex items-center space-x-2">
+                            <Badge
+                              variant={
+                                lessonStatus === 'ready'
+                                  ? 'default'
+                                  : lessonStatus === 'processing'
+                                    ? 'destructive'
+                                    : 'secondary'
+                              }
+                              className="text-xs"
+                            >
+                              {lessonStatus === 'ready'
+                                ? 'Ready'
+                                : lessonStatus === 'processing'
+                                  ? 'Processing'
+                                  : 'Empty'}
+                            </Badge>
+                            {lesson.isFreePreview && (
+                              <Badge variant="outline" className="text-xs">
+                                Free
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Lesson Number */}
+                        <div className="flex-shrink-0">
+                          <span className="text-muted-foreground text-xs">
+                            {lessonIndex + 1}
+                          </span>
+                        </div>
+                      </div>
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
+        ))}
       </div>
-    </FormSection>
+
+      {/* Empty State */}
+      {chapters.length === 0 && (
+        <div className="rounded-xl border-2 border-dashed bg-card/30 p-8 text-center backdrop-blur-sm">
+          <p className="text-muted-foreground">
+            No chapters found. Please add chapters in the curriculum step first.
+          </p>
+        </div>
+      )}
+    </div>
   );
 };

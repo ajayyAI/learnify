@@ -3,6 +3,7 @@
 import { AlertTriangle, CheckCircle, Info } from 'lucide-react';
 import type { ValidationStatusProps } from './types';
 
+// biome-ignore  lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 export function ValidationStatus({
   instructorCount,
   invalidCount,
