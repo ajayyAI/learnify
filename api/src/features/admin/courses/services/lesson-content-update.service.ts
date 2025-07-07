@@ -1,3 +1,4 @@
+import { getReadingMetrics } from '@/core/utils/reading-metrics.util';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
@@ -49,12 +50,17 @@ export class LessonContentUpdateService {
       // Update each lesson
       for (const lesson of lessons) {
         const payload = payloadMap.get(lesson.id) as (typeof input.lessons)[0];
+
+        const { wordCount, minutes: estimatedReadTime } = getReadingMetrics(
+          payload.body,
+        );
+
         const content = {
           contentType: 'DOCUMENT',
           body: payload.body,
           format: payload.format || 'html',
-          wordCount: payload.wordCount,
-          estimatedReadTime: payload.estimatedReadTime,
+          wordCount,
+          estimatedReadTime,
         };
 
         await tx.lesson.update({
