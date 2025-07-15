@@ -220,7 +220,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
                   </>
                 ) : (
                   <>
-                    <span className="hidden sm:inline">Next</span>
+                    <span className="hidden sm:inline">Save & Continue</span>
                     <ArrowRight size={16} className="sm:ml-2" />
                   </>
                 )}

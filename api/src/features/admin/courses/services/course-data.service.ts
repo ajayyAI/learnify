@@ -133,7 +133,7 @@ export class CourseDataService {
       throw new Error('Course not found');
     }
 
-    return this.transformationService.transformCourseToResponse(
+    return await this.transformationService.transformCourseToResponse(
       course as FullCourse,
     );
   }

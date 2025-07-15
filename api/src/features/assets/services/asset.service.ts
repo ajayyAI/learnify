@@ -250,6 +250,9 @@ export class AssetService {
         uploadUrl: uploadResult.uploadUrl,
         expiresAt: uploadResult.expiresAt,
       };
+    }, {
+      maxWait: 15000, // 15 seconds max wait for DB connection
+      timeout: 30000, // 30 seconds timeout for external API calls
     });
   }
 
@@ -323,6 +326,9 @@ export class AssetService {
         uploadUrl: uploadResult.uploadUrl,
         expiresAt: uploadResult.expiresAt,
       };
+    }, {
+      maxWait: 15000, // 15 seconds max wait for DB connection
+      timeout: 30000, // 30 seconds timeout for external API calls
     });
   }
 
@@ -401,6 +407,9 @@ export class AssetService {
         uploadUrl: uploadResult.url,
         expiresAt: uploadResult.expiresAt,
       };
+    }, {
+      maxWait: 10000, // 10 seconds max wait for DB connection
+      timeout: 20000, // 20 seconds timeout for R2 operations
     });
   }
 

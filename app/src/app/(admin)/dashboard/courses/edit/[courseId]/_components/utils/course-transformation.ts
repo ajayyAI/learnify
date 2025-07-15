@@ -48,6 +48,7 @@ export function transformCourseResponseToFormData(
         title: chapter.title,
         description: chapter.description || '',
         order: chapter.displayOrder,
+        // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
         lessons: chapter.lessons.map((lesson) => ({
           id: lesson.id,
           title: lesson.title,
@@ -63,12 +64,19 @@ export function transformCourseResponseToFormData(
                   contentType: 'VIDEO',
                   mediaAssetId: lesson.mediaAsset?.id,
                   processingStatus: lesson.mediaAsset?.status,
+                  videoPlaybackData: lesson.videoPlaybackData,
                 }
               : lesson.contentType === 'DOCUMENT'
                 ? {
                     contentType: 'DOCUMENT',
-                    body: lesson.content?.body ?? '',
-                    format: lesson.content?.format ?? 'html',
+                    body:
+                      lesson.content?.contentType === 'DOCUMENT'
+                        ? (lesson.content.body ?? '')
+                        : '',
+                    format:
+                      lesson.content?.contentType === 'DOCUMENT'
+                        ? (lesson.content.format ?? 'html')
+                        : 'html',
                   }
                 : undefined,
           resources: lesson.resources.map((resource) => ({

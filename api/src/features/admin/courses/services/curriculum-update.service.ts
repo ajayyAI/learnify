@@ -1,6 +1,6 @@
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { PublishStatus } from '@prisma/client';
+import { Prisma, PublishStatus } from '@prisma/client';
 import { FullCourse } from '../course.types';
 import { CurriculumUpdateDto } from '../dto';
 import { CourseTransformationService } from './course-transformation.service';
@@ -106,16 +106,40 @@ export class CurriculumUpdateService {
           if (lessonInput.id && existingLessonMap.has(lessonInput.id)) {
             // Update selective lesson fields.
             const lessonId = lessonInput.id;
+            const existingLesson = existingLessonMap.get(lessonId);
+
+            // Prepare update data
+            const updateData: Prisma.LessonUncheckedUpdateInput = {
+              title: lessonInput.title.trim(),
+              description: lessonInput.description?.trim() ?? null,
+              contentType: lessonInput.contentType,
+              isFreePreview: lessonInput.isFreePreview,
+              displayOrder: lessonDisplayOrder,
+              updatedAt: new Date(),
+            };
+
+            // Handle content cleanup when contentType changes for unpublished lessons
+            if (
+              existingLesson.contentType !== lessonInput.contentType &&
+              existingLesson.status !== PublishStatus.PUBLISHED
+            ) {
+              this.logger.log(
+                `Cleaning up content for lesson ${lessonId}: ${existingLesson.contentType} -> ${lessonInput.contentType}`,
+              );
+
+              // Clean up old content based on previous type
+              if (existingLesson.contentType === 'VIDEO') {
+                // Clear mediaAssetId when switching from VIDEO to DOCUMENT
+                updateData.mediaAssetId = null;
+              }
+
+              // Always clear content JSON when switching types
+              updateData.content = null;
+            }
+
             await tx.lesson.update({
               where: { id: lessonId },
-              data: {
-                title: lessonInput.title.trim(),
-                description: lessonInput.description?.trim() ?? null,
-                contentType: lessonInput.contentType,
-                isFreePreview: lessonInput.isFreePreview,
-                displayOrder: lessonDisplayOrder,
-                updatedAt: new Date(),
-              },
+              data: updateData,
             });
             processedLessonIds.add(lessonId);
           } else {
@@ -248,7 +272,7 @@ export class CurriculumUpdateService {
     if (!updatedCourse)
       throw new NotFoundException('Course not found after update');
 
-    return this.transformationService.transformCourseToResponse(
+    return await this.transformationService.transformCourseToResponse(
       updatedCourse as FullCourse,
     );
   }

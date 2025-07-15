@@ -1,3 +1,4 @@
+import { AssetModule } from '@/features/assets/asset.module';
 import { PrismaModule } from '@/infrastructure/prisma/prisma.module';
 import { Module } from '@nestjs/common';
 import { CoursesController } from './courses-admin.controller';
@@ -10,7 +11,7 @@ import { LessonContentUpdateService } from './services/lesson-content-update.ser
 import { LessonPublishingService } from './services/lesson-publishing.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, AssetModule],
   providers: [
     CourseDataService,
     CourseManagementService,

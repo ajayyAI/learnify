@@ -229,7 +229,7 @@ export class CourseUpdateService {
       });
 
       this.logger.log(`Successfully updated course info: ${courseId}`);
-      return this.transformationService.transformCourseToResponse(
+      return await this.transformationService.transformCourseToResponse(
         updatedCourse as FullCourse,
       );
     } catch (error) {
@@ -377,7 +377,7 @@ export class CourseUpdateService {
       });
 
       this.logger.log(`Successfully updated course pricing: ${courseId}`);
-      return this.transformationService.transformCourseToResponse(
+      return await this.transformationService.transformCourseToResponse(
         updatedCourse as FullCourse,
       );
     } catch (error) {

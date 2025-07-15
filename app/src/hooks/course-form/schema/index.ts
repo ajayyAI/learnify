@@ -13,10 +13,16 @@ export const lessonResourceSchema = z
   })
   .refine(
     (data) => {
-      if (data.type === 'INTERNAL') {
-        return data.assetId !== null && data.assetId !== undefined;
+      // Allow incomplete resources while they are being created (no id yet)
+      if (!data.id) {
+        return true;
       }
-      return data.externalUrl && data.externalUrl.trim() !== '';
+
+      if (data.type === 'INTERNAL') {
+        return Boolean(data.assetId);
+      }
+      // EXTERNAL
+      return Boolean(data.externalUrl && data.externalUrl.trim() !== '');
     },
     {
       message:
@@ -37,6 +43,21 @@ export const videoLessonContentSchema = z.object({
   thumbnailAssetId: z.string().optional(), // Reference to thumbnail asset
   processingStatus: z
     .enum(['PENDING', 'PROCESSING', 'READY', 'FAILED'])
+    .optional(),
+  videoPlaybackData: z
+    .object({
+      playbackId: z.string(),
+      streamingUrl: z.string().optional(),
+      hlsUrl: z.string().optional(),
+      mp4Url: z.string().optional(),
+      thumbnailUrl: z.string().optional(),
+      tokens: z
+        .object({
+          playback: z.object({ token: z.string() }),
+          thumbnail: z.object({ token: z.string() }),
+        })
+        .optional(),
+    })
     .optional(),
 });
 

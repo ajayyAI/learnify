@@ -1,3 +1,5 @@
+import { AssetService } from '@/features/assets/services/asset.service';
+import { VideoPlaybackData } from '@/features/mux/types';
 import { Injectable } from '@nestjs/common';
 import {
   Asset,
@@ -15,10 +17,14 @@ import { FullCourse, PriceBag } from '../course.types';
 
 @Injectable()
 export class CourseTransformationService {
+  constructor(private readonly assetService: AssetService) {}
   /**
    * Transforms a database course entity to full API response format
    */
-  transformCourseToResponse(course: FullCourse) {
+  async transformCourseToResponse(course: FullCourse) {
+    // Pre-fetch video playback data for all ready video lessons
+    const videoPlaybackData =
+      await this.fetchVideoPlaybackDataForCourse(course);
     return {
       // Basic info
       id: course.id,
@@ -68,7 +74,9 @@ export class CourseTransformationService {
         .map((ci) => this.transformInstructorReference(ci)),
       chapters: course.chapters
         .sort((a, b) => a.displayOrder - b.displayOrder)
-        .map((chapter) => this.transformChapterResponse(chapter)),
+        .map((chapter) =>
+          this.transformChapterResponse(chapter, videoPlaybackData),
+        ),
 
       // Statistics
       statistics: this.calculateCourseStatistics(course),
@@ -82,6 +90,52 @@ export class CourseTransformationService {
   }
 
   // =================== PRIVATE TRANSFORMATION METHODS ===================
+
+  /**
+   * Pre-fetches video playback data for all ready video lessons in the course
+   */
+  private async fetchVideoPlaybackDataForCourse(
+    course: FullCourse,
+  ): Promise<Map<string, VideoPlaybackData>> {
+    const videoPlaybackData = new Map<string, VideoPlaybackData>();
+
+    // Collect all lesson IDs that have ready video content
+    const readyVideoLessonIds: string[] = [];
+
+    for (const chapter of course.chapters) {
+      for (const lesson of chapter.lessons) {
+        if (
+          lesson.contentType === 'VIDEO' &&
+          lesson.mediaAsset?.status === 'READY' &&
+          lesson.mediaAsset?.muxPlaybackId
+        ) {
+          readyVideoLessonIds.push(lesson.id);
+        }
+      }
+    }
+
+    // Fetch video playback data for all ready video lessons
+    const playbackDataPromises = readyVideoLessonIds.map(async (lessonId) => {
+      try {
+        const playbackData =
+          await this.assetService.getLessonVideoData(lessonId);
+        if (playbackData) {
+          videoPlaybackData.set(lessonId, playbackData);
+        }
+      } catch (error) {
+        // Log error but don't fail the entire transformation
+        // biome-ignore lint/suspicious/noConsole: <explanation>
+        console.error(
+          `Failed to fetch video data for lesson ${lessonId}:`,
+          error,
+        );
+      }
+    });
+
+    await Promise.all(playbackDataPromises);
+
+    return videoPlaybackData;
+  }
 
   /**
    * Transforms chapter with lessons
@@ -106,6 +160,7 @@ export class CourseTransformationService {
         } | null;
       })[];
     },
+    videoPlaybackData: Map<string, VideoPlaybackData>,
   ) {
     const sortedLessons = chapter.lessons.sort(
       (a, b) => a.displayOrder - b.displayOrder,
@@ -115,7 +170,7 @@ export class CourseTransformationService {
       0,
     );
     const transformedLessons = sortedLessons.map((lesson) =>
-      this.transformLessonResponse(lesson),
+      this.transformLessonResponse(lesson, videoPlaybackData),
     );
 
     return {
@@ -153,8 +208,9 @@ export class CourseTransformationService {
         duration: number | null;
       } | null;
     },
+    videoPlaybackData: Map<string, VideoPlaybackData>,
   ) {
-    return {
+    const baseLesson = {
       id: lesson.id,
       title: lesson.title,
       description: lesson.description || undefined,
@@ -183,6 +239,24 @@ export class CourseTransformationService {
       updatedAt: lesson.updatedAt.toISOString(),
       publishedAt: lesson.publishedAt?.toISOString(),
     };
+
+    // Construct final lesson response with optional playback data
+    const playbackData = videoPlaybackData.get(lesson.id);
+
+    const lessonResponse = {
+      ...baseLesson,
+      ...(playbackData && {
+        videoPlaybackData: {
+          playbackId: playbackData.playbackId,
+          streamingUrl: playbackData.streamingUrl,
+          hlsUrl: playbackData.hlsUrl,
+          thumbnailUrl: playbackData.thumbnailUrl,
+          tokens: playbackData.tokens,
+        },
+      }),
+    };
+
+    return lessonResponse;
   }
 
   /**

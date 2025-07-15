@@ -199,6 +199,37 @@ export interface VideoAssetReference extends AssetReference {
 
 // ===================== LESSON TYPES =====================
 
+export interface VideoLessonContent {
+  contentType: 'VIDEO';
+  mediaAssetId?: string;
+  muxAssetId?: string;
+  muxPlaybackId?: string;
+  duration?: number;
+  thumbnailAssetId?: string;
+  processingStatus?: 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED';
+  videoPlaybackData?: {
+    playbackId: string;
+    streamingUrl: string;
+    hlsUrl: string;
+    mp4Url: string;
+    thumbnailUrl: string;
+    tokens: {
+      playback: { token: string };
+      thumbnail: { token: string };
+    };
+  };
+}
+
+export interface DocumentLessonContent {
+  contentType: 'DOCUMENT';
+  body?: string;
+  wordCount?: number;
+  estimatedReadTime?: number;
+  format?: string;
+}
+
+export type LessonContent = VideoLessonContent | DocumentLessonContent;
+
 export interface LessonResourceResponse {
   id: string;
   resourceType: ResourceType;
@@ -216,10 +247,20 @@ export interface LessonResponse {
   displayOrder: number;
   isFreePreview: boolean;
   status: PublishStatus;
-  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-  content?: Record<string, any>;
+  content?: LessonContent;
   durationFormatted?: string;
   mediaAsset?: VideoAssetReference;
+  videoPlaybackData?: {
+    playbackId: string;
+    streamingUrl: string;
+    hlsUrl: string;
+    mp4Url: string;
+    thumbnailUrl: string;
+    tokens: {
+      playback: { token: string };
+      thumbnail: { token: string };
+    };
+  };
   resources: LessonResourceResponse[];
   createdAt: string;
   updatedAt: string;
