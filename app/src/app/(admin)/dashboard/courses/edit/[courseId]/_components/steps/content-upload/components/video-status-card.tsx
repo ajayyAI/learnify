@@ -1,16 +1,9 @@
 import { VideoPlayer } from '@/components/global/video-player';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import {
-  AlertTriangle,
   CheckCircle,
   Loader2,
   RefreshCw,
@@ -20,16 +13,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import type React from 'react';
+import type { LessonStatus } from '../hooks/use-lesson-status';
 
-interface UploadStatusCardProps {
-  status:
-    | 'idle'
-    | 'preparing'
-    | 'uploading'
-    | 'processing'
-    | 'failed'
-    | 'ready-preview'
-    | 'ready-no-preview';
+interface VideoStatusCardProps {
+  status: LessonStatus;
   lessonTitle: string;
   progress?: number;
   error?: string;
@@ -41,9 +28,9 @@ interface UploadStatusCardProps {
 }
 
 /**
- * Production-ready upload status card with retry functionality
+ * Clean, focused video status display
  */
-export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
+export const VideoStatusCard: React.FC<VideoStatusCardProps> = ({
   status,
   lessonTitle,
   progress = 0,
@@ -54,24 +41,7 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
   onCancel,
   onRetry,
 }) => {
-  if (status === 'idle') {
-    return (
-      <Card className="border-dashed">
-        <CardContent className="pt-6">
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-              <Video size={24} className="text-muted-foreground" />
-            </div>
-            <CardTitle className="text-base">No video uploaded</CardTitle>
-            <CardDescription className="mt-1">
-              Upload your lesson video to see status and preview here.
-            </CardDescription>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
+  // Preparing state
   if (status === 'preparing') {
     return (
       <Card>
@@ -92,7 +62,7 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
             <div className="flex-1">
               <p className="font-medium text-sm">Getting ready to upload</p>
               <p className="mt-1 text-muted-foreground text-xs">
-                Setting up secure upload to Mux cloud...
+                Setting up secure upload...
               </p>
             </div>
           </div>
@@ -101,6 +71,7 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
     );
   }
 
+  // Uploading state
   if (status === 'uploading') {
     return (
       <Card>
@@ -133,7 +104,7 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
               <Upload size={20} className="text-muted-foreground" />
             </div>
             <div className="flex-1">
-              <p className="font-medium text-sm">Uploading to Mux cloud</p>
+              <p className="font-medium text-sm">Uploading to cloud</p>
               <p className="mt-1 text-muted-foreground text-xs">
                 {Math.round(progress)}% complete • {lessonTitle}
               </p>
@@ -144,6 +115,7 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
     );
   }
 
+  // Processing state
   if (status === 'processing') {
     return (
       <Card>
@@ -177,6 +149,7 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
     );
   }
 
+  // Failed state
   if (status === 'failed') {
     return (
       <Card>
@@ -226,37 +199,8 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
     );
   }
 
-  if (status === 'ready-no-preview') {
-    return (
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Video Ready</CardTitle>
-            <Badge variant="secondary">
-              <AlertTriangle size={12} className="mr-1" />
-              Ready
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-start space-x-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-              <AlertTriangle size={20} className="text-muted-foreground" />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium text-sm">Preview unavailable</p>
-              <p className="mt-1 text-muted-foreground text-xs">
-                Video processed successfully but preview not available. Students
-                can still access the video.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (status === 'ready-preview' && playbackId && playbackToken) {
+  // Ready state with preview
+  if (status === 'ready' && playbackId && playbackToken) {
     return (
       <Card>
         <CardHeader className="pb-3">
@@ -277,7 +221,6 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
               thumbnailToken={thumbnailToken}
               autoPlay={false}
               onError={(error: Error) => {
-                // biome-ignore lint/suspicious/noConsole: <explanation>
                 console.error('Video preview error:', error);
               }}
               style={{ width: '100%', height: '100%' }}
@@ -285,12 +228,44 @@ export const UploadStatusCard: React.FC<UploadStatusCardProps> = ({
           </div>
           <div className="flex items-start space-x-3">
             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted">
-              <CheckCircle size={14} className="text-muted-foreground" />
+              <CheckCircle size={14} className="text-green-600" />
             </div>
             <div className="flex-1">
               <p className="text-muted-foreground text-sm">
                 Video is ready for students. This is how it will appear in the
                 lesson.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Ready state without preview
+  if (status === 'ready') {
+    return (
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">Video Ready</CardTitle>
+            <Badge>
+              <CheckCircle size={12} className="mr-1" />
+              Ready
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-start space-x-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+              <Video size={20} className="text-green-600" />
+            </div>
+            <div className="flex-1">
+              <p className="font-medium text-sm">
+                Video processed successfully
+              </p>
+              <p className="mt-1 text-muted-foreground text-xs">
+                Your video is ready and available to students.
               </p>
             </div>
           </div>
