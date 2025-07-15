@@ -221,6 +221,7 @@ export const VideoStatusCard: React.FC<VideoStatusCardProps> = ({
               thumbnailToken={thumbnailToken}
               autoPlay={false}
               onError={(error: Error) => {
+                // biome-ignore lint/suspicious/noConsole: <explanation>
                 console.error('Video preview error:', error);
               }}
               style={{ width: '100%', height: '100%' }}

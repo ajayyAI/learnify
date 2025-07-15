@@ -304,24 +304,48 @@ export function useSimpleCourseSave(
 
       return { savedSections: results, course: latestCourse };
     },
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     onSuccess: ({ savedSections, course }) => {
-      // If the server returns the full course object, it's the new source of truth.
-      // Use it to reset the form and baselines to prevent desync.
-      if (course) {
+      // Only do full form reset for critical sections that need backend data
+      const needsFullReset =
+        course &&
+        (savedSections?.includes('course-info') ||
+          savedSections?.includes('pricing'));
+
+      if (needsFullReset) {
         const transformedData = transformResponse(course as CourseResponse);
         if (transformedData) {
           form.reset(transformedData);
           initializeBaseline(transformedData);
         }
       } else {
+        // For curriculum and other saves, just update baselines without form reset
+        // This preserves video content status and other form state
         const currentData = form.getValues();
 
+        // Update baselines for saved sections
+        if (savedSections?.includes('course-info')) {
+          sectionBaselinesRef.current.courseInfo = structuredClone(
+            currentData.courseInfo
+          );
+        }
+        if (savedSections?.includes('pricing')) {
+          sectionBaselinesRef.current.pricing = structuredClone(
+            currentData.pricing
+          );
+        }
+        if (savedSections?.includes('curriculum')) {
+          sectionBaselinesRef.current.curriculum = structuredClone(
+            currentData.curriculum
+          );
+        }
         if (savedSections?.includes('instructors')) {
           sectionBaselinesRef.current.instructor = structuredClone(
             currentData.instructor
           );
         }
 
+        // Update content baselines for document lessons
         const newContentBaselines = contentBaselinesRef.current;
         const changedContent = getChangedLessonContent();
         changedContent.forEach((savedLesson) => {

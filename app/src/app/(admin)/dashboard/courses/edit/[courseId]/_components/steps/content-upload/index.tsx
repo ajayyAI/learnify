@@ -57,10 +57,18 @@ const ContentUploadStep: React.FC = () => {
   }, []);
 
   // Handle lesson selection
-  const handleLessonSelect = useCallback((chapter: Chapter, lesson: Lesson) => {
-    setSelectedChapter(chapter);
-    setSelectedLesson(lesson);
-  }, []);
+  const handleLessonSelect = useCallback(
+    (chapter: Chapter, lesson: Lesson) => {
+      // Clean up inactive upload states when switching lessons
+      if (lesson.id) {
+        uploadService.cleanupInactiveUploads(lesson.id);
+      }
+
+      setSelectedChapter(chapter);
+      setSelectedLesson(lesson);
+    },
+    [uploadService]
+  );
 
   // Update form data helper
   const updateFormData = useCallback(
@@ -109,6 +117,7 @@ const ContentUploadStep: React.FC = () => {
         });
       } catch (error) {
         // Error handling is done in the upload service
+        // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Upload failed:', error);
       }
     },

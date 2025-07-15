@@ -56,6 +56,7 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
         await onUpload(file);
       } catch (error) {
         // Error handling is done in the upload service
+        // biome-ignore lint/suspicious/noConsole: <explanation>
         console.error('Upload failed:', error);
       }
     },
@@ -69,7 +70,7 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
       await deleteAssetMutation.mutateAsync(videoContent.mediaAssetId);
       onContentUpdate(undefined);
       toast.success('Video removed');
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to remove video');
     }
   }, [videoContent?.mediaAssetId, deleteAssetMutation, onContentUpdate]);

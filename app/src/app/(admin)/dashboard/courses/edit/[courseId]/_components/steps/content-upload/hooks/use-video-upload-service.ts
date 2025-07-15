@@ -58,6 +58,7 @@ export function useVideoUploadService() {
   );
 
   // Process upload queue
+  /*  biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation> */
   const processQueue = useCallback(async () => {
     const activeCount = activeUploadsRef.current.size;
 
@@ -225,6 +226,28 @@ export function useVideoUploadService() {
     });
   }, []);
 
+  // Clean up inactive upload states (for lesson switching)
+  const cleanupInactiveUploads = useCallback((activeLessonId: string) => {
+    setUploadStates((prev) => {
+      const newMap = new Map(prev);
+
+      // Keep only active uploads and the current lesson
+      for (const [lessonId, state] of prev.entries()) {
+        const isActiveUpload = activeUploadsRef.current.has(lessonId);
+        const isCurrentLesson = lessonId === activeLessonId;
+        const isInProgress =
+          state.status === 'uploading' || state.status === 'preparing';
+
+        // Remove states that are not active, not current lesson, and not in progress
+        if (!isActiveUpload && !isCurrentLesson && !isInProgress) {
+          newMap.delete(lessonId);
+        }
+      }
+
+      return newMap;
+    });
+  }, []);
+
   // Cleanup on unmount
   const cleanup = useCallback(() => {
     // Cancel all active uploads
@@ -238,6 +261,7 @@ export function useVideoUploadService() {
     startUpload,
     cancelUpload,
     clearUpload,
+    cleanupInactiveUploads,
     cleanup,
     // Queue info for debugging
     getQueueInfo: () => ({

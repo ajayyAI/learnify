@@ -23,6 +23,7 @@ export interface LessonStatusInfo {
  */
 export function useLessonStatus() {
   const getLessonStatus = useCallback(
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     (lesson: Lesson, uploadState: VideoUploadState): LessonStatusInfo => {
       // Priority 1: Active upload state (highest priority)
       if (uploadState.status !== 'idle') {
@@ -65,6 +66,13 @@ export function useLessonStatus() {
               error: uploadState.error,
               canUpload: true,
               canRetry: true,
+            };
+
+          default:
+            return {
+              status: 'empty',
+              canUpload: true,
+              canRetry: false,
             };
         }
       }

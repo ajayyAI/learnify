@@ -138,6 +138,7 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
               {/* Lessons List */}
               {isExpanded && (
                 <div className="border-t">
+                  {/*  biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation> */}
                   {chapter.lessons.map((lesson, lessonIndex) => {
                     const isSelected = selectedLesson?.id === lesson.id;
                     const uploadState = getUploadState(lesson.id || '');
@@ -154,36 +155,41 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
                     let badgeText = 'Empty';
 
                     switch (statusInfo.status) {
-                      case 'preparing':
+                      case 'preparing': {
                         StatusIcon = Upload;
                         iconClassName = 'text-blue-600';
                         badgeVariant = 'secondary';
                         badgeText = 'Preparing';
                         break;
-                      case 'uploading':
+                      }
+                      case 'uploading': {
                         StatusIcon = Loader2;
                         iconClassName = 'text-blue-600 animate-spin';
                         badgeVariant = 'secondary';
                         badgeText = `${Math.round(statusInfo.progress || 0)}%`;
                         break;
-                      case 'processing':
+                      }
+                      case 'processing': {
                         StatusIcon = Loader2;
                         iconClassName = 'text-orange-600 animate-spin';
                         badgeVariant = 'secondary';
                         badgeText = 'Processing';
                         break;
-                      case 'ready':
+                      }
+                      case 'ready': {
                         StatusIcon = CheckCircle;
                         iconClassName = 'text-green-600';
                         badgeVariant = 'default';
                         badgeText = 'Ready';
                         break;
-                      case 'failed':
+                      }
+                      case 'failed': {
                         StatusIcon = AlertTriangle;
                         iconClassName = 'text-destructive';
                         badgeVariant = 'destructive';
                         badgeText = 'Failed';
                         break;
+                      }
                       default:
                         // Empty state
                         break;
