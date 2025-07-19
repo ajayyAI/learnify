@@ -12,6 +12,7 @@ import {
 import { Progress } from '@/components/ui/progress';
 import type { Chapter, Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
+import { useCourseUploadContext } from '@/providers/course-upload-provider';
 import {
   AlertTriangle,
   CheckCircle,
@@ -24,18 +25,12 @@ import {
   Upload,
 } from 'lucide-react';
 import type React from 'react';
-
-interface VideoUploadState {
-  status: 'idle' | 'preparing' | 'uploading' | 'processing' | 'success' | 'error';
-  progress: number;
-  error?: string;
-}
+import { useCallback } from 'react';
 
 interface LessonSelectorProps {
   chapters: Chapter[];
   expandedChapters: Set<string>;
   selectedLesson: Lesson | null;
-  getUploadState: (lessonId: string) => VideoUploadState;
   onToggleChapter: (chapterId: string) => void;
   onSelectLesson: (chapter: Chapter, lesson: Lesson) => void;
 }
@@ -44,42 +39,56 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
   chapters,
   expandedChapters,
   selectedLesson,
-  getUploadState,
   onToggleChapter,
   onSelectLesson,
 }) => {
+  const { getLessonUploads } = useCourseUploadContext();
   // Get lesson status from upload state and lesson content
-  const getLessonStatus = (lesson: Lesson, uploadState: VideoUploadState) => {
-    // Priority 1: Upload state if active
-    if (uploadState.status !== 'idle') {
-      return {
-        status: uploadState.status,
-        progress: uploadState.progress,
-      };
-    }
+  const getLessonStatus = useCallback(
+    (lesson: Lesson) => {
+      // Priority 1: Check for active uploads
+      const lessonUploads = getLessonUploads(lesson.id || '');
+      const activeUpload = lessonUploads.find(
+        (upload) => !['completed', 'failed'].includes(upload.status)
+      );
 
-    // Priority 2: Check if lesson has content
-    if (lesson.contentType === 'VIDEO' && lesson.content?.contentType === 'VIDEO') {
-      if (lesson.content.processingStatus === 'READY') {
+      if (activeUpload) {
+        return {
+          status: activeUpload.status,
+          progress: activeUpload.progress,
+        };
+      }
+
+      // Priority 2: Check if lesson has content
+      if (
+        lesson.contentType === 'VIDEO' &&
+        lesson.content?.contentType === 'VIDEO'
+      ) {
+        if (lesson.content.processingStatus === 'READY') {
+          return { status: 'ready', progress: 100 };
+        }
+        if (lesson.content.processingStatus === 'PROCESSING') {
+          return { status: 'processing', progress: 50 };
+        }
+        if (lesson.content.processingStatus === 'FAILED') {
+          return { status: 'failed', progress: 0 };
+        }
+      }
+
+      if (
+        lesson.contentType === 'DOCUMENT' &&
+        lesson.content?.contentType === 'DOCUMENT' &&
+        lesson.content.body &&
+        lesson.content.body.trim().length > 0
+      ) {
         return { status: 'ready', progress: 100 };
       }
-      if (lesson.content.processingStatus === 'PROCESSING') {
-        return { status: 'processing', progress: 50 };
-      }
-      if (lesson.content.processingStatus === 'FAILED') {
-        return { status: 'failed', progress: 0 };
-      }
-    }
 
-    if (lesson.contentType === 'DOCUMENT' && lesson.content?.contentType === 'DOCUMENT') {
-      if (lesson.content.body && lesson.content.body.trim().length > 0) {
-        return { status: 'ready', progress: 100 };
-      }
-    }
-
-    // Priority 3: Empty state
-    return { status: 'empty', progress: 0 };
-  };
+      // Priority 3: Empty state
+      return { status: 'empty', progress: 0 };
+    },
+    [getLessonUploads]
+  );
 
   // Calculate overall progress
   const totalLessons = chapters.reduce(
@@ -91,8 +100,7 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
     return (
       total +
       chapter.lessons.filter((lesson) => {
-        const uploadState = getUploadState(lesson.id || '');
-        const statusInfo = getLessonStatus(lesson, uploadState);
+        const statusInfo = getLessonStatus(lesson);
         return statusInfo.status === 'ready';
       }).length
     );
@@ -175,8 +183,7 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
                 <div className="border-t">
                   {chapter.lessons.map((lesson, lessonIndex) => {
                     const isSelected = selectedLesson?.id === lesson.id;
-                    const uploadState = getUploadState(lesson.id || '');
-                    const statusInfo = getLessonStatus(lesson, uploadState);
+                    const statusInfo = getLessonStatus(lesson);
 
                     // Status display logic
                     let StatusIcon = Circle;
@@ -189,6 +196,13 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
                     let badgeText = 'Empty';
 
                     switch (statusInfo.status) {
+                      case 'queued': {
+                        StatusIcon = Upload;
+                        iconClassName = 'text-muted-foreground';
+                        badgeVariant = 'outline';
+                        badgeText = 'Queued';
+                        break;
+                      }
                       case 'preparing': {
                         StatusIcon = Upload;
                         iconClassName = 'text-blue-600';

@@ -1,8 +1,15 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import type { LessonResource } from '@/hooks/course-form/schema';
+import { useCourseUploadContext } from '@/providers/course-upload-provider';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ResourceDialog } from './resource-dialog';
@@ -14,43 +21,65 @@ interface ResourceManagerProps {
   onResourcesUpdate: (resources: LessonResource[]) => void;
 }
 
-export function ResourceManager({ 
-  lessonId, 
-  initialResources, 
-  onResourcesUpdate 
+export function ResourceManager({
+  lessonId,
+  initialResources,
+  onResourcesUpdate,
 }: ResourceManagerProps) {
-  const [resources, setResources] = useState<LessonResource[]>(initialResources);
+  const [resources, setResources] =
+    useState<LessonResource[]>(initialResources);
+  const { getLessonUploads } = useCourseUploadContext();
 
   // Sync with parent when initialResources change
   useEffect(() => {
     setResources(initialResources);
   }, [initialResources]);
 
+  // Get active resource uploads for display
+  const lessonUploads = getLessonUploads(lessonId);
+  const activeResourceUploads = lessonUploads.filter(
+    (upload) =>
+      upload.type === 'resource' &&
+      !['completed', 'failed'].includes(upload.status)
+  );
+
   // Update resources helper
-  const updateResources = useCallback((newResources: LessonResource[]) => {
-    setResources(newResources);
-    onResourcesUpdate(newResources);
-  }, [onResourcesUpdate]);
+  const updateResources = useCallback(
+    (newResources: LessonResource[]) => {
+      setResources(newResources);
+      onResourcesUpdate(newResources);
+    },
+    [onResourcesUpdate]
+  );
 
   // Handle adding new resource
-  const handleResourceAdd = useCallback((newResource: LessonResource) => {
-    const updatedResources = [...resources, newResource];
-    updateResources(updatedResources);
-  }, [resources, updateResources]);
+  const handleResourceAdd = useCallback(
+    (newResource: LessonResource) => {
+      const updatedResources = [...resources, newResource];
+      updateResources(updatedResources);
+    },
+    [resources, updateResources]
+  );
 
   // Handle removing resource
-  const handleResourceRemove = useCallback((index: number) => {
-    const updatedResources = resources.filter((_, i) => i !== index);
-    updateResources(updatedResources);
-  }, [resources, updateResources]);
+  const handleResourceRemove = useCallback(
+    (index: number) => {
+      const updatedResources = resources.filter((_, i) => i !== index);
+      updateResources(updatedResources);
+    },
+    [resources, updateResources]
+  );
 
   // Handle updating resource
-  const handleResourceUpdate = useCallback((index: number, updates: Partial<LessonResource>) => {
-    const updatedResources = resources.map((resource, i) => 
-      i === index ? { ...resource, ...updates } : resource
-    );
-    updateResources(updatedResources);
-  }, [resources, updateResources]);
+  const handleResourceUpdate = useCallback(
+    (index: number, updates: Partial<LessonResource>) => {
+      const updatedResources = resources.map((resource, i) =>
+        i === index ? { ...resource, ...updates } : resource
+      );
+      updateResources(updatedResources);
+    },
+    [resources, updateResources]
+  );
 
   return (
     <Card>
@@ -59,14 +88,19 @@ export function ResourceManager({
           <div>
             <CardTitle>Additional Resources</CardTitle>
             <CardDescription>
-              Add supplementary materials and links for this lesson. Files upload in the background.
+              Add supplementary materials and links for this lesson. Files
+              upload in the background.
             </CardDescription>
           </div>
           <ResourceDialog
             lessonId={lessonId}
             onResourceAdd={handleResourceAdd}
             trigger={
-              <Button type="button" variant="outline" className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex items-center gap-2"
+              >
                 <Plus size={16} />
                 Add Resource
               </Button>
@@ -74,7 +108,7 @@ export function ResourceManager({
           />
         </div>
       </CardHeader>
-      
+
       <CardContent>
         {resources.length > 0 ? (
           <div className="space-y-3">
@@ -90,19 +124,25 @@ export function ResourceManager({
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="rounded-full bg-muted p-4 mb-4">
+            <div className="mb-4 rounded-full bg-muted p-4">
               <Plus size={32} className="text-muted-foreground" />
             </div>
-            <h3 className="font-medium text-foreground mb-2">No resources added yet</h3>
-            <p className="text-muted-foreground text-sm mb-6 max-w-md">
-              Enhance your lesson with additional resources like PDFs, links, or other materials 
-              to help students learn better.
+            <h3 className="mb-2 font-medium text-foreground">
+              No resources added yet
+            </h3>
+            <p className="mb-6 max-w-md text-muted-foreground text-sm">
+              Enhance your lesson with additional resources like PDFs, links, or
+              other materials to help students learn better.
             </p>
             <ResourceDialog
               lessonId={lessonId}
               onResourceAdd={handleResourceAdd}
               trigger={
-                <Button type="button" variant="outline" className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
                   <Plus size={16} />
                   Add Your First Resource
                 </Button>
@@ -113,4 +153,4 @@ export function ResourceManager({
       </CardContent>
     </Card>
   );
-} 
+}

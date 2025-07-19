@@ -2,45 +2,37 @@ import * as z from 'zod';
 
 // ===================== RESOURCE SCHEMA =====================
 
-// Lesson resource schema
+// Lesson resource schema - cleaned up
 export const lessonResourceSchema = z
   .object({
     id: z.string().optional(), // For existing resources
     type: z.enum(['INTERNAL', 'EXTERNAL']).default('EXTERNAL'),
     title: z.string().min(1, 'Resource title is required'),
-    assetId: z.string().optional(), // Reference to uploaded asset (handled separately)
-    externalUrl: z.string().optional(), // Make optional for validation, will be refined below
+    assetId: z.string().optional(), // Reference to uploaded asset
+    externalUrl: z.string().optional(),
     // Asset information (for internal resources)
-    asset: z.object({
-      id: z.string(),
-      fileName: z.string(),
-      mimeType: z.string(),
-      objectKey: z.string(),
-      status: z.enum(['PENDING', 'PROCESSING', 'READY', 'FAILED']),
-    }).optional(),
-    // Temporary fields for upload state tracking
-    _pendingConfirmation: z.boolean().optional(), // For resources pending save
-    _uploadError: z.string().optional(), // For error states during upload
-    _uploadId: z.string().optional(), // For tracking upload progress
+    asset: z
+      .object({
+        id: z.string(),
+        fileName: z.string(),
+        mimeType: z.string(),
+        objectKey: z.string(),
+        status: z.enum(['PENDING', 'PROCESSING', 'READY', 'FAILED']),
+      })
+      .optional(),
   })
   .refine(
     (data) => {
-      // Allow incomplete resources during editing - only validate if resource has ID (is saved)
-      if (!data.id) {
-        return true; // Allow any incomplete resource without ID
+      // For saved resources, apply validation
+      if (data.id) {
+        if (data.type === 'INTERNAL') {
+          return Boolean(data.assetId);
+        }
+        if (data.type === 'EXTERNAL') {
+          return Boolean(data.externalUrl && data.externalUrl.trim() !== '');
+        }
       }
-
-      // For saved resources, apply stricter validation
-      if (data.type === 'INTERNAL') {
-        return Boolean(data.assetId);
-      }
-      
-      // For EXTERNAL resources, must have valid URL
-      if (data.type === 'EXTERNAL') {
-      return Boolean(data.externalUrl && data.externalUrl.trim() !== '');
-      }
-
-      return true;
+      return true; // Allow incomplete resources during editing
     },
     {
       message:

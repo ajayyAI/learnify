@@ -39,9 +39,6 @@ export interface ResourceUpdateData {
     title: string;
     assetId?: string;
     externalUrl?: string;
-    // Temporary fields for upload state
-    _pendingConfirmation?: boolean;
-    _uploadError?: string;
   }>;
 }
 
@@ -424,16 +421,13 @@ export const updateCourseResources = async (
   data: ResourceUpdateData
 ): Promise<ApiClientResponse<CourseResponse>> => {
   try {
-    return await apiClient(
-      `${COURSE_ADMIN_BASE_PATH}/${courseId}/resources`,
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: data as unknown as Record<string, unknown>,
-      }
-    );
+    return await apiClient(`${COURSE_ADMIN_BASE_PATH}/${courseId}/resources`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: data as unknown as Record<string, unknown>,
+    });
   } catch (error) {
     return {
       data: null,

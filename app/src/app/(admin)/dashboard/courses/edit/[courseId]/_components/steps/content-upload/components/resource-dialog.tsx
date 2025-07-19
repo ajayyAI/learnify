@@ -10,13 +10,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { FileUpload, FileUploadDropzone, FileUploadTrigger } from '@/components/ui/file-upload';
+import {
+  FileUpload,
+  FileUploadDropzone,
+  FileUploadTrigger,
+} from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { toast } from '@/components/ui/sonner';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { LessonResource } from '@/hooks/course-form/schema';
-import { useUnifiedUpload } from '@/hooks/upload/use-unified-upload';
+import { useCourseUploadContext } from '@/providers/course-upload-provider';
 import { ExternalLink, File, Plus, UploadCloud } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
@@ -26,14 +30,20 @@ interface ResourceDialogProps {
   trigger?: React.ReactNode;
 }
 
-export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDialogProps) {
+export function ResourceDialog({
+  lessonId,
+  onResourceAdd,
+  trigger,
+}: ResourceDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [resourceType, setResourceType] = useState<'EXTERNAL' | 'INTERNAL'>('EXTERNAL');
+  const [resourceType, setResourceType] = useState<'EXTERNAL' | 'INTERNAL'>(
+    'EXTERNAL'
+  );
   const [title, setTitle] = useState('');
   const [externalUrl, setExternalUrl] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  
-  const uploadService = useUnifiedUpload();
+
+  const { queueResourceUpload } = useCourseUploadContext();
 
   const resetForm = useCallback(() => {
     setResourceType('EXTERNAL');
@@ -47,15 +57,18 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
     resetForm();
   }, [resetForm]);
 
-  const handleFileSelect = useCallback((files: File[]) => {
-    const file = files[0];
-    if (file) {
-      setSelectedFile(file);
-      if (!title) {
-        setTitle(file.name);
+  const handleFileSelect = useCallback(
+    (files: File[]) => {
+      const file = files[0];
+      if (file) {
+        setSelectedFile(file);
+        if (!title) {
+          setTitle(file.name);
+        }
       }
-    }
-  }, [title]);
+    },
+    [title]
+  );
 
   const handleSubmit = useCallback(async () => {
     if (!title.trim()) {
@@ -76,17 +89,16 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
         return;
       }
 
-      // Add external resource immediately (will be saved when user hits Save)
+      // Add external resource immediately
       const externalResource: LessonResource = {
         type: 'EXTERNAL',
         title: title.trim(),
         externalUrl: externalUrl.trim(),
-        _pendingConfirmation: true, // Mark as pending for save
       };
 
       onResourceAdd(externalResource);
       handleClose();
-      toast.success('External resource added. It will be saved when you save the course.');
+      toast.success('External resource added.');
     } else {
       if (!selectedFile) {
         toast.error('Please select a file to upload');
@@ -94,73 +106,66 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
       }
 
       try {
-        // Queue the upload
-        const uploadId = await uploadService.queueUpload(
+        // Queue the resource upload with completion callback
+        queueResourceUpload(
           lessonId,
+          title.trim(),
           selectedFile,
-          'RESOURCE',
-          {
-            title: title.trim(),
-            onComplete: (result) => {
-              // Update the resource with the completed upload
-              onResourceAdd({
-                id: result.resourceId,
+          title.trim(),
+          (completedUpload) => {
+            // Handle upload completion - update the resource with actual asset data
+            if (
+              completedUpload.type === 'resource' &&
+              completedUpload.assetId
+            ) {
+              const completedResource: LessonResource = {
+                id: completedUpload.resourceId,
                 type: 'INTERNAL',
-                title: title.trim(),
-                assetId: result.assetId,
-                _uploadId: uploadId,
-              });
-            },
-            onError: (error) => {
-              // Update the resource with error state
-              onResourceAdd({
-                type: 'INTERNAL',
-                title: title.trim(),
-                _uploadId: uploadId,
-                _uploadError: error,
-              });
-            },
+                title: completedUpload.title,
+                assetId: completedUpload.assetId,
+              };
+              onResourceAdd(completedResource);
+            }
           }
         );
 
-        // Add resource immediately with upload tracking
-        const internalResource: LessonResource = {
-          type: 'INTERNAL',
-          title: title.trim(),
-          _uploadId: uploadId,
-          _pendingConfirmation: true,
-        };
-
-        onResourceAdd(internalResource);
         handleClose();
-        toast.success('File upload started. You can track progress in the resource list.');
+        toast.success('Resource upload queued');
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Upload failed';
-        toast.error(`Failed to start upload: ${errorMessage}`);
+        // Error already handled by upload manager
       }
     }
-  }, [title, resourceType, externalUrl, selectedFile, lessonId, uploadService, onResourceAdd, handleClose]);
-
-  const getMaxFileSize = () => {
-    if (!selectedFile) return 0;
-    return uploadService.getFileSizeLimit(selectedFile, 'RESOURCE');
-  };
+  }, [
+    title,
+    resourceType,
+    externalUrl,
+    selectedFile,
+    lessonId,
+    queueResourceUpload,
+    onResourceAdd,
+    handleClose,
+  ]);
 
   const getMaxFileSizeText = () => {
     if (!selectedFile) return 'Various limits apply';
-    
-    const maxSize = getMaxFileSize();
-    if (maxSize >= 1024 * 1024 * 1024) {
-      return `Max ${(maxSize / (1024 * 1024 * 1024)).toFixed(0)}GB`;
-    }
-    return `Max ${(maxSize / (1024 * 1024)).toFixed(0)}MB`;
+
+    const mimeType = selectedFile.type.toLowerCase();
+    if (mimeType.startsWith('image/')) return 'Max 5MB';
+    if (mimeType.startsWith('audio/')) return 'Max 100MB';
+    if (mimeType.includes('pdf') || mimeType.includes('document'))
+      return 'Max 50MB';
+    return 'Max 100MB';
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         {trigger || (
-          <Button type="button" variant="outline" className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="flex items-center gap-2"
+          >
             <Plus size={16} />
             Add Resource
           </Button>
@@ -170,7 +175,8 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
         <DialogHeader>
           <DialogTitle>Add Resource</DialogTitle>
           <DialogDescription>
-            Add a supplementary resource to this lesson. Files will upload in the background.
+            Add a supplementary resource to this lesson. Files will upload in
+            the background.
           </DialogDescription>
         </DialogHeader>
 
@@ -181,7 +187,9 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
             <ToggleGroup
               type="single"
               value={resourceType}
-              onValueChange={(value) => value && setResourceType(value as 'EXTERNAL' | 'INTERNAL')}
+              onValueChange={(value) =>
+                value && setResourceType(value as 'EXTERNAL' | 'INTERNAL')
+              }
               className="w-full"
             >
               <ToggleGroupItem value="EXTERNAL" className="flex-1">
@@ -225,12 +233,13 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
             <div className="space-y-2">
               <Label>File</Label>
               {selectedFile ? (
-                <div className="flex items-center gap-3 p-3 bg-muted rounded-md">
+                <div className="flex items-center gap-3 rounded-md bg-muted p-3">
                   <File size={20} className="text-muted-foreground" />
                   <div className="flex-1">
                     <p className="font-medium text-sm">{selectedFile.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {(selectedFile.size / 1024 / 1024).toFixed(2)} MB • {getMaxFileSizeText()}
+                    <p className="text-muted-foreground text-xs">
+                      {(selectedFile.size / 1024 / 1024).toFixed(2)} MB •{' '}
+                      {getMaxFileSizeText()}
                     </p>
                   </div>
                   <Button
@@ -248,9 +257,12 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
                   maxFiles={1}
                   className="w-full"
                 >
-                  <FileUploadDropzone className="h-24 border-2 border-dashed border-muted-foreground/25 rounded-lg bg-muted/25 hover:bg-muted/50 transition-colors">
+                  <FileUploadDropzone className="h-24 rounded-lg border-2 border-muted-foreground/25 border-dashed bg-muted/25 transition-colors hover:bg-muted/50">
                     <div className="flex flex-col items-center justify-center gap-2 p-4">
-                      <UploadCloud size={20} className="text-muted-foreground" />
+                      <UploadCloud
+                        size={20}
+                        className="text-muted-foreground"
+                      />
                       <div className="text-center">
                         <p className="text-sm">
                           <FileUploadTrigger className="text-primary underline-offset-4 hover:underline">
@@ -258,7 +270,7 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
                           </FileUploadTrigger>{' '}
                           or drag and drop
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-muted-foreground text-xs">
                           PDFs, documents, images, and other files
                         </p>
                       </div>
@@ -281,4 +293,4 @@ export function ResourceDialog({ lessonId, onResourceAdd, trigger }: ResourceDia
       </DialogContent>
     </Dialog>
   );
-} 
+}

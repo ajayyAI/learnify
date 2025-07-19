@@ -1,13 +1,14 @@
 'use client';
 
 import { Form } from '@/components/ui/form';
-import { useAdminCourse, useSimpleCourseSave } from '@/hooks/course-form';
+import { useAdminCourse } from '@/hooks/course-form';
 import {
   type CourseFormData,
   courseFormSchema,
   getDefaultCourseFormValues,
   getStepSchema,
 } from '@/hooks/course-form/schema';
+import { useCourseForm } from '@/hooks/course-form/use-course-save';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ import { useForm } from 'react-hook-form';
 import WizardProgressIndicator from '../progress-indicator';
 import StepNavigation from '../step-navigation';
 
+import { CourseUploadProvider } from '@/providers/course-upload-provider';
 // Import step components
 import ContentUploadStep from '../../steps/content-upload';
 import CourseInfoStep from '../../steps/course-info';
@@ -46,11 +48,7 @@ export function CourseEditLayoutClient({
   });
 
   // Simple save hook
-  const saveHook = useSimpleCourseSave(
-    courseId,
-    form,
-    safeTransformCourseResponse
-  );
+  const saveHook = useCourseForm(courseId, form, safeTransformCourseResponse);
 
   // Local state
   const [isFormLoaded, setIsFormLoaded] = useState(false);
@@ -97,59 +95,20 @@ export function CourseEditLayoutClient({
     const stepSchema = getStepSchema(currentStep);
     let formData = form.getValues();
 
-    // Handle resource validation based on step
+    // Simplified validation - just exclude resources from curriculum step
     if (currentStep === 'curriculum-structure') {
-      // For curriculum step, completely remove resources from validation
-      // Resources are only managed in content-upload step
       formData = {
         ...formData,
         curriculum: {
           ...formData.curriculum,
-          chapters: formData.curriculum.chapters.map(chapter => ({
+          chapters: formData.curriculum.chapters.map((chapter) => ({
             ...chapter,
-            lessons: chapter.lessons.map(lesson => ({
+            lessons: chapter.lessons.map((lesson) => ({
               ...lesson,
-              resources: [] // Empty resources array for curriculum validation
-            }))
-          }))
-        }
-      };
-    } else if (currentStep === 'content-upload') {
-      // For content-upload step, filter out incomplete resources
-      formData = {
-        ...formData,
-        curriculum: {
-          ...formData.curriculum,
-          chapters: formData.curriculum.chapters.map(chapter => ({
-            ...chapter,
-            lessons: chapter.lessons.map(lesson => ({
-              ...lesson,
-              resources: lesson.resources.filter(resource => {
-                // Only validate resources that are complete
-                if (resource.id) {
-                  // Saved resources should be valid
-                  return true;
-                }
-                
-                // For pending resources, allow them to pass validation
-                if (resource._pendingConfirmation) {
-                  return true;
-                }
-                
-                // For new resources, only include them if they have the required fields
-                if (resource.type === 'EXTERNAL') {
-                  return Boolean(resource.title && resource.externalUrl);
-                }
-                
-                if (resource.type === 'INTERNAL') {
-                  return Boolean(resource.title && resource.assetId);
-                }
-                
-                return false;
-              })
-            }))
-          }))
-        }
+              resources: [], // Empty resources for curriculum validation
+            })),
+          })),
+        },
       };
     }
 
@@ -233,33 +192,35 @@ export function CourseEditLayoutClient({
         error={error}
         navigateToStep={navigateToStep}
       >
-        <div className="flex min-h-screen flex-col bg-background">
-          <WizardProgressIndicator />
-          <main className="flex-grow">
-            <Form {...form}>
-              <form className="container mx-auto max-w-7xl px-6 py-8">
-                <FormStepWrapper
-                  onError={(error: Error) => {
-                    // biome-ignore lint/suspicious/noConsole: <explanation>
-                    console.error('Form step render error:', error);
-                    setError(`Form step error: ${error.message}`);
-                  }}
-                >
-                  <div className="mb-8">{renderCurrentStep()}</div>
-                </FormStepWrapper>
-              </form>
-            </Form>
-          </main>
+        <CourseUploadProvider>
+          <div className="flex min-h-screen flex-col bg-background">
+            <WizardProgressIndicator />
+            <main className="flex-grow">
+              <Form {...form}>
+                <form className="container mx-auto max-w-7xl px-6 py-8">
+                  <FormStepWrapper
+                    onError={(error: Error) => {
+                      // biome-ignore lint/suspicious/noConsole: <explanation>
+                      console.error('Form step render error:', error);
+                      setError(`Form step error: ${error.message}`);
+                    }}
+                  >
+                    <div className="mb-8">{renderCurrentStep()}</div>
+                  </FormStepWrapper>
+                </form>
+              </Form>
+            </main>
 
-          <footer className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <StepNavigation
-              isDirty={saveHook.isDirty}
-              onSave={saveHook.save}
-              onAutoSave={saveHook.autoSave}
-              validateCurrentStep={validateCurrentStep}
-            />
-          </footer>
-        </div>
+            <footer className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+              <StepNavigation
+                isDirty={saveHook.isDirty}
+                onSave={saveHook.save}
+                onAutoSave={saveHook.autoSave}
+                validateCurrentStep={validateCurrentStep}
+              />
+            </footer>
+          </div>
+        </CourseUploadProvider>
       </CourseFormProvider>
     </CourseEditErrorBoundary>
   );

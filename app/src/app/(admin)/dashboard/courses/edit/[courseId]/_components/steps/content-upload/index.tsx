@@ -10,4 +10,4 @@ const ContentUploadStep: React.FC = () => {
   return <ContentUpload />;
 };
 
-export default ContentUploadStep; 
+export default ContentUploadStep;

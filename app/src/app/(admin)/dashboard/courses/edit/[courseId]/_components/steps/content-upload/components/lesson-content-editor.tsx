@@ -1,8 +1,18 @@
 'use client';
 
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Chapter, Lesson, LessonResource } from '@/hooks/course-form/schema';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import type {
+  Chapter,
+  Lesson,
+  LessonResource,
+} from '@/hooks/course-form/schema';
 import { File as FileIcon, Video } from 'lucide-react';
 import { DocumentEditor } from './document-editor';
 import { ResourceManager } from './resource-manager';
@@ -41,7 +51,8 @@ export function LessonContentEditor({
                     <div>
                       <CardTitle className="text-lg">Video Lessons</CardTitle>
                       <CardDescription>
-                        Upload videos with automatic processing and background uploads
+                        Upload videos with automatic processing and background
+                        uploads
                       </CardDescription>
                     </div>
                   </div>
@@ -117,4 +128,4 @@ export function LessonContentEditor({
       />
     </div>
   );
-} 
+}
