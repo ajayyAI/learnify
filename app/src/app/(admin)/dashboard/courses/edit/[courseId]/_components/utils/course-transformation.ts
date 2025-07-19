@@ -85,6 +85,13 @@ export function transformCourseResponseToFormData(
             title: resource.title,
             assetId: resource.assetId,
             externalUrl: resource.externalUrl,
+            asset: resource.asset ? {
+              id: resource.asset.id,
+              fileName: resource.asset.fileName || '',
+              mimeType: resource.asset.mimeType || '',
+              objectKey: (resource.asset as any).objectKey || '',
+              status: (resource.asset as any).status || 'PENDING',
+            } : undefined,
           })),
           _count: lesson._count,
         })),

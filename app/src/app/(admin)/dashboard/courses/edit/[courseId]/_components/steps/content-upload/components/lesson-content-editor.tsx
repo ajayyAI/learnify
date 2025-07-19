@@ -1,21 +1,9 @@
 'use client';
 
 import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import type {
-  Chapter,
-  Lesson,
-  LessonResource,
-} from '@/hooks/course-form/schema';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import type { Chapter, Lesson, LessonResource } from '@/hooks/course-form/schema';
 import { File as FileIcon, Video } from 'lucide-react';
-import type React from 'react';
-import type { VideoUploadState } from '../hooks/use-video-upload-service';
 import { DocumentEditor } from './document-editor';
 import { ResourceManager } from './resource-manager';
 import { VideoUploader } from './video-uploader';
@@ -23,23 +11,15 @@ import { VideoUploader } from './video-uploader';
 interface LessonContentEditorProps {
   selectedChapter: Chapter | null;
   selectedLesson: Lesson | null;
-  uploadState: VideoUploadState;
-  onUpload: (file: File) => Promise<void>;
-  onCancel: () => void;
-  onRetry: () => void;
   onContentUpdate: (content: Lesson['content']) => void;
   onResourcesUpdate: (resources: LessonResource[]) => void;
 }
 
-export const LessonContentEditor: React.FC<LessonContentEditorProps> = ({
+export function LessonContentEditor({
   selectedLesson,
-  uploadState,
-  onUpload,
-  onCancel,
-  onRetry,
   onContentUpdate,
   onResourcesUpdate,
-}) => {
+}: LessonContentEditorProps) {
   if (!selectedLesson) {
     return (
       <div className="space-y-6">
@@ -61,7 +41,7 @@ export const LessonContentEditor: React.FC<LessonContentEditorProps> = ({
                     <div>
                       <CardTitle className="text-lg">Video Lessons</CardTitle>
                       <CardDescription>
-                        Upload videos with automatic processing
+                        Upload videos with automatic processing and background uploads
                       </CardDescription>
                     </div>
                   </div>
@@ -77,7 +57,7 @@ export const LessonContentEditor: React.FC<LessonContentEditorProps> = ({
                     <div>
                       <CardTitle className="text-lg">Article Lessons</CardTitle>
                       <CardDescription>
-                        Create rich text content with formatting
+                        Create rich text content with formatting and resources
                       </CardDescription>
                     </div>
                   </div>
@@ -120,10 +100,6 @@ export const LessonContentEditor: React.FC<LessonContentEditorProps> = ({
       {selectedLesson.contentType === 'VIDEO' ? (
         <VideoUploader
           lesson={selectedLesson}
-          uploadState={uploadState}
-          onUpload={onUpload}
-          onCancel={onCancel}
-          onRetry={onRetry}
           onContentUpdate={onContentUpdate}
         />
       ) : (
@@ -141,4 +117,4 @@ export const LessonContentEditor: React.FC<LessonContentEditorProps> = ({
       />
     </div>
   );
-};
+} 

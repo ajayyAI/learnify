@@ -35,6 +35,7 @@ import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
 import { LessonContentUpdateService } from './services/lesson-content-update.service';
 import { LessonPublishingService } from './services/lesson-publishing.service';
+import { CourseTransformationService } from './services/course-transformation.service';
 
 @ApiTags('Admin - Courses')
 @AdminOnly()
@@ -48,6 +49,7 @@ export class CoursesController {
     private readonly curriculumUpdateService: CurriculumUpdateService,
     private readonly lessonPublishingService: LessonPublishingService,
     private readonly lessonContentUpdateService: LessonContentUpdateService,
+    private readonly courseTransformationService: CourseTransformationService,
   ) {}
 
   @Post()
@@ -299,12 +301,56 @@ export class CoursesController {
     }
   }
 
+  @Patch(':courseId/resources')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Update course resources (Admin only)',
+    description: 'Batch update resources for lessons in a course.',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Resources updated successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Course not found',
+  })
+  async updateCourseResources(
+    @Param('courseId') courseId: string,
+    @Body() updateData: { resources: Array<{
+      lessonId: string;
+      id?: string;
+      type: 'INTERNAL' | 'EXTERNAL';
+      title: string;
+      assetId?: string;
+      externalUrl?: string;
+    }> }
+  ) {
+    try {
+      return await this.courseTransformationService.updateCourseResources(
+        courseId,
+        updateData.resources
+      );
+    } catch (error) {
+      if (error.message === 'Course not found') {
+        throw new NotFoundException('Course not found');
+      }
+      throw new BadRequestException('Failed to update course resources');
+    }
+  }
+
   @Patch(':courseId/lessons/:lessonId/publish')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Publish a lesson in a published course (Admin only)',
+    summary: 'Publish a lesson (Admin only)',
     description:
-      'Publish an individual lesson in a published course. New lessons start as draft and must be published individually.',
+      'Publish a lesson by setting it to published status. Validates that the lesson has content and is ready for students.',
   })
   @ApiParam({
     name: 'courseId',
@@ -324,8 +370,7 @@ export class CoursesController {
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description:
-      'Lesson cannot be published (missing content, already published, etc.)',
+    description: 'Lesson is not ready for publishing',
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
@@ -338,12 +383,7 @@ export class CoursesController {
       if (error.message === 'Lesson not found') {
         throw new NotFoundException('Lesson not found');
       }
-      if (
-        error.message.includes('Video content is still processing') ||
-        error.message.includes('must have media content') ||
-        error.message.includes('must have content') ||
-        error.message.includes('already published')
-      ) {
+      if (error.message.includes('not ready for publishing')) {
         throw new BadRequestException(error.message);
       }
       throw new BadRequestException('Failed to publish lesson');

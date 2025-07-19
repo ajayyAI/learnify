@@ -1,19 +1,12 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { LessonResource } from '@/hooks/course-form/schema';
 import { Plus } from 'lucide-react';
-import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { ResourceItem } from '../resource-item';
+import { ResourceDialog } from './resource-dialog';
+import { ResourceItem } from './resource-item';
 
 interface ResourceManagerProps {
   lessonId: string;
@@ -21,85 +14,103 @@ interface ResourceManagerProps {
   onResourcesUpdate: (resources: LessonResource[]) => void;
 }
 
-export const ResourceManager: React.FC<ResourceManagerProps> = ({
-  lessonId,
-  initialResources,
-  onResourcesUpdate,
-}) => {
-  const [resources, setResources] =
-    useState<LessonResource[]>(initialResources);
+export function ResourceManager({ 
+  lessonId, 
+  initialResources, 
+  onResourcesUpdate 
+}: ResourceManagerProps) {
+  const [resources, setResources] = useState<LessonResource[]>(initialResources);
 
   // Sync with parent when initialResources change
   useEffect(() => {
     setResources(initialResources);
   }, [initialResources]);
 
-  const handleResourcesUpdate = useCallback(
-    (updatedResources: LessonResource[]) => {
-      setResources(updatedResources);
-      onResourcesUpdate(updatedResources);
-    },
-    [onResourcesUpdate]
-  );
+  // Update resources helper
+  const updateResources = useCallback((newResources: LessonResource[]) => {
+    setResources(newResources);
+    onResourcesUpdate(newResources);
+  }, [onResourcesUpdate]);
 
-  const addResource = useCallback(() => {
-    const newResource: LessonResource = {
-      type: 'EXTERNAL',
-      title: '',
-      externalUrl: '',
-    };
-    handleResourcesUpdate([...resources, newResource]);
-  }, [resources, handleResourcesUpdate]);
+  // Handle adding new resource
+  const handleResourceAdd = useCallback((newResource: LessonResource) => {
+    const updatedResources = [...resources, newResource];
+    updateResources(updatedResources);
+  }, [resources, updateResources]);
 
-  const updateResource = useCallback(
-    (index: number, updatedResource: Partial<LessonResource>) => {
-      const updatedResources = resources.map((resource, i) =>
-        i === index ? { ...resource, ...updatedResource } : resource
-      );
-      handleResourcesUpdate(updatedResources);
-    },
-    [resources, handleResourcesUpdate]
-  );
+  // Handle removing resource
+  const handleResourceRemove = useCallback((index: number) => {
+    const updatedResources = resources.filter((_, i) => i !== index);
+    updateResources(updatedResources);
+  }, [resources, updateResources]);
 
-  const removeResource = useCallback(
-    (index: number) => {
-      const updatedResources = resources.filter((_, i) => i !== index);
-      handleResourcesUpdate(updatedResources);
-    },
-    [resources, handleResourcesUpdate]
-  );
+  // Handle updating resource
+  const handleResourceUpdate = useCallback((index: number, updates: Partial<LessonResource>) => {
+    const updatedResources = resources.map((resource, i) => 
+      i === index ? { ...resource, ...updates } : resource
+    );
+    updateResources(updatedResources);
+  }, [resources, updateResources]);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Additional Resources</CardTitle>
-        <CardDescription>
-          Add supplementary materials and links for this lesson
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {resources.map((resource, index) => (
-          <ResourceItem
-            key={index}
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Additional Resources</CardTitle>
+            <CardDescription>
+              Add supplementary materials and links for this lesson. Files upload in the background.
+            </CardDescription>
+          </div>
+          <ResourceDialog
             lessonId={lessonId}
-            resource={resource}
-            onChange={(updated) => updateResource(index, updated)}
-            onRemove={() => removeResource(index)}
+            onResourceAdd={handleResourceAdd}
+            trigger={
+              <Button type="button" variant="outline" className="flex items-center gap-2">
+                <Plus size={16} />
+                Add Resource
+              </Button>
+            }
           />
-        ))}
-
-        {resources.length > 0 && <Separator />}
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={addResource}
-          className="h-12 w-full border-2 border-dashed hover:border-primary hover:bg-muted/25"
-        >
-          <Plus size={16} className="mr-2" />
-          Add Resource
-        </Button>
+        </div>
+      </CardHeader>
+      
+      <CardContent>
+        {resources.length > 0 ? (
+          <div className="space-y-3">
+            {resources.map((resource, index) => (
+              <ResourceItem
+                key={`resource-${index}`}
+                resource={resource}
+                index={index}
+                onRemove={handleResourceRemove}
+                onUpdate={handleResourceUpdate}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="rounded-full bg-muted p-4 mb-4">
+              <Plus size={32} className="text-muted-foreground" />
+            </div>
+            <h3 className="font-medium text-foreground mb-2">No resources added yet</h3>
+            <p className="text-muted-foreground text-sm mb-6 max-w-md">
+              Enhance your lesson with additional resources like PDFs, links, or other materials 
+              to help students learn better.
+            </p>
+            <ResourceDialog
+              lessonId={lessonId}
+              onResourceAdd={handleResourceAdd}
+              trigger={
+                <Button type="button" variant="outline" className="flex items-center gap-2">
+                  <Plus size={16} />
+                  Add Your First Resource
+                </Button>
+              }
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );
-};
+} 

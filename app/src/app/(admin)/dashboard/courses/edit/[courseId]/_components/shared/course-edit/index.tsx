@@ -95,13 +95,68 @@ export function CourseEditLayoutClient({
   // Step validation
   const validateCurrentStep = useCallback(async (): Promise<boolean> => {
     const stepSchema = getStepSchema(currentStep);
-    const formData = form.getValues();
+    let formData = form.getValues();
+
+    // Handle resource validation based on step
+    if (currentStep === 'curriculum-structure') {
+      // For curriculum step, completely remove resources from validation
+      // Resources are only managed in content-upload step
+      formData = {
+        ...formData,
+        curriculum: {
+          ...formData.curriculum,
+          chapters: formData.curriculum.chapters.map(chapter => ({
+            ...chapter,
+            lessons: chapter.lessons.map(lesson => ({
+              ...lesson,
+              resources: [] // Empty resources array for curriculum validation
+            }))
+          }))
+        }
+      };
+    } else if (currentStep === 'content-upload') {
+      // For content-upload step, filter out incomplete resources
+      formData = {
+        ...formData,
+        curriculum: {
+          ...formData.curriculum,
+          chapters: formData.curriculum.chapters.map(chapter => ({
+            ...chapter,
+            lessons: chapter.lessons.map(lesson => ({
+              ...lesson,
+              resources: lesson.resources.filter(resource => {
+                // Only validate resources that are complete
+                if (resource.id) {
+                  // Saved resources should be valid
+                  return true;
+                }
+                
+                // For pending resources, allow them to pass validation
+                if (resource._pendingConfirmation) {
+                  return true;
+                }
+                
+                // For new resources, only include them if they have the required fields
+                if (resource.type === 'EXTERNAL') {
+                  return Boolean(resource.title && resource.externalUrl);
+                }
+                
+                if (resource.type === 'INTERNAL') {
+                  return Boolean(resource.title && resource.assetId);
+                }
+                
+                return false;
+              })
+            }))
+          }))
+        }
+      };
+    }
 
     try {
       await stepSchema.parseAsync(formData);
       return true;
     } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: <explanation>
       console.error('Step validation failed:', error);
       return false;
     }

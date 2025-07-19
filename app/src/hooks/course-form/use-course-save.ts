@@ -2,12 +2,15 @@ import { toast } from '@/components/ui/sonner';
 import type { CourseFormData } from '@/hooks/course-form/schema';
 import {
   type CurriculumUpdateData,
+  type ResourceUpdateData,
   updateCourseCurriculum,
   updateCourseInfo,
   updateCourseInstructors,
   updateCoursePricing,
+  updateCourseResources,
   updateLessonDocumentContents,
 } from '@/services/course-admin-service';
+import { confirmAssetUpload } from '@/services/asset-service';
 import type { CourseInfoData, CourseResponse, PricingData } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isEqual } from 'lodash';
@@ -20,7 +23,7 @@ interface SaveResult {
   savedSections?: string[];
 }
 
-type CourseSection = 'courseInfo' | 'pricing' | 'curriculum' | 'instructor';
+type CourseSection = 'courseInfo' | 'pricing' | 'curriculum' | 'instructor' | 'resources';
 
 /**
  * Smart course save hook with efficient change detection
@@ -59,6 +62,17 @@ export function useSimpleCourseSave(
     >
   >(new Map());
 
+  // Store resource baselines for each lesson to detect resource changes
+  const resourceBaselinesRef = useRef<
+    Map<string, Array<{
+      id?: string;
+      type: 'INTERNAL' | 'EXTERNAL';
+      title: string;
+      assetId?: string;
+      externalUrl?: string;
+    }>>
+  >(new Map());
+
   const getStructuralCurriculum = useCallback(
     (curriculum: CourseFormData['curriculum']) => {
       const cloned = structuredClone(curriculum);
@@ -70,6 +84,8 @@ export function useSimpleCourseSave(
           ) {
             lesson.content.body = '';
           }
+          // Remove resources from structural comparison
+          lesson.resources = [];
         });
       });
       return cloned;
@@ -121,6 +137,57 @@ export function useSimpleCourseSave(
     return changedLessons;
   }, [form]);
 
+  // Get lessons with changed resources
+  const getChangedLessonResources = useCallback(() => {
+    const currentData = form.getValues();
+    const resourceBaselines = resourceBaselinesRef.current;
+    const changedResources: Array<{
+      lessonId: string;
+      id?: string;
+      type: 'INTERNAL' | 'EXTERNAL';
+      title: string;
+      assetId?: string;
+      externalUrl?: string;
+      _pendingConfirmation?: boolean;
+      _uploadError?: string;
+    }> = [];
+
+    // Check all lessons for resource changes
+    currentData.curriculum.chapters.forEach((chapter) => {
+      chapter.lessons.forEach((lesson) => {
+        if (lesson.id?.startsWith('c') && lesson.resources) {
+          const currentResources = lesson.resources.map(resource => ({
+            id: resource.id,
+            type: resource.type,
+            title: resource.title,
+            assetId: resource.assetId,
+            externalUrl: resource.externalUrl,
+          }));
+
+          const baseline = resourceBaselines.get(lesson.id);
+
+          // If no baseline exists or resources have changed, include all resources
+          if (!baseline || !isEqual(currentResources, baseline)) {
+            lesson.resources.forEach(resource => {
+              changedResources.push({
+                lessonId: lesson.id!,
+                id: resource.id,
+                type: resource.type,
+                title: resource.title,
+                assetId: resource.assetId,
+                externalUrl: resource.externalUrl,
+                _pendingConfirmation: resource._pendingConfirmation,
+                _uploadError: resource._uploadError,
+              });
+            });
+          }
+        }
+      });
+    });
+
+    return changedResources;
+  }, [form]);
+
   // Check if form has unsaved changes
   const checkIsDirty = useCallback(() => {
     const currentData = form.getValues();
@@ -144,16 +211,20 @@ export function useSimpleCourseSave(
     const changedContent = getChangedLessonContent();
     const hasContentChanges = changedContent.length > 0;
 
+    const changedResources = getChangedLessonResources();
+    const hasResourceChanges = changedResources.length > 0;
+
     const hasChanges =
       hasInfoChanges ||
       hasPricingChanges ||
       hasInstructorChanges ||
       hasCurriculumStructureChanges ||
-      hasContentChanges;
+      hasContentChanges ||
+      hasResourceChanges;
 
     setIsDirty(hasChanges);
     return hasChanges;
-  }, [form, getChangedLessonContent, getStructuralCurriculum]);
+  }, [form, getChangedLessonContent, getChangedLessonResources, getStructuralCurriculum]);
 
   // Get which sections have changed
   const getChangedSections = useCallback((): CourseSection[] => {
@@ -187,8 +258,14 @@ export function useSimpleCourseSave(
       changedSections.push('instructor');
     }
 
+    // Check for resource changes
+    const changedResources = getChangedLessonResources();
+    if (changedResources.length > 0) {
+      changedSections.push('resources');
+    }
+
     return changedSections;
-  }, [form, getStructuralCurriculum]);
+  }, [form, getStructuralCurriculum, getChangedLessonResources]);
 
   // Transform curriculum data to server format
   const transformCurriculum = useCallback(
@@ -219,15 +296,35 @@ export function useSimpleCourseSave(
     []
   );
 
+  // Transform resource data to server format
+  const transformResources = useCallback(
+    (resources: Array<{
+      lessonId: string;
+      id?: string;
+      type: 'INTERNAL' | 'EXTERNAL';
+      title: string;
+      assetId?: string;
+      externalUrl?: string;
+      _pendingConfirmation?: boolean;
+      _uploadError?: string;
+    }>): ResourceUpdateData => {
+      return {
+        resources: resources.filter(resource => !resource._uploadError), // Filter out errored resources
+      };
+    },
+    []
+  );
+
   // Save only changed sections
   const saveCourseMutation = useMutation({
     // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     mutationFn: async (formData: CourseFormData) => {
       const changedSections = getChangedSections();
       const changedContent = getChangedLessonContent();
+      const changedResources = getChangedLessonResources();
       const results: string[] = [];
 
-      if (changedSections.length === 0 && changedContent.length === 0) {
+      if (changedSections.length === 0 && changedContent.length === 0 && changedResources.length === 0) {
         return { savedSections: [], course: null };
       }
 
@@ -290,6 +387,32 @@ export function useSimpleCourseSave(
             results.push('instructors');
             break;
           }
+          case 'resources': {
+            // First, confirm any pending asset uploads
+            const pendingConfirmations = changedResources.filter(
+              resource => resource._pendingConfirmation && resource.assetId
+            );
+
+            for (const resource of pendingConfirmations) {
+              if (resource.assetId) {
+                await confirmAssetUpload(resource.assetId);
+              }
+            }
+
+            // Then save the resources
+            const resourcesResult = await updateCourseResources(
+              courseId,
+              transformResources(changedResources)
+            );
+            if (!resourcesResult.success) {
+              throw new Error(
+                resourcesResult.error || 'Failed to save resources'
+              );
+            }
+            latestCourse = resourcesResult.data;
+            results.push('resources');
+            break;
+          }
           default: {
             break;
           }
@@ -346,6 +469,7 @@ export function useSimpleCourseSave(
         }
 
         // Update content baselines for document lessons
+        if (savedSections?.includes('lesson-content')) {
         const newContentBaselines = contentBaselinesRef.current;
         const changedContent = getChangedLessonContent();
         changedContent.forEach((savedLesson) => {
@@ -367,6 +491,42 @@ export function useSimpleCourseSave(
           }
         });
         contentBaselinesRef.current = newContentBaselines;
+        }
+
+        // Update resource baselines for lessons
+        if (savedSections?.includes('resources')) {
+          const newResourceBaselines = resourceBaselinesRef.current;
+          const changedResources = getChangedLessonResources();
+          
+          // Group resources by lesson ID
+          const resourcesByLesson = new Map<string, Array<{
+            id?: string;
+            type: 'INTERNAL' | 'EXTERNAL';
+            title: string;
+            assetId?: string;
+            externalUrl?: string;
+          }>>();
+
+          changedResources.forEach((resource) => {
+            if (!resourcesByLesson.has(resource.lessonId)) {
+              resourcesByLesson.set(resource.lessonId, []);
+            }
+            resourcesByLesson.get(resource.lessonId)!.push({
+              id: resource.id,
+              type: resource.type,
+              title: resource.title,
+              assetId: resource.assetId,
+              externalUrl: resource.externalUrl,
+            });
+          });
+
+          // Update baselines for each lesson
+          resourcesByLesson.forEach((resources, lessonId) => {
+            newResourceBaselines.set(lessonId, resources);
+          });
+
+          resourceBaselinesRef.current = newResourceBaselines;
+        }
       }
 
       setIsDirty(false);
@@ -397,8 +557,9 @@ export function useSimpleCourseSave(
   const save = useCallback(async (): Promise<SaveResult> => {
     const changedSections = getChangedSections();
     const changedContent = getChangedLessonContent();
+    const changedResources = getChangedLessonResources();
 
-    if (changedSections.length === 0 && changedContent.length === 0) {
+    if (changedSections.length === 0 && changedContent.length === 0 && changedResources.length === 0) {
       toast.success('No changes to save', {
         description: 'All changes are already saved.',
         duration: 2000,
@@ -419,14 +580,15 @@ export function useSimpleCourseSave(
         error: error instanceof Error ? error.message : 'Failed to save',
       };
     }
-  }, [getChangedSections, getChangedLessonContent, form, saveCourseMutation]);
+  }, [getChangedSections, getChangedLessonContent, getChangedLessonResources, form, saveCourseMutation]);
 
   // Auto-save when navigating (only if dirty)
   const autoSave = useCallback(async (): Promise<boolean> => {
     const changedSections = getChangedSections();
     const changedContent = getChangedLessonContent();
+    const changedResources = getChangedLessonResources();
 
-    if (changedSections.length === 0 && changedContent.length === 0) {
+    if (changedSections.length === 0 && changedContent.length === 0 && changedResources.length === 0) {
       return true; // No changes, consider it "saved"
     }
 
@@ -438,7 +600,7 @@ export function useSimpleCourseSave(
     } catch (_error) {
       return false;
     }
-  }, [getChangedSections, getChangedLessonContent, form, saveCourseMutation]);
+  }, [getChangedSections, getChangedLessonContent, getChangedLessonResources, form, saveCourseMutation]);
 
   // Initialize baseline when course data is loaded
   const initializeBaseline = useCallback((courseData: CourseFormData) => {
@@ -471,6 +633,28 @@ export function useSimpleCourseSave(
     });
     contentBaselinesRef.current = initialContentBaselines;
 
+    // Initialize resource baselines
+    const initialResourceBaselines = new Map();
+    courseData.curriculum.chapters.forEach((chapter) => {
+      chapter.lessons.forEach((lesson) => {
+        if (
+          lesson.id &&
+          !lesson.id.startsWith('lesson-') &&
+          !lesson.id.startsWith('temp') &&
+          lesson.resources
+        ) {
+          initialResourceBaselines.set(lesson.id, lesson.resources.map(resource => ({
+            id: resource.id,
+            type: resource.type,
+            title: resource.title,
+            assetId: resource.assetId,
+            externalUrl: resource.externalUrl,
+          })));
+        }
+      });
+    });
+    resourceBaselinesRef.current = initialResourceBaselines;
+
     setIsDirty(false);
   }, []);
 
@@ -502,5 +686,6 @@ export function useSimpleCourseSave(
     // Debug helpers
     getChangedSections: () => getChangedSections(),
     getChangedLessonContent: () => getChangedLessonContent(),
+    getChangedLessonResources: () => getChangedLessonResources(),
   };
 }

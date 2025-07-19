@@ -9,20 +9,38 @@ export const lessonResourceSchema = z
     type: z.enum(['INTERNAL', 'EXTERNAL']).default('EXTERNAL'),
     title: z.string().min(1, 'Resource title is required'),
     assetId: z.string().optional(), // Reference to uploaded asset (handled separately)
-    externalUrl: z.string().url().optional(),
+    externalUrl: z.string().optional(), // Make optional for validation, will be refined below
+    // Asset information (for internal resources)
+    asset: z.object({
+      id: z.string(),
+      fileName: z.string(),
+      mimeType: z.string(),
+      objectKey: z.string(),
+      status: z.enum(['PENDING', 'PROCESSING', 'READY', 'FAILED']),
+    }).optional(),
+    // Temporary fields for upload state tracking
+    _pendingConfirmation: z.boolean().optional(), // For resources pending save
+    _uploadError: z.string().optional(), // For error states during upload
+    _uploadId: z.string().optional(), // For tracking upload progress
   })
   .refine(
     (data) => {
-      // Allow incomplete resources while they are being created (no id yet)
+      // Allow incomplete resources during editing - only validate if resource has ID (is saved)
       if (!data.id) {
-        return true;
+        return true; // Allow any incomplete resource without ID
       }
 
+      // For saved resources, apply stricter validation
       if (data.type === 'INTERNAL') {
         return Boolean(data.assetId);
       }
-      // EXTERNAL
+      
+      // For EXTERNAL resources, must have valid URL
+      if (data.type === 'EXTERNAL') {
       return Boolean(data.externalUrl && data.externalUrl.trim() !== '');
+      }
+
+      return true;
     },
     {
       message:

@@ -84,6 +84,7 @@ export class CourseDataService {
                         fileName: true,
                         mimeType: true,
                         objectKey: true,
+                        status: true,
                       },
                     },
                   },

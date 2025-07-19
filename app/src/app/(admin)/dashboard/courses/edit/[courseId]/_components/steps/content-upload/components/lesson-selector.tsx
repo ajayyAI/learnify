@@ -24,8 +24,12 @@ import {
   Upload,
 } from 'lucide-react';
 import type React from 'react';
-import { useLessonStatus } from '../hooks/use-lesson-status';
-import type { VideoUploadState } from '../hooks/use-video-upload-service';
+
+interface VideoUploadState {
+  status: 'idle' | 'preparing' | 'uploading' | 'processing' | 'success' | 'error';
+  progress: number;
+  error?: string;
+}
 
 interface LessonSelectorProps {
   chapters: Chapter[];
@@ -44,7 +48,38 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
   onToggleChapter,
   onSelectLesson,
 }) => {
-  const { getLessonStatus } = useLessonStatus();
+  // Get lesson status from upload state and lesson content
+  const getLessonStatus = (lesson: Lesson, uploadState: VideoUploadState) => {
+    // Priority 1: Upload state if active
+    if (uploadState.status !== 'idle') {
+      return {
+        status: uploadState.status,
+        progress: uploadState.progress,
+      };
+    }
+
+    // Priority 2: Check if lesson has content
+    if (lesson.contentType === 'VIDEO' && lesson.content?.contentType === 'VIDEO') {
+      if (lesson.content.processingStatus === 'READY') {
+        return { status: 'ready', progress: 100 };
+      }
+      if (lesson.content.processingStatus === 'PROCESSING') {
+        return { status: 'processing', progress: 50 };
+      }
+      if (lesson.content.processingStatus === 'FAILED') {
+        return { status: 'failed', progress: 0 };
+      }
+    }
+
+    if (lesson.contentType === 'DOCUMENT' && lesson.content?.contentType === 'DOCUMENT') {
+      if (lesson.content.body && lesson.content.body.trim().length > 0) {
+        return { status: 'ready', progress: 100 };
+      }
+    }
+
+    // Priority 3: Empty state
+    return { status: 'empty', progress: 0 };
+  };
 
   // Calculate overall progress
   const totalLessons = chapters.reduce(
@@ -138,7 +173,6 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
               {/* Lessons List */}
               {isExpanded && (
                 <div className="border-t">
-                  {/*  biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation> */}
                   {chapter.lessons.map((lesson, lessonIndex) => {
                     const isSelected = selectedLesson?.id === lesson.id;
                     const uploadState = getUploadState(lesson.id || '');
@@ -183,7 +217,8 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
                         badgeText = 'Ready';
                         break;
                       }
-                      case 'failed': {
+                      case 'failed':
+                      case 'error': {
                         StatusIcon = AlertTriangle;
                         iconClassName = 'text-destructive';
                         badgeVariant = 'destructive';
