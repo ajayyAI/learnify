@@ -1,5 +1,6 @@
 import { AssetService } from '@/features/assets/services/asset.service';
 import { VideoPlaybackData } from '@/features/mux/types';
+import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import {
   Asset,
@@ -14,11 +15,13 @@ import {
   User,
 } from '@prisma/client';
 import { FullCourse, PriceBag } from '../course.types';
-import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 
 @Injectable()
 export class CourseTransformationService {
-  constructor(private readonly assetService: AssetService, private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly assetService: AssetService,
+    private readonly prisma: PrismaService,
+  ) {}
   /**
    * Transforms a database course entity to full API response format
    */
@@ -289,84 +292,6 @@ export class CourseTransformationService {
           }
         : undefined,
     };
-  }
-
-  /**
-   * Updates course resources for multiple lessons
-   */
-  async updateCourseResources(
-    courseId: string,
-    resources: Array<{
-      lessonId: string;
-      id?: string;
-      type: 'INTERNAL' | 'EXTERNAL';
-      title: string;
-      assetId?: string;
-      externalUrl?: string;
-    }>
-  ) {
-    // Verify course exists
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
-      select: { id: true },
-    });
-
-    if (!course) {
-      throw new Error('Course not found');
-    }
-
-    // Group resources by lesson ID
-    const resourcesByLesson = new Map<string, Array<{
-      id?: string;
-      type: 'INTERNAL' | 'EXTERNAL';
-      title: string;
-      assetId?: string;
-      externalUrl?: string;
-    }>>();
-
-    resources.forEach(resource => {
-      if (!resourcesByLesson.has(resource.lessonId)) {
-        resourcesByLesson.set(resource.lessonId, []);
-      }
-      resourcesByLesson.get(resource.lessonId)!.push({
-        id: resource.id,
-        type: resource.type,
-        title: resource.title,
-        assetId: resource.assetId,
-        externalUrl: resource.externalUrl,
-      });
-    });
-
-    // Update resources in a transaction
-    await this.prisma.$transaction(async (tx) => {
-      for (const [lessonId, lessonResources] of resourcesByLesson) {
-        // Get existing resources for this lesson
-        const existingResources = await tx.lessonResource.findMany({
-          where: { lessonId },
-          select: { id: true },
-        });
-
-        // Delete existing resources
-        await tx.lessonResource.deleteMany({
-          where: { lessonId },
-        });
-
-        // Create new resources
-        for (const resource of lessonResources) {
-          await tx.lessonResource.create({
-            data: {
-              lessonId,
-              title: resource.title,
-              resourceType: resource.type,
-              assetId: resource.assetId || null,
-              externalUrl: resource.externalUrl || null,
-            },
-          });
-        }
-      }
-    });
-
-    return { success: true };
   }
 
   /**

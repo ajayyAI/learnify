@@ -1,7 +1,17 @@
 'use client';
 
 import { VideoPlayer } from '@/components/global/video-player';
-import { Badge } from '@/components/ui/badge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -21,8 +31,9 @@ import { useDeleteAsset } from '@/hooks/assets';
 import type { Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
 import { useCourseUploadContext } from '@/providers/course-upload-provider';
-import { CheckCircle, Loader2, Trash2, Upload, Video, X } from 'lucide-react';
-import { useCallback } from 'react';
+import { Check, Clock, Loader2, Trash2, Upload, Video, X } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { StatusBadge, type StatusType } from './status-badge';
 
 interface VideoUploaderProps {
   lesson: Lesson;
@@ -32,6 +43,7 @@ interface VideoUploaderProps {
 export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
   const { queueVideoUpload, getLessonUploads } = useCourseUploadContext();
   const deleteAssetMutation = useDeleteAsset();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   // Get current uploads for this lesson - use direct call to get fresh data
   const lessonUploads = getLessonUploads(lesson.id || '');
@@ -84,6 +96,7 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
       await deleteAssetMutation.mutateAsync(videoContent.mediaAssetId);
       onContentUpdate(undefined);
       toast.success('Video removed successfully');
+      setShowDeleteDialog(false);
     } catch (error) {
       toast.error('Failed to remove video');
     }
@@ -191,43 +204,55 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
 
           <div className="flex items-center gap-2">
             {/* Status Badge */}
-            <Badge
-              variant={
-                status.type === 'ready'
-                  ? 'default'
-                  : status.type === 'failed'
-                    ? 'destructive'
-                    : 'secondary'
-              }
-            >
-              {status.type === 'ready' && (
-                <CheckCircle size={12} className="mr-1" />
-              )}
-              {status.type === 'failed' && <X size={12} className="mr-1" />}
-              {['queued', 'preparing', 'uploading', 'processing'].includes(
-                status.type
-              ) && <Loader2 size={12} className="mr-1 animate-spin" />}
-
-              {status.type === 'ready' && 'Ready'}
-              {status.type === 'failed' && 'Failed'}
-              {status.type === 'queued' && 'Queued'}
-              {status.type === 'preparing' && 'Preparing'}
-              {status.type === 'uploading' && `${status.progress}%`}
-              {status.type === 'processing' && 'Processing'}
-            </Badge>
+            <StatusBadge
+              status={status.type as StatusType}
+              progress={status.progress}
+            />
 
             {/* Action Buttons */}
             {status.canDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleRemoveVideo}
-                disabled={deleteAssetMutation.isPending}
-                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+              <AlertDialog
+                open={showDeleteDialog}
+                onOpenChange={setShowDeleteDialog}
               >
-                <Trash2 size={16} />
-              </Button>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Remove Video</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to remove this video? This action
+                      cannot be undone and the video will be permanently
+                      deleted.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleRemoveVideo}
+                      disabled={deleteAssetMutation.isPending}
+                      className="bg-destructive hover:bg-destructive/90"
+                    >
+                      {deleteAssetMutation.isPending ? (
+                        <>
+                          <Loader2 size={16} className="mr-2 animate-spin" />
+                          Removing...
+                        </>
+                      ) : (
+                        'Remove Video'
+                      )}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             )}
           </div>
         </div>
@@ -241,8 +266,8 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
 
         {/* Queue indicator */}
         {status.type === 'queued' && (
-          <div className="rounded-md border border-blue-200 bg-blue-50 p-3">
-            <p className="text-blue-800 text-sm">
+          <div className="rounded-md border border-muted bg-muted/50 p-3">
+            <p className="text-muted-foreground text-sm">
               Upload queued - will start automatically
             </p>
           </div>
@@ -289,13 +314,13 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
             )}
           >
             {status.type === 'ready' && (
-              <CheckCircle size={20} className="text-green-600" />
+              <Check size={20} className="text-green-600" />
             )}
             {status.type === 'failed' && (
               <X size={20} className="text-destructive" />
             )}
             {status.type === 'queued' && (
-              <Upload size={20} className="text-muted-foreground" />
+              <Clock size={20} className="text-muted-foreground" />
             )}
             {status.type === 'preparing' && (
               <Upload size={20} className="text-muted-foreground" />

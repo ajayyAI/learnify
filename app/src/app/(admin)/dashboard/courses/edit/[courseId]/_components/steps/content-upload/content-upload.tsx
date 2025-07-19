@@ -7,8 +7,8 @@ import type {
 } from '@/hooks/course-form/schema';
 import { useCallback, useEffect, useState } from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
-import { LessonContentEditor } from './components/lesson-content-editor';
-import { LessonSelector } from './components/lesson-selector';
+import { LessonContentEditor, LessonSelector } from './components';
+import { useContentRefresh } from './hooks';
 
 /**
  * Unified content upload component
@@ -19,7 +19,7 @@ import { LessonSelector } from './components/lesson-selector';
  * - Proper lesson switching support
  */
 export function ContentUpload() {
-  const { form } = useCourseForm();
+  const { form, courseId } = useCourseForm();
 
   // UI state
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
@@ -31,6 +31,34 @@ export function ContentUpload() {
   // Get curriculum data - use a controlled approach to avoid loops
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
+
+  // Content refresh functionality
+  const { refreshContent, isRefreshing } = useContentRefresh({
+    courseId,
+    form,
+    onChaptersUpdate: (updatedChapters) => {
+      setChapters(updatedChapters);
+
+      // Update selected lesson if it exists in the updated data
+      if (selectedLesson?.id) {
+        const updatedLesson = updatedChapters
+          .flatMap((ch) => ch.lessons)
+          .find((lesson) => lesson.id === selectedLesson.id);
+
+        if (updatedLesson) {
+          setSelectedLesson(updatedLesson);
+
+          // Also update selected chapter
+          const updatedChapter = updatedChapters.find((ch) =>
+            ch.lessons.some((lesson) => lesson.id === selectedLesson.id)
+          );
+          if (updatedChapter) {
+            setSelectedChapter(updatedChapter);
+          }
+        }
+      }
+    },
+  });
 
   // Initialize chapters and keep them updated
   useEffect(() => {
@@ -127,6 +155,8 @@ export function ContentUpload() {
           selectedLesson={selectedLesson}
           onToggleChapter={toggleChapter}
           onSelectLesson={handleLessonSelect}
+          onRefresh={refreshContent}
+          isRefreshing={isRefreshing}
         />
       </div>
 

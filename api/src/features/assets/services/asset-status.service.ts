@@ -239,13 +239,26 @@ export class AssetStatusService {
   ): Promise<void> {
     if (metadata.lessonId) {
       try {
-        await client.lesson.update({
-          where: { id: metadata.lessonId },
-          data: { mediaAssetId: asset.id },
+        // Only assign as mediaAssetId if this is a lesson video asset (not a resource)
+        // Check if this asset is already linked as a lesson resource
+        const existingResource = await client.lessonResource.findFirst({
+          where: { assetId: asset.id },
         });
-        this.logger.log(
-          `Linked video asset ${asset.id} as media content for lesson ${metadata.lessonId}`,
-        );
+
+        // If it's not a resource asset, then it's a lesson media asset
+        if (existingResource) {
+          this.logger.log(
+            `Asset ${asset.id} is a lesson resource, not assigning as media content`,
+          );
+        } else {
+          await client.lesson.update({
+            where: { id: metadata.lessonId },
+            data: { mediaAssetId: asset.id },
+          });
+          this.logger.log(
+            `Linked video asset ${asset.id} as media content for lesson ${metadata.lessonId}`,
+          );
+        }
       } catch (error) {
         this.logger.error(
           `Failed to link video asset ${asset.id} to lesson ${metadata.lessonId}: ${error.message}`,

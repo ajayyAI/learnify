@@ -3,6 +3,45 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 /**
+ * Schema for lesson resource updates
+ */
+export const LessonResourceUpdateSchema = z
+  .object({
+    id: z
+      .string()
+      .optional()
+      .describe('Resource ID - omit for new resources, provide for existing'),
+    type: z.enum(['INTERNAL', 'EXTERNAL']).describe('Resource type'),
+    title: z
+      .string()
+      .min(1, 'Resource title is required')
+      .max(200, 'Resource title cannot exceed 200 characters')
+      .describe('Resource title'),
+    assetId: z.string().optional().describe('Asset ID for internal resources'),
+    externalUrl: z
+      .string()
+      .url('Must be a valid URL')
+      .optional()
+      .describe('URL for external resources'),
+  })
+  .strict()
+  .refine(
+    (data) => {
+      if (data.type === 'INTERNAL') {
+        return Boolean(data.assetId);
+      }
+      if (data.type === 'EXTERNAL') {
+        return Boolean(data.externalUrl);
+      }
+      return true;
+    },
+    {
+      message:
+        'Internal resources require assetId, external resources require externalUrl',
+    },
+  );
+
+/**
  * Schema for lesson updates within curriculum structure
  */
 export const LessonUpdateSchema = z
@@ -33,6 +72,11 @@ export const LessonUpdateSchema = z
       .boolean()
       .default(false)
       .describe('Whether lesson is available as free preview'),
+    resources: z
+      .array(LessonResourceUpdateSchema)
+      .max(20, 'Lesson cannot have more than 20 resources')
+      .default([])
+      .describe('Resources attached to this lesson'),
   })
   .strict();
 
@@ -97,8 +141,18 @@ export class ChapterUpdateDto extends createZodDto(ChapterUpdateSchema) {}
 export class LessonUpdateDto extends createZodDto(LessonUpdateSchema) {}
 
 /**
+ * DTO for lesson resource updates
+ */
+export class LessonResourceUpdateDto extends createZodDto(
+  LessonResourceUpdateSchema,
+) {}
+
+/**
  * Type definitions for curriculum update operations
  */
 export type CurriculumUpdateInput = z.infer<typeof CurriculumUpdateSchema>;
 export type ChapterUpdateInput = z.infer<typeof ChapterUpdateSchema>;
 export type LessonUpdateInput = z.infer<typeof LessonUpdateSchema>;
+export type LessonResourceUpdateInput = z.infer<
+  typeof LessonResourceUpdateSchema
+>;

@@ -86,7 +86,10 @@ export class CurriculumUpdateService {
         // Fetch lessons under this chapter (either previously fetched or fresh).
         const existingLessons =
           existingChapterMap.get(chapterId)?.lessons ??
-          (await tx.lesson.findMany({ where: { chapterId } }));
+          (await tx.lesson.findMany({
+            where: { chapterId },
+            include: { resources: true },
+          }));
         const existingLessonMap = new Map<
           string,
           (typeof existingLessons)[0]
@@ -141,6 +144,14 @@ export class CurriculumUpdateService {
               where: { id: lessonId },
               data: updateData,
             });
+
+            // Update lesson resources
+            await this.updateLessonResources(
+              tx,
+              lessonId,
+              lessonInput.resources || [],
+            );
+
             processedLessonIds.add(lessonId);
           } else {
             // Create lesson (draft status by default).
@@ -155,6 +166,14 @@ export class CurriculumUpdateService {
                 status: PublishStatus.DRAFT,
               },
             });
+
+            // Add resources to new lesson
+            await this.updateLessonResources(
+              tx,
+              createdLesson.id,
+              lessonInput.resources || [],
+            );
+
             processedLessonIds.add(createdLesson.id);
           }
         }
@@ -275,5 +294,44 @@ export class CurriculumUpdateService {
     return await this.transformationService.transformCourseToResponse(
       updatedCourse as FullCourse,
     );
+  }
+
+  /**
+   * Updates resources for a specific lesson
+   */
+  private async updateLessonResources(
+    tx: Prisma.TransactionClient,
+    lessonId: string,
+    resources: Array<{
+      id?: string;
+      type?: 'INTERNAL' | 'EXTERNAL';
+      title?: string;
+      assetId?: string;
+      externalUrl?: string;
+    }>,
+  ) {
+    // Delete all existing resources for this lesson
+    await tx.lessonResource.deleteMany({
+      where: { lessonId },
+    });
+
+    // Create new resources
+    if (resources.length > 0) {
+      const validResources = resources.filter(
+        (resource) => resource.type && resource.title,
+      );
+
+      if (validResources.length > 0) {
+        await tx.lessonResource.createMany({
+          data: validResources.map((resource) => ({
+            lessonId,
+            title: resource.title!,
+            resourceType: resource.type!,
+            assetId: resource.assetId || null,
+            externalUrl: resource.externalUrl || null,
+          })),
+        });
+      }
+    }
   }
 }

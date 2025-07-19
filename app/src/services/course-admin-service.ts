@@ -26,19 +26,14 @@ export interface CurriculumUpdateData {
       contentType: 'VIDEO' | 'DOCUMENT';
       displayOrder: number;
       isFreePreview: boolean;
+      resources: Array<{
+        id?: string;
+        type: 'INTERNAL' | 'EXTERNAL';
+        title: string;
+        assetId?: string;
+        externalUrl?: string;
+      }>;
     }>;
-  }>;
-}
-
-// Resource Management Types
-export interface ResourceUpdateData {
-  resources: Array<{
-    lessonId: string;
-    id?: string; // For existing resources
-    type: 'INTERNAL' | 'EXTERNAL';
-    title: string;
-    assetId?: string;
-    externalUrl?: string;
   }>;
 }
 
@@ -409,32 +404,6 @@ export const updateLessonDocumentContents = async (
         error instanceof Error
           ? error.message
           : 'Failed to update lesson content',
-      errorDetails: null,
-      status: 500,
-      success: false,
-    };
-  }
-};
-
-export const updateCourseResources = async (
-  courseId: string,
-  data: ResourceUpdateData
-): Promise<ApiClientResponse<CourseResponse>> => {
-  try {
-    return await apiClient(`${COURSE_ADMIN_BASE_PATH}/${courseId}/resources`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: data as unknown as Record<string, unknown>,
-    });
-  } catch (error) {
-    return {
-      data: null,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Failed to update course resources',
       errorDetails: null,
       status: 500,
       success: false,

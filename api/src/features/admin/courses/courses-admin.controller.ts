@@ -31,11 +31,11 @@ import {
 } from './dto';
 import { CourseDataService } from './services/course-data.service';
 import { CourseManagementService } from './services/course-management.service';
+import { CourseTransformationService } from './services/course-transformation.service';
 import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
 import { LessonContentUpdateService } from './services/lesson-content-update.service';
 import { LessonPublishingService } from './services/lesson-publishing.service';
-import { CourseTransformationService } from './services/course-transformation.service';
 
 @ApiTags('Admin - Courses')
 @AdminOnly()
@@ -298,50 +298,6 @@ export class CoursesController {
         throw new BadRequestException(error.message);
       }
       throw new BadRequestException('Failed to update course curriculum');
-    }
-  }
-
-  @Patch(':courseId/resources')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Update course resources (Admin only)',
-    description: 'Batch update resources for lessons in a course.',
-  })
-  @ApiParam({
-    name: 'courseId',
-    description: 'The CUID of the course',
-    type: 'string',
-    format: 'cuid',
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Resources updated successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Course not found',
-  })
-  async updateCourseResources(
-    @Param('courseId') courseId: string,
-    @Body() updateData: { resources: Array<{
-      lessonId: string;
-      id?: string;
-      type: 'INTERNAL' | 'EXTERNAL';
-      title: string;
-      assetId?: string;
-      externalUrl?: string;
-    }> }
-  ) {
-    try {
-      return await this.courseTransformationService.updateCourseResources(
-        courseId,
-        updateData.resources
-      );
-    } catch (error) {
-      if (error.message === 'Course not found') {
-        throw new NotFoundException('Course not found');
-      }
-      throw new BadRequestException('Failed to update course resources');
     }
   }
 

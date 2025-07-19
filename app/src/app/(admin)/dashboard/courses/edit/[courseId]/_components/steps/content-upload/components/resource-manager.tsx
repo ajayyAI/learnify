@@ -32,16 +32,11 @@ export function ResourceManager({
 
   // Sync with parent when initialResources change
   useEffect(() => {
-    setResources(initialResources);
+    setResources(initialResources || []);
   }, [initialResources]);
 
-  // Get active resource uploads for display
+  // Get lesson uploads for completion tracking
   const lessonUploads = getLessonUploads(lessonId);
-  const activeResourceUploads = lessonUploads.filter(
-    (upload) =>
-      upload.type === 'resource' &&
-      !['completed', 'failed'].includes(upload.status)
-  );
 
   // Update resources helper
   const updateResources = useCallback(
@@ -51,6 +46,47 @@ export function ResourceManager({
     },
     [onResourcesUpdate]
   );
+
+  // Handle upload completion - update resources when uploads complete
+  useEffect(() => {
+    const completedUploads = lessonUploads.filter(
+      (upload) => upload.type === 'resource' && upload.status === 'completed'
+    );
+
+    completedUploads.forEach((completedUpload) => {
+      if (completedUpload.type === 'resource' && completedUpload.assetId) {
+        // Find and update the placeholder resource
+        const updatedResources = resources.map((resource) => {
+          // Update the resource that matches the upload title and doesn't have an assetId yet
+          if (
+            resource.type === 'INTERNAL' &&
+            resource.title === completedUpload.title &&
+            !resource.assetId
+          ) {
+            return {
+              ...resource,
+              id: completedUpload.resourceId,
+              assetId: completedUpload.assetId,
+              asset: completedUpload.assetId
+                ? {
+                    id: completedUpload.assetId,
+                    fileName: completedUpload.file.name,
+                    mimeType: completedUpload.file.type,
+                    objectKey: '',
+                    status: 'READY' as const,
+                  }
+                : undefined,
+            };
+          }
+          return resource;
+        });
+
+        if (JSON.stringify(updatedResources) !== JSON.stringify(resources)) {
+          updateResources(updatedResources);
+        }
+      }
+    });
+  }, [lessonUploads, resources, updateResources]);
 
   // Handle adding new resource
   const handleResourceAdd = useCallback(

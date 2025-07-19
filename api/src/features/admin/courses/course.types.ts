@@ -20,8 +20,8 @@ export type FullCourse = Prisma.CourseGetPayload<{
         lessons: {
           include: {
             mediaAsset: true;
-            resources: { 
-              include: { 
+            resources: {
+              include: {
                 asset: {
                   select: {
                     id: true;
@@ -31,7 +31,7 @@ export type FullCourse = Prisma.CourseGetPayload<{
                     status: true;
                   };
                 };
-              } 
+              };
             };
           };
         };

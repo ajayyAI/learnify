@@ -65,7 +65,7 @@ export function useCourseForm(
       baselines.instructor
     );
 
-    // For curriculum, only check structure (not content)
+    // For curriculum, check structure including resources (but not document content)
     const currentStructure = {
       chapters: currentData.curriculum.chapters.map((chapter) => ({
         ...chapter,
@@ -73,11 +73,7 @@ export function useCourseForm(
           ...lesson,
           content:
             lesson.contentType === 'DOCUMENT' ? undefined : lesson.content, // Exclude document content
-          resources: lesson.resources.map((r) => ({
-            id: r.id,
-            type: r.type,
-            title: r.title,
-          })), // Only basic resource info
+          resources: lesson.resources, // Include full resource data
         })),
       })),
     };
@@ -90,11 +86,7 @@ export function useCourseForm(
               ...lesson,
               content:
                 lesson.contentType === 'DOCUMENT' ? undefined : lesson.content,
-              resources: lesson.resources.map((r) => ({
-                id: r.id,
-                type: r.type,
-                title: r.title,
-              })),
+              resources: lesson.resources,
             })),
           })),
         }
@@ -149,7 +141,7 @@ export function useCourseForm(
       changedSections.push('instructor');
     }
 
-    // Check curriculum structure changes
+    // Check curriculum structure changes (including resources)
     const currentStructure = {
       chapters: currentData.curriculum.chapters.map((chapter) => ({
         ...chapter,
@@ -157,11 +149,7 @@ export function useCourseForm(
           ...lesson,
           content:
             lesson.contentType === 'DOCUMENT' ? undefined : lesson.content,
-          resources: lesson.resources.map((r) => ({
-            id: r.id,
-            type: r.type,
-            title: r.title,
-          })),
+          resources: lesson.resources, // Include full resource data
         })),
       })),
     };
@@ -174,11 +162,7 @@ export function useCourseForm(
               ...lesson,
               content:
                 lesson.contentType === 'DOCUMENT' ? undefined : lesson.content,
-              resources: lesson.resources.map((r) => ({
-                id: r.id,
-                type: r.type,
-                title: r.title,
-              })),
+              resources: lesson.resources,
             })),
           })),
         }
@@ -247,6 +231,26 @@ export function useCourseForm(
             contentType: lesson.contentType,
             displayOrder: lesson.order || lessonIndex + 1,
             isFreePreview: lesson.isFreePreview,
+            resources: lesson.resources
+              .filter((resource) => {
+                // Only include complete resources
+                if (resource.type === 'INTERNAL') {
+                  return Boolean(resource.assetId);
+                }
+                if (resource.type === 'EXTERNAL') {
+                  return Boolean(
+                    resource.externalUrl && resource.externalUrl.trim()
+                  );
+                }
+                return false;
+              })
+              .map((resource) => ({
+                id: resource.id,
+                type: resource.type,
+                title: resource.title,
+                assetId: resource.assetId,
+                externalUrl: resource.externalUrl,
+              })),
           })),
         })),
       };
@@ -300,7 +304,7 @@ export function useCourseForm(
             if (!result.success)
               throw new Error(result.error || 'Failed to save curriculum');
             latestCourse = result.data;
-            results.push('curriculum');
+            results.push('curriculum-and-resources');
             break;
           }
           case 'instructor': {
@@ -351,7 +355,7 @@ export function useCourseForm(
             currentData.pricing
           );
         }
-        if (savedSections?.includes('curriculum')) {
+        if (savedSections?.includes('curriculum-and-resources')) {
           sectionBaselinesRef.current.curriculum = structuredClone(
             currentData.curriculum
           );

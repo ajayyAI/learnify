@@ -95,7 +95,7 @@ export function CourseEditLayoutClient({
     const stepSchema = getStepSchema(currentStep);
     let formData = form.getValues();
 
-    // Simplified validation - just exclude resources from curriculum step
+    // Filter out incomplete resources for curriculum validation
     if (currentStep === 'curriculum-structure') {
       formData = {
         ...formData,
@@ -105,7 +105,18 @@ export function CourseEditLayoutClient({
             ...chapter,
             lessons: chapter.lessons.map((lesson) => ({
               ...lesson,
-              resources: [], // Empty resources for curriculum validation
+              resources: lesson.resources.filter((resource) => {
+                // Only include complete resources for validation
+                if (resource.type === 'INTERNAL') {
+                  return Boolean(resource.assetId);
+                }
+                if (resource.type === 'EXTERNAL') {
+                  return Boolean(
+                    resource.externalUrl && resource.externalUrl.trim()
+                  );
+                }
+                return false;
+              }),
             })),
           })),
         },

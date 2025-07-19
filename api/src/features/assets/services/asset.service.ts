@@ -213,47 +213,50 @@ export class AssetService {
       data.fileName,
     );
 
-    return await this.prisma.$transaction(async (prisma) => {
-      const asset = await prisma.asset.create({
-        data: {
-          type: AssetType.VIDEO,
-          status: AssetStatus.PENDING,
-          visibility: AssetVisibility.PUBLIC,
-          bucketName: 'mux',
-          objectKey,
-          fileName: data.fileName,
-          mimeType: data.mimeType,
-          fileSizeBytes: BigInt(data.fileSizeBytes),
-          altText: data.altText,
-          isDownloadable: false,
-          metadata: { ...data.metadata, courseId: data.courseId },
-        },
-      });
+    return await this.prisma.$transaction(
+      async (prisma) => {
+        const asset = await prisma.asset.create({
+          data: {
+            type: AssetType.VIDEO,
+            status: AssetStatus.PENDING,
+            visibility: AssetVisibility.PUBLIC,
+            bucketName: 'mux',
+            objectKey,
+            fileName: data.fileName,
+            mimeType: data.mimeType,
+            fileSizeBytes: BigInt(data.fileSizeBytes),
+            altText: data.altText,
+            isDownloadable: false,
+            metadata: { ...data.metadata, courseId: data.courseId },
+          },
+        });
 
-      const corsOrigins =
-        this.configService.get('CORS_ORIGINS')?.split(',').filter(Boolean) ||
-        [];
-      const uploadResult = await this.muxService.createDirectUpload(
-        {
+        const corsOrigins =
+          this.configService.get('CORS_ORIGINS')?.split(',').filter(Boolean) ||
+          [];
+        const uploadResult = await this.muxService.createDirectUpload(
+          {
+            assetId: asset.id,
+            fileName: asset.fileName,
+            corsOrigin: corsOrigins.length > 0 ? corsOrigins.join(',') : '*',
+            playbackPolicy: 'public',
+          },
+          prisma,
+        );
+
+        this.logger.debug(`Created course promo video asset ${asset.id}`);
+
+        return {
           assetId: asset.id,
-          fileName: asset.fileName,
-          corsOrigin: corsOrigins.length > 0 ? corsOrigins.join(',') : '*',
-          playbackPolicy: 'public',
-        },
-        prisma,
-      );
-
-      this.logger.debug(`Created course promo video asset ${asset.id}`);
-
-      return {
-        assetId: asset.id,
-        uploadUrl: uploadResult.uploadUrl,
-        expiresAt: uploadResult.expiresAt,
-      };
-    }, {
-      maxWait: 15000, // 15 seconds max wait for DB connection
-      timeout: 30000, // 30 seconds timeout for external API calls
-    });
+          uploadUrl: uploadResult.uploadUrl,
+          expiresAt: uploadResult.expiresAt,
+        };
+      },
+      {
+        maxWait: 15000, // 15 seconds max wait for DB connection
+        timeout: 30000, // 30 seconds timeout for external API calls
+      },
+    );
   }
 
   /**
@@ -284,52 +287,55 @@ export class AssetService {
       data.fileName,
     );
 
-    return await this.prisma.$transaction(async (prisma) => {
-      const asset = await prisma.asset.create({
-        data: {
-          type: AssetType.VIDEO,
-          status: AssetStatus.PENDING,
-          visibility: AssetVisibility.PRIVATE,
-          bucketName: 'mux',
-          objectKey,
-          fileName: data.fileName,
-          mimeType: data.mimeType,
-          fileSizeBytes: BigInt(data.fileSizeBytes),
-          altText: data.altText,
-          isDownloadable: false,
-          metadata: { ...data.metadata, lessonId: data.lessonId },
-        },
-      });
+    return await this.prisma.$transaction(
+      async (prisma) => {
+        const asset = await prisma.asset.create({
+          data: {
+            type: AssetType.VIDEO,
+            status: AssetStatus.PENDING,
+            visibility: AssetVisibility.PRIVATE,
+            bucketName: 'mux',
+            objectKey,
+            fileName: data.fileName,
+            mimeType: data.mimeType,
+            fileSizeBytes: BigInt(data.fileSizeBytes),
+            altText: data.altText,
+            isDownloadable: false,
+            metadata: { ...data.metadata, lessonId: data.lessonId },
+          },
+        });
 
-      const corsOrigins =
-        this.configService.get('CORS_ORIGINS')?.split(',').filter(Boolean) ||
-        [];
-      const uploadResult = await this.muxService.createDirectUpload(
-        {
+        const corsOrigins =
+          this.configService.get('CORS_ORIGINS')?.split(',').filter(Boolean) ||
+          [];
+        const uploadResult = await this.muxService.createDirectUpload(
+          {
+            assetId: asset.id,
+            fileName: asset.fileName,
+            corsOrigin: corsOrigins.length > 0 ? corsOrigins.join(',') : '*',
+            playbackPolicy: 'signed',
+          },
+          prisma,
+        );
+
+        await prisma.lesson.update({
+          where: { id: data.lessonId },
+          data: { mediaAssetId: asset.id },
+        });
+
+        this.logger.debug(`Created lesson video asset ${asset.id}`);
+
+        return {
           assetId: asset.id,
-          fileName: asset.fileName,
-          corsOrigin: corsOrigins.length > 0 ? corsOrigins.join(',') : '*',
-          playbackPolicy: 'signed',
-        },
-        prisma,
-      );
-
-      await prisma.lesson.update({
-        where: { id: data.lessonId },
-        data: { mediaAssetId: asset.id },
-      });
-
-      this.logger.debug(`Created lesson video asset ${asset.id}`);
-
-      return {
-        assetId: asset.id,
-        uploadUrl: uploadResult.uploadUrl,
-        expiresAt: uploadResult.expiresAt,
-      };
-    }, {
-      maxWait: 15000, // 15 seconds max wait for DB connection
-      timeout: 30000, // 30 seconds timeout for external API calls
-    });
+          uploadUrl: uploadResult.uploadUrl,
+          expiresAt: uploadResult.expiresAt,
+        };
+      },
+      {
+        maxWait: 15000, // 15 seconds max wait for DB connection
+        timeout: 30000, // 30 seconds timeout for external API calls
+      },
+    );
   }
 
   /**
@@ -363,54 +369,57 @@ export class AssetService {
       data.fileName,
     );
 
-    return await this.prisma.$transaction(async (prisma) => {
-      const asset = await prisma.asset.create({
-        data: {
-          type: assetType,
-          status: AssetStatus.PENDING,
-          visibility: AssetVisibility.PRIVATE,
+    return await this.prisma.$transaction(
+      async (prisma) => {
+        const asset = await prisma.asset.create({
+          data: {
+            type: assetType,
+            status: AssetStatus.PENDING,
+            visibility: AssetVisibility.PRIVATE,
+            bucketName: this.PRIVATE_BUCKET_NAME,
+            objectKey,
+            fileName: data.fileName,
+            mimeType: data.mimeType,
+            fileSizeBytes: BigInt(data.fileSizeBytes),
+            altText: data.altText,
+            isDownloadable: true,
+            metadata: { ...data.metadata, lessonId: data.lessonId },
+          },
+        });
+
+        const resource = await prisma.lessonResource.create({
+          data: {
+            lessonId: data.lessonId,
+            assetId: asset.id,
+            title: data.resourceTitle,
+            resourceType: ResourceType.INTERNAL,
+          },
+        });
+
+        const uploadResult = await this.r2Service.generateUploadUrl({
+          objectKey: asset.objectKey,
+          contentType: asset.mimeType,
           bucketName: this.PRIVATE_BUCKET_NAME,
-          objectKey,
-          fileName: data.fileName,
-          mimeType: data.mimeType,
-          fileSizeBytes: BigInt(data.fileSizeBytes),
-          altText: data.altText,
-          isDownloadable: true,
-          metadata: { ...data.metadata, lessonId: data.lessonId },
-        },
-      });
+          expirySeconds: ASSET_CONFIG.UPLOAD_EXPIRY_SECONDS,
+          contentLength: Number(asset.fileSizeBytes),
+        });
 
-      const resource = await prisma.lessonResource.create({
-        data: {
-          lessonId: data.lessonId,
+        this.logger.debug(
+          `Created lesson resource ${resource.id} with asset ${asset.id}`,
+        );
+
+        return {
           assetId: asset.id,
-          title: data.resourceTitle,
-          resourceType: ResourceType.INTERNAL,
-        },
-      });
-
-      const uploadResult = await this.r2Service.generateUploadUrl({
-        objectKey: asset.objectKey,
-        contentType: asset.mimeType,
-        bucketName: this.PRIVATE_BUCKET_NAME,
-        expirySeconds: ASSET_CONFIG.UPLOAD_EXPIRY_SECONDS,
-        contentLength: Number(asset.fileSizeBytes),
-      });
-
-      this.logger.debug(
-        `Created lesson resource ${resource.id} with asset ${asset.id}`,
-      );
-
-      return {
-        assetId: asset.id,
-        resourceId: resource.id,
-        uploadUrl: uploadResult.url,
-        expiresAt: uploadResult.expiresAt,
-      };
-    }, {
-      maxWait: 10000, // 10 seconds max wait for DB connection
-      timeout: 20000, // 20 seconds timeout for R2 operations
-    });
+          resourceId: resource.id,
+          uploadUrl: uploadResult.url,
+          expiresAt: uploadResult.expiresAt,
+        };
+      },
+      {
+        maxWait: 10000, // 10 seconds max wait for DB connection
+        timeout: 20000, // 20 seconds timeout for R2 operations
+      },
+    );
   }
 
   /**

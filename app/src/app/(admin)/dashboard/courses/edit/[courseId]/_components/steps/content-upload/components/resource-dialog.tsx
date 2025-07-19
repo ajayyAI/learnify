@@ -106,6 +106,15 @@ export function ResourceDialog({
       }
 
       try {
+        // Add a placeholder resource immediately for better UX
+        const placeholderResource: LessonResource = {
+          type: 'INTERNAL',
+          title: title.trim(),
+          // No assetId yet - will be updated when upload completes
+        };
+
+        onResourceAdd(placeholderResource);
+
         // Queue the resource upload with completion callback
         queueResourceUpload(
           lessonId,
@@ -118,21 +127,18 @@ export function ResourceDialog({
               completedUpload.type === 'resource' &&
               completedUpload.assetId
             ) {
-              const completedResource: LessonResource = {
-                id: completedUpload.resourceId,
-                type: 'INTERNAL',
-                title: completedUpload.title,
-                assetId: completedUpload.assetId,
-              };
-              onResourceAdd(completedResource);
+              console.log('Resource upload completed:', completedUpload);
+              // The resource should already be in the list, we need to update it
+              // This will be handled by the resource manager's upload tracking
             }
           }
         );
 
         handleClose();
-        toast.success('Resource upload queued');
+        toast.success('Resource upload started');
       } catch (error) {
-        // Error already handled by upload manager
+        console.error('Failed to start resource upload:', error);
+        toast.error('Failed to start resource upload');
       }
     }
   }, [

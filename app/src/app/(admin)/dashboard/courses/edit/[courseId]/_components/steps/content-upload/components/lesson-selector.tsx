@@ -10,22 +10,20 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
 import type { Chapter, Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
 import { useCourseUploadContext } from '@/providers/course-upload-provider';
 import {
-  AlertTriangle,
-  CheckCircle,
   ChevronDown,
   ChevronRight,
-  Circle,
   FileText,
-  Loader2,
   Play,
-  Upload,
+  RefreshCw,
 } from 'lucide-react';
 import type React from 'react';
 import { useCallback } from 'react';
+import { StatusBadge, type StatusType } from './status-badge';
 
 interface LessonSelectorProps {
   chapters: Chapter[];
@@ -33,6 +31,8 @@ interface LessonSelectorProps {
   selectedLesson: Lesson | null;
   onToggleChapter: (chapterId: string) => void;
   onSelectLesson: (chapter: Chapter, lesson: Lesson) => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 export const LessonSelector: React.FC<LessonSelectorProps> = ({
@@ -41,8 +41,11 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
   selectedLesson,
   onToggleChapter,
   onSelectLesson,
+  onRefresh,
+  isRefreshing = false,
 }) => {
   const { getLessonUploads } = useCourseUploadContext();
+
   // Get lesson status from upload state and lesson content
   const getLessonStatus = useCallback(
     (lesson: Lesson) => {
@@ -129,10 +132,31 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
       {/* Progress Overview */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Course Structure</CardTitle>
-          <CardDescription>
-            {readyLessons}/{totalLessons} lessons complete
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-base">Course Structure</CardTitle>
+              <CardDescription>
+                {isRefreshing
+                  ? 'Refreshing...'
+                  : `${readyLessons}/${totalLessons} lessons complete`}
+              </CardDescription>
+            </div>
+            {onRefresh && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                className="h-8 w-8 p-0"
+                title="Refresh content status"
+              >
+                <RefreshCw
+                  size={14}
+                  className={cn(isRefreshing && 'animate-spin')}
+                />
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
@@ -173,139 +197,88 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
                     </p>
                   </div>
                 </div>
-                <Badge variant="outline" className="text-xs">
-                  {chapterIndex + 1}
-                </Badge>
+                <div className="flex items-center space-x-2">
+                  <Badge variant="secondary" className="font-mono text-xs">
+                    {chapterIndex + 1}
+                  </Badge>
+                </div>
               </Button>
 
               {/* Lessons List */}
               {isExpanded && (
-                <div className="border-t">
+                <div className="border-t bg-muted/20">
                   {chapter.lessons.map((lesson, lessonIndex) => {
                     const isSelected = selectedLesson?.id === lesson.id;
                     const statusInfo = getLessonStatus(lesson);
 
-                    // Status display logic
-                    let StatusIcon = Circle;
-                    let iconClassName = 'text-muted-foreground';
-                    let badgeVariant:
-                      | 'default'
-                      | 'secondary'
-                      | 'destructive'
-                      | 'outline' = 'outline';
-                    let badgeText = 'Empty';
-
-                    switch (statusInfo.status) {
-                      case 'queued': {
-                        StatusIcon = Upload;
-                        iconClassName = 'text-muted-foreground';
-                        badgeVariant = 'outline';
-                        badgeText = 'Queued';
-                        break;
-                      }
-                      case 'preparing': {
-                        StatusIcon = Upload;
-                        iconClassName = 'text-blue-600';
-                        badgeVariant = 'secondary';
-                        badgeText = 'Preparing';
-                        break;
-                      }
-                      case 'uploading': {
-                        StatusIcon = Loader2;
-                        iconClassName = 'text-blue-600 animate-spin';
-                        badgeVariant = 'secondary';
-                        badgeText = `${Math.round(statusInfo.progress || 0)}%`;
-                        break;
-                      }
-                      case 'processing': {
-                        StatusIcon = Loader2;
-                        iconClassName = 'text-orange-600 animate-spin';
-                        badgeVariant = 'secondary';
-                        badgeText = 'Processing';
-                        break;
-                      }
-                      case 'ready': {
-                        StatusIcon = CheckCircle;
-                        iconClassName = 'text-green-600';
-                        badgeVariant = 'default';
-                        badgeText = 'Ready';
-                        break;
-                      }
-                      case 'failed':
-                      case 'error': {
-                        StatusIcon = AlertTriangle;
-                        iconClassName = 'text-destructive';
-                        badgeVariant = 'destructive';
-                        badgeText = 'Failed';
-                        break;
-                      }
-                      default:
-                        // Empty state
-                        break;
-                    }
-
                     return (
-                      <Button
-                        key={lesson.id || lessonIndex}
-                        type="button"
-                        variant="ghost"
-                        onClick={() => onSelectLesson(chapter, lesson)}
-                        className={cn(
-                          'h-auto w-full justify-start rounded-none p-3 text-left',
-                          isSelected
-                            ? 'border-l-2 border-l-primary bg-primary/5 text-primary'
-                            : 'hover:bg-muted/50'
-                        )}
-                      >
-                        <div className="flex w-full items-center space-x-3">
-                          {/* Lesson Type Icon */}
-                          <div className="flex-shrink-0">
-                            {lesson.contentType === 'VIDEO' ? (
-                              <Play
-                                size={14}
-                                className="text-muted-foreground"
-                              />
-                            ) : (
-                              <FileText
-                                size={14}
-                                className="text-muted-foreground"
-                              />
-                            )}
-                          </div>
+                      <div key={lesson.id || lessonIndex}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() => onSelectLesson(chapter, lesson)}
+                          className={cn(
+                            'h-auto w-full justify-start rounded-none p-3 text-left',
+                            isSelected
+                              ? 'border-l-4 border-l-primary bg-primary/10 text-primary'
+                              : 'hover:bg-background/50'
+                          )}
+                        >
+                          <div className="flex w-full items-center space-x-3">
+                            {/* Lesson Number */}
+                            <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-muted font-medium text-xs">
+                              {lessonIndex + 1}
+                            </div>
 
-                          {/* Lesson Info */}
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className={cn(
-                                'truncate font-medium text-sm',
-                                isSelected ? 'text-primary' : 'text-foreground'
-                              )}
-                            >
-                              {lesson.title}
-                            </p>
-                            <div className="mt-1 flex items-center space-x-2">
-                              <Badge
-                                variant={badgeVariant}
-                                className="h-5 text-xs"
-                              >
-                                <StatusIcon
-                                  size={10}
-                                  className={cn('mr-1', iconClassName)}
+                            {/* Lesson Type Icon */}
+                            <div className="flex-shrink-0">
+                              {lesson.contentType === 'VIDEO' ? (
+                                <Play
+                                  size={14}
+                                  className="text-muted-foreground"
                                 />
-                                {badgeText}
-                              </Badge>
-                              {lesson.isFreePreview && (
-                                <Badge
-                                  variant="outline"
-                                  className="h-5 text-xs"
-                                >
-                                  Free
-                                </Badge>
+                              ) : (
+                                <FileText
+                                  size={14}
+                                  className="text-muted-foreground"
+                                />
                               )}
                             </div>
+
+                            {/* Lesson Info */}
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className={cn(
+                                  'truncate font-medium text-sm',
+                                  isSelected
+                                    ? 'text-primary'
+                                    : 'text-foreground'
+                                )}
+                              >
+                                {lesson.title}
+                              </p>
+                              <div className="mt-1 flex items-center space-x-2">
+                                <StatusBadge
+                                  status={statusInfo.status as StatusType}
+                                  progress={statusInfo.progress}
+                                  className="h-5 text-xs"
+                                />
+                                {lesson.isFreePreview && (
+                                  <Badge
+                                    variant="outline"
+                                    className="h-5 text-xs"
+                                  >
+                                    Preview
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </Button>
+                        </Button>
+                        {lessonIndex < chapter.lessons.length - 1 && (
+                          <Separator className="ml-12" />
+                        )}
+                      </div>
                     );
                   })}
                 </div>

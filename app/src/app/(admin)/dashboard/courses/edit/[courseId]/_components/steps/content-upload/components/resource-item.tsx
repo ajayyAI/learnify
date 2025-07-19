@@ -1,12 +1,24 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
 import type { LessonResource } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
-import { CheckCircle, ExternalLink, File, Loader2, Trash2 } from 'lucide-react';
+import { ExternalLink, File, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { StatusBadge, type StatusType } from './status-badge';
 
 interface ResourceItemProps {
   resource: LessonResource;
@@ -16,14 +28,40 @@ interface ResourceItemProps {
 }
 
 export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
   // Determine resource status - simplified
   const getResourceStatus = () => {
-    if (resource.id) {
-      return {
-        type: 'saved',
-        message: 'Saved',
-        canRemove: true,
-      };
+    if (resource.type === 'INTERNAL') {
+      if (resource.assetId) {
+        return {
+          type: 'saved',
+          message: 'Upload completed',
+          canRemove: true,
+        };
+      } else {
+        return {
+          type: 'uploading',
+          message: 'Uploading...',
+          canRemove: true,
+        };
+      }
+    }
+
+    if (resource.type === 'EXTERNAL') {
+      if (resource.externalUrl) {
+        return {
+          type: 'saved',
+          message: 'Ready to save',
+          canRemove: true,
+        };
+      } else {
+        return {
+          type: 'incomplete',
+          message: 'URL required',
+          canRemove: true,
+        };
+      }
     }
 
     return {
@@ -35,40 +73,29 @@ export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
 
   const status = getResourceStatus();
 
-  // Get status badge
-  const getStatusBadge = () => {
+  // Map status types to our standard types
+  const getStatusType = (): StatusType => {
     switch (status.type) {
-      case 'pending':
-        return (
-          <Badge variant="outline" className="text-xs">
-            <Loader2 size={10} className="mr-1 animate-spin" />
-            Pending
-          </Badge>
-        );
+      case 'uploading':
+        return 'uploading';
       case 'saved':
-        return (
-          <Badge variant="default" className="text-xs">
-            <CheckCircle size={10} className="mr-1" />
-            Saved
-          </Badge>
-        );
+        return 'ready';
+      case 'incomplete':
+        return 'incomplete';
+      case 'pending':
+        return 'pending';
       default:
-        return (
-          <Badge variant="outline" className="text-xs">
-            Unknown
-          </Badge>
-        );
+        return 'empty';
     }
   };
 
-  // Get border color based on status
-  const getBorderColor = () => {
-    if (status.type === 'saved') return 'border-gray-200';
-    return 'border';
+  const handleRemove = () => {
+    onRemove(index);
+    setShowDeleteDialog(false);
   };
 
   return (
-    <Card className={cn('transition-colors', getBorderColor())}>
+    <Card className={cn('transition-colors')}>
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           {/* Resource Icon */}
@@ -101,19 +128,43 @@ export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
               </div>
 
               <div className="flex items-center gap-2">
-                {getStatusBadge()}
+                <StatusBadge status={getStatusType()} className="text-xs" />
 
                 {/* Action Buttons */}
                 {status.canRemove && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onRemove(index)}
-                    className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                  <AlertDialog
+                    open={showDeleteDialog}
+                    onOpenChange={setShowDeleteDialog}
                   >
-                    <Trash2 size={12} />
-                  </Button>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 size={12} />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Remove Resource</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to remove "{resource.title}"?
+                          This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={handleRemove}
+                          className="bg-destructive hover:bg-destructive/90"
+                        >
+                          Remove Resource
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 )}
               </div>
             </div>
