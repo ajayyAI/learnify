@@ -115,6 +115,12 @@ export function ResourceDialog({
 
         onResourceAdd(placeholderResource);
 
+        // Check if lesson has a temporary ID
+        if (lessonId.startsWith('lesson-')) {
+          toast.error('Please save the curriculum first before uploading resources');
+          return;
+        }
+
         // Queue the resource upload with completion callback
         queueResourceUpload(
           lessonId,

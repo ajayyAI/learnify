@@ -60,10 +60,12 @@ export function ContentUpload() {
     },
   });
 
+  // Watch curriculum changes and update chapters
+  const watchedCurriculum = form.watch('curriculum');
+  
   // Initialize chapters and keep them updated
   useEffect(() => {
-    const curriculum = form.getValues('curriculum');
-    const currentChapters = curriculum?.chapters || [];
+    const currentChapters = watchedCurriculum?.chapters || [];
     setChapters(currentChapters);
 
     // Auto-select first lesson only on initial load
@@ -77,7 +79,32 @@ export function ContentUpload() {
       }
       setIsInitialized(true);
     }
-  }, [isInitialized, selectedLesson]); // Update when form changes but avoid loops
+
+    // Update selected lesson if its ID changed (e.g., from temp ID to real ID)
+    if (selectedLesson && isInitialized) {
+      const updatedLesson = currentChapters
+        .flatMap((ch) => ch.lessons)
+        .find((lesson) => {
+          // Try to match by temporary ID first, then by real ID
+          return lesson.id === selectedLesson.id || 
+                 (selectedLesson.id?.startsWith('lesson-') && 
+                  lesson.title === selectedLesson.title &&
+                  lesson.contentType === selectedLesson.contentType);
+        });
+
+      if (updatedLesson && updatedLesson.id !== selectedLesson.id) {
+        // Lesson ID changed (temp -> real), update selection
+        setSelectedLesson(updatedLesson);
+        
+        const updatedChapter = currentChapters.find((ch) =>
+          ch.lessons.some((lesson) => lesson.id === updatedLesson.id)
+        );
+        if (updatedChapter) {
+          setSelectedChapter(updatedChapter);
+        }
+      }
+    }
+  }, [watchedCurriculum, isInitialized, selectedLesson]); // Watch curriculum changes
 
   // Chapter expansion toggle
   const toggleChapter = useCallback((chapterId: string) => {

@@ -80,16 +80,16 @@ export function useCourseForm(
 
     const baselineStructure = baselines.curriculum
       ? {
-          chapters: baselines.curriculum.chapters.map((chapter) => ({
-            ...chapter,
-            lessons: chapter.lessons.map((lesson) => ({
-              ...lesson,
-              content:
-                lesson.contentType === 'DOCUMENT' ? undefined : lesson.content,
-              resources: lesson.resources,
-            })),
+        chapters: baselines.curriculum.chapters.map((chapter) => ({
+          ...chapter,
+          lessons: chapter.lessons.map((lesson) => ({
+            ...lesson,
+            content:
+              lesson.contentType === 'DOCUMENT' ? undefined : lesson.content,
+            resources: lesson.resources,
           })),
-        }
+        })),
+      }
       : { chapters: [] };
 
     const hasCurriculumChanges = !isEqual(currentStructure, baselineStructure);
@@ -156,16 +156,16 @@ export function useCourseForm(
 
     const baselineStructure = baselines.curriculum
       ? {
-          chapters: baselines.curriculum.chapters.map((chapter) => ({
-            ...chapter,
-            lessons: chapter.lessons.map((lesson) => ({
-              ...lesson,
-              content:
-                lesson.contentType === 'DOCUMENT' ? undefined : lesson.content,
-              resources: lesson.resources,
-            })),
+        chapters: baselines.curriculum.chapters.map((chapter) => ({
+          ...chapter,
+          lessons: chapter.lessons.map((lesson) => ({
+            ...lesson,
+            content:
+              lesson.contentType === 'DOCUMENT' ? undefined : lesson.content,
+            resources: lesson.resources,
           })),
-        }
+        })),
+      }
       : { chapters: [] };
 
     if (!isEqual(currentStructure, baselineStructure)) {
@@ -222,8 +222,8 @@ export function useCourseForm(
           lessons: chapter.lessons.map((lesson, lessonIndex) => ({
             id:
               lesson.id &&
-              !lesson.id.startsWith('lesson-') &&
-              !lesson.id.startsWith('temp')
+                !lesson.id.startsWith('lesson-') &&
+                !lesson.id.startsWith('temp')
                 ? lesson.id
                 : undefined,
             title: lesson.title,
@@ -330,19 +330,105 @@ export function useCourseForm(
       return { savedSections: results, course: latestCourse };
     },
     onSuccess: ({ savedSections, course }) => {
-      // Update form and baselines
-      if (
-        course &&
-        (savedSections?.includes('course-info') ||
-          savedSections?.includes('pricing'))
-      ) {
+      // Update form with fresh server data when we have a course response
+      if (course) {
         const transformedData = transformResponse(course);
         if (transformedData) {
-          form.reset(transformedData);
-          initializeBaseline(transformedData);
+          // For curriculum saves, we need to be more careful about preserving existing video content
+          if (savedSections?.includes('curriculum-and-resources')) {
+            // Merge curriculum data intelligently, preserving video content that's already processed
+            const currentData = form.getValues();
+
+            const mergedData = {
+              ...transformedData,
+              curriculum: {
+                ...transformedData.curriculum,
+                chapters: transformedData.curriculum.chapters.map((newChapter) => {
+                  const currentChapter = currentData.curriculum.chapters.find(
+                    (ch) => ch.id === newChapter.id || ch.title === newChapter.title
+                  );
+                  
+                  if (!currentChapter) return newChapter;
+                  
+                  return {
+                    ...newChapter,
+                    lessons: newChapter.lessons.map((newLesson) => {
+                      // Try to find matching lesson in current data
+                      const currentLesson = currentChapter.lessons.find(
+                        (l) => l.id === newLesson.id || 
+                               (l.title === newLesson.title && l.contentType === newLesson.contentType)
+                      );
+                      
+                      if (!currentLesson) return newLesson;
+                      
+                      // For video lessons, intelligently merge content to preserve processed video data
+                      if (newLesson.contentType === 'VIDEO' && currentLesson.contentType === 'VIDEO') {
+                        const currentVideoContent = currentLesson.content?.contentType === 'VIDEO' ? currentLesson.content : null;
+                        const newVideoContent = newLesson.content?.contentType === 'VIDEO' ? newLesson.content : null;
+                        
+                        // If current lesson has better video content, preserve it
+                        if (currentVideoContent && newVideoContent) {
+                          const shouldPreserveCurrent = 
+                            // Current is ready, new is not
+                            (currentVideoContent.processingStatus === 'READY' && newVideoContent.processingStatus !== 'READY') ||
+                            // Current has playback data, new doesn't
+                            (currentVideoContent.videoPlaybackData?.playbackId && !newVideoContent.videoPlaybackData?.playbackId) ||
+                            // Current has processing status, new doesn't
+                            (currentVideoContent.processingStatus && !newVideoContent.processingStatus);
+                            
+                          if (shouldPreserveCurrent) {
+                            return {
+                              ...newLesson,
+                              content: {
+                                ...currentVideoContent,
+                                // Update mediaAssetId if new lesson has a different one (for new lessons)
+                                mediaAssetId: newVideoContent.mediaAssetId || currentVideoContent.mediaAssetId
+                              }
+                            };
+                          }
+                          
+                          // Otherwise, merge the best of both
+                          return {
+                            ...newLesson,
+                            content: {
+                              ...newVideoContent,
+                              contentType: 'VIDEO' as const,
+                              // Preserve playback data if current has it
+                              videoPlaybackData: currentVideoContent.videoPlaybackData || newVideoContent.videoPlaybackData,
+                              // Preserve processing status if current is better
+                              processingStatus: currentVideoContent.processingStatus === 'READY' 
+                                ? currentVideoContent.processingStatus 
+                                : newVideoContent.processingStatus
+                            }
+                          };
+                        }
+                        
+                        // If only current has content, preserve it
+                        if (currentVideoContent && !newVideoContent) {
+                          return {
+                            ...newLesson,
+                            content: currentVideoContent
+                          };
+                        }
+                      }
+                      
+                      return newLesson;
+                    })
+                  };
+                })
+              }
+            };
+            
+            form.reset(mergedData);
+            initializeBaseline(mergedData);
+          } else {
+            // For non-curriculum saves, do a full reset
+            form.reset(transformedData);
+            initializeBaseline(transformedData);
+          }
         }
       } else {
-        // Update baselines without form reset
+        // Fallback: Update baselines without form reset (for lesson-content only saves)
         const currentData = form.getValues();
 
         if (savedSections?.includes('course-info')) {

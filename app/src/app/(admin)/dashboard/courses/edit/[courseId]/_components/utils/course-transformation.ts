@@ -63,7 +63,8 @@ export function transformCourseResponseToFormData(
               ? {
                   contentType: 'VIDEO',
                   mediaAssetId: lesson.mediaAsset?.id,
-                  processingStatus: lesson.mediaAsset?.status,
+                  processingStatus: lesson.mediaAsset?.status || 
+                    (lesson.videoPlaybackData?.playbackId ? 'READY' : undefined),
                   videoPlaybackData: lesson.videoPlaybackData,
                 }
               : lesson.contentType === 'DOCUMENT'
