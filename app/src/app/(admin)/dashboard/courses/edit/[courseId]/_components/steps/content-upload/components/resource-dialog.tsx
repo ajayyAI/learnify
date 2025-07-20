@@ -117,7 +117,9 @@ export function ResourceDialog({
 
         // Check if lesson has a temporary ID
         if (lessonId.startsWith('lesson-')) {
-          toast.error('Please save the curriculum first before uploading resources');
+          toast.error(
+            'Please save the curriculum first before uploading resources'
+          );
           return;
         }
 

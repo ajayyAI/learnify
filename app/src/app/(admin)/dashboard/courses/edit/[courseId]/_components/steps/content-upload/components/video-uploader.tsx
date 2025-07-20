@@ -64,7 +64,9 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
 
       // Check if lesson has a temporary ID (shouldn't happen with the fix, but good safety check)
       if (lesson.id.startsWith('lesson-')) {
-        toast.error('Please save the curriculum first before uploading content');
+        toast.error(
+          'Please save the curriculum first before uploading content'
+        );
         return;
       }
 

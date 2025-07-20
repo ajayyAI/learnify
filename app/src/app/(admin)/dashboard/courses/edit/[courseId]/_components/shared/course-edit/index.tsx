@@ -2,13 +2,13 @@
 
 import { Form } from '@/components/ui/form';
 import { useAdminCourse } from '@/hooks/course-form';
+import { useCourseForm } from '@/hooks/course-form';
 import {
   type CourseFormData,
   courseFormSchema,
   getDefaultCourseFormValues,
   getStepSchema,
 } from '@/hooks/course-form/schema';
-import { useCourseForm } from '@/hooks/course-form/use-course-save';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -111,9 +111,7 @@ export function CourseEditLayoutClient({
                   return Boolean(resource.assetId);
                 }
                 if (resource.type === 'EXTERNAL') {
-                  return Boolean(
-                    resource.externalUrl && resource.externalUrl.trim()
-                  );
+                  return Boolean(resource.externalUrl?.trim());
                 }
                 return false;
               }),
@@ -127,6 +125,7 @@ export function CourseEditLayoutClient({
       await stepSchema.parseAsync(formData);
       return true;
     } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: Error logging for debugging
       console.error('Step validation failed:', error);
       return false;
     }

@@ -63,8 +63,11 @@ export function transformCourseResponseToFormData(
               ? {
                   contentType: 'VIDEO',
                   mediaAssetId: lesson.mediaAsset?.id,
-                  processingStatus: lesson.mediaAsset?.status || 
-                    (lesson.videoPlaybackData?.playbackId ? 'READY' : undefined),
+                  processingStatus:
+                    lesson.mediaAsset?.status ||
+                    (lesson.videoPlaybackData?.playbackId
+                      ? 'READY'
+                      : undefined),
                   videoPlaybackData: lesson.videoPlaybackData,
                 }
               : lesson.contentType === 'DOCUMENT'
@@ -91,8 +94,14 @@ export function transformCourseResponseToFormData(
                   id: resource.asset.id,
                   fileName: resource.asset.fileName || '',
                   mimeType: resource.asset.mimeType || '',
-                  objectKey: (resource.asset as any).objectKey || '',
-                  status: (resource.asset as any).status || 'PENDING',
+                  objectKey:
+                    (resource.asset as { objectKey?: string }).objectKey || '',
+                  status:
+                    ((resource.asset as { status?: string }).status as
+                      | 'PENDING'
+                      | 'PROCESSING'
+                      | 'READY'
+                      | 'FAILED') || 'PENDING',
                 }
               : undefined,
           })),

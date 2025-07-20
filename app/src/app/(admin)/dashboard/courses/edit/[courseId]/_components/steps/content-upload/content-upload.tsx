@@ -62,7 +62,7 @@ export function ContentUpload() {
 
   // Watch curriculum changes and update chapters
   const watchedCurriculum = form.watch('curriculum');
-  
+
   // Initialize chapters and keep them updated
   useEffect(() => {
     const currentChapters = watchedCurriculum?.chapters || [];
@@ -86,16 +86,18 @@ export function ContentUpload() {
         .flatMap((ch) => ch.lessons)
         .find((lesson) => {
           // Try to match by temporary ID first, then by real ID
-          return lesson.id === selectedLesson.id || 
-                 (selectedLesson.id?.startsWith('lesson-') && 
-                  lesson.title === selectedLesson.title &&
-                  lesson.contentType === selectedLesson.contentType);
+          return (
+            lesson.id === selectedLesson.id ||
+            (selectedLesson.id?.startsWith('lesson-') &&
+              lesson.title === selectedLesson.title &&
+              lesson.contentType === selectedLesson.contentType)
+          );
         });
 
       if (updatedLesson && updatedLesson.id !== selectedLesson.id) {
         // Lesson ID changed (temp -> real), update selection
         setSelectedLesson(updatedLesson);
-        
+
         const updatedChapter = currentChapters.find((ch) =>
           ch.lessons.some((lesson) => lesson.id === updatedLesson.id)
         );

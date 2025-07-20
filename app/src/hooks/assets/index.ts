@@ -139,7 +139,6 @@ export function useDeleteAsset(options?: {
   return useMutation<ApiClientResponse<null>, Error, string>({
     mutationFn: deleteAsset,
     onSuccess: () => {
-      toast.success('Upload canceled and asset deleted');
       options?.onSuccess?.();
       // Optionally invalidate any queries if needed
       queryClient.invalidateQueries({ queryKey: ['lesson', 'video'] });

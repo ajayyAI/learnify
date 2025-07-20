@@ -1,3 +1,9 @@
+// Schema exports
 export * from './schema';
+
+// Existing exports
 export * from './use-admin-course';
-export * from './use-course-save';
+export * from './use-lesson-mutations';
+export * from './use-category-name';
+
+export * from './core';

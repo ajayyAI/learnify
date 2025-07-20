@@ -71,7 +71,7 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
         if (lesson.content.videoPlaybackData?.playbackId) {
           return { status: 'ready', progress: 100 };
         }
-        
+
         if (lesson.content.processingStatus === 'READY') {
           return { status: 'ready', progress: 100 };
         }
@@ -81,7 +81,7 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
         if (lesson.content.processingStatus === 'FAILED') {
           return { status: 'failed', progress: 0 };
         }
-        
+
         // If we have a mediaAssetId but no clear status, assume processing
         if (lesson.content.mediaAssetId) {
           return { status: 'processing', progress: 25 };

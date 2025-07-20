@@ -126,12 +126,13 @@ export function useContentRefresh({
 
       toast.success('Content status refreshed');
     } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: Error logging for debugging
       console.error('Failed to refresh content:', error);
       toast.error('Failed to refresh content status');
     } finally {
       setIsRefreshing(false);
     }
-  }, [courseId, form, onChaptersUpdate, refetchCourse]);
+  }, [form, onChaptersUpdate, refetchCourse]);
 
   // Quick refresh for video processing status only
   const refreshVideoStatus = useCallback(
@@ -218,13 +219,14 @@ export function useContentRefresh({
         // Update local state
         onChaptersUpdate(updatedChapters);
       } catch (error) {
+        // biome-ignore lint/suspicious/noConsole: Error logging for debugging
         console.error('Failed to refresh video status:', error);
         // Don't show error toast for individual lesson refresh failures
       } finally {
         setIsRefreshing(false);
       }
     },
-    [courseId, form, onChaptersUpdate, refetchCourse]
+    [form, onChaptersUpdate, refetchCourse]
   );
 
   return {
