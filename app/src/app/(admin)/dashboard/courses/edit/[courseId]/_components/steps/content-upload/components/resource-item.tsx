@@ -39,13 +39,12 @@ export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
           message: 'Upload completed',
           canRemove: true,
         };
-      } else {
-        return {
-          type: 'uploading',
-          message: 'Uploading...',
-          canRemove: true,
-        };
       }
+      return {
+        type: 'uploading',
+        message: 'Uploading...',
+        canRemove: true,
+      };
     }
 
     if (resource.type === 'EXTERNAL') {
@@ -55,13 +54,12 @@ export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
           message: 'Ready to save',
           canRemove: true,
         };
-      } else {
-        return {
-          type: 'incomplete',
-          message: 'URL required',
-          canRemove: true,
-        };
       }
+      return {
+        type: 'incomplete',
+        message: 'URL required',
+        canRemove: true,
+      };
     }
 
     return {

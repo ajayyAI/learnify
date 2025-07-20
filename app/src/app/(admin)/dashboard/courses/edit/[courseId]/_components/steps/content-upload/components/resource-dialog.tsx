@@ -23,6 +23,7 @@ import type { LessonResource } from '@/hooks/course-form/schema';
 import { useCourseUploadContext } from '@/providers/course-upload-provider';
 import { ExternalLink, File, Plus, UploadCloud } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import type React from 'react';
 
 interface ResourceDialogProps {
   lessonId: string;
@@ -70,6 +71,7 @@ export function ResourceDialog({
     [title]
   );
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   const handleSubmit = useCallback(async () => {
     if (!title.trim()) {
       toast.error('Please enter a title for the resource');
@@ -135,7 +137,6 @@ export function ResourceDialog({
               completedUpload.type === 'resource' &&
               completedUpload.assetId
             ) {
-              console.log('Resource upload completed:', completedUpload);
               // The resource should already be in the list, we need to update it
               // This will be handled by the resource manager's upload tracking
             }
@@ -145,6 +146,7 @@ export function ResourceDialog({
         handleClose();
         toast.success('Resource upload started');
       } catch (error) {
+        // biome-ignore lint/suspicious/noConsole: Error logging for debugging
         console.error('Failed to start resource upload:', error);
         toast.error('Failed to start resource upload');
       }

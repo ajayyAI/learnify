@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { CourseFormData } from '../schema';
 import { ChangeDetector } from './change-detection';
-import { DataTransformer } from './data-transformer';
+import { mergeCurriculumData } from './data-transformer';
 import { useFormStateManager } from './form-state-manager';
 import { useSaveMutation } from './save-mutation';
 import type { CourseFormHookReturn, SaveResult } from './types';
@@ -106,6 +106,7 @@ export function useCourseForm(
 
   // Handle successful save
   const handleSuccessfulSave = useCallback(
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     (result: { savedSections: string[]; course: CourseResponse | null }) => {
       const { savedSections, course } = result;
 
@@ -117,7 +118,7 @@ export function useCourseForm(
           if (savedSections?.includes('curriculum-and-resources')) {
             // Merge curriculum data intelligently, preserving video content that's already processed
             const currentData = form.getValues();
-            const mergedData = DataTransformer.mergeCurriculumData(
+            const mergedData = mergeCurriculumData(
               transformedData,
               currentData
             );

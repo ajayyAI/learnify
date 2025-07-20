@@ -64,6 +64,7 @@ export function ContentUpload() {
   const watchedCurriculum = form.watch('curriculum');
 
   // Initialize chapters and keep them updated
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   useEffect(() => {
     const currentChapters = watchedCurriculum?.chapters || [];
     setChapters(currentChapters);

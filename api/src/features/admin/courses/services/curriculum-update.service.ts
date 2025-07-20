@@ -325,8 +325,8 @@ export class CurriculumUpdateService {
         await tx.lessonResource.createMany({
           data: validResources.map((resource) => ({
             lessonId,
-            title: resource.title!,
-            resourceType: resource.type!,
+            title: resource.title,
+            resourceType: resource.type,
             assetId: resource.assetId || null,
             externalUrl: resource.externalUrl || null,
           })),

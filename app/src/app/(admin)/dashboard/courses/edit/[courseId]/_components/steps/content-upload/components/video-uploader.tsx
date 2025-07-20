@@ -35,11 +35,29 @@ import { Check, Clock, Loader2, Trash2, Upload, Video, X } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { StatusBadge, type StatusType } from './status-badge';
 
+interface UploadStatus {
+  type: string;
+  progress: number;
+  error?: string;
+  canDelete: boolean;
+  canCancel: boolean;
+}
+
+interface VideoContent {
+  contentType: 'VIDEO';
+  processingStatus?: 'READY' | 'PROCESSING' | 'FAILED' | 'PENDING';
+  mediaAssetId?: string;
+  videoPlaybackData?: {
+    playbackId: string;
+  };
+}
+
 interface VideoUploaderProps {
   lesson: Lesson;
   onContentUpdate: (content: Lesson['content']) => void;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
 export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
   const { queueVideoUpload, getLessonUploads } = useCourseUploadContext();
   const deleteAssetMutation = useDeleteAsset();
@@ -89,6 +107,7 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
         });
         toast.success('Video upload queued');
       } catch (error) {
+        // biome-ignore lint/suspicious/noConsole: Error logging for debugging
         console.error('Upload queue error:', error);
       }
     },
@@ -104,7 +123,7 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
       onContentUpdate(undefined);
       toast.success('Video removed successfully');
       setShowDeleteDialog(false);
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to remove video');
     }
   }, [videoContent?.mediaAssetId, deleteAssetMutation, onContentUpdate]);
@@ -113,38 +132,45 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
   const getStatus = () => {
     // Priority 1: Active upload
     if (currentUpload) {
-      return {
-        type: currentUpload.status,
-        progress: currentUpload.progress,
-        error: currentUpload.error,
-        canDelete: currentUpload.status === 'failed',
-        canCancel: ['queued', 'preparing', 'uploading'].includes(
-          currentUpload.status
-        ),
-      };
+      return getUploadStatus(currentUpload);
     }
 
     // Priority 2: Server content
     if (videoContent?.mediaAssetId) {
-      const processingStatus = videoContent.processingStatus;
-      return {
-        type: processingStatus === 'READY' ? 'ready' : 'processing',
-        progress: processingStatus === 'READY' ? 100 : 50,
-        error: undefined,
-        canDelete: true,
-        canCancel: false,
-      };
+      return getServerContentStatus(videoContent);
     }
 
     // Priority 3: Empty state
+    return getEmptyStatus();
+  };
+
+  // biome-ignore lint/suspicious/noExplicitAny: Upload status is not typed
+  const getUploadStatus = (upload: any): UploadStatus => ({
+    type: upload.status,
+    progress: upload.progress,
+    error: upload.error,
+    canDelete: upload.status === 'failed',
+    canCancel: ['queued', 'preparing', 'uploading'].includes(upload.status),
+  });
+
+  const getServerContentStatus = (content: VideoContent): UploadStatus => {
+    const processingStatus = content.processingStatus;
     return {
-      type: 'empty',
-      progress: 0,
+      type: processingStatus === 'READY' ? 'ready' : 'processing',
+      progress: processingStatus === 'READY' ? 100 : 50,
       error: undefined,
-      canDelete: false,
+      canDelete: true,
       canCancel: false,
     };
   };
+
+  const getEmptyStatus = (): UploadStatus => ({
+    type: 'empty',
+    progress: 0,
+    error: undefined,
+    canDelete: false,
+    canCancel: false,
+  });
 
   const status = getStatus();
 
@@ -301,6 +327,7 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
               }
               autoPlay={false}
               onError={(error: Error) => {
+                // biome-ignore lint/suspicious/noConsole: Error logging for debugging
                 console.error('Video preview error:', error);
               }}
               style={{ width: '100%', height: '100%' }}

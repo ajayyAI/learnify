@@ -218,17 +218,8 @@ export function useCourseUpload() {
         // Call completion callback if registered
         const callback = completionCallbacksRef.current.get(upload.id);
         if (callback) {
-          console.log(
-            'Video upload completed, calling callback for:',
-            upload.id
-          );
           callback(completedUpload);
           completionCallbacksRef.current.delete(upload.id);
-        } else {
-          console.log(
-            'No completion callback found for video upload:',
-            upload.id
-          );
         }
 
         toast.success(`Video uploaded successfully: ${upload.file.name}`);
@@ -337,6 +328,7 @@ export function useCourseUpload() {
       );
 
       if (existingUploads.length > 0) {
+        // biome-ignore lint/suspicious/noConsole: Debug logging for upload tracking
         console.warn('Duplicate upload attempt blocked for lesson:', lessonId);
         toast.error('A video upload is already in progress for this lesson');
         throw new Error('Upload already in progress');
@@ -353,6 +345,7 @@ export function useCourseUpload() {
       );
 
       if (sameFileUploads.length > 0) {
+        // biome-ignore lint/suspicious/noConsole: Debug logging for upload tracking
         console.warn('Same file upload attempt blocked:', file.name);
         toast.error('This file is already being uploaded');
         throw new Error('Same file already uploading');
@@ -469,8 +462,8 @@ export function useCourseUpload() {
         (upload) => upload.lessonId === lessonId
       );
     },
-    [uploads, refreshTrigger]
-  ); // Include refreshTrigger to force updates
+    [uploads]
+  );
 
   // Get upload by ID
   const getUpload = useCallback(

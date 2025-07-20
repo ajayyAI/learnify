@@ -14,6 +14,15 @@ import { Separator } from '@/components/ui/separator';
 import type { Chapter, Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
 import { useCourseUploadContext } from '@/providers/course-upload-provider';
+
+interface VideoContent {
+  contentType: 'VIDEO';
+  processingStatus?: 'READY' | 'PROCESSING' | 'FAILED' | 'PENDING';
+  mediaAssetId?: string;
+  videoPlaybackData?: {
+    playbackId: string;
+  };
+}
 import {
   ChevronDown,
   ChevronRight,
@@ -63,45 +72,57 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
       }
 
       // Priority 2: Check if lesson has content
-      if (
-        lesson.contentType === 'VIDEO' &&
-        lesson.content?.contentType === 'VIDEO'
-      ) {
-        // If we have video playback data, consider it ready regardless of processing status
-        if (lesson.content.videoPlaybackData?.playbackId) {
-          return { status: 'ready', progress: 100 };
-        }
-
-        if (lesson.content.processingStatus === 'READY') {
-          return { status: 'ready', progress: 100 };
-        }
-        if (lesson.content.processingStatus === 'PROCESSING') {
-          return { status: 'processing', progress: 50 };
-        }
-        if (lesson.content.processingStatus === 'FAILED') {
-          return { status: 'failed', progress: 0 };
-        }
-
-        // If we have a mediaAssetId but no clear status, assume processing
-        if (lesson.content.mediaAssetId) {
-          return { status: 'processing', progress: 25 };
-        }
-      }
-
-      if (
-        lesson.contentType === 'DOCUMENT' &&
-        lesson.content?.contentType === 'DOCUMENT' &&
-        lesson.content.body &&
-        lesson.content.body.trim().length > 0
-      ) {
-        return { status: 'ready', progress: 100 };
-      }
-
-      // Priority 3: Empty state
-      return { status: 'empty', progress: 0 };
+      return getContentStatus(lesson);
     },
     [getLessonUploads]
   );
+
+  // Helper function to determine content status
+  const getContentStatus = useCallback((lesson: Lesson) => {
+    if (
+      lesson.contentType === 'VIDEO' &&
+      lesson.content?.contentType === 'VIDEO'
+    ) {
+      return getVideoContentStatus(lesson.content);
+    }
+
+    if (
+      lesson.contentType === 'DOCUMENT' &&
+      lesson.content?.contentType === 'DOCUMENT' &&
+      lesson.content.body &&
+      lesson.content.body.trim().length > 0
+    ) {
+      return { status: 'ready', progress: 100 };
+    }
+
+    // Priority 3: Empty state
+    return { status: 'empty', progress: 0 };
+  }, []);
+
+  // Helper function to determine video content status
+  const getVideoContentStatus = useCallback((content: VideoContent) => {
+    // If we have video playback data, consider it ready regardless of processing status
+    if (content.videoPlaybackData?.playbackId) {
+      return { status: 'ready', progress: 100 };
+    }
+
+    if (content.processingStatus === 'READY') {
+      return { status: 'ready', progress: 100 };
+    }
+    if (content.processingStatus === 'PROCESSING') {
+      return { status: 'processing', progress: 50 };
+    }
+    if (content.processingStatus === 'FAILED') {
+      return { status: 'failed', progress: 0 };
+    }
+
+    // If we have a mediaAssetId but no clear status, assume processing
+    if (content.mediaAssetId) {
+      return { status: 'processing', progress: 25 };
+    }
+
+    return { status: 'empty', progress: 0 };
+  }, []);
 
   // Calculate overall progress
   const totalLessons = chapters.reduce(

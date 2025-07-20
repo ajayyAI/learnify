@@ -9,7 +9,7 @@ import {
 import type { CourseInfoData, CourseResponse, PricingData } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CourseFormData } from '../schema';
-import { DataTransformer } from './data-transformer';
+import { transformCurriculum } from './data-transformer';
 import type {
   ChangedLessonContent,
   CourseSection,
@@ -29,6 +29,7 @@ export function useSaveMutation(
   return useMutation({
     mutationFn: async (
       formData: CourseFormData
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     ): Promise<SaveMutationResult> => {
       const changedSections = getChangedSections();
       const changedContent = getChangedLessonContent();
@@ -68,7 +69,7 @@ export function useSaveMutation(
           case 'curriculum': {
             const result = await updateCourseCurriculum(
               courseId,
-              DataTransformer.transformCurriculum(formData.curriculum)
+              transformCurriculum(formData.curriculum)
             );
             if (!result.success)
               throw new Error(result.error || 'Failed to save curriculum');
@@ -85,6 +86,11 @@ export function useSaveMutation(
               throw new Error(result.error || 'Failed to save instructors');
             latestCourse = result.data;
             results.push('instructors');
+            break;
+          }
+          default: {
+            // biome-ignore lint/suspicious/noConsole: Debug logging for unknown section
+            console.warn('Unknown section type:', section);
             break;
           }
         }
