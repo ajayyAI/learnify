@@ -22,8 +22,15 @@ export function transformCourseResponseToFormData(
           ? courseResponse.learningObjectives
           : ['', '', ''],
       prerequisites: courseResponse.prerequisites || [],
-      thumbnail: undefined,
-      promoVideo: undefined,
+      thumbnail: courseResponse.thumbnail?.url || null,
+      promoVideo: courseResponse.promoVideo
+        ? {
+            id: courseResponse.promoVideo.id,
+            url: courseResponse.promoVideo.url,
+            muxPlaybackId: courseResponse.promoVideo.muxPlaybackId,
+            status: courseResponse.promoVideo.status || 'PENDING',
+          }
+        : null,
     },
     pricing: {
       basePrice: courseResponse.price,

@@ -39,11 +39,17 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   onSave,
   onAutoSave,
   validateCurrentStep,
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
 }) => {
   const router = useRouter();
   const [showExitDialog, setShowExitDialog] = useState(false);
 
-  const { form, steps, isSaving, currentStep } = useCourseForm();
+  const { form, steps, isSaving, currentStep, assetManager } = useCourseForm();
+
+  // Check if there are pending uploads or deletions
+  const hasPendingUploads = assetManager.state.pendingAssets.size > 0;
+  const hasPendingDeletions = assetManager.state.deletedAssets.size > 0;
+  const hasPendingAssetChanges = hasPendingUploads || hasPendingDeletions;
 
   const currentStepData = steps.find((s) => s.key === currentStep);
   const currentStepNumber = currentStepData ? currentStepData.id : 1;
@@ -60,8 +66,8 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
       return;
     }
 
-    // Auto-save if there are unsaved changes
-    if (isDirty) {
+    // Auto-save if there are unsaved changes or pending asset changes
+    if (isDirty || hasPendingAssetChanges) {
       const saveSuccess = await onAutoSave();
       if (!saveSuccess) {
         toast.error('Failed to save changes. Please resolve and try again.');
@@ -79,7 +85,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
 
   const handlePrevious = async () => {
     if (currentStepNumber > 1) {
-      if (isDirty) {
+      if (isDirty || hasPendingAssetChanges) {
         const saveSuccess = await onAutoSave();
         if (!saveSuccess) {
           toast.error('Failed to save changes. Please resolve and try again.');
@@ -95,7 +101,10 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
 
   const handleSave = async () => {
     try {
-      await onSave();
+      const result = await onSave();
+      if (!result.success) {
+        toast.error(result.error || 'Failed to save course. Please try again.');
+      }
     } catch (_error) {
       toast.error('Failed to save course. Please try again.');
     }
@@ -105,8 +114,8 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
     // For publishing, validate the entire form
     const isValid = await form.trigger();
     if (isValid) {
-      // First save any changes
-      if (isDirty) {
+      // First save any changes or handle pending asset changes
+      if (isDirty || hasPendingAssetChanges) {
         const saveResult = await onSave();
         if (!saveResult.success) {
           toast.error('Please save all changes before publishing.');
@@ -154,18 +163,24 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               type="button"
               variant="outline"
               onClick={handleSave}
-              disabled={isSaving || !isDirty}
+              disabled={isSaving || (!isDirty && !hasPendingAssetChanges)}
               className="sm:min-w-[120px]"
             >
               {isSaving ? (
                 <>
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                  <span className="hidden sm:ml-2 sm:inline">Saving...</span>
+                  <span className="hidden sm:ml-2 sm:inline">
+                    {assetManager.state.isProcessing
+                      ? 'Processing...'
+                      : 'Saving...'}
+                  </span>
                 </>
               ) : (
                 <>
                   <Save size={16} />
-                  <span className="hidden sm:ml-2 sm:inline">Save Draft</span>
+                  <span className="hidden sm:ml-2 sm:inline">
+                    {hasPendingAssetChanges ? 'Save Changes' : 'Save Draft'}
+                  </span>
                 </>
               )}
             </Button>

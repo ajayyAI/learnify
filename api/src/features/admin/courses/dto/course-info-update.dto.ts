@@ -60,8 +60,8 @@ export const CourseInfoUpdateSchema = z
       .array(prerequisiteSchema)
       .max(6, { message: 'Maximum 6 prerequisites allowed' })
       .optional(),
-    thumbnailId: z.string().optional(),
-    promoVideoId: z.string().optional(),
+    thumbnailId: z.string().optional().nullable(),
+    promoVideoId: z.string().optional().nullable(),
   })
   .strict();
 

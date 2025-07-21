@@ -201,6 +201,7 @@ export function CourseEditLayoutClient({
         isDirty={saveHook.isDirty}
         error={error}
         navigateToStep={navigateToStep}
+        assetManager={saveHook.assetManager}
       >
         <CourseUploadProvider>
           <div className="flex min-h-screen flex-col bg-background">

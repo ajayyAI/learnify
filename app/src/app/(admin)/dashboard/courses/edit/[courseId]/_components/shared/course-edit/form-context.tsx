@@ -1,3 +1,4 @@
+import type { UseAssetManagerResult } from '@/hooks/course-form/core/asset-manager';
 import type { CourseFormData } from '@/hooks/course-form/schema';
 import { type ReactNode, createContext, useContext } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
@@ -65,6 +66,7 @@ interface SimpleCourseFormState {
   isDirty: boolean;
   error: string | null;
   navigateToStep: (stepKey: string) => void;
+  assetManager: UseAssetManagerResult;
 }
 
 const CourseFormContext = createContext<SimpleCourseFormState | null>(null);
@@ -88,6 +90,7 @@ export const CourseFormProvider = ({
   navigateToStep = () => {
     /* do nothing */
   },
+  assetManager,
 }: {
   children: ReactNode;
   form: UseFormReturn<CourseFormData>;
@@ -97,6 +100,7 @@ export const CourseFormProvider = ({
   isDirty?: boolean;
   error?: string | null;
   navigateToStep?: (stepKey: string) => void;
+  assetManager: UseAssetManagerResult;
 }) => {
   return (
     <CourseFormContext.Provider
@@ -109,6 +113,7 @@ export const CourseFormProvider = ({
         isDirty,
         error,
         navigateToStep,
+        assetManager,
       }}
     >
       {children}

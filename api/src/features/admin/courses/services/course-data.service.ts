@@ -48,6 +48,7 @@ export class CourseDataService {
             objectKey: true,
             muxPlaybackId: true,
             duration: true,
+            status: true,
           },
         },
         chapters: {

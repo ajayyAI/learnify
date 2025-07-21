@@ -49,6 +49,65 @@ export function transformCurriculum(
 }
 
 /**
+ * Smart merge function that preserves existing asset data when not being updated
+ */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
+export function mergeFormData(
+  transformedData: CourseFormData,
+  currentData: CourseFormData,
+  savedSections: string[]
+): CourseFormData {
+  const merged = { ...transformedData };
+
+  // If course-info was saved, we need to be careful about preserving asset data
+  if (savedSections.includes('course-info')) {
+    const currentPromoVideo = currentData.courseInfo.promoVideo;
+    const newPromoVideo = transformedData.courseInfo.promoVideo;
+
+    // Preserve current promo video data if it's more complete or has better status
+    if (currentPromoVideo && newPromoVideo) {
+      // Both exist - merge intelligently
+      if (
+        typeof currentPromoVideo === 'object' &&
+        typeof newPromoVideo === 'object' &&
+        'status' in currentPromoVideo &&
+        'status' in newPromoVideo
+      ) {
+        // If current has READY status and new doesn't, or if current has better data, preserve current
+        const shouldPreserveCurrent =
+          (currentPromoVideo.status === 'READY' &&
+            newPromoVideo.status !== 'READY') ||
+          (currentPromoVideo.muxPlaybackId && !newPromoVideo.muxPlaybackId) ||
+          (!newPromoVideo.status && currentPromoVideo.status);
+
+        if (shouldPreserveCurrent) {
+          merged.courseInfo.promoVideo = {
+            ...newPromoVideo, // Use new data as base (in case ID changed)
+            status: currentPromoVideo.status, // Preserve status
+            muxPlaybackId:
+              currentPromoVideo.muxPlaybackId || newPromoVideo.muxPlaybackId, // Preserve playback ID
+          };
+        }
+      }
+    } else if (currentPromoVideo && !newPromoVideo) {
+      // Current exists but new doesn't - preserve current unless it was explicitly deleted
+      merged.courseInfo.promoVideo = currentPromoVideo;
+    }
+
+    // Handle thumbnail preservation for pending uploads
+    const currentThumbnail = currentData.courseInfo.thumbnail;
+    const newThumbnail = transformedData.courseInfo.thumbnail;
+
+    // If current thumbnail is a File (pending upload) and new is null/string, preserve current
+    if (currentThumbnail instanceof File && !newThumbnail) {
+      merged.courseInfo.thumbnail = currentThumbnail;
+    }
+  }
+
+  return merged;
+}
+
+/**
  * Merge curriculum data using the existing transformation logic
  * This leverages the existing course transformation utilities
  */

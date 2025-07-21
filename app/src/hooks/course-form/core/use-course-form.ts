@@ -3,8 +3,9 @@ import type { CourseResponse } from '@/types';
 import { useCallback, useMemo } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { CourseFormData } from '../schema';
+import { useAssetManager } from './asset-manager';
 import { ChangeDetector } from './change-detection';
-import { mergeCurriculumData } from './data-transformer';
+import { mergeCurriculumData, mergeFormData } from './data-transformer';
 import { useFormStateManager } from './form-state-manager';
 import { useSaveMutation } from './save-mutation';
 import type { CourseFormHookReturn, SaveResult } from './types';
@@ -23,6 +24,9 @@ export function useCourseForm(
   // Initialize change detector
   const changeDetector = useMemo(() => new ChangeDetector(), []);
 
+  // Asset manager for handling uploads
+  const assetManager = useAssetManager();
+
   // Form state management
   const {
     isSaving,
@@ -40,15 +44,23 @@ export function useCourseForm(
   const saveCourseMutation = useSaveMutation(
     courseId,
     getChangedSections,
-    getChangedLessonContent
+    getChangedLessonContent,
+    assetManager
   );
 
   // Manual save
   const save = useCallback(async (): Promise<SaveResult> => {
     const changedSections = getChangedSections();
     const changedContent = getChangedLessonContent();
+    const hasPendingAssets = assetManager.state.pendingAssets.size > 0;
+    const hasAssetsToDelete = assetManager.state.deletedAssets.size > 0;
 
-    if (changedSections.length === 0 && changedContent.length === 0) {
+    if (
+      changedSections.length === 0 &&
+      changedContent.length === 0 &&
+      !hasPendingAssets &&
+      !hasAssetsToDelete
+    ) {
       toast.success('No changes to save');
       return { success: true, savedSections: [] };
     }
@@ -75,14 +87,23 @@ export function useCourseForm(
     form,
     saveCourseMutation,
     setIsSaving,
+    assetManager.state.pendingAssets.size,
+    assetManager.state.deletedAssets.size,
   ]);
 
   // Auto-save
   const autoSave = useCallback(async (): Promise<boolean> => {
     const changedSections = getChangedSections();
     const changedContent = getChangedLessonContent();
+    const hasPendingAssets = assetManager.state.pendingAssets.size > 0;
+    const hasAssetsToDelete = assetManager.state.deletedAssets.size > 0;
 
-    if (changedSections.length === 0 && changedContent.length === 0) {
+    if (
+      changedSections.length === 0 &&
+      changedContent.length === 0 &&
+      !hasPendingAssets &&
+      !hasAssetsToDelete
+    ) {
       return true;
     }
 
@@ -102,6 +123,8 @@ export function useCourseForm(
     form,
     saveCourseMutation,
     setIsSaving,
+    assetManager.state.pendingAssets.size,
+    assetManager.state.deletedAssets.size,
   ]);
 
   // Handle successful save
@@ -114,22 +137,24 @@ export function useCourseForm(
       if (course) {
         const transformedData = transformResponse(course);
         if (transformedData) {
+          const currentData = form.getValues();
+          let mergedData: CourseFormData;
+
           // For curriculum saves, we need to be more careful about preserving existing video content
           if (savedSections?.includes('curriculum-and-resources')) {
             // Merge curriculum data intelligently, preserving video content that's already processed
-            const currentData = form.getValues();
-            const mergedData = mergeCurriculumData(
-              transformedData,
-              currentData
-            );
-
-            form.reset(mergedData);
-            initializeBaseline(mergedData);
+            mergedData = mergeCurriculumData(transformedData, currentData);
           } else {
-            // For non-curriculum saves, do a full reset
-            form.reset(transformedData);
-            initializeBaseline(transformedData);
+            // For other saves, use smart merge to preserve asset data
+            mergedData = mergeFormData(
+              transformedData,
+              currentData,
+              savedSections
+            );
           }
+
+          form.reset(mergedData);
+          initializeBaseline(mergedData);
         }
       } else {
         // Fallback: Update baselines without form reset (for lesson-content only saves)
@@ -173,5 +198,6 @@ export function useCourseForm(
     initializeBaseline,
     setupChangeDetection,
     checkIsDirty,
+    assetManager,
   };
 }

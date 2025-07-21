@@ -198,8 +198,31 @@ export const courseInfoSchema = z.object({
       message: 'Prerequisites cannot exceed 150 characters',
     })
     .default([]),
-  thumbnail: z.any().optional(),
-  promoVideo: z.any().optional(),
+  thumbnail: z
+    .union([
+      z.instanceof(File), // New file selected
+      z
+        .string()
+        .url(), // Existing URL
+      z.object({ id: z.string(), url: z.string().optional() }), // Asset reference
+      z.null(),
+    ])
+    .optional(),
+  promoVideo: z
+    .union([
+      z.instanceof(File), // New file selected
+      z
+        .string()
+        .url(), // Existing URL
+      z.object({
+        id: z.string(),
+        url: z.string().optional(),
+        muxPlaybackId: z.string().optional(),
+        status: z.enum(['PENDING', 'PROCESSING', 'READY', 'FAILED']).optional(),
+      }), // Asset reference with Mux data and status
+      z.null(),
+    ])
+    .optional(),
 });
 
 export type CourseInfo = z.infer<typeof courseInfoSchema>;

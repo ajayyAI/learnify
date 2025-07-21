@@ -19,7 +19,8 @@ const LearningObjectives: React.FC = () => {
   const { form } = useCourseForm();
   const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
-    name: 'courseInfo.learningObjectives',
+    // biome-ignore lint/suspicious/noExplicitAny: no
+    name: 'courseInfo.learningObjectives' as any,
   });
 
   // Initialize with 3 empty objectives if none exist

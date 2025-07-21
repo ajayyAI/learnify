@@ -1,5 +1,6 @@
 'use client';
 
+import ImageCropper from '@/components/global/image-cropper';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -8,10 +9,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Progress } from '@/components/ui/progress';
 import {
   AlertCircle,
+  CheckCircle,
   Image as ImageIcon,
   Lightbulb,
+  Loader2,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -21,13 +25,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useCourseForm } from '../../shared/course-edit/form-context';
 import FormSection from '../../shared/form-section';
+import { validateImageFile } from '../../utils/file-validation';
 
 const CourseThumbnailUpload: React.FC = () => {
-  const { form } = useCourseForm();
+  const { form, assetManager } = useCourseForm();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
+  const [showCropper, setShowCropper] = useState(false);
+  const [cropperFile, setCropperFile] = useState<File | null>(null);
+  const [cropperSrc, setCropperSrc] = useState<string | null>(null);
 
   // Watch the thumbnail value so we can react at the top-level
   const thumbnailValue = useWatch({
@@ -35,25 +43,26 @@ const CourseThumbnailUpload: React.FC = () => {
     name: 'courseInfo.thumbnail',
   });
 
+  // Get pending asset state
+  const pendingThumbnail = assetManager.state.pendingAssets.get('thumbnail');
+
   // Update preview whenever the form value changes
   useEffect(() => {
     try {
-      if (thumbnailValue && typeof thumbnailValue !== 'string') {
+      if (thumbnailValue) {
         if (thumbnailValue instanceof File) {
           const url = URL.createObjectURL(thumbnailValue);
           setPreview(url);
           return () => URL.revokeObjectURL(url);
         }
 
-        // biome-ignore lint/suspicious/noConsole: debugging scenario already covered by linter
-        console.warn('Invalid file object detected, clearing thumbnail');
-        form.setValue('courseInfo.thumbnail', null);
-        setPreview(null);
-      } else if (
-        typeof thumbnailValue === 'string' &&
-        thumbnailValue.trim() !== ''
-      ) {
-        setPreview(thumbnailValue);
+        if (typeof thumbnailValue === 'string') {
+          setPreview(thumbnailValue);
+        }
+
+        if (typeof thumbnailValue === 'object' && thumbnailValue.url) {
+          setPreview(thumbnailValue.url);
+        }
       } else {
         setPreview(null);
       }
@@ -64,31 +73,89 @@ const CourseThumbnailUpload: React.FC = () => {
     }
   }, [thumbnailValue, form]);
 
+  const getUploadStatus = () => {
+    if (!pendingThumbnail) return null;
+
+    switch (pendingThumbnail.status) {
+      case 'creating':
+        return {
+          text: 'Creating asset record...',
+          icon: <Loader2 className="animate-spin" size={16} />,
+        };
+      case 'uploading':
+        return {
+          text: `Uploading... ${pendingThumbnail.progress || 0}%`,
+          icon: <Loader2 className="animate-spin" size={16} />,
+        };
+      case 'confirming':
+        return {
+          text: 'Confirming upload...',
+          icon: <Loader2 className="animate-spin" size={16} />,
+        };
+      case 'ready':
+        return {
+          text: 'Ready',
+          icon: <CheckCircle size={16} className="text-green-500" />,
+        };
+      case 'error':
+        return {
+          text: `Error: ${pendingThumbnail.error}`,
+          icon: <AlertCircle size={16} className="text-red-500" />,
+        };
+      default:
+        return null;
+    }
+  };
+
   return (
     <FormField
       control={form.control}
       name="courseInfo.thumbnail"
       render={({ field }) => {
-        const handleFileSelect = (file: File) => {
+        const handleFileSelect = async (file: File) => {
           setUploadError('');
-          if (!file.type.startsWith('image/')) {
-            setUploadError('Please select an image file.');
+
+          // Validate file type/size only (not dimensions)
+          const validation = validateImageFile(file);
+          if (!validation.isValid) {
+            setUploadError(validation.error || 'Invalid file');
             return;
           }
-          if (file.size > 5 * 1024 * 1024) {
-            setUploadError('Image size must be less than 5MB.');
-            return;
-          }
-          field.onChange(file);
+
+          // Prepare for cropping
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            setCropperFile(file);
+            setCropperSrc(e.target?.result as string);
+            setShowCropper(true);
+          };
+          reader.onerror = () => {
+            setUploadError('Failed to load image for cropping.');
+          };
+          reader.readAsDataURL(file);
         };
 
         const handleRemoveImage = () => {
+          // If it's an existing asset, mark for deletion
+          if (
+            thumbnailValue &&
+            typeof thumbnailValue === 'object' &&
+            !(thumbnailValue instanceof File) &&
+            'id' in thumbnailValue &&
+            thumbnailValue.id
+          ) {
+            assetManager.markAssetForDeletion(thumbnailValue.id);
+          }
+
           field.onChange(null);
+          assetManager.clearPendingAsset('thumbnail');
           setPreview(null);
           if (fileInputRef.current) {
             fileInputRef.current.value = '';
           }
         };
+
+        const uploadStatus = getUploadStatus();
 
         return (
           <FormSection
@@ -97,7 +164,7 @@ const CourseThumbnailUpload: React.FC = () => {
             className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
           >
             <FormItem>
-              <FormLabel className="font-medium text-foreground">
+              <FormLabel className="sr-only font-medium text-foreground">
                 Thumbnail Image
               </FormLabel>
               <FormControl>
@@ -112,10 +179,6 @@ const CourseThumbnailUpload: React.FC = () => {
                           height={720}
                           className="h-48 w-full rounded-xl border-2 object-cover"
                           onError={() => {
-                            // biome-ignore lint/suspicious/noConsole: <explanation>
-                            console.error(
-                              'Image failed to load, clearing preview'
-                            );
                             setPreview(null);
                             field.onChange(null);
                           }}
@@ -127,16 +190,36 @@ const CourseThumbnailUpload: React.FC = () => {
                             size="icon"
                             onClick={handleRemoveImage}
                             className="rounded-xl"
+                            disabled={assetManager.state.isProcessing}
                           >
                             <Trash2 size={16} />
                           </Button>
                         </div>
                       </div>
+
+                      {/* Upload Status */}
+                      {uploadStatus && (
+                        <div className="flex items-center space-x-2 rounded-xl border bg-background/50 p-3">
+                          {uploadStatus.icon}
+                          <span className="text-sm">{uploadStatus.text}</span>
+                        </div>
+                      )}
+
+                      {/* Progress Bar */}
+                      {pendingThumbnail?.status === 'uploading' &&
+                        pendingThumbnail.progress && (
+                          <Progress
+                            value={pendingThumbnail.progress}
+                            className="w-full"
+                          />
+                        )}
+
                       <Button
                         type="button"
                         variant="outline"
                         className="w-full rounded-xl border-2 bg-background/50 backdrop-blur-sm transition-all duration-200 hover:bg-background"
                         onClick={() => fileInputRef.current?.click()}
+                        disabled={assetManager.state.isProcessing}
                       >
                         Change Image
                       </Button>
@@ -144,14 +227,16 @@ const CourseThumbnailUpload: React.FC = () => {
                   ) : (
                     <button
                       type="button"
-                      className={`cursor-pointer rounded-xl border-2 border-dashed p-8 text-center backdrop-blur-sm transition-all duration-200 ${
+                      className={`w-full cursor-pointer rounded-xl border-2 border-dashed p-8 text-center backdrop-blur-sm transition-all duration-200 ${
                         isDragOver
                           ? 'border-primary bg-primary/10'
                           : 'border-border bg-background/30 hover:border-primary/50 hover:bg-background/50'
-                      }`}
+                      } ${assetManager.state.isProcessing ? 'cursor-not-allowed opacity-50' : ''}`}
                       onDragOver={(e) => {
                         e.preventDefault();
-                        setIsDragOver(true);
+                        if (!assetManager.state.isProcessing) {
+                          setIsDragOver(true);
+                        }
                       }}
                       onDragLeave={(e) => {
                         e.preventDefault();
@@ -160,17 +245,28 @@ const CourseThumbnailUpload: React.FC = () => {
                       onDrop={(e) => {
                         e.preventDefault();
                         setIsDragOver(false);
-                        if (e.dataTransfer.files?.[0]) {
+                        if (
+                          !assetManager.state.isProcessing &&
+                          e.dataTransfer.files?.[0]
+                        ) {
                           handleFileSelect(e.dataTransfer.files[0]);
                         }
                       }}
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => {
+                        if (!assetManager.state.isProcessing) {
+                          fileInputRef.current?.click();
+                        }
+                      }}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
+                        if (
+                          (e.key === 'Enter' || e.key === ' ') &&
+                          !assetManager.state.isProcessing
+                        ) {
                           e.preventDefault();
                           fileInputRef.current?.click();
                         }
                       }}
+                      disabled={assetManager.state.isProcessing}
                     >
                       <div className="flex flex-col items-center space-y-4">
                         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 backdrop-blur-sm">
@@ -187,16 +283,48 @@ const CourseThumbnailUpload: React.FC = () => {
                       </div>
                     </button>
                   )}
+                  {showCropper && cropperFile && cropperSrc && (
+                    <ImageCropper
+                      src={cropperSrc}
+                      originalFile={cropperFile}
+                      aspect={16 / 9}
+                      targetWidth={1280}
+                      targetHeight={720}
+                      outputFormat="webp"
+                      quality={0.85}
+                      fallbackQuality={0.75}
+                      maxSizeBytes={5 * 1024 * 1024} // 5MB
+                      title="Crop Thumbnail"
+                      description="Crop your image to 1280x720 (16:9) for best results."
+                      onCancel={() => {
+                        setShowCropper(false);
+                        setCropperFile(null);
+                        setCropperSrc(null);
+                      }}
+                      onComplete={(croppedFile) => {
+                        setShowCropper(false);
+                        setCropperFile(null);
+                        setCropperSrc(null);
+                        // Set cropped file as thumbnail
+                        field.onChange(croppedFile);
+                        assetManager.setPendingAsset('thumbnail', croppedFile);
+                      }}
+                    />
+                  )}
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
                     onChange={(e) => {
-                      if (e.target.files?.[0]) {
+                      if (
+                        e.target.files?.[0] &&
+                        !assetManager.state.isProcessing
+                      ) {
                         handleFileSelect(e.target.files[0]);
                       }
                     }}
                     className="hidden"
+                    disabled={assetManager.state.isProcessing}
                   />
                 </div>
               </FormControl>
@@ -230,6 +358,7 @@ const CourseThumbnailUpload: React.FC = () => {
                   </h4>
                   <p className="text-muted-foreground text-xs">
                     Use bright, high-contrast images to attract more students.
+                    Upload will happen when you save the course.
                   </p>
                 </div>
               </div>

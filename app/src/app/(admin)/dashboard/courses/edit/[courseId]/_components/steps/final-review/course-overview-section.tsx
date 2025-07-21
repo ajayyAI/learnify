@@ -40,7 +40,13 @@ const CourseOverviewSection: React.FC = () => {
           <div className="relative aspect-video overflow-hidden rounded-xl bg-background/30 backdrop-blur-sm">
             {formData.courseInfo.thumbnail ? (
               <Image
-                src={formData.courseInfo.thumbnail}
+                src={
+                  formData.courseInfo.thumbnail instanceof File
+                    ? URL.createObjectURL(formData.courseInfo.thumbnail)
+                    : typeof formData.courseInfo.thumbnail === 'string'
+                      ? formData.courseInfo.thumbnail
+                      : formData.courseInfo.thumbnail.url || ''
+                }
                 alt={formData.courseInfo.title}
                 fill
                 className="object-cover"

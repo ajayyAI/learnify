@@ -28,7 +28,8 @@ const Prerequisites: React.FC = () => {
   const { form } = useCourseForm();
   const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
-    name: 'courseInfo.prerequisites',
+    // biome-ignore lint/suspicious/noExplicitAny: no
+    name: 'courseInfo.prerequisites' as any,
   });
 
   // Initialize with one empty prerequisite if none exist

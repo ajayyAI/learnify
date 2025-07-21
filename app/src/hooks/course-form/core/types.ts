@@ -1,5 +1,6 @@
 import type { CourseResponse } from '@/types';
 import type { CourseFormData } from '../schema';
+import type { UseAssetManagerResult } from './asset-manager';
 
 export interface SaveResult {
   success: boolean;
@@ -32,4 +33,5 @@ export interface CourseFormHookReturn {
   initializeBaseline: (courseData: CourseFormData) => void;
   setupChangeDetection: () => () => void;
   checkIsDirty: () => boolean;
+  assetManager: UseAssetManagerResult;
 }

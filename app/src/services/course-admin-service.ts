@@ -166,14 +166,30 @@ export const updateCourseInfo = async (
       );
     }
 
-    if (data.thumbnail?.id) {
-      serverData.thumbnailId = data.thumbnail.id;
+    // Handle thumbnail asset
+    if (data.thumbnail) {
+      if (
+        typeof data.thumbnail === 'object' &&
+        !(data.thumbnail instanceof File) &&
+        'id' in data.thumbnail &&
+        data.thumbnail.id
+      ) {
+        serverData.thumbnailId = data.thumbnail.id;
+      }
     } else if (data.thumbnail === null) {
       serverData.thumbnailId = null;
     }
 
-    if (data.promoVideo?.id) {
-      serverData.promoVideoId = data.promoVideo.id;
+    // Handle promo video asset
+    if (data.promoVideo) {
+      if (
+        typeof data.promoVideo === 'object' &&
+        !(data.promoVideo instanceof File) &&
+        'id' in data.promoVideo &&
+        data.promoVideo.id
+      ) {
+        serverData.promoVideoId = data.promoVideo.id;
+      }
     } else if (data.promoVideo === null) {
       serverData.promoVideoId = null;
     }

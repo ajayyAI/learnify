@@ -9,6 +9,7 @@ import {
 import type { CourseInfoData, CourseResponse, PricingData } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CourseFormData } from '../schema';
+import type { UseAssetManagerResult } from './asset-manager';
 import { transformCurriculum } from './data-transformer';
 import type {
   ChangedLessonContent,
@@ -22,7 +23,8 @@ import type {
 export function useSaveMutation(
   courseId: string,
   getChangedSections: () => CourseSection[],
-  getChangedLessonContent: () => ChangedLessonContent[]
+  getChangedLessonContent: () => ChangedLessonContent[],
+  assetManager: UseAssetManagerResult
 ) {
   const queryClient = useQueryClient();
 
@@ -35,20 +37,67 @@ export function useSaveMutation(
       const changedContent = getChangedLessonContent();
       const results: string[] = [];
 
-      if (changedSections.length === 0 && changedContent.length === 0) {
+      // Check if we have pending assets to upload or delete
+      const hasPendingAssets = assetManager.state.pendingAssets.size > 0;
+      const hasAssetsToDelete = assetManager.state.deletedAssets.size > 0;
+
+      if (
+        changedSections.length === 0 &&
+        changedContent.length === 0 &&
+        !hasPendingAssets &&
+        !hasAssetsToDelete
+      ) {
         return { savedSections: [], course: null };
       }
 
       let latestCourse: CourseResponse | null = null;
 
+      // Step 1: Delete marked assets first
+      if (hasAssetsToDelete) {
+        const deleteErrors = await assetManager.deleteMarkedAssets();
+        if (deleteErrors.length > 0) {
+          // biome-ignore lint/suspicious/noConsole: <ex>
+          console.warn('Some assets failed to delete:', deleteErrors);
+          // Don't fail the save for deletion errors, just log them
+        }
+      }
+
+      // Step 2: Upload any pending assets
+      let assetIds: { thumbnailId?: string; promoVideoId?: string } = {};
+      if (hasPendingAssets) {
+        const uploadResult = await assetManager.uploadPendingAssets(courseId);
+
+        if (uploadResult.errors.length > 0) {
+          throw new Error(
+            `Asset upload failed: ${uploadResult.errors.join(', ')}`
+          );
+        }
+
+        assetIds = {
+          thumbnailId: uploadResult.thumbnailId,
+          promoVideoId: uploadResult.promoVideoId,
+        };
+
+        // Clear pending assets after successful upload
+        assetManager.reset();
+      }
+
       // Save changed sections
       for (const section of changedSections) {
         switch (section) {
           case 'courseInfo': {
-            const result = await updateCourseInfo(
-              courseId,
-              formData.courseInfo as CourseInfoData
-            );
+            // Merge asset IDs with course info data
+            const courseInfoData = {
+              ...formData.courseInfo,
+              ...(assetIds.thumbnailId && {
+                thumbnail: { id: assetIds.thumbnailId },
+              }),
+              ...(assetIds.promoVideoId && {
+                promoVideo: { id: assetIds.promoVideoId },
+              }),
+            } as CourseInfoData;
+
+            const result = await updateCourseInfo(courseId, courseInfoData);
             if (!result.success)
               throw new Error(result.error || 'Failed to save course info');
             latestCourse = result.data;

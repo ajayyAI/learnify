@@ -1,5 +1,6 @@
 'use client';
 
+import { VideoPlayer } from '@/components/global/video-player';
 import { Button } from '@/components/ui/button';
 import { Edit, Play, Video } from 'lucide-react';
 import Image from 'next/image';
@@ -36,17 +37,36 @@ const PromotionalVideoSection: React.FC = () => {
     >
       {formData.courseInfo.promoVideo ? (
         <div className="relative aspect-video overflow-hidden rounded-xl bg-background/30 backdrop-blur-sm">
-          <Image
-            src={formData.courseInfo.promoVideo}
-            alt="Promotional Video"
-            fill
-            className="object-cover"
-          />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/80">
-              <Play size={24} className="ml-1 text-white" />
+          {formData.courseInfo.promoVideo instanceof File ? (
+            <video
+              src={URL.createObjectURL(formData.courseInfo.promoVideo)}
+              className="h-full w-full object-cover"
+              controls={false}
+            >
+              <track kind="captions" src="" label="English captions" />
+            </video>
+          ) : typeof formData.courseInfo.promoVideo === 'string' ? (
+            <Image
+              src={formData.courseInfo.promoVideo}
+              alt="Promotional Video"
+              fill
+              className="object-cover"
+            />
+          ) : formData.courseInfo.promoVideo &&
+            typeof formData.courseInfo.promoVideo === 'object' &&
+            formData.courseInfo.promoVideo.muxPlaybackId ? (
+            <VideoPlayer
+              playbackId={formData.courseInfo.promoVideo.muxPlaybackId}
+              title="Promotional Video"
+              autoPlay={false}
+              muted={true}
+              style={{ width: '100%', height: '100%' }}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-black/10">
+              <Video size={48} className="text-muted-foreground" />
             </div>
-          </div>
+          )}
         </div>
       ) : (
         <div className="rounded-xl border-2 border-border border-dashed bg-background/30 p-8 text-center backdrop-blur-sm">
