@@ -102,9 +102,95 @@ export function mergeFormData(
     if (currentThumbnail instanceof File && !newThumbnail) {
       merged.courseInfo.thumbnail = currentThumbnail;
     }
+
+    merged.curriculum = mergeCurriculumDataInternal(
+      transformedData.curriculum,
+      currentData.curriculum
+    );
   }
 
   return merged;
+}
+
+/**
+ * Internal helper function to merge curriculum data intelligently
+ * This is the same logic as mergeCurriculumData but extracted for reuse
+ */
+function mergeCurriculumDataInternal(
+  newCurriculum: CourseFormData['curriculum'],
+  currentCurriculum: CourseFormData['curriculum']
+): CourseFormData['curriculum'] {
+  return {
+    ...newCurriculum,
+    chapters: newCurriculum.chapters.map((newChapter) => {
+      const currentChapter = currentCurriculum.chapters.find(
+        (ch) => ch.id === newChapter.id || ch.title === newChapter.title
+      );
+
+      if (!currentChapter) return newChapter;
+
+      return {
+        ...newChapter,
+        // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
+        lessons: newChapter.lessons.map((newLesson) => {
+          const currentLesson = currentChapter.lessons.find(
+            (l) =>
+              l.id === newLesson.id ||
+              (l.title === newLesson.title &&
+                l.contentType === newLesson.contentType)
+          );
+
+          if (!currentLesson) return newLesson;
+
+          // For video lessons, preserve processed content
+          if (
+            newLesson.contentType === 'VIDEO' &&
+            currentLesson.contentType === 'VIDEO'
+          ) {
+            const currentVideoContent =
+              currentLesson.content?.contentType === 'VIDEO'
+                ? currentLesson.content
+                : null;
+            const newVideoContent =
+              newLesson.content?.contentType === 'VIDEO'
+                ? newLesson.content
+                : null;
+
+            if (currentVideoContent && newVideoContent) {
+              // Preserve current content if it's more complete
+              const shouldPreserveCurrent =
+                (currentVideoContent.processingStatus === 'READY' &&
+                  newVideoContent.processingStatus !== 'READY') ||
+                (currentVideoContent.videoPlaybackData?.playbackId &&
+                  !newVideoContent.videoPlaybackData?.playbackId);
+
+              if (shouldPreserveCurrent) {
+                return {
+                  ...newLesson,
+                  content: {
+                    ...currentVideoContent,
+                    mediaAssetId:
+                      newVideoContent.mediaAssetId ||
+                      currentVideoContent.mediaAssetId,
+                  },
+                };
+              }
+            }
+
+            // If only current has content, preserve it
+            if (currentVideoContent && !newVideoContent) {
+              return {
+                ...newLesson,
+                content: currentVideoContent,
+              };
+            }
+          }
+
+          return newLesson;
+        }),
+      };
+    }),
+  };
 }
 
 /**
@@ -118,76 +204,9 @@ export function mergeCurriculumData(
   // For curriculum saves, preserve current video content that's already processed
   return {
     ...transformedData,
-    curriculum: {
-      ...transformedData.curriculum,
-      chapters: transformedData.curriculum.chapters.map((newChapter) => {
-        const currentChapter = currentData.curriculum.chapters.find(
-          (ch) => ch.id === newChapter.id || ch.title === newChapter.title
-        );
-
-        if (!currentChapter) return newChapter;
-
-        return {
-          ...newChapter,
-          // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-          lessons: newChapter.lessons.map((newLesson) => {
-            const currentLesson = currentChapter.lessons.find(
-              (l) =>
-                l.id === newLesson.id ||
-                (l.title === newLesson.title &&
-                  l.contentType === newLesson.contentType)
-            );
-
-            if (!currentLesson) return newLesson;
-
-            // For video lessons, preserve processed content
-            if (
-              newLesson.contentType === 'VIDEO' &&
-              currentLesson.contentType === 'VIDEO'
-            ) {
-              const currentVideoContent =
-                currentLesson.content?.contentType === 'VIDEO'
-                  ? currentLesson.content
-                  : null;
-              const newVideoContent =
-                newLesson.content?.contentType === 'VIDEO'
-                  ? newLesson.content
-                  : null;
-
-              if (currentVideoContent && newVideoContent) {
-                // Preserve current content if it's more complete
-                const shouldPreserveCurrent =
-                  (currentVideoContent.processingStatus === 'READY' &&
-                    newVideoContent.processingStatus !== 'READY') ||
-                  (currentVideoContent.videoPlaybackData?.playbackId &&
-                    !newVideoContent.videoPlaybackData?.playbackId);
-
-                if (shouldPreserveCurrent) {
-                  return {
-                    ...newLesson,
-                    content: {
-                      ...currentVideoContent,
-                      mediaAssetId:
-                        newVideoContent.mediaAssetId ||
-                        currentVideoContent.mediaAssetId,
-                    },
-                  };
-                }
-              }
-
-              // If only current has content, preserve it
-              if (currentVideoContent && !newVideoContent) {
-                return {
-                  ...newLesson,
-                  content: currentVideoContent,
-                };
-              }
-            }
-
-            return newLesson;
-          }),
-        };
-      }),
-    },
+    curriculum: mergeCurriculumDataInternal(
+      transformedData.curriculum,
+      currentData.curriculum
+    ),
   };
 }
