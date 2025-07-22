@@ -3,11 +3,13 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import type { Lesson } from '@/hooks/course-form/schema';
 import {
-  usePublishLesson,
-  useUnpublishLesson,
-} from '@/hooks/course-form/use-lesson-mutations';
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import type { Lesson } from '@/hooks/course-form/schema';
+import { publishLesson, unpublishLesson } from '@/services';
 import { AssetStatus, ContentType, PublishStatus } from '@/types';
 import { canPublishLesson, canUnpublishLesson } from '@/utils/lesson-utils';
 import {
@@ -18,6 +20,7 @@ import {
   FileText,
   Video,
 } from 'lucide-react';
+import React, { useState } from 'react';
 import FormSection from '../../shared/form-section';
 
 interface LessonPublishingManagerProps {
@@ -31,17 +34,26 @@ export function LessonPublishingManager({
   courseStatus,
   lessons,
 }: LessonPublishingManagerProps) {
-  const { mutate: publish, isPending: isPublishing } =
-    usePublishLesson(courseId);
-  const { mutate: unpublish, isPending: isUnpublishing } =
-    useUnpublishLesson(courseId);
+  // Per-lesson processing and error state
+  const [processing, setProcessing] = useState<{ [lessonId: string]: boolean }>(
+    {}
+  );
+  const [errors, setErrors] = useState<{ [lessonId: string]: string | null }>(
+    {}
+  );
+  const [localLessons, setLocalLessons] = useState(lessons);
+
+  // Update localLessons if lessons prop changes (e.g., on parent rerender)
+  React.useEffect(() => {
+    setLocalLessons(lessons);
+  }, [lessons]);
 
   // Only show for published courses
   if (courseStatus !== PublishStatus.PUBLISHED) {
     return null;
   }
 
-  if (lessons.length === 0) {
+  if (localLessons.length === 0) {
     return (
       <FormSection
         title="Lesson Publishing Status"
@@ -55,12 +67,76 @@ export function LessonPublishingManager({
     );
   }
 
-  const draftLessons = lessons.filter(
+  const draftLessons = localLessons.filter(
     (lesson) => lesson.status === PublishStatus.DRAFT
   );
-  const publishedLessons = lessons.filter(
+  const publishedLessons = localLessons.filter(
     (lesson) => lesson.status === PublishStatus.PUBLISHED
   );
+
+  // Optimistic publish
+  const handlePublish = async (lessonId: string) => {
+    setProcessing((prev) => ({ ...prev, [lessonId]: true }));
+    setErrors((prev) => ({ ...prev, [lessonId]: null }));
+    // Optimistically update UI
+    setLocalLessons((prev) =>
+      prev.map((l) =>
+        l.id === lessonId ? { ...l, status: PublishStatus.PUBLISHED } : l
+      )
+    );
+    try {
+      const resp = await publishLesson(courseId, lessonId);
+      if (!resp.success) throw new Error(resp.error || 'Failed to publish');
+      // Optionally update with returned lesson data if available
+    } catch (err: unknown) {
+      // Revert optimistic update
+      setLocalLessons((prev) =>
+        prev.map((l) =>
+          l.id === lessonId ? { ...l, status: PublishStatus.DRAFT } : l
+        )
+      );
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'string'
+            ? err
+            : 'Error';
+      setErrors((prev) => ({ ...prev, [lessonId]: message }));
+    } finally {
+      setProcessing((prev) => ({ ...prev, [lessonId]: false }));
+    }
+  };
+
+  // Optimistic unpublish
+  const handleUnpublish = async (lessonId: string) => {
+    setProcessing((prev) => ({ ...prev, [lessonId]: true }));
+    setErrors((prev) => ({ ...prev, [lessonId]: null }));
+    setLocalLessons((prev) =>
+      prev.map((l) =>
+        l.id === lessonId ? { ...l, status: PublishStatus.DRAFT } : l
+      )
+    );
+    try {
+      const resp = await unpublishLesson(courseId, lessonId);
+      if (!resp.success) throw new Error(resp.error || 'Failed to unpublish');
+    } catch (err: unknown) {
+      // Revert optimistic update
+      setLocalLessons((prev) =>
+        prev.map((l) =>
+          l.id === lessonId ? { ...l, status: PublishStatus.PUBLISHED } : l
+        )
+      );
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'string'
+            ? err
+            : 'Error';
+      setErrors((prev) => ({ ...prev, [lessonId]: message }));
+    } finally {
+      setProcessing((prev) => ({ ...prev, [lessonId]: false }));
+    }
+  };
 
   return (
     <FormSection
@@ -89,15 +165,19 @@ export function LessonPublishingManager({
               Draft Lessons - Need Publishing
             </h4>
             <div className="space-y-3">
-              {draftLessons.map((lesson) => (
-                <LessonPublishingItem
-                  key={lesson.id}
-                  lesson={lesson}
-                  onPublish={publish}
-                  onUnpublish={unpublish}
-                  isProcessing={isPublishing || isUnpublishing}
-                />
-              ))}
+              {draftLessons.map((lesson) => {
+                const lessonKey = lesson.id ?? '';
+                return (
+                  <LessonPublishingItem
+                    key={lessonKey}
+                    lesson={lesson}
+                    onPublish={handlePublish}
+                    onUnpublish={handleUnpublish}
+                    isProcessing={!!processing[lessonKey]}
+                    error={errors[lessonKey]}
+                  />
+                );
+              })}
             </div>
           </div>
         )}
@@ -113,15 +193,19 @@ export function LessonPublishingManager({
               Published Lessons
             </h4>
             <div className="space-y-3">
-              {publishedLessons.map((lesson) => (
-                <LessonPublishingItem
-                  key={lesson.id}
-                  lesson={lesson}
-                  onPublish={publish}
-                  onUnpublish={unpublish}
-                  isProcessing={isPublishing || isUnpublishing}
-                />
-              ))}
+              {publishedLessons.map((lesson) => {
+                const lessonKey = lesson.id ?? '';
+                return (
+                  <LessonPublishingItem
+                    key={lessonKey}
+                    lesson={lesson}
+                    onPublish={handlePublish}
+                    onUnpublish={handleUnpublish}
+                    isProcessing={!!processing[lessonKey]}
+                    error={errors[lessonKey]}
+                  />
+                );
+              })}
             </div>
           </div>
         )}
@@ -135,6 +219,7 @@ interface LessonPublishingItemProps {
   onPublish: (lessonId: string) => void;
   onUnpublish: (lessonId: string) => void;
   isProcessing: boolean;
+  error?: string | null;
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
@@ -143,6 +228,7 @@ function LessonPublishingItem({
   onPublish,
   onUnpublish,
   isProcessing,
+  error,
 }: LessonPublishingItemProps) {
   const isPublished = lesson.status === PublishStatus.PUBLISHED;
   const hasCompletions = (lesson._count?.progress ?? 0) > 0;
@@ -242,6 +328,19 @@ function LessonPublishingItem({
           <div className="text-muted-foreground text-xs">
             Cannot unpublish - has completions
           </div>
+        )}
+        {/* Error icon with tooltip */}
+        {error && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="ml-2 cursor-pointer">
+                <AlertCircle className="h-4 w-4 text-destructive" />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-xs break-words">
+              {error}
+            </TooltipContent>
+          </Tooltip>
         )}
       </div>
     </div>
