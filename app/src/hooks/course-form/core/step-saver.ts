@@ -193,7 +193,7 @@ async function saveStepData(
     }
 
     case 'content-upload': {
-      return await saveContentUpload(courseId, formData);
+      return await saveContentUpload(courseId, formData, stepKey);
     }
 
     case 'instructor-details': {
@@ -247,9 +247,38 @@ function transformCurriculumData(curriculum: CourseFormData['curriculum']) {
 }
 
 /**
+ * Check if we should force curriculum update for content-upload step
+ * This ensures resource changes (including removals) are properly saved
+ */
+function shouldForceCurriculumUpdate(
+  stepKey: StepKey,
+  formData: CourseFormData
+): boolean {
+  // For content-upload step, always save curriculum to ensure resource changes are persisted
+  // This is necessary because we can't reliably detect resource removals without original state
+  if (stepKey === 'content-upload') {
+    return formData.curriculum.chapters.some((chapter) =>
+      chapter.lessons.some(
+        (lesson) =>
+          // Force update if lesson has any resources or if it's a real lesson (not temp)
+          lesson.resources.length > 0 ||
+          (lesson.id &&
+            !lesson.id.startsWith('lesson-') &&
+            !lesson.id.startsWith('temp'))
+      )
+    );
+  }
+  return false;
+}
+
+/**
  * Handle content upload step saving
  */
-async function saveContentUpload(courseId: string, formData: CourseFormData) {
+async function saveContentUpload(
+  courseId: string,
+  formData: CourseFormData,
+  stepKey: StepKey = 'content-upload'
+) {
   // Detect document lessons with content
   const allDocumentLessons = formData.curriculum.chapters
     .flatMap((chapter) => chapter.lessons)
@@ -285,21 +314,22 @@ async function saveContentUpload(courseId: string, formData: CourseFormData) {
         : undefined,
   }));
 
-  // Check for structural changes
-  const hasStructuralChanges = formData.curriculum.chapters.some((chapter) =>
-    chapter.lessons.some(
-      (lesson) =>
-        !lesson.id ||
-        lesson.id.startsWith('lesson-') ||
-        lesson.id.startsWith('temp') ||
-        lesson.resources.some(
-          (resource) =>
-            !resource.id ||
-            resource.id.startsWith('resource-') ||
-            resource.id.startsWith('temp')
-        )
-    )
-  );
+  // Check for structural changes including resource changes
+  const hasStructuralChanges =
+    formData.curriculum.chapters.some((chapter) =>
+      chapter.lessons.some(
+        (lesson) =>
+          !lesson.id ||
+          lesson.id.startsWith('lesson-') ||
+          lesson.id.startsWith('temp') ||
+          lesson.resources.some(
+            (resource) =>
+              !resource.id ||
+              resource.id.startsWith('resource-') ||
+              resource.id.startsWith('temp')
+          )
+      )
+    ) || shouldForceCurriculumUpdate(stepKey, formData);
 
   // Save based on what changed
   if (documentLessonsForSave.length > 0 && !hasStructuralChanges) {
