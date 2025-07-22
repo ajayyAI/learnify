@@ -61,7 +61,9 @@ export function transformCourseResponseToFormData(
           title: lesson.title,
           description: lesson.description || '',
           contentType: lesson.contentType,
-          duration: lesson.durationFormatted,
+          duration:
+            lesson.durationFormatted ||
+            (lesson.contentType === 'VIDEO' ? '0m' : undefined),
           isFreePreview: lesson.isFreePreview,
           order: lesson.displayOrder,
           status: lesson.status,

@@ -230,9 +230,12 @@ export class CourseTransformationService {
       content: lesson.content
         ? this.parseLessonContent(lesson.content)
         : undefined,
-      durationFormatted: lesson.durationSeconds
-        ? this.formatDuration(lesson.durationSeconds)
-        : undefined,
+      durationFormatted:
+        lesson.durationSeconds && lesson.durationSeconds > 0
+          ? this.formatDuration(lesson.durationSeconds)
+          : lesson.contentType === 'VIDEO'
+            ? '0m'
+            : undefined,
       mediaAsset: lesson.mediaAsset
         ? this.transformVideoAssetReference(
             lesson.mediaAsset as Asset & {
@@ -492,7 +495,7 @@ export class CourseTransformationService {
    * Formats duration from seconds to human-readable format
    */
   private formatDuration(seconds: number): string {
-    if (!seconds || seconds === 0) return '0m';
+    if (!seconds || seconds === 0 || Number.isNaN(seconds)) return '0m';
 
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
@@ -500,7 +503,6 @@ export class CourseTransformationService {
     if (hours > 0) {
       return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
     }
-
     return `${minutes}m`;
   }
 

@@ -172,27 +172,16 @@ const InstructorSection: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <p className="font-medium text-foreground">{name}</p>
                       {status === 'ACCEPTED' && (
-                        <Badge
-                          variant="outline"
-                          className="border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950/30 dark:text-green-400"
-                        >
+                        <Badge variant="secondary">
                           <CheckCircle className="mr-1 h-3 w-3" />
                           Accepted
                         </Badge>
                       )}
                       {status === 'INVITED' && (
-                        <Badge
-                          variant="outline"
-                          className="border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-400"
-                        >
-                          Invited
-                        </Badge>
+                        <Badge variant="outline">Invited</Badge>
                       )}
                       {status === 'DECLINED' && (
-                        <Badge
-                          variant="outline"
-                          className="border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400"
-                        >
+                        <Badge variant="destructive">
                           <XCircle className="mr-1 h-3 w-3" />
                           Declined
                         </Badge>

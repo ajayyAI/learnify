@@ -31,7 +31,7 @@ import {
 } from './dto';
 import { CourseDataService } from './services/course-data.service';
 import { CourseManagementService } from './services/course-management.service';
-import { CourseTransformationService } from './services/course-transformation.service';
+import { CoursePublishingService } from './services/course-publishing.service';
 import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
 import { LessonContentUpdateService } from './services/lesson-content-update.service';
@@ -45,11 +45,11 @@ export class CoursesController {
   constructor(
     private readonly courseDataService: CourseDataService,
     private readonly courseManagementService: CourseManagementService,
+    private readonly coursePublishingService: CoursePublishingService,
     private readonly courseUpdateService: CourseUpdateService,
     private readonly curriculumUpdateService: CurriculumUpdateService,
     private readonly lessonPublishingService: LessonPublishingService,
     private readonly lessonContentUpdateService: LessonContentUpdateService,
-    private readonly courseTransformationService: CourseTransformationService,
   ) {}
 
   @Post()
@@ -436,6 +436,140 @@ export class CoursesController {
         throw new NotFoundException(error.message);
       }
       throw new BadRequestException('Failed to delete course');
+    }
+  }
+
+  @Patch(':courseId/publish')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Publish a course (Admin only)',
+    description:
+      'Publish a course after comprehensive validation. The course must meet all requirements including content, instructors, and basic information.',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course to publish',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Course published successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Course validation failed or missing required information',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Course not found',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Authentication required',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Administrator privileges required',
+  })
+  async publishCourse(@Param('courseId') courseId: string) {
+    try {
+      return await this.coursePublishingService.publishCourse(courseId);
+    } catch (error) {
+      if (error.message === 'Course not found') {
+        throw new NotFoundException('Course not found');
+      }
+      if (error.message === 'Course validation failed') {
+        throw new BadRequestException(error.getResponse());
+      }
+      throw new BadRequestException('Failed to publish course');
+    }
+  }
+
+  @Patch(':courseId/unpublish')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Unpublish a course (set back to draft) (Admin only)',
+    description:
+      'Unpublish a course by setting it back to draft status. Cannot unpublish courses with active enrollments.',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course to unpublish',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Course unpublished successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Course cannot be unpublished (has active enrollments)',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Course not found',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Authentication required',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Administrator privileges required',
+  })
+  async unpublishCourse(@Param('courseId') courseId: string) {
+    try {
+      return await this.coursePublishingService.unpublishCourse(courseId);
+    } catch (error) {
+      if (error.message === 'Course not found') {
+        throw new NotFoundException('Course not found');
+      }
+      if (error.message.includes('Cannot unpublish')) {
+        throw new BadRequestException(error.message);
+      }
+      throw new BadRequestException('Failed to unpublish course');
+    }
+  }
+
+  @Get(':courseId/validate')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Validate course for publishing (Admin only)',
+    description:
+      'Validate a course against publishing requirements without actually publishing it. Returns validation errors and warnings.',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course to validate',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Course validation completed',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Course not found',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Authentication required',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Administrator privileges required',
+  })
+  async validateCourse(@Param('courseId') courseId: string) {
+    try {
+      return await this.coursePublishingService.validateCourse(courseId);
+    } catch (error) {
+      if (error.message === 'Course not found') {
+        throw new NotFoundException('Course not found');
+      }
+      throw new BadRequestException('Failed to validate course');
     }
   }
 

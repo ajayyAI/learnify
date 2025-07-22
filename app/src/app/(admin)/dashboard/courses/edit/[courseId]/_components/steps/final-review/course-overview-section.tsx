@@ -2,6 +2,9 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useCategoryName } from '@/hooks/course-form/use-category-name';
+import type { CourseLevel } from '@/types/course';
+import { getCourseLevelLabel } from '@/utils/course-utils';
 import { Edit, FileText, Info } from 'lucide-react';
 import Image from 'next/image';
 import type React from 'react';
@@ -11,6 +14,9 @@ import FormSection from '../../shared/form-section';
 const CourseOverviewSection: React.FC = () => {
   const { form, navigateToStep } = useCourseForm();
   const formData = form.getValues();
+
+  // Get category name from ID
+  const { categoryName } = useCategoryName(formData.courseInfo.category);
 
   const handleEditSection = () => {
     navigateToStep('course-info');
@@ -70,19 +76,21 @@ const CourseOverviewSection: React.FC = () => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-muted-foreground text-sm">Category</p>
-              <p className="text-foreground capitalize">
-                {formData.courseInfo.category || 'Not set'}
-              </p>
+              <p className="text-foreground">{categoryName || 'Not set'}</p>
             </div>
             <div>
               <p className="text-muted-foreground text-sm">Level</p>
-              <p className="text-foreground capitalize">
-                {formData.courseInfo.level || 'Not set'}
+              <p className="text-foreground">
+                {formData.courseInfo.level
+                  ? getCourseLevelLabel(
+                      formData.courseInfo.level as CourseLevel
+                    )
+                  : 'Not set'}
               </p>
             </div>
             <div>
               <p className="text-muted-foreground text-sm">Language</p>
-              <p className="text-foreground capitalize">
+              <p className="text-foreground">
                 {formData.courseInfo.language === 'en'
                   ? 'English'
                   : formData.courseInfo.language || 'Not set'}

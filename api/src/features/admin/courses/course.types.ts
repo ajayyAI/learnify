@@ -47,3 +47,14 @@ export interface PriceBag {
   salePrice: number | Prisma.Decimal | null;
   salePriceEndDate: Date | null;
 }
+
+/** Lesson content structure for document lessons */
+export interface LessonDocumentContent {
+  body: string;
+  format?: string;
+  wordCount?: number;
+  estimatedReadTime?: number;
+}
+
+/** Type for lesson content field which can be document content or other formats */
+export type LessonContent = LessonDocumentContent | Record<string, unknown>;

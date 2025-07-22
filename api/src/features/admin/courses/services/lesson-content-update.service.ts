@@ -65,7 +65,11 @@ export class LessonContentUpdateService {
 
         await tx.lesson.update({
           where: { id: lesson.id },
-          data: { content, updatedAt: new Date() },
+          data: {
+            content,
+            durationSeconds: estimatedReadTime,
+            updatedAt: new Date(),
+          },
         });
       }
 

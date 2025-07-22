@@ -39,12 +39,11 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   onSave,
   onAutoSave,
   validateCurrentStep,
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
 }) => {
   const router = useRouter();
   const [showExitDialog, setShowExitDialog] = useState(false);
 
-  const { form, steps, isSaving, currentStep, assetManager } = useCourseForm();
+  const { steps, isSaving, currentStep, assetManager } = useCourseForm();
 
   // Check if there are pending uploads or deletions
   const hasPendingUploads = assetManager.state.pendingAssets.size > 0;
@@ -54,8 +53,8 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   const currentStepData = steps.find((s) => s.key === currentStep);
   const currentStepNumber = currentStepData ? currentStepData.id : 1;
 
-  const isLastStep = currentStepNumber === steps.length;
   const isFirstStep = currentStepNumber === 1;
+  const isFinalReviewStep = currentStep === 'final-review';
 
   const handleNext = async () => {
     // Validate current step using form.trigger() to show field-level errors
@@ -107,26 +106,6 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
       }
     } catch (_error) {
       toast.error('Failed to save course. Please try again.');
-    }
-  };
-
-  const handlePublish = async () => {
-    // For publishing, validate the entire form
-    const isValid = await form.trigger();
-    if (isValid) {
-      // First save any changes or handle pending asset changes
-      if (isDirty || hasPendingAssetChanges) {
-        const saveResult = await onSave();
-        if (!saveResult.success) {
-          toast.error('Please save all changes before publishing.');
-          return;
-        }
-      }
-
-      // TODO: Implement publish functionality when needed
-      toast.info('Publishing functionality will be implemented soon.');
-    } else {
-      toast.error('Please fix all errors before publishing.');
     }
   };
 
@@ -200,28 +179,8 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               </Button>
             )}
 
-            {isLastStep ? (
-              <Button
-                type="button"
-                onClick={handlePublish}
-                disabled={isSaving}
-                className="sm:min-w-[120px]"
-              >
-                {isSaving ? (
-                  <>
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                    <span className="hidden sm:ml-2 sm:inline">
-                      Publishing...
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden sm:inline">Publish Course</span>
-                    <ArrowRight size={16} className="sm:ml-2" />
-                  </>
-                )}
-              </Button>
-            ) : (
+            {/* Only show Next button if not on final review step */}
+            {!isFinalReviewStep && (
               <Button
                 type="button"
                 onClick={handleNext}
