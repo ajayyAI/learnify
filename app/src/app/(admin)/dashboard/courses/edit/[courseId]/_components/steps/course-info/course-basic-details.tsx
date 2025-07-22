@@ -153,7 +153,7 @@ const CourseBasicDetailsForm: React.FC = () => {
                 Course Description *
               </FormLabel>
               <FormControl>
-                <div className="rounded-xl [&_.rich-text-editor:focus-within]:border-primary [&_.rich-text-editor:focus-within]:ring-2 [&_.rich-text-editor:focus-within]:ring-primary/20 [&_.rich-text-editor]:rounded-xl [&_.rich-text-editor]:border-2 [&_.rich-text-editor]:bg-background/50 [&_.rich-text-editor]:backdrop-blur-sm [&_.rich-text-editor_.border]:border-primary/20">
+                <div className="rounded-xl [&_.rich-text-editor-content-wrapper]:max-h-96 [&_.rich-text-editor-content-wrapper]:overflow-y-auto [&_.rich-text-editor:focus-within]:border-primary [&_.rich-text-editor:focus-within]:ring-2 [&_.rich-text-editor:focus-within]:ring-primary/20 [&_.rich-text-editor]:rounded-xl [&_.rich-text-editor]:border-2 [&_.rich-text-editor]:bg-background/50 [&_.rich-text-editor]:backdrop-blur-sm [&_.rich-text-editor_.border]:border-primary/20">
                   <RichTextEditor
                     value={field.value || ''}
                     onChange={field.onChange}

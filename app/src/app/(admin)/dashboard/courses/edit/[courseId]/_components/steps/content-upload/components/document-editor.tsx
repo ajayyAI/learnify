@@ -46,7 +46,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="rounded-lg border p-4">
+        <div className="rounded-lg border p-4 [&_.rich-text-editor-content-wrapper]:max-h-96 [&_.rich-text-editor-content-wrapper]:overflow-y-auto">
           <RichTextEditor
             value={currentContent}
             onChange={handleContentChange}
