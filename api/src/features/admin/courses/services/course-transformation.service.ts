@@ -17,6 +17,7 @@ import {
   User,
 } from '@prisma/client';
 import { FullCourse, PriceBag } from '../course.types';
+import { logValidationWarnings } from '../utils/response-validator';
 
 @Injectable()
 export class CourseTransformationService {
@@ -32,7 +33,8 @@ export class CourseTransformationService {
     // Pre-fetch video playback data for all ready video lessons
     const videoPlaybackData =
       await this.fetchVideoPlaybackDataForCourse(course);
-    return {
+
+    const response = {
       // Basic info
       id: course.id,
       title: course.title,
@@ -94,6 +96,11 @@ export class CourseTransformationService {
       publishedAt: course.publishedAt?.toISOString(),
       lastContentUpdateAt: course.lastContentUpdateAt?.toISOString(),
     };
+
+    // Validate response structure for consistency
+    logValidationWarnings(response, 'transformCourseToResponse');
+
+    return response;
   }
 
   // =================== PRIVATE TRANSFORMATION METHODS ===================
@@ -197,6 +204,7 @@ export class CourseTransformationService {
 
   /**
    * Transforms lesson with content and resources
+   * Ensures consistent field presence for all lesson types
    */
   private transformLessonResponse(
     lesson: Lesson & {
@@ -215,7 +223,11 @@ export class CourseTransformationService {
         mimeType: string;
         muxPlaybackId: string | null;
         duration: number | null;
+        status?: AssetStatus | null;
       } | null;
+      _count?: {
+        progress: number;
+      };
     },
     videoPlaybackData: Map<string, VideoPlaybackData>,
   ) {
@@ -241,6 +253,7 @@ export class CourseTransformationService {
             lesson.mediaAsset as Asset & {
               muxPlaybackId: string | null;
               duration: number | null;
+              status?: AssetStatus | null;
             },
           )
         : undefined,
@@ -250,21 +263,27 @@ export class CourseTransformationService {
       createdAt: lesson.createdAt.toISOString(),
       updatedAt: lesson.updatedAt.toISOString(),
       publishedAt: lesson.publishedAt?.toISOString(),
+      _count: lesson._count,
     };
 
-    // Construct final lesson response with optional playback data
+    // Always include videoPlaybackData field for VIDEO lessons (even if empty)
+    // This ensures consistent client-side processing
     const playbackData = videoPlaybackData.get(lesson.id);
 
     const lessonResponse = {
       ...baseLesson,
-      ...(playbackData && {
-        videoPlaybackData: {
-          playbackId: playbackData.playbackId,
-          streamingUrl: playbackData.streamingUrl,
-          hlsUrl: playbackData.hlsUrl,
-          thumbnailUrl: playbackData.thumbnailUrl,
-          tokens: playbackData.tokens,
-        },
+      // For VIDEO lessons, always include videoPlaybackData field
+      ...(lesson.contentType === 'VIDEO' && {
+        videoPlaybackData: playbackData
+          ? {
+              playbackId: playbackData.playbackId,
+              streamingUrl: playbackData.streamingUrl,
+              hlsUrl: playbackData.hlsUrl,
+              mp4Url: playbackData.mp4Url,
+              thumbnailUrl: playbackData.thumbnailUrl,
+              tokens: playbackData.tokens,
+            }
+          : undefined,
       }),
     };
 
@@ -272,7 +291,7 @@ export class CourseTransformationService {
   }
 
   /**
-   * Transforms lesson resource
+   * Transforms lesson resource with consistent asset status
    */
   private transformLessonResourceResponse(
     resource: LessonResource & {
@@ -294,7 +313,8 @@ export class CourseTransformationService {
       asset: resource.asset
         ? {
             ...this.transformAssetReference(resource.asset),
-            status: resource.asset.status,
+            // Always include status field for consistency
+            status: resource.asset.status || 'PENDING',
           }
         : undefined,
     };
@@ -407,6 +427,7 @@ export class CourseTransformationService {
 
   /**
    * Transforms video asset reference with mux data (no URL for videos)
+   * Ensures consistent field presence for client-side processing
    */
   private transformVideoAssetReference(
     asset: Asset & {
@@ -422,7 +443,8 @@ export class CourseTransformationService {
       url: undefined,
       muxPlaybackId: asset.muxPlaybackId || undefined,
       duration: asset.duration || undefined,
-      status: asset.status || undefined,
+      // Always include status field for consistency
+      status: asset.status || 'PENDING',
       thumbnailUrl: undefined,
     };
   }

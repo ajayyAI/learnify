@@ -1,37 +1,51 @@
 import type { CourseResponse } from '@/types';
-import type { CourseFormData } from '../schema';
-import type { UseAssetManagerResult } from './asset-manager';
 
-export interface SaveResult {
+// Core types for the course form system
+export type StepKey =
+  | 'course-info'
+  | 'pricing-access'
+  | 'curriculum-structure'
+  | 'content-upload'
+  | 'instructor-details'
+  | 'final-review';
+
+export interface StepSaveResult {
   success: boolean;
   error?: string;
-  savedSections?: string[];
+  courseData?: CourseResponse;
+  needsDocumentSave?: boolean;
 }
 
-export type CourseSection =
-  | 'courseInfo'
-  | 'pricing'
-  | 'curriculum'
-  | 'instructor';
-
-export interface ChangedLessonContent {
-  lessonId: string;
-  body: string;
-  format: 'html';
+export interface StepConfig {
+  key: StepKey;
+  displayName: string;
+  hasAssets?: boolean;
 }
 
-export interface SaveMutationResult {
-  savedSections: string[];
-  course: CourseResponse | null;
-}
-
-export interface CourseFormHookReturn {
-  isSaving: boolean;
-  isDirty: boolean;
-  save: () => Promise<SaveResult>;
-  autoSave: () => Promise<boolean>;
-  initializeBaseline: (courseData: CourseFormData) => void;
-  setupChangeDetection: () => () => void;
-  checkIsDirty: () => boolean;
-  assetManager: UseAssetManagerResult;
-}
+export const STEP_CONFIGS: Record<StepKey, StepConfig> = {
+  'course-info': {
+    key: 'course-info',
+    displayName: 'Course Information',
+    hasAssets: true,
+  },
+  'pricing-access': {
+    key: 'pricing-access',
+    displayName: 'Pricing',
+  },
+  'curriculum-structure': {
+    key: 'curriculum-structure',
+    displayName: 'Curriculum',
+  },
+  'content-upload': {
+    key: 'content-upload',
+    displayName: 'Content',
+  },
+  'instructor-details': {
+    key: 'instructor-details',
+    displayName: 'Instructors',
+  },
+  'final-review': {
+    key: 'final-review',
+    displayName: 'Course',
+  },
+};

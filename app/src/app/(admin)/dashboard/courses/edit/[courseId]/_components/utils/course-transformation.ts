@@ -2,7 +2,13 @@ import type { CourseFormData } from '@/hooks/course-form/schema';
 import type { CourseResponse } from '@/types/course-form';
 
 /**
- * Simple transformation from server course response to client form data format
+ * Transformation from server course response to client form data format
+ *
+ * Server-side standardization ensures:
+ * - All asset references include consistent status fields
+ * - Video lessons always include videoPlaybackData field (even if undefined)
+ * - Resource assets always include status information
+ * - No complex fallback logic needed on client side
  */
 export function transformCourseResponseToFormData(
   courseResponse: CourseResponse
@@ -28,6 +34,7 @@ export function transformCourseResponseToFormData(
             id: courseResponse.promoVideo.id,
             url: courseResponse.promoVideo.url,
             muxPlaybackId: courseResponse.promoVideo.muxPlaybackId,
+            // Server now always provides status field consistently
             status: courseResponse.promoVideo.status || 'PENDING',
           }
         : null,
@@ -72,11 +79,8 @@ export function transformCourseResponseToFormData(
               ? {
                   contentType: 'VIDEO',
                   mediaAssetId: lesson.mediaAsset?.id,
-                  processingStatus:
-                    lesson.mediaAsset?.status ||
-                    (lesson.videoPlaybackData?.playbackId
-                      ? 'READY'
-                      : undefined),
+                  // Server now always provides status field consistently
+                  processingStatus: lesson.mediaAsset?.status || 'PENDING',
                   videoPlaybackData: lesson.videoPlaybackData,
                 }
               : lesson.contentType === 'DOCUMENT'
@@ -105,6 +109,7 @@ export function transformCourseResponseToFormData(
                   mimeType: resource.asset.mimeType || '',
                   objectKey:
                     (resource.asset as { objectKey?: string }).objectKey || '',
+                  // Server now always provides status field consistently
                   status:
                     ((resource.asset as { status?: string }).status as
                       | 'PENDING'

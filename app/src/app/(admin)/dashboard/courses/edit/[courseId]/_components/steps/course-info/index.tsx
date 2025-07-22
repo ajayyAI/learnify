@@ -41,18 +41,20 @@ const CourseInfoStep = () => {
     // Only run if the title is valid and the course is not published
     if (debouncedTitle && isPublished !== 'published') {
       const currentSlug = getValues('courseInfo.slug');
-      const generatedSlugFromOldTitle = generateSlug(
-        getValues('courseInfo.title')
-      );
+      const currentTitle = getValues('courseInfo.title');
+      const generatedSlugFromCurrentTitle = generateSlug(currentTitle);
 
       // We only auto-update the slug if the user hasn't manually changed it.
-      // We infer this by checking if the current slug was likely generated from the previous title value.
-      if (!currentSlug || currentSlug === generatedSlugFromOldTitle) {
+      // We infer this by checking if the current slug was likely generated from the current title value.
+      if (!currentSlug || currentSlug === generatedSlugFromCurrentTitle) {
         const newSlug = generateSlug(debouncedTitle);
-        setValue('courseInfo.slug', newSlug, {
-          shouldValidate: true,
-          shouldDirty: true,
-        });
+        // Only update if the slug actually changes to avoid unnecessary dirty state
+        if (newSlug !== currentSlug) {
+          setValue('courseInfo.slug', newSlug, {
+            shouldValidate: true,
+            shouldDirty: false, // Don't mark as dirty for auto-generated changes
+          });
+        }
       }
     }
   }, [debouncedTitle, isPublished, setValue, generateSlug, getValues]);

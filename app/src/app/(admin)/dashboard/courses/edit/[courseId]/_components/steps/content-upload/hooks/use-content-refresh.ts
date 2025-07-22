@@ -76,13 +76,13 @@ export function useContentRefresh({
                 mergedContent = {
                   ...currentLesson.content,
                   contentType: 'VIDEO' as const,
-                  // Update processing status from server
-                  processingStatus: freshLesson.content.processingStatus,
-                  // Update video playback data if available
+                  // Prioritize server data for all video properties
+                  processingStatus:
+                    freshLesson.content.processingStatus ||
+                    currentLesson.content.processingStatus,
                   videoPlaybackData:
                     freshLesson.content.videoPlaybackData ||
                     currentLesson.content.videoPlaybackData,
-                  // Keep existing mediaAssetId unless server has a different one
                   mediaAssetId:
                     freshLesson.content.mediaAssetId ||
                     currentLesson.content.mediaAssetId,

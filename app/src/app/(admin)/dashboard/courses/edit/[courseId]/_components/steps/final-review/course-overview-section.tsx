@@ -55,6 +55,7 @@ const CourseOverviewSection: React.FC = () => {
                 }
                 alt={formData.courseInfo.title}
                 fill
+                sizes="(min-width: 768px) 33vw, 100vw"
                 className="object-cover"
               />
             ) : (

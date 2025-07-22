@@ -18,16 +18,9 @@ import type React from 'react';
 import { useState } from 'react';
 import { useCourseForm } from '../course-edit/form-context';
 
-interface SaveResult {
-  success: boolean;
-  error?: string;
-  savedSections?: string[];
-}
-
 interface StepNavigationProps {
   isDirty: boolean;
-  onSave: () => Promise<SaveResult>;
-  onAutoSave: () => Promise<boolean>;
+  onSave: () => Promise<boolean>;
   validateCurrentStep: () => Promise<boolean>;
 }
 
@@ -37,7 +30,6 @@ const COURSE_ID_REGEX = /edit\/([^/?]+)/;
 const StepNavigation: React.FC<StepNavigationProps> = ({
   isDirty,
   onSave,
-  onAutoSave,
   validateCurrentStep,
 }) => {
   const router = useRouter();
@@ -50,6 +42,9 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   const hasPendingDeletions = assetManager.state.deletedAssets.size > 0;
   const hasPendingAssetChanges = hasPendingUploads || hasPendingDeletions;
 
+  // Combined dirty state check
+  const hasChangesToSave = isDirty || hasPendingAssetChanges;
+
   const currentStepData = steps.find((s) => s.key === currentStep);
   const currentStepNumber = currentStepData ? currentStepData.id : 1;
 
@@ -57,7 +52,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
   const isFinalReviewStep = currentStep === 'final-review';
 
   const handleNext = async () => {
-    // Validate current step using form.trigger() to show field-level errors
+    // Validate current step
     const isValid = await validateCurrentStep();
 
     if (!isValid) {
@@ -65,15 +60,16 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
       return;
     }
 
-    // Auto-save if there are unsaved changes or pending asset changes
-    if (isDirty || hasPendingAssetChanges) {
-      const saveSuccess = await onAutoSave();
+    // Save current step if there are changes
+    if (hasChangesToSave) {
+      const saveSuccess = await onSave();
       if (!saveSuccess) {
         toast.error('Failed to save changes. Please resolve and try again.');
         return;
       }
     }
 
+    // Navigate to next step
     if (currentStepNumber < steps.length) {
       const nextStep = steps.find((s) => s.id === currentStepNumber + 1);
       if (nextStep) {
@@ -84,13 +80,16 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
 
   const handlePrevious = async () => {
     if (currentStepNumber > 1) {
-      if (isDirty || hasPendingAssetChanges) {
-        const saveSuccess = await onAutoSave();
+      // Save current step if there are changes
+      if (hasChangesToSave) {
+        const saveSuccess = await onSave();
         if (!saveSuccess) {
           toast.error('Failed to save changes. Please resolve and try again.');
           return;
         }
       }
+
+      // Navigate to previous step
       const previousStep = steps.find((s) => s.id === currentStepNumber - 1);
       if (previousStep) {
         router.push(`?step=${previousStep.key}`);
@@ -100,12 +99,12 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
 
   const handleSave = async () => {
     try {
-      const result = await onSave();
-      if (!result.success) {
-        toast.error(result.error || 'Failed to save course. Please try again.');
+      const success = await onSave();
+      if (!success) {
+        toast.error('Failed to save. Please try again.');
       }
     } catch (_error) {
-      toast.error('Failed to save course. Please try again.');
+      toast.error('Failed to save. Please try again.');
     }
   };
 
@@ -142,7 +141,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               type="button"
               variant="outline"
               onClick={handleSave}
-              disabled={isSaving || (!isDirty && !hasPendingAssetChanges)}
+              disabled={isSaving || !hasChangesToSave}
               className="sm:min-w-[120px]"
             >
               {isSaving ? (
@@ -209,7 +208,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
           <AlertDialogHeader>
             <AlertDialogTitle>Exit Course Creation</AlertDialogTitle>
             <AlertDialogDescription>
-              {isDirty
+              {hasChangesToSave
                 ? 'You have unsaved changes. Are you sure you want to exit? All unsaved progress will be lost.'
                 : 'Are you sure you want to exit course creation?'}
             </AlertDialogDescription>
@@ -220,7 +219,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               onClick={confirmExit}
               className="bg-destructive hover:bg-destructive/90"
             >
-              {isDirty ? 'Exit Without Saving' : 'Exit'}
+              {hasChangesToSave ? 'Exit Without Saving' : 'Exit'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

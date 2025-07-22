@@ -47,8 +47,13 @@ export function CourseEditLayoutClient({
     mode: 'onChange',
   });
 
-  // Simple save hook
-  const saveHook = useCourseForm(courseId, form, safeTransformCourseResponse);
+  // Simplified save hook with form reinitialization callback
+  const courseForm = useCourseForm(courseId, form, {
+    onFormReinitialize: (_) => {
+      // This callback is triggered when the form is reinitialized with fresh data
+      // after a successful save operation, ensuring lesson IDs are updated
+    },
+  });
 
   // Local state
   const [isFormLoaded, setIsFormLoaded] = useState(false);
@@ -60,27 +65,44 @@ export function CourseEditLayoutClient({
 
     const transformedData = safeTransformCourseResponse(courseData);
     if (transformedData) {
-      form.reset(transformedData);
-      saveHook.initializeBaseline(transformedData);
+      courseForm.initializeForm(transformedData);
       setIsFormLoaded(true);
       setError(null);
     } else {
       setError('Failed to load course data');
     }
-  }, [courseData, isFormLoaded, form, saveHook]);
+  }, [courseData, isFormLoaded, courseForm]);
 
-  // Set up change detection when form is loaded
-  useEffect(() => {
-    if (!isFormLoaded) return;
+  // Get current step key for type safety
+  const getCurrentStepKey = useCallback(() => {
+    switch (currentStep) {
+      case 'course-info':
+        return 'course-info' as const;
+      case 'pricing-access':
+        return 'pricing-access' as const;
+      case 'curriculum-structure':
+        return 'curriculum-structure' as const;
+      case 'content-upload':
+        return 'content-upload' as const;
+      case 'instructor-details':
+        return 'instructor-details' as const;
+      case 'final-review':
+        return 'final-review' as const;
+      default:
+        return 'course-info' as const;
+    }
+  }, [currentStep]);
 
-    const unsubscribe = saveHook.setupChangeDetection();
-    return unsubscribe;
-  }, [isFormLoaded, saveHook]);
+  // Check if current step has changes
+  const isCurrentStepDirty = courseForm.isStepDirty(getCurrentStepKey());
 
   // Prevent data loss on page refresh
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (saveHook.isDirty) {
+      const hasChanges =
+        isCurrentStepDirty ||
+        courseForm.assetManager.state.pendingAssets.size > 0;
+      if (hasChanges) {
         e.preventDefault();
         (e as unknown as { returnValue: string }).returnValue = '';
       }
@@ -88,7 +110,7 @@ export function CourseEditLayoutClient({
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [saveHook.isDirty]);
+  }, [isCurrentStepDirty, courseForm.assetManager.state.pendingAssets.size]);
 
   // Step validation
   const validateCurrentStep = useCallback(async (): Promise<boolean> => {
@@ -124,9 +146,7 @@ export function CourseEditLayoutClient({
     try {
       await stepSchema.parseAsync(formData);
       return true;
-    } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: Error logging for debugging
-      console.error('Step validation failed:', error);
+    } catch (_error) {
       return false;
     }
   }, [currentStep, form]);
@@ -138,6 +158,11 @@ export function CourseEditLayoutClient({
     },
     [router]
   );
+
+  // Save current step
+  const saveCurrentStep = useCallback(async () => {
+    return await courseForm.saveStep(getCurrentStepKey());
+  }, [courseForm, getCurrentStepKey]);
 
   // Render current step
   const renderCurrentStep = () => {
@@ -187,9 +212,7 @@ export function CourseEditLayoutClient({
 
   return (
     <CourseEditErrorBoundary
-      onError={(error, errorInfo) => {
-        // biome-ignore lint/suspicious/noConsole: <explanation>
-        console.error('Course edit form error:', error, errorInfo);
+      onError={(error) => {
         setError(`Course editor error: ${error.message}`);
       }}
     >
@@ -197,11 +220,11 @@ export function CourseEditLayoutClient({
         form={form}
         courseId={courseId}
         currentStep={currentStep}
-        isSaving={saveHook.isSaving}
-        isDirty={saveHook.isDirty}
+        isSaving={courseForm.isSaving}
+        isDirty={isCurrentStepDirty}
         error={error}
         navigateToStep={navigateToStep}
-        assetManager={saveHook.assetManager}
+        assetManager={courseForm.assetManager}
       >
         <CourseUploadProvider>
           <div className="flex min-h-screen flex-col bg-background">
@@ -211,8 +234,6 @@ export function CourseEditLayoutClient({
                 <form className="container mx-auto max-w-7xl px-6 py-8">
                   <FormStepWrapper
                     onError={(error: Error) => {
-                      // biome-ignore lint/suspicious/noConsole: <explanation>
-                      console.error('Form step render error:', error);
                       setError(`Form step error: ${error.message}`);
                     }}
                   >
@@ -224,9 +245,8 @@ export function CourseEditLayoutClient({
 
             <footer className="sticky bottom-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
               <StepNavigation
-                isDirty={saveHook.isDirty}
-                onSave={saveHook.save}
-                onAutoSave={saveHook.autoSave}
+                isDirty={isCurrentStepDirty}
+                onSave={saveCurrentStep}
                 validateCurrentStep={validateCurrentStep}
               />
             </footer>

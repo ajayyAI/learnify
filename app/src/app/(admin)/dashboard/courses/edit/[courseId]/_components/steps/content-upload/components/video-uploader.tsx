@@ -46,7 +46,7 @@ interface UploadStatus {
 interface VideoContent {
   contentType: 'VIDEO';
   processingStatus?: 'READY' | 'PROCESSING' | 'FAILED' | 'PENDING';
-  mediaAssetId?: string;
+  mediaAssetId?: string; // Only present when actual video file exists
   videoPlaybackData?: {
     playbackId: string;
   };
@@ -135,12 +135,16 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
       return getUploadStatus(currentUpload);
     }
 
-    // Priority 2: Server content
-    if (videoContent?.mediaAssetId) {
-      return getServerContentStatus(videoContent);
+    // Priority 2: Server content - but only if we have actual content
+    if (videoContent) {
+      const serverStatus = getServerContentStatus(videoContent);
+      // If server status is empty, fall through to empty state
+      if (serverStatus.type !== 'empty') {
+        return serverStatus;
+      }
     }
 
-    // Priority 3: Empty state
+    // Priority 3: Empty state (no content or content without actual media)
     return getEmptyStatus();
   };
 
@@ -154,10 +158,55 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
   });
 
   const getServerContentStatus = (content: VideoContent): UploadStatus => {
+    // Priority 1: If we have video playback data, it's ready
+    if (content.videoPlaybackData?.playbackId) {
+      return {
+        type: 'ready',
+        progress: 100,
+        error: undefined,
+        canDelete: true,
+        canCancel: false,
+      };
+    }
+
+    // Priority 2: Check if we actually have a media asset ID
+    // If no mediaAssetId, treat as empty even if status is PROCESSING
+    // This handles the case where a lesson is created but no video is uploaded yet
+    if (!content.mediaAssetId) {
+      return {
+        type: 'empty',
+        progress: 0,
+        error: undefined,
+        canDelete: false,
+        canCancel: false,
+      };
+    }
+
+    // Priority 3: Check processing status for actual media assets
     const processingStatus = content.processingStatus;
+    if (processingStatus === 'READY') {
+      return {
+        type: 'ready',
+        progress: 100,
+        error: undefined,
+        canDelete: true,
+        canCancel: false,
+      };
+    }
+    if (processingStatus === 'FAILED') {
+      return {
+        type: 'failed',
+        progress: 0,
+        error: 'Video processing failed',
+        canDelete: true,
+        canCancel: false,
+      };
+    }
+
+    // Default to processing for any other status with actual media asset
     return {
-      type: processingStatus === 'READY' ? 'ready' : 'processing',
-      progress: processingStatus === 'READY' ? 100 : 50,
+      type: 'processing',
+      progress: processingStatus === 'PROCESSING' ? 75 : 25,
       error: undefined,
       canDelete: true,
       canCancel: false,

@@ -18,7 +18,7 @@ import { useCourseUploadContext } from '@/providers/course-upload-provider';
 interface VideoContent {
   contentType: 'VIDEO';
   processingStatus?: 'READY' | 'PROCESSING' | 'FAILED' | 'PENDING';
-  mediaAssetId?: string;
+  mediaAssetId?: string; // Only present when actual video file exists
   videoPlaybackData?: {
     playbackId: string;
   };
@@ -101,11 +101,19 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
 
   // Helper function to determine video content status
   const getVideoContentStatus = useCallback((content: VideoContent) => {
-    // If we have video playback data, consider it ready regardless of processing status
+    // Priority 1: If we have video playback data, it's ready
     if (content.videoPlaybackData?.playbackId) {
       return { status: 'ready', progress: 100 };
     }
 
+    // Priority 2: Check if we actually have a media asset ID
+    // If no mediaAssetId, treat as empty even if status is PROCESSING
+    // This handles the case where a lesson is created but no video is uploaded yet
+    if (!content.mediaAssetId) {
+      return { status: 'empty', progress: 0 };
+    }
+
+    // Priority 3: Check explicit processing status for actual media assets
     if (content.processingStatus === 'READY') {
       return { status: 'ready', progress: 100 };
     }
@@ -115,13 +123,12 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
     if (content.processingStatus === 'FAILED') {
       return { status: 'failed', progress: 0 };
     }
-
-    // If we have a mediaAssetId but no clear status, assume processing
-    if (content.mediaAssetId) {
+    if (content.processingStatus === 'PENDING') {
       return { status: 'processing', progress: 25 };
     }
 
-    return { status: 'empty', progress: 0 };
+    // Priority 4: If we have a mediaAssetId but no status, assume processing
+    return { status: 'processing', progress: 25 };
   }, []);
 
   // Calculate overall progress
