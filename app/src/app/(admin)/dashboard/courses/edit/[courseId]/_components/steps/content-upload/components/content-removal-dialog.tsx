@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useContentRemovalImpact } from '@/hooks/lesson-content';
+import { useContentRemovalImpact } from '@/hooks/course-form/lesson-content';
 import { AlertTriangle, Loader2, TrendingUp, Users } from 'lucide-react';
 
 interface ContentRemovalDialogProps {

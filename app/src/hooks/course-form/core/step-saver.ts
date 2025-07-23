@@ -254,17 +254,17 @@ function shouldForceCurriculumUpdate(
   stepKey: StepKey,
   formData: CourseFormData
 ): boolean {
-  // For content-upload step, always save curriculum to ensure resource changes are persisted
-  // This is necessary because we can't reliably detect resource removals without original state
+  // For content-upload step, only force curriculum update if there are actual resource changes
+  // Don't force it just because lessons exist - that prevents document content API calls
   if (stepKey === 'content-upload') {
     return formData.curriculum.chapters.some((chapter) =>
-      chapter.lessons.some(
-        (lesson) =>
-          // Force update if lesson has any resources or if it's a real lesson (not temp)
-          lesson.resources.length > 0 ||
-          (lesson.id &&
-            !lesson.id.startsWith('lesson-') &&
-            !lesson.id.startsWith('temp'))
+      chapter.lessons.some((lesson) =>
+        lesson.resources.some(
+          (resource) =>
+            !resource.id ||
+            resource.id.startsWith('resource-') ||
+            resource.id.startsWith('temp')
+        )
       )
     );
   }
@@ -279,7 +279,7 @@ async function saveContentUpload(
   formData: CourseFormData,
   stepKey: StepKey = 'content-upload'
 ) {
-  // Detect document lessons with content
+  // Detect document lessons with content (including those with temporary IDs)
   const allDocumentLessons = formData.curriculum.chapters
     .flatMap((chapter) => chapter.lessons)
     .filter(
@@ -290,14 +290,15 @@ async function saveContentUpload(
         lesson.content.body.trim() !== ''
     );
 
-  const documentLessons = allDocumentLessons.filter(
+  // Only filter for lessons with real IDs for content API calls
+  const documentLessonsWithRealIds = allDocumentLessons.filter(
     (lesson) =>
       lesson.id &&
       !lesson.id.startsWith('lesson-') &&
       !lesson.id.startsWith('temp')
   );
 
-  const documentLessonsForSave = documentLessons.map((lesson) => ({
+  const documentLessonsForSave = documentLessonsWithRealIds.map((lesson) => ({
     lessonId: lesson.id || '',
     body:
       lesson.content?.contentType === 'DOCUMENT'
@@ -331,14 +332,23 @@ async function saveContentUpload(
       )
     ) || shouldForceCurriculumUpdate(stepKey, formData);
 
+  // Determine if we have document content changes that need saving
+  const hasDocumentContentChanges = documentLessonsForSave.length > 0;
+  const hasDocumentContentWithTempIds =
+    allDocumentLessons.length > documentLessonsWithRealIds.length;
+
   // Save based on what changed
-  if (documentLessonsForSave.length > 0 && !hasStructuralChanges) {
-    // Only document content changed
+  if (
+    hasDocumentContentChanges &&
+    !hasStructuralChanges &&
+    !hasDocumentContentWithTempIds
+  ) {
+    // Only document content changed for existing lessons
     return await updateLessonDocumentContents(courseId, documentLessonsForSave);
   }
 
-  if (hasStructuralChanges) {
-    // Structural changes - save curriculum first, then documents
+  if (hasStructuralChanges || hasDocumentContentWithTempIds) {
+    // Structural changes or new lessons with content - save curriculum first, then documents
     const curriculumData = transformCurriculumData(formData.curriculum);
     const curriculumResponse = await updateCourseCurriculum(
       courseId,
@@ -352,20 +362,17 @@ async function saveContentUpload(
     }
 
     // Check if there are document lessons that need to be saved after form reinitialization
-    const hasDocumentContent = formData.curriculum.chapters
-      .flatMap((chapter) => chapter.lessons)
-      .some(
-        (lesson) =>
-          lesson.contentType === 'DOCUMENT' &&
-          lesson.content?.contentType === 'DOCUMENT' &&
-          lesson.content.body !== undefined &&
-          lesson.content.body.trim() !== ''
-      );
+    const hasDocumentContent = allDocumentLessons.length > 0;
 
     return {
       ...curriculumResponse,
       needsDocumentSave: hasDocumentContent,
     };
+  }
+
+  // Only document content changes for existing lessons
+  if (hasDocumentContentChanges) {
+    return await updateLessonDocumentContents(courseId, documentLessonsForSave);
   }
 
   // No changes to save
@@ -379,6 +386,7 @@ async function saveDocumentContentOnly(
   courseId: string,
   formData: CourseFormData
 ) {
+  // After structural changes, lessons should have real IDs, so we can filter them
   const documentLessons = formData.curriculum.chapters
     .flatMap((chapter) => chapter.lessons)
     .filter(

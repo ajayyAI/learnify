@@ -16,8 +16,8 @@ import {
 } from '@/components/ui/file-upload';
 import { Progress } from '@/components/ui/progress';
 import { toast } from '@/components/ui/sonner';
+import { useRemoveLessonVideoContent } from '@/hooks/course-form/lesson-content';
 import type { Lesson } from '@/hooks/course-form/schema';
-import { useRemoveLessonVideoContent } from '@/hooks/lesson-content';
 import { cn } from '@/lib/utils';
 import { useCourseUploadContext } from '@/providers/course-upload-provider';
 import {
