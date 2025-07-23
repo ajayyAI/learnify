@@ -34,6 +34,7 @@ import { CourseManagementService } from './services/course-management.service';
 import { CoursePublishingService } from './services/course-publishing.service';
 import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
+import { LessonContentManagementService } from './services/lesson-content-management.service';
 import { LessonContentUpdateService } from './services/lesson-content-update.service';
 import { LessonPublishingService } from './services/lesson-publishing.service';
 
@@ -50,6 +51,7 @@ export class CoursesController {
     private readonly curriculumUpdateService: CurriculumUpdateService,
     private readonly lessonPublishingService: LessonPublishingService,
     private readonly lessonContentUpdateService: LessonContentUpdateService,
+    private readonly lessonContentManagementService: LessonContentManagementService,
   ) {}
 
   @Post()
@@ -570,6 +572,93 @@ export class CoursesController {
         throw new NotFoundException('Course not found');
       }
       throw new BadRequestException('Failed to validate course');
+    }
+  }
+
+  @Delete(':courseId/lessons/:lessonId/content/video')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Remove video content from a lesson (Admin only)',
+    description:
+      'Remove video content from a lesson. If lesson is published, it will be set to draft status and students will lose access immediately.',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiParam({
+    name: 'lessonId',
+    description: 'The CUID of the lesson',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Video content removed successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Lesson has no video content to remove',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Lesson not found',
+  })
+  async removeLessonVideoContent(@Param('lessonId') lessonId: string) {
+    try {
+      return await this.lessonContentManagementService.removeLessonVideoContent(
+        lessonId,
+      );
+    } catch (error) {
+      if (error.message === 'Lesson not found') {
+        throw new NotFoundException('Lesson not found');
+      }
+      if (error.message.includes('no video content')) {
+        throw new BadRequestException(error.message);
+      }
+      throw new BadRequestException('Failed to remove video content');
+    }
+  }
+
+  @Get(':courseId/lessons/:lessonId/content/removal-impact')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Get impact preview for lesson content removal (Admin only)',
+    description:
+      'Preview the impact of removing video content from a lesson, including student enrollment and progress information.',
+  })
+  @ApiParam({
+    name: 'courseId',
+    description: 'The CUID of the course',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiParam({
+    name: 'lessonId',
+    description: 'The CUID of the lesson',
+    type: 'string',
+    format: 'cuid',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Content removal impact information',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Lesson not found',
+  })
+  async getContentRemovalImpact(@Param('lessonId') lessonId: string) {
+    try {
+      return await this.lessonContentManagementService.getContentRemovalImpact(
+        lessonId,
+      );
+    } catch (error) {
+      if (error.message === 'Lesson not found') {
+        throw new NotFoundException('Lesson not found');
+      }
+      throw new BadRequestException('Failed to get removal impact');
     }
   }
 

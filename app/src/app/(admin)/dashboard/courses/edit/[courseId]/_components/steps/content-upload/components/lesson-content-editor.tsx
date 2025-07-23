@@ -21,12 +21,14 @@ import { VideoUploader } from './video-uploader';
 interface LessonContentEditorProps {
   selectedChapter: Chapter | null;
   selectedLesson: Lesson | null;
+  courseId: string;
   onContentUpdate: (content: Lesson['content']) => void;
   onResourcesUpdate: (resources: LessonResource[]) => void;
 }
 
 export function LessonContentEditor({
   selectedLesson,
+  courseId,
   onContentUpdate,
   onResourcesUpdate,
 }: LessonContentEditorProps) {
@@ -64,6 +66,7 @@ export function LessonContentEditor({
       {selectedLesson.contentType === 'VIDEO' ? (
         <VideoUploader
           lesson={selectedLesson}
+          courseId={courseId}
           onContentUpdate={onContentUpdate}
         />
       ) : (

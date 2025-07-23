@@ -195,6 +195,7 @@ export function ContentUpload() {
         <LessonContentEditor
           selectedChapter={selectedChapter}
           selectedLesson={selectedLesson}
+          courseId={courseId}
           onContentUpdate={handleContentUpdate}
           onResourcesUpdate={handleResourcesUpdate}
         />

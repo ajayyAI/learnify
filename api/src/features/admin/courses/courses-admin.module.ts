@@ -8,6 +8,7 @@ import { CoursePublishingService } from './services/course-publishing.service';
 import { CourseTransformationService } from './services/course-transformation.service';
 import { CourseUpdateService } from './services/course-update.service';
 import { CurriculumUpdateService } from './services/curriculum-update.service';
+import { LessonContentManagementService } from './services/lesson-content-management.service';
 import { LessonContentUpdateService } from './services/lesson-content-update.service';
 import { LessonPublishingService } from './services/lesson-publishing.service';
 
@@ -22,6 +23,7 @@ import { LessonPublishingService } from './services/lesson-publishing.service';
     CurriculumUpdateService,
     LessonPublishingService,
     LessonContentUpdateService,
+    LessonContentManagementService,
   ],
   controllers: [CoursesController],
   exports: [
@@ -33,6 +35,7 @@ import { LessonPublishingService } from './services/lesson-publishing.service';
     CurriculumUpdateService,
     LessonPublishingService,
     LessonContentUpdateService,
+    LessonContentManagementService,
   ],
 })
 export class CoursesModule {}

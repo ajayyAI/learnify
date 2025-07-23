@@ -426,3 +426,95 @@ export const updateLessonDocumentContents = async (
     };
   }
 };
+
+// Lesson Content Management Types
+export interface ContentRemovalImpact {
+  canRemove: boolean;
+  willChangeStatus: boolean;
+  currentStatus: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  targetStatus: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  studentImpact: {
+    enrollmentCount: number;
+    progressCount: number;
+  };
+  warnings: string[];
+}
+
+export interface ContentRemovalResult {
+  success: boolean;
+  statusChanged: boolean;
+  previousStatus: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  newStatus: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  studentImpact: {
+    enrollmentCount: number;
+    progressCount: number;
+  };
+}
+
+/**
+ * Get impact preview for lesson content removal
+ * @param courseId - Course ID
+ * @param lessonId - Lesson ID
+ * @param headers - Optional headers
+ * @returns Content removal impact information
+ */
+export const getContentRemovalImpact = async (
+  courseId: string,
+  lessonId: string,
+  headers?: HeadersInit
+): Promise<ApiClientResponse<ContentRemovalImpact>> => {
+  try {
+    return await apiClient(
+      `${COURSE_ADMIN_BASE_PATH}/${courseId}/lessons/${lessonId}/content/removal-impact`,
+      {
+        method: 'GET',
+        headers,
+      }
+    );
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Failed to get content removal impact',
+      errorDetails: null,
+      status: 500,
+      success: false,
+    };
+  }
+};
+
+/**
+ * Remove video content from a lesson
+ * @param courseId - Course ID
+ * @param lessonId - Lesson ID
+ * @param headers - Optional headers
+ * @returns Content removal result
+ */
+export const removeLessonVideoContent = async (
+  courseId: string,
+  lessonId: string,
+  headers?: HeadersInit
+): Promise<ApiClientResponse<ContentRemovalResult>> => {
+  try {
+    return await apiClient(
+      `${COURSE_ADMIN_BASE_PATH}/${courseId}/lessons/${lessonId}/content/video`,
+      {
+        method: 'DELETE',
+        headers,
+      }
+    );
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Failed to remove lesson video content',
+      errorDetails: null,
+      status: 500,
+      success: false,
+    };
+  }
+};

@@ -1,17 +1,6 @@
 'use client';
 
 import { VideoPlayer } from '@/components/global/video-player';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -27,13 +16,23 @@ import {
 } from '@/components/ui/file-upload';
 import { Progress } from '@/components/ui/progress';
 import { toast } from '@/components/ui/sonner';
-import { useDeleteAsset } from '@/hooks/assets';
 import type { Lesson } from '@/hooks/course-form/schema';
+import { useRemoveLessonVideoContent } from '@/hooks/lesson-content';
 import { cn } from '@/lib/utils';
 import { useCourseUploadContext } from '@/providers/course-upload-provider';
-import { Check, Clock, Loader2, Trash2, Upload, Video, X } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  RefreshCw,
+  Trash2,
+  Upload,
+  Video,
+  X,
+} from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
+import { ContentRemovalDialog } from './content-removal-dialog';
 import { StatusBadge, type StatusType } from './status-badge';
+import { VideoReplacementDialog } from './video-replacement-dialog';
 
 interface UploadStatus {
   type: string;
@@ -54,14 +53,22 @@ interface VideoContent {
 
 interface VideoUploaderProps {
   lesson: Lesson;
+  courseId: string;
   onContentUpdate: (content: Lesson['content']) => void;
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Complex video upload status logic with multiple state checks
-export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
+export function VideoUploader({
+  lesson,
+  courseId,
+  onContentUpdate,
+}: VideoUploaderProps) {
   const { queueVideoUpload, getLessonUploads } = useCourseUploadContext();
-  const deleteAssetMutation = useDeleteAsset();
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const removeVideoContentMutation = useRemoveLessonVideoContent(courseId);
+  const [showRemovalDialog, setShowRemovalDialog] = useState(false);
+  const [showReplacementDialog, setShowReplacementDialog] = useState(false);
+  const [pendingReplacementFile, setPendingReplacementFile] =
+    useState<File | null>(null);
 
   const currentLessonId = lesson.id || '';
 
@@ -120,18 +127,76 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
   );
 
   // Handle video removal
-  const handleRemoveVideo = useCallback(async () => {
-    if (!videoContent?.mediaAssetId) return;
+  const handleRemoveVideo = useCallback(() => {
+    if (!lesson.id) return;
+
+    removeVideoContentMutation.mutate(lesson.id, {
+      onSuccess: () => {
+        // Clear the content in the form
+        onContentUpdate(undefined);
+      },
+    });
+  }, [lesson.id, removeVideoContentMutation, onContentUpdate]);
+
+  // Handle video replacement file selection
+  const handleReplaceVideoFileSelect = useCallback(
+    (files: File[]) => {
+      const file = files[0];
+      if (!file || !lesson.id) return;
+
+      // Validate lesson state
+      if (lesson.id.startsWith('lesson-')) {
+        toast.error(
+          'Please save the curriculum first before uploading content'
+        );
+        return;
+      }
+
+      if (currentUpload) {
+        toast.error('An upload is already in progress for this lesson');
+        return;
+      }
+
+      // Store the file and show confirmation dialog
+      setPendingReplacementFile(file);
+      setShowReplacementDialog(true);
+    },
+    [lesson.id, currentUpload]
+  );
+
+  // Handle confirmed video replacement
+  const handleConfirmReplacement = useCallback(async () => {
+    if (!pendingReplacementFile || !lesson.id) return;
 
     try {
-      await deleteAssetMutation.mutateAsync(videoContent.mediaAssetId);
-      onContentUpdate(undefined);
-      toast.success('Video removed successfully');
-      setShowDeleteDialog(false);
-    } catch (_error) {
-      toast.error('Failed to remove video');
+      queueVideoUpload(
+        lesson.id,
+        lesson.title,
+        pendingReplacementFile,
+        (completedUpload) => {
+          // Handle upload completion
+          if (completedUpload.type === 'video' && completedUpload.assetId) {
+            onContentUpdate({
+              contentType: 'VIDEO',
+              mediaAssetId: completedUpload.assetId,
+              processingStatus: 'PROCESSING',
+            });
+          }
+        }
+      );
+      toast.success('Video replacement queued');
+      setPendingReplacementFile(null);
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: Error logging for upload debugging
+      console.error('Upload queue error:', error);
     }
-  }, [videoContent?.mediaAssetId, deleteAssetMutation, onContentUpdate]);
+  }, [
+    lesson.id,
+    lesson.title,
+    pendingReplacementFile,
+    queueVideoUpload,
+    onContentUpdate,
+  ]);
 
   // Helper functions for status determination
   const getEmptyStatus = useCallback(
@@ -336,49 +401,66 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
 
             {/* Action Buttons */}
             {status.canDelete && (
-              <AlertDialog
-                open={showDeleteDialog}
-                onOpenChange={setShowDeleteDialog}
-              >
-                <AlertDialogTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                  >
-                    <Trash2 size={16} />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Remove Video</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Are you sure you want to remove this video? This action
-                      cannot be undone and the video will be permanently
-                      deleted.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handleRemoveVideo}
-                      disabled={deleteAssetMutation.isPending}
-                      className="bg-destructive hover:bg-destructive/90"
+              <div className="flex items-center gap-1">
+                {/* Replace Video Button */}
+                <FileUpload
+                  onAccept={handleReplaceVideoFileSelect}
+                  accept="video/*"
+                  maxFiles={1}
+                  maxSize={3 * 1024 * 1024 * 1024} // 3GB
+                >
+                  <FileUploadTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                      title="Replace video"
                     >
-                      {deleteAssetMutation.isPending ? (
-                        <>
-                          <Loader2 size={16} className="mr-2 animate-spin" />
-                          Removing...
-                        </>
-                      ) : (
-                        'Remove Video'
-                      )}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+                      <RefreshCw size={16} />
+                    </Button>
+                  </FileUploadTrigger>
+                </FileUpload>
+
+                {/* Remove Video Button */}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                  onClick={() => setShowRemovalDialog(true)}
+                  title="Remove video"
+                >
+                  <Trash2 size={16} />
+                </Button>
+              </div>
             )}
+
+            {/* Content Removal Dialog */}
+            <ContentRemovalDialog
+              open={showRemovalDialog}
+              onOpenChange={setShowRemovalDialog}
+              courseId={courseId}
+              lessonId={lesson.id || ''}
+              lessonTitle={lesson.title}
+              onConfirm={handleRemoveVideo}
+              isRemoving={removeVideoContentMutation.isPending}
+            />
+
+            {/* Video Replacement Dialog */}
+            <VideoReplacementDialog
+              open={showReplacementDialog}
+              onOpenChange={(open) => {
+                setShowReplacementDialog(open);
+                if (!open) {
+                  setPendingReplacementFile(null);
+                }
+              }}
+              lessonTitle={lesson.title}
+              fileName={pendingReplacementFile?.name || ''}
+              onConfirm={handleConfirmReplacement}
+              isReplacing={false}
+            />
           </div>
         </div>
       </CardHeader>
