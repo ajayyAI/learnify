@@ -13,9 +13,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
 
 import type { LessonResource } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
+import { useCourseUploadContext } from '@/providers/course-upload-provider';
 import { ExternalLink, File, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { StatusBadge, type StatusType } from './status-badge';
@@ -23,14 +25,52 @@ import { StatusBadge, type StatusType } from './status-badge';
 interface ResourceItemProps {
   resource: LessonResource;
   index: number;
+  lessonId: string;
   onRemove: (index: number) => void;
   onUpdate?: (index: number, updates: Partial<LessonResource>) => void;
 }
 
-export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
+export function ResourceItem({
+  resource,
+  index,
+  lessonId,
+  onRemove,
+}: ResourceItemProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const { getLessonUploads } = useCourseUploadContext();
 
-  // Determine resource status - simplified
+  // Get upload progress for this resource
+  const getResourceUploadInfo = () => {
+    if (resource.type === 'INTERNAL' && !resource.assetId) {
+      // Find active upload for this resource by title
+      const lessonUploads = getLessonUploads(lessonId);
+      const resourceUpload = lessonUploads.find(
+        (upload) =>
+          upload.type === 'resource' &&
+          upload.title === resource.title &&
+          !['completed', 'failed'].includes(upload.status)
+      );
+
+      if (resourceUpload) {
+        return {
+          isUploading: true,
+          progress: resourceUpload.progress,
+          status: resourceUpload.status,
+        };
+      }
+    }
+
+    return {
+      isUploading: false,
+      progress: 0,
+      status: null,
+    };
+  };
+
+  const uploadInfo = getResourceUploadInfo();
+
+  // Determine resource status
+  // biome-ignore  lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   const getResourceStatus = () => {
     if (resource.type === 'INTERNAL') {
       if (resource.assetId) {
@@ -40,9 +80,17 @@ export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
           canRemove: true,
         };
       }
+      if (uploadInfo.isUploading) {
+        return {
+          type: uploadInfo.status === 'failed' ? 'failed' : 'uploading',
+          message:
+            uploadInfo.status === 'failed' ? 'Upload failed' : 'Uploading...',
+          canRemove: true,
+        };
+      }
       return {
-        type: 'uploading',
-        message: 'Uploading...',
+        type: 'pending',
+        message: 'Ready to upload',
         canRemove: true,
       };
     }
@@ -82,6 +130,8 @@ export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
         return 'incomplete';
       case 'pending':
         return 'pending';
+      case 'failed':
+        return 'failed';
       default:
         return 'empty';
     }
@@ -122,6 +172,19 @@ export function ResourceItem({ resource, index, onRemove }: ResourceItemProps) {
                   <p className="mt-1 truncate text-muted-foreground text-xs">
                     {resource.asset.fileName}
                   </p>
+                )}
+
+                {/* Upload Progress Bar */}
+                {uploadInfo.isUploading && uploadInfo.progress > 0 && (
+                  <div className="mt-2">
+                    <Progress
+                      value={uploadInfo.progress}
+                      className="h-1.5 w-full"
+                    />
+                    <p className="mt-1 text-muted-foreground text-xs">
+                      {uploadInfo.progress}% uploaded
+                    </p>
+                  </div>
                 )}
               </div>
 

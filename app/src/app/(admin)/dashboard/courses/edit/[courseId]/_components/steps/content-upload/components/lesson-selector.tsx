@@ -55,24 +55,39 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
 }) => {
   const { getLessonUploads } = useCourseUploadContext();
 
-  // Get lesson status from upload state and lesson content
+  // Get lesson status from lesson content only (not resource uploads)
   const getLessonStatus = useCallback(
     (lesson: Lesson) => {
-      // Priority 1: Check for active uploads
+      // Priority 1: Check for active VIDEO uploads only
       const lessonUploads = getLessonUploads(lesson.id || '');
-      const activeUpload = lessonUploads.find(
-        (upload) => !['completed', 'failed'].includes(upload.status)
+      const activeVideoUpload = lessonUploads.find(
+        (upload) =>
+          upload.type === 'video' &&
+          !['completed', 'failed'].includes(upload.status)
       );
 
-      if (activeUpload) {
+      if (activeVideoUpload) {
         return {
-          status: activeUpload.status,
-          progress: activeUpload.progress,
+          status: activeVideoUpload.status,
+          progress: activeVideoUpload.progress,
         };
       }
 
       // Priority 2: Check if lesson has content
       return getContentStatus(lesson);
+    },
+    [getLessonUploads]
+  );
+
+  // Check if lesson has active resource uploads (for indicator only)
+  const hasActiveResourceUploads = useCallback(
+    (lesson: Lesson) => {
+      const lessonUploads = getLessonUploads(lesson.id || '');
+      return lessonUploads.some(
+        (upload) =>
+          upload.type === 'resource' &&
+          !['completed', 'failed'].includes(upload.status)
+      );
     },
     [getLessonUploads]
   );
@@ -248,6 +263,7 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
                   {chapter.lessons.map((lesson, lessonIndex) => {
                     const isSelected = selectedLesson?.id === lesson.id;
                     const statusInfo = getLessonStatus(lesson);
+                    const hasResourceUploads = hasActiveResourceUploads(lesson);
 
                     return (
                       <div key={lesson.id || lessonIndex}>
@@ -285,16 +301,25 @@ export const LessonSelector: React.FC<LessonSelectorProps> = ({
 
                             {/* Lesson Info */}
                             <div className="min-w-0 flex-1">
-                              <p
-                                className={cn(
-                                  'truncate font-medium text-sm',
-                                  isSelected
-                                    ? 'text-primary'
-                                    : 'text-foreground'
+                              <div className="flex items-center space-x-2">
+                                <p
+                                  className={cn(
+                                    'truncate font-medium text-sm',
+                                    isSelected
+                                      ? 'text-primary'
+                                      : 'text-foreground'
+                                  )}
+                                >
+                                  {lesson.title}
+                                </p>
+                                {/* Resource Upload Indicator */}
+                                {hasResourceUploads && (
+                                  <div
+                                    className="h-2 w-2 animate-pulse rounded-full bg-blue-500"
+                                    title="Resources uploading"
+                                  />
                                 )}
-                              >
-                                {lesson.title}
-                              </p>
+                              </div>
                               <div className="mt-1 flex items-center space-x-2">
                                 <StatusBadge
                                   status={statusInfo.status as StatusType}

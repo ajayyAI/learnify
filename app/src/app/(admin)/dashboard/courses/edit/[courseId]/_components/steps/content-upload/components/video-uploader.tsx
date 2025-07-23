@@ -32,7 +32,7 @@ import type { Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
 import { useCourseUploadContext } from '@/providers/course-upload-provider';
 import { Check, Clock, Loader2, Trash2, Upload, Video, X } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StatusBadge, type StatusType } from './status-badge';
 
 interface UploadStatus {
@@ -57,14 +57,20 @@ interface VideoUploaderProps {
   onContentUpdate: (content: Lesson['content']) => void;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Complex video upload status logic with multiple state checks
 export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
   const { queueVideoUpload, getLessonUploads } = useCourseUploadContext();
   const deleteAssetMutation = useDeleteAsset();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
-  // Get current uploads for this lesson - use direct call to get fresh data
-  const lessonUploads = getLessonUploads(lesson.id || '');
+  const currentLessonId = lesson.id || '';
+
+  // Get video uploads for this specific lesson
+  const lessonUploads = getLessonUploads(currentLessonId).filter(
+    (upload) => upload.lessonId === currentLessonId && upload.type === 'video'
+  );
+
+  // Find active video upload for this lesson
   const currentUpload = lessonUploads.find(
     (upload) =>
       upload.type === 'video' &&
@@ -80,7 +86,7 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
       const file = files[0];
       if (!file || !lesson.id) return;
 
-      // Check if lesson has a temporary ID (shouldn't happen with the fix, but good safety check)
+      // Validate lesson state
       if (lesson.id.startsWith('lesson-')) {
         toast.error(
           'Please save the curriculum first before uploading content'
@@ -88,7 +94,6 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
         return;
       }
 
-      // Check if there's already an upload in progress
       if (currentUpload) {
         toast.error('An upload is already in progress for this lesson');
         return;
@@ -107,7 +112,7 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
         });
         toast.success('Video upload queued');
       } catch (error) {
-        // biome-ignore lint/suspicious/noConsole: Error logging for debugging
+        // biome-ignore lint/suspicious/noConsole: Error logging for upload debugging
         console.error('Upload queue error:', error);
       }
     },
@@ -128,100 +133,138 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
     }
   }, [videoContent?.mediaAssetId, deleteAssetMutation, onContentUpdate]);
 
-  // Determine current status
-  const getStatus = () => {
-    // Priority 1: Active upload
+  // Helper functions for status determination
+  const getEmptyStatus = useCallback(
+    (): UploadStatus => ({
+      type: 'empty',
+      progress: 0,
+      error: undefined,
+      canDelete: false,
+      canCancel: false,
+    }),
+    []
+  );
+
+  // biome-ignore lint/suspicious/noExplicitAny: Upload object from context is not strictly typed
+  const getUploadStatus = useCallback((upload: any): UploadStatus => {
+    return {
+      type: upload.status,
+      progress: upload.progress,
+      error: upload.error,
+      canDelete: upload.status === 'failed',
+      canCancel: ['queued', 'preparing', 'uploading'].includes(upload.status),
+    };
+  }, []);
+
+  const getServerContentStatus = useCallback(
+    (content: VideoContent): UploadStatus => {
+      // Video is ready if we have playback data
+      if (content.videoPlaybackData?.playbackId) {
+        return {
+          type: 'ready',
+          progress: 100,
+          error: undefined,
+          canDelete: true,
+          canCancel: false,
+        };
+      }
+
+      // No media asset means empty state
+      if (!content.mediaAssetId) {
+        return {
+          type: 'empty',
+          progress: 0,
+          error: undefined,
+          canDelete: false,
+          canCancel: false,
+        };
+      }
+
+      // Validate content ownership to prevent cross-lesson contamination
+      const hasCompletedUpload = lessonUploads.some(
+        (upload) =>
+          upload.type === 'video' &&
+          upload.status === 'completed' &&
+          upload.assetId === content.mediaAssetId
+      );
+
+      const hasActiveUpload = lessonUploads.some(
+        (upload) =>
+          upload.type === 'video' &&
+          !['completed', 'failed'].includes(upload.status)
+      );
+
+      // Only show processing status if we have evidence this content belongs to this lesson
+      if (!hasCompletedUpload && !hasActiveUpload) {
+        return {
+          type: 'empty',
+          progress: 0,
+          error: undefined,
+          canDelete: false,
+          canCancel: false,
+        };
+      }
+
+      // Handle processing status
+      const processingStatus = content.processingStatus;
+      if (processingStatus === 'READY') {
+        return {
+          type: 'ready',
+          progress: 100,
+          error: undefined,
+          canDelete: true,
+          canCancel: false,
+        };
+      }
+      if (processingStatus === 'FAILED') {
+        return {
+          type: 'failed',
+          progress: 0,
+          error: 'Video processing failed',
+          canDelete: true,
+          canCancel: false,
+        };
+      }
+
+      // Default to processing
+      return {
+        type: 'processing',
+        progress: processingStatus === 'PROCESSING' ? 75 : 25,
+        error: undefined,
+        canDelete: true,
+        canCancel: false,
+      };
+    },
+    [lessonUploads]
+  );
+
+  // Determine current status with proper priority
+  const status = useMemo(() => {
+    if (!currentLessonId) return getEmptyStatus();
+
+    // Active upload takes priority
     if (currentUpload) {
       return getUploadStatus(currentUpload);
     }
 
-    // Priority 2: Server content - but only if we have actual content
+    // Check server content
     if (videoContent) {
       const serverStatus = getServerContentStatus(videoContent);
-      // If server status is empty, fall through to empty state
       if (serverStatus.type !== 'empty') {
         return serverStatus;
       }
     }
 
-    // Priority 3: Empty state (no content or content without actual media)
+    // Default to empty state
     return getEmptyStatus();
-  };
-
-  // biome-ignore lint/suspicious/noExplicitAny: Upload status is not typed
-  const getUploadStatus = (upload: any): UploadStatus => ({
-    type: upload.status,
-    progress: upload.progress,
-    error: upload.error,
-    canDelete: upload.status === 'failed',
-    canCancel: ['queued', 'preparing', 'uploading'].includes(upload.status),
-  });
-
-  const getServerContentStatus = (content: VideoContent): UploadStatus => {
-    // Priority 1: If we have video playback data, it's ready
-    if (content.videoPlaybackData?.playbackId) {
-      return {
-        type: 'ready',
-        progress: 100,
-        error: undefined,
-        canDelete: true,
-        canCancel: false,
-      };
-    }
-
-    // Priority 2: Check if we actually have a media asset ID
-    // If no mediaAssetId, treat as empty even if status is PROCESSING
-    // This handles the case where a lesson is created but no video is uploaded yet
-    if (!content.mediaAssetId) {
-      return {
-        type: 'empty',
-        progress: 0,
-        error: undefined,
-        canDelete: false,
-        canCancel: false,
-      };
-    }
-
-    // Priority 3: Check processing status for actual media assets
-    const processingStatus = content.processingStatus;
-    if (processingStatus === 'READY') {
-      return {
-        type: 'ready',
-        progress: 100,
-        error: undefined,
-        canDelete: true,
-        canCancel: false,
-      };
-    }
-    if (processingStatus === 'FAILED') {
-      return {
-        type: 'failed',
-        progress: 0,
-        error: 'Video processing failed',
-        canDelete: true,
-        canCancel: false,
-      };
-    }
-
-    // Default to processing for any other status with actual media asset
-    return {
-      type: 'processing',
-      progress: processingStatus === 'PROCESSING' ? 75 : 25,
-      error: undefined,
-      canDelete: true,
-      canCancel: false,
-    };
-  };
-
-  const getEmptyStatus = (): UploadStatus => ({
-    type: 'empty',
-    progress: 0,
-    error: undefined,
-    canDelete: false,
-    canCancel: false,
-  });
-
-  const status = getStatus();
+  }, [
+    currentUpload,
+    videoContent,
+    currentLessonId,
+    getUploadStatus,
+    getServerContentStatus,
+    getEmptyStatus,
+  ]);
 
   // Render upload interface for empty state
   if (status.type === 'empty') {
@@ -376,7 +419,7 @@ export function VideoUploader({ lesson, onContentUpdate }: VideoUploaderProps) {
               }
               autoPlay={false}
               onError={(error: Error) => {
-                // biome-ignore lint/suspicious/noConsole: Error logging for debugging
+                // biome-ignore lint/suspicious/noConsole: Error logging for video player debugging
                 console.error('Video preview error:', error);
               }}
               style={{ width: '100%', height: '100%' }}

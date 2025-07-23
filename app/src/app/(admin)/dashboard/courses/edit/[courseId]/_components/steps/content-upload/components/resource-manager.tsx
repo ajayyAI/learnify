@@ -53,39 +53,40 @@ export function ResourceManager({
       (upload) => upload.type === 'resource' && upload.status === 'completed'
     );
 
-    completedUploads.forEach((completedUpload) => {
-      if (completedUpload.type === 'resource' && completedUpload.assetId) {
-        // Find and update the placeholder resource
-        const updatedResources = resources.map((resource) => {
-          // Update the resource that matches the upload title and doesn't have an assetId yet
-          if (
-            resource.type === 'INTERNAL' &&
-            resource.title === completedUpload.title &&
-            !resource.assetId
-          ) {
-            return {
-              ...resource,
-              id: completedUpload.resourceId,
-              assetId: completedUpload.assetId,
-              asset: completedUpload.assetId
-                ? {
-                    id: completedUpload.assetId,
-                    fileName: completedUpload.file.name,
-                    mimeType: completedUpload.file.type,
-                    objectKey: '',
-                    status: 'READY' as const,
-                  }
-                : undefined,
-            };
-          }
-          return resource;
-        });
+    if (completedUploads.length === 0) return;
 
-        if (JSON.stringify(updatedResources) !== JSON.stringify(resources)) {
-          updateResources(updatedResources);
-        }
+    let hasUpdates = false;
+    const updatedResources = resources.map((resource) => {
+      // Find completed upload for this resource
+      const completedUpload = completedUploads.find(
+        (upload) =>
+          upload.type === 'resource' &&
+          upload.title === resource.title &&
+          resource.type === 'INTERNAL' &&
+          !resource.assetId
+      );
+
+      if (completedUpload?.assetId && completedUpload.type === 'resource') {
+        hasUpdates = true;
+        return {
+          ...resource,
+          id: completedUpload.resourceId,
+          assetId: completedUpload.assetId,
+          asset: {
+            id: completedUpload.assetId,
+            fileName: completedUpload.file.name,
+            mimeType: completedUpload.file.type,
+            objectKey: '',
+            status: 'READY' as const,
+          },
+        };
       }
+      return resource;
     });
+
+    if (hasUpdates) {
+      updateResources(updatedResources);
+    }
   }, [lessonUploads, resources, updateResources]);
 
   // Handle adding new resource
@@ -153,6 +154,7 @@ export function ResourceManager({
                 key={`resource-${index}`}
                 resource={resource}
                 index={index}
+                lessonId={lessonId}
                 onRemove={handleResourceRemove}
                 onUpdate={handleResourceUpdate}
               />
