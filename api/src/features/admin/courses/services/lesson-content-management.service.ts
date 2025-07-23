@@ -69,6 +69,21 @@ export class LessonContentManagementService {
       throw new BadRequestException('Lesson has no video content to remove');
     }
 
+    // Check if this is the last video lesson in a published course
+    if (lesson.chapter.course.status === PublishStatus.PUBLISHED) {
+      const isLastVideoLesson = await this.isLastVideoLessonInCourse(
+        lesson.chapter.course.id,
+        lessonId,
+      );
+
+      if (isLastVideoLesson) {
+        throw new BadRequestException(
+          'Cannot remove video content from the last video lesson in a published course. ' +
+            'This would leave students without any video content to access.',
+        );
+      }
+    }
+
     // Calculate student impact
     const studentImpact = await this.calculateStudentImpact(
       this.prisma,
@@ -202,6 +217,28 @@ export class LessonContentManagementService {
       };
     }
 
+    // Check if this is the last video lesson in a published course
+    if (lesson.chapter.course.status === PublishStatus.PUBLISHED) {
+      const isLastVideoLesson = await this.isLastVideoLessonInCourse(
+        lesson.chapter.course.id,
+        lessonId,
+      );
+
+      if (isLastVideoLesson) {
+        return {
+          canRemove: false,
+          willChangeStatus: false,
+          currentStatus: lesson.status,
+          targetStatus: lesson.status,
+          studentImpact: { enrollmentCount: 0, progressCount: 0 },
+          warnings: [
+            'Cannot remove video content from the last video lesson in a published course',
+            'This would leave students without any video content to access',
+          ],
+        };
+      }
+    }
+
     const studentImpact = await this.calculateStudentImpact(
       this.prisma,
       lesson.chapter.course.id,
@@ -239,6 +276,50 @@ export class LessonContentManagementService {
       studentImpact,
       warnings,
     };
+  }
+
+  /**
+   * Check if a lesson is the last video lesson in a course
+   */
+  private async isLastVideoLessonInCourse(
+    courseId: string,
+    lessonId: string,
+  ): Promise<boolean> {
+    // Count total video lessons with media assets in the course
+    const totalVideoLessons = await this.prisma.lesson.count({
+      where: {
+        chapter: {
+          courseId,
+        },
+        contentType: 'VIDEO',
+        mediaAssetId: {
+          not: null,
+        },
+        status: PublishStatus.PUBLISHED,
+      },
+    });
+
+    // If there's only one video lesson and it's the current lesson, it's the last one
+    if (totalVideoLessons === 1) {
+      const currentLesson = await this.prisma.lesson.findUnique({
+        where: {
+          id: lessonId,
+        },
+        select: {
+          contentType: true,
+          mediaAssetId: true,
+          status: true,
+        },
+      });
+
+      return (
+        currentLesson?.contentType === 'VIDEO' &&
+        currentLesson?.mediaAssetId !== null &&
+        currentLesson?.status === PublishStatus.PUBLISHED
+      );
+    }
+
+    return false;
   }
 
   /**
