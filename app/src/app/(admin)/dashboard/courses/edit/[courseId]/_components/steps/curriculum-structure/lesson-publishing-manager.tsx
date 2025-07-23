@@ -1,5 +1,6 @@
 'use client';
 
+import { ConfirmationDialog } from '@/components/global/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -8,9 +9,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { Lesson } from '@/hooks/course-form/schema';
-import { publishLesson, unpublishLesson } from '@/services';
+import {
+  usePublishLesson,
+  useUnpublishLesson,
+} from '@/hooks/course-form/use-lesson-mutations';
 import { AssetStatus, ContentType, PublishStatus } from '@/types';
+import type { LessonResponse } from '@/types/course-form';
 import { canPublishLesson, canUnpublishLesson } from '@/utils/lesson-utils';
 import {
   AlertCircle,
@@ -18,15 +22,18 @@ import {
   Clock,
   Eye,
   FileText,
+  Pause,
+  Play,
   Video,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import FormSection from '../../shared/form-section';
 
 interface LessonPublishingManagerProps {
   courseId: string;
   courseStatus: PublishStatus;
-  lessons: Lesson[];
+  lessons: LessonResponse[];
 }
 
 export function LessonPublishingManager({
@@ -34,188 +41,228 @@ export function LessonPublishingManager({
   courseStatus,
   lessons,
 }: LessonPublishingManagerProps) {
-  // Per-lesson processing and error state
-  const [processing, setProcessing] = useState<{ [lessonId: string]: boolean }>(
-    {}
-  );
-  const [errors, setErrors] = useState<{ [lessonId: string]: string | null }>(
-    {}
-  );
-  const [localLessons, setLocalLessons] = useState(lessons);
+  // Use React Query mutations for proper cache management
+  const publishMutation = usePublishLesson(courseId);
+  const unpublishMutation = useUnpublishLesson(courseId);
 
-  // Update localLessons if lessons prop changes (e.g., on parent rerender)
-  React.useEffect(() => {
-    setLocalLessons(lessons);
-  }, [lessons]);
+  // Confirmation dialog states
+  const [showPublishDialog, setShowPublishDialog] = useState(false);
+  const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
+  const [pendingLessonId, setPendingLessonId] = useState<string | null>(null);
 
   // Only show for published courses
   if (courseStatus !== PublishStatus.PUBLISHED) {
     return null;
   }
 
-  if (localLessons.length === 0) {
-    return (
-      <FormSection
-        title="Lesson Publishing Status"
-        icon={<Clock className="h-5 w-5" />}
-        className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
-      >
-        <div className="text-muted-foreground text-sm">
-          No lessons found in this course.
-        </div>
-      </FormSection>
-    );
+  if (lessons.length === 0) {
+    return null;
   }
 
-  const draftLessons = localLessons.filter(
+  const draftLessons = lessons.filter(
     (lesson) => lesson.status === PublishStatus.DRAFT
   );
-  const publishedLessons = localLessons.filter(
+  const publishedLessons = lessons.filter(
     (lesson) => lesson.status === PublishStatus.PUBLISHED
   );
 
-  // Optimistic publish
+  // Handle publish using React Query mutation
   const handlePublish = async (lessonId: string) => {
-    setProcessing((prev) => ({ ...prev, [lessonId]: true }));
-    setErrors((prev) => ({ ...prev, [lessonId]: null }));
-    // Optimistically update UI
-    setLocalLessons((prev) =>
-      prev.map((l) =>
-        l.id === lessonId ? { ...l, status: PublishStatus.PUBLISHED } : l
-      )
-    );
     try {
-      const resp = await publishLesson(courseId, lessonId);
-      if (!resp.success) throw new Error(resp.error || 'Failed to publish');
-      // Optionally update with returned lesson data if available
-    } catch (err: unknown) {
-      // Revert optimistic update
-      setLocalLessons((prev) =>
-        prev.map((l) =>
-          l.id === lessonId ? { ...l, status: PublishStatus.DRAFT } : l
-        )
-      );
-      const message =
-        err instanceof Error
-          ? err.message
-          : typeof err === 'string'
-            ? err
-            : 'Error';
-      setErrors((prev) => ({ ...prev, [lessonId]: message }));
+      await publishMutation.mutateAsync(lessonId);
+    } catch (_error) {
+      // Error handling is done in the mutation hook
     } finally {
-      setProcessing((prev) => ({ ...prev, [lessonId]: false }));
+      setPendingLessonId(null); // Clear pending state regardless of success/failure
     }
   };
 
-  // Optimistic unpublish
+  // Handle unpublish using React Query mutation
   const handleUnpublish = async (lessonId: string) => {
-    setProcessing((prev) => ({ ...prev, [lessonId]: true }));
-    setErrors((prev) => ({ ...prev, [lessonId]: null }));
-    setLocalLessons((prev) =>
-      prev.map((l) =>
-        l.id === lessonId ? { ...l, status: PublishStatus.DRAFT } : l
-      )
-    );
     try {
-      const resp = await unpublishLesson(courseId, lessonId);
-      if (!resp.success) throw new Error(resp.error || 'Failed to unpublish');
-    } catch (err: unknown) {
-      // Revert optimistic update
-      setLocalLessons((prev) =>
-        prev.map((l) =>
-          l.id === lessonId ? { ...l, status: PublishStatus.PUBLISHED } : l
-        )
-      );
-      const message =
-        err instanceof Error
-          ? err.message
-          : typeof err === 'string'
-            ? err
-            : 'Error';
-      setErrors((prev) => ({ ...prev, [lessonId]: message }));
+      await unpublishMutation.mutateAsync(lessonId);
+    } catch (_error) {
+      // Error handling is done in the mutation hook
     } finally {
-      setProcessing((prev) => ({ ...prev, [lessonId]: false }));
+      setPendingLessonId(null); // Clear pending state regardless of success/failure
     }
+  };
+
+  // Confirmation dialog handlers
+  const handlePublishConfirm = () => {
+    if (pendingLessonId) {
+      handlePublish(pendingLessonId);
+      setShowPublishDialog(false);
+    }
+  };
+
+  const handleUnpublishConfirm = () => {
+    if (pendingLessonId) {
+      handleUnpublish(pendingLessonId);
+      setShowUnpublishDialog(false);
+    }
+  };
+
+  // Trigger confirmation dialogs
+  const triggerPublishDialog = (lessonId: string) => {
+    setPendingLessonId(lessonId);
+    setShowPublishDialog(true);
+  };
+
+  const triggerUnpublishDialog = (lessonId: string) => {
+    setPendingLessonId(lessonId);
+    setShowUnpublishDialog(true);
   };
 
   return (
-    <FormSection
-      title="Lesson Publishing Status"
-      description="Manage which lessons are published and visible to students. New lessons in published courses start as drafts."
-      icon={<Clock className="h-5 w-5" />}
-      className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
+    <section
+      aria-label="Lesson publishing controls"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
     >
-      <div className="space-y-6">
-        {/* Summary */}
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <CheckCircle className="h-4 w-4 text-green-600" />
-            <span>{publishedLessons.length} Published</span>
+      <FormSection
+        title="Lesson Publishing Status"
+        description="Manage which lessons are published and visible to students. New lessons in published courses start as drafts."
+        icon={<Clock className="h-5 w-5" />}
+        className="rounded-xl border-2 bg-card/50 backdrop-blur-sm"
+      >
+        <div className="space-y-6">
+          {/* Summary */}
+          <div className="flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <span>{publishedLessons.length} Published</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-yellow-600" />
+              <span>{draftLessons.length} Draft</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-yellow-600" />
-            <span>{draftLessons.length} Draft</span>
-          </div>
+
+          {/* Draft lessons that need attention */}
+          {draftLessons.length > 0 && (
+            <div>
+              <h4 className="mb-3 font-medium text-sm text-yellow-700">
+                Draft Lessons - Need Publishing
+              </h4>
+              <div className="space-y-3">
+                {draftLessons.map((lesson) => {
+                  const lessonKey = lesson.id ?? '';
+                  const isCurrentlyProcessing =
+                    publishMutation.isPending && pendingLessonId === lessonKey;
+                  const hasError =
+                    publishMutation.isError && pendingLessonId === lessonKey;
+                  return (
+                    <LessonPublishingItem
+                      key={lessonKey}
+                      lesson={lesson}
+                      onPublish={triggerPublishDialog}
+                      onUnpublish={triggerUnpublishDialog}
+                      isProcessing={isCurrentlyProcessing}
+                      error={
+                        hasError
+                          ? publishMutation.error?.message ||
+                            'Failed to publish'
+                          : null
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {draftLessons.length > 0 && publishedLessons.length > 0 && (
+            <Separator />
+          )}
+
+          {/* Published lessons */}
+          {publishedLessons.length > 0 && (
+            <div>
+              <h4 className="mb-3 font-medium text-green-700 text-sm">
+                Published Lessons
+              </h4>
+              <div className="space-y-3">
+                {publishedLessons.map((lesson) => {
+                  const lessonKey = lesson.id ?? '';
+                  const isCurrentlyProcessing =
+                    unpublishMutation.isPending &&
+                    pendingLessonId === lessonKey;
+                  const hasError =
+                    unpublishMutation.isError && pendingLessonId === lessonKey;
+                  return (
+                    <LessonPublishingItem
+                      key={lessonKey}
+                      lesson={lesson}
+                      onPublish={triggerPublishDialog}
+                      onUnpublish={triggerUnpublishDialog}
+                      isProcessing={isCurrentlyProcessing}
+                      error={
+                        hasError
+                          ? unpublishMutation.error?.message ||
+                            'Failed to unpublish'
+                          : null
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
+      </FormSection>
 
-        {/* Draft lessons that need attention */}
-        {draftLessons.length > 0 && (
-          <div>
-            <h4 className="mb-3 font-medium text-sm text-yellow-700">
-              Draft Lessons - Need Publishing
-            </h4>
-            <div className="space-y-3">
-              {draftLessons.map((lesson) => {
-                const lessonKey = lesson.id ?? '';
-                return (
-                  <LessonPublishingItem
-                    key={lessonKey}
-                    lesson={lesson}
-                    onPublish={handlePublish}
-                    onUnpublish={handleUnpublish}
-                    isProcessing={!!processing[lessonKey]}
-                    error={errors[lessonKey]}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        )}
+      {/* Publish Confirmation Dialog */}
+      <ConfirmationDialog
+        open={showPublishDialog}
+        onOpenChange={(open) => {
+          setShowPublishDialog(open);
+          if (!open) {
+            setPendingLessonId(null);
+          }
+        }}
+        title="Publish Lesson"
+        description="Are you sure you want to publish this lesson? It will be visible to students and they can start watching it."
+        icon={<Play size={20} />}
+        confirmLabel="Publish Lesson"
+        cancelLabel="Cancel"
+        confirmVariant="default"
+        onConfirm={handlePublishConfirm}
+        loading={publishMutation.isPending}
+      />
 
-        {draftLessons.length > 0 && publishedLessons.length > 0 && (
-          <Separator />
-        )}
-
-        {/* Published lessons */}
-        {publishedLessons.length > 0 && (
-          <div>
-            <h4 className="mb-3 font-medium text-green-700 text-sm">
-              Published Lessons
-            </h4>
-            <div className="space-y-3">
-              {publishedLessons.map((lesson) => {
-                const lessonKey = lesson.id ?? '';
-                return (
-                  <LessonPublishingItem
-                    key={lessonKey}
-                    lesson={lesson}
-                    onPublish={handlePublish}
-                    onUnpublish={handleUnpublish}
-                    isProcessing={!!processing[lessonKey]}
-                    error={errors[lessonKey]}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    </FormSection>
+      {/* Unpublish Confirmation Dialog */}
+      <ConfirmationDialog
+        open={showUnpublishDialog}
+        onOpenChange={(open) => {
+          setShowUnpublishDialog(open);
+          if (!open) {
+            setPendingLessonId(null);
+          }
+        }}
+        title="Unpublish Lesson"
+        description="Are you sure you want to unpublish this lesson? It will no longer be visible to students and will be set back to draft status."
+        icon={<Pause size={20} />}
+        confirmLabel="Unpublish Lesson"
+        cancelLabel="Keep Published"
+        confirmVariant="destructive"
+        onConfirm={handleUnpublishConfirm}
+        loading={unpublishMutation.isPending}
+      />
+    </section>
   );
 }
 
 interface LessonPublishingItemProps {
-  lesson: Lesson;
+  lesson: LessonResponse;
   onPublish: (lessonId: string) => void;
   onUnpublish: (lessonId: string) => void;
   isProcessing: boolean;
@@ -233,13 +280,17 @@ function LessonPublishingItem({
   const isPublished = lesson.status === PublishStatus.PUBLISHED;
   const hasCompletions = (lesson._count?.progress ?? 0) > 0;
 
-  const handlePublish = () => {
+  const handlePublish = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (lesson.id) {
       onPublish(lesson.id);
     }
   };
 
-  const handleUnpublish = () => {
+  const handleUnpublish = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (lesson.id) {
       onUnpublish(lesson.id);
     }
@@ -289,6 +340,7 @@ function LessonPublishingItem({
         {isPublished
           ? canUnpublishLesson(lesson) && (
               <Button
+                type="button"
                 size="sm"
                 variant="outline"
                 onClick={handleUnpublish}
@@ -300,6 +352,7 @@ function LessonPublishingItem({
             )
           : canPublishLesson(lesson) && (
               <Button
+                type="button"
                 size="sm"
                 onClick={handlePublish}
                 disabled={isProcessing}
@@ -312,13 +365,10 @@ function LessonPublishingItem({
         {/* Show reason if cannot publish/unpublish */}
         {!canPublishLesson(lesson) && !isPublished && (
           <div className="text-muted-foreground text-xs">
-            {lesson.contentType === ContentType.VIDEO &&
-            // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-            !(lesson.content as any)?.mediaAssetId
+            {lesson.contentType === ContentType.VIDEO && !lesson.mediaAsset?.id
               ? 'No media content'
               : lesson.contentType === ContentType.VIDEO &&
-                  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-                  (lesson.content as any)?.status !== AssetStatus.READY
+                  lesson.mediaAsset?.status !== AssetStatus.READY
                 ? 'Media processing'
                 : 'Content not ready'}
           </div>

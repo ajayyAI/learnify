@@ -147,7 +147,10 @@ const CurriculumStep: React.FC = () => {
 
   // Watch chapters for the preview
   const chapters = form.watch('curriculum.chapters') || [];
-  const allLessons = chapters.flatMap((chapter) => chapter.lessons);
+
+  // For lesson publishing, use data from React Query cache to get real-time updates
+  const allLessons =
+    courseData?.chapters.flatMap((chapter) => chapter.lessons) || [];
 
   // Enhanced drag overlay component with proper portal rendering
   const renderDragOverlay = () => {

@@ -1,7 +1,8 @@
 import type { Lesson } from '@/hooks/course-form/schema';
 import { AssetStatus, ContentType, PublishStatus } from '@/types';
+import type { LessonResponse } from '@/types/course-form';
 
-type LessonLike = Partial<Lesson> & {
+type LessonLike = (Partial<Lesson> | LessonResponse) & {
   mediaAsset?: { status?: string };
   _count?: { progress: number };
 };
@@ -18,8 +19,14 @@ export function canPublishLesson(lesson: LessonLike): boolean {
 
   if (lesson.contentType === ContentType.VIDEO) {
     // For video lessons, the media asset must be ready.
+    // Check both form schema structure (lesson.content) and API response structure (lesson.mediaAsset)
     if (lesson.content?.contentType === ContentType.VIDEO) {
       return lesson.content.processingStatus === AssetStatus.READY;
+    }
+
+    if ('mediaAsset' in lesson && lesson.mediaAsset) {
+      // LessonResponse structure - check mediaAsset status
+      return lesson.mediaAsset.status === AssetStatus.READY;
     }
     return false;
   }
@@ -29,7 +36,9 @@ export function canPublishLesson(lesson: LessonLike): boolean {
     if (lesson.content?.contentType === ContentType.DOCUMENT) {
       return !!lesson.content.body && lesson.content.body.trim().length > 0;
     }
-    return false;
+    // For LessonResponse, we assume document content is ready if the lesson exists
+    // (API response doesn't include document body in the lesson list)
+    return true;
   }
 
   // Default to false for unknown content types.
