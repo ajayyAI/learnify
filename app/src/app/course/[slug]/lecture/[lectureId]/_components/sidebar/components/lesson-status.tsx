@@ -14,15 +14,7 @@ interface LessonStatusProps {
 const SPAN_CLASS_NAMES = cn(
   'flex',
   'items-center',
-  'text-muted-foreground',
-  'text-xs'
-);
-
-const LOCK_SPAN_CLASS_NAMES = cn(
-  'flex',
   'gap-1',
-  'items-center',
-  'ml-2',
   'text-muted-foreground',
   'text-xs'
 );
@@ -58,11 +50,7 @@ export const LessonStatus = memo(function LessonStatus({
   // Memoized lock content - must be called unconditionally before any early returns
   const lockContent = useMemo(() => {
     if (isAccessible) return null;
-    return (
-      <span className={LOCK_SPAN_CLASS_NAMES}>
-        <MemoizedLockIcon />
-      </span>
-    );
+    return <MemoizedLockIcon />;
   }, [isAccessible]);
 
   // If no duration and accessible, don't render anything
@@ -72,7 +60,7 @@ export const LessonStatus = memo(function LessonStatus({
 
   return (
     <span className={SPAN_CLASS_NAMES}>
-      {formattedDuration}
+      {formattedDuration && <span>{formattedDuration}</span>}
       {lockContent}
     </span>
   );

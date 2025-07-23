@@ -27,7 +27,11 @@ const MemoizedTitleDisplay = memo(function MemoizedTitleDisplay({
 }: {
   title: string;
 }) {
-  return <span className="truncate">{title}</span>;
+  return (
+    <span className="truncate" title={title}>
+      {title}
+    </span>
+  );
 });
 
 // Custom equality function for LessonTitle

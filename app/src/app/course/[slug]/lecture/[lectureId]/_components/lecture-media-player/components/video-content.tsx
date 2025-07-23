@@ -67,7 +67,7 @@ export const VideoContent = memo(function VideoContent({
   const { isFullscreen, onFullscreenChange } = fullscreen;
 
   return (
-    <div className="group relative aspect-video w-full transition-opacity duration-300">
+    <div className="group relative aspect-video w-full overflow-hidden rounded-lg border border-white/20 transition-opacity duration-300">
       <BaseVideoPlayer
         ref={videoProps.ref}
         isFullscreen={isFullscreen}

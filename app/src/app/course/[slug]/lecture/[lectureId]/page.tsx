@@ -72,12 +72,7 @@ function LecturePage() {
             isFullscreen ? 'h-full w-full' : 'max-w-6xl'
           )}
         >
-          <div
-            className={cn(
-              'overflow-hidden',
-              !isFullscreen && 'rounded-xl shadow-lg'
-            )}
-          >
+          <div className={cn(!isFullscreen && 'rounded-xl shadow-lg')}>
             <LectureMediaPlayer
               isNavigating={isNavigating}
               lessonData={lessonDetails as LessonDetails}

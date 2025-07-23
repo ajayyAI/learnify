@@ -92,10 +92,17 @@ const ChapterHeader = memo(function ChapterHeader({
         {chapterIndex + 1}. {title}
       </span>
       <div className="mt-1 flex w-full items-center justify-between text-muted-foreground text-xs">
-        <span>
-          {totalLessons} {totalLessons === 1 ? 'lesson' : 'lessons'}
-        </span>
-        {totalDuration > 0 && <span>{formatDuration(totalDuration)}</span>}
+        <div className="flex items-center gap-1">
+          <span>
+            {totalLessons} {totalLessons === 1 ? 'lesson' : 'lessons'}
+          </span>
+          {totalDuration > 0 && (
+            <>
+              <span>|</span>
+              <span>{formatDuration(totalDuration)}</span>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -56,7 +56,7 @@ function LectureItemInner({
   // Memoize button class names
   const buttonClassNames = useMemo(() => {
     return cn(
-      'flex h-14 w-full cursor-pointer select-none justify-between rounded-none px-6',
+      'flex h-16 w-full cursor-pointer select-none justify-between rounded-none px-6 py-3',
       'focus:outline-none focus-visible:ring-0',
       'transition-colors duration-150 ease-in-out',
       'bg-background hover:bg-muted/10',
@@ -65,19 +65,6 @@ function LectureItemInner({
       !isAccessible && 'opacity-70'
     );
   }, [isActive, isAccessible]);
-
-  // Create a right-aligned container for resources dropdown and duration
-  const rightAlignedContent = (
-    <div className="-translate-y-1/2 absolute top-1/2 right-3 z-10 flex items-center gap-2">
-      {isAccessible && lesson.resources?.length ? (
-        <ResourcesDropdown resources={lesson.resources} />
-      ) : null}
-      <LessonStatus
-        durationSeconds={lesson.durationSeconds}
-        isAccessible={isAccessible}
-      />
-    </div>
-  );
 
   return (
     <div className="relative">
@@ -89,25 +76,40 @@ function LectureItemInner({
         disabled={!isAccessible}
         asChild
       >
-        <div className="flex w-full items-center gap-3">
-          {isEnrolled && (
-            <LessonStatusBadge
-              isCompleted={effectiveIsCompleted}
-              isEnrolled={isEnrolled}
-            />
-          )}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <LessonTitle
-              number={lessonNumber}
-              title={lesson.title}
-              isActive={isActive}
-              isAccessible={isAccessible}
-            />
-            <LessonInfo contentType={lesson.contentType} />
+        <div className="flex w-full items-center justify-between pr-2">
+          {/* Left side: Status badge + lesson content */}
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            {isEnrolled && (
+              <LessonStatusBadge
+                isCompleted={effectiveIsCompleted}
+                isEnrolled={isEnrolled}
+              />
+            )}
+            <div className="flex min-w-0 flex-1 flex-col">
+              <LessonTitle
+                number={lessonNumber}
+                title={lesson.title}
+                isActive={isActive}
+                isAccessible={isAccessible}
+              />
+              <div className="mt-1 flex items-center gap-2">
+                <LessonInfo contentType={lesson.contentType} />
+                <LessonStatus
+                  durationSeconds={lesson.durationSeconds}
+                  isAccessible={isAccessible}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right side: Resources dropdown */}
+          <div className="ml-2 flex items-center">
+            {isAccessible && lesson.resources?.length ? (
+              <ResourcesDropdown resources={lesson.resources} />
+            ) : null}
           </div>
         </div>
       </Button>
-      {rightAlignedContent}
     </div>
   );
 }

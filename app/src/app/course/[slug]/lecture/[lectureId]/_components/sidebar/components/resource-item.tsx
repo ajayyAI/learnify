@@ -30,7 +30,8 @@ export const ResourceItem = memo(function ResourceItem({
   const buttonClassNames = useMemo(() => {
     return cn(
       'flex w-full items-center gap-2 text-left text-blue-500 text-sm hover:underline',
-      'border-none outline-none focus:outline-none',
+      'rounded-md border-none p-2 outline-none hover:bg-muted/50 focus:outline-none',
+      'transition-colors duration-150',
       isLoading && 'cursor-wait opacity-70'
     );
   }, [isLoading]);
@@ -78,7 +79,9 @@ export const ResourceItem = memo(function ResourceItem({
         onClick={handleClick}
         disabled={isLoading}
       >
-        <span className="flex-1">{resource.title}</span>
+        <span className="flex-1 truncate pr-2" title={resource.title}>
+          {resource.title}
+        </span>
         <IconComponent className={iconClassNames} />
       </button>
     </li>

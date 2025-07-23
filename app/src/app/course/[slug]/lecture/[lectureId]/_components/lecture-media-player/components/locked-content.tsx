@@ -18,7 +18,7 @@ export const LockedContent = memo(function LockedContent({
   const router = useRouter();
 
   return (
-    <div className="relative flex aspect-video w-full flex-col items-center justify-center bg-black/80 p-4">
+    <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-lg border border-white/20 bg-black/80 p-4">
       <div className="flex max-w-xs flex-col items-center gap-2 text-center text-white sm:max-w-md sm:gap-4">
         <LockIcon
           aria-hidden="true"
