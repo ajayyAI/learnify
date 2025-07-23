@@ -1,23 +1,19 @@
-import { Crown, GraduationCap, User } from 'lucide-react';
 import type { BadgeVariant } from './types';
 
 export const ROLE_CONFIG = {
   LEAD: {
     label: 'Lead Instructor',
-    icon: Crown,
-    color: 'text-amber-600',
+    emoji: '👑',
     badge: 'default' as BadgeVariant,
   },
   CO_INSTRUCTOR: {
     label: 'Co-Instructor',
-    icon: GraduationCap,
-    color: 'text-blue-600',
+    emoji: '🎓',
     badge: 'secondary' as BadgeVariant,
   },
   TEACHING_ASSISTANT: {
     label: 'Teaching Assistant',
-    icon: User,
-    color: 'text-green-600',
+    emoji: '👨‍🏫',
     badge: 'outline' as BadgeVariant,
   },
 } as const;

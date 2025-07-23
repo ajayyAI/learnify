@@ -3,7 +3,9 @@
 import { useCourseForm } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/shared/course-edit/form-context';
 import FormSection from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/shared/form-section';
 import { toast } from '@/components/ui/sonner';
+import { useAdminCourse } from '@/hooks/course-form';
 import type { User } from '@/types';
+
 import { useCallback } from 'react';
 import { useFieldArray } from 'react-hook-form';
 import { REQUIRED_FIELDS } from './constants';
@@ -13,11 +15,15 @@ import { UserSearch } from './user-search';
 import { ValidationStatus } from './validation-status';
 
 export function InstructorStep() {
-  const { form } = useCourseForm();
+  const { form, courseId } = useCourseForm();
+  const { data: courseData } = useAdminCourse(courseId);
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: 'instructor.instructors',
   });
+
+  const isPublished = courseData?.status === 'PUBLISHED';
+  const hasEnrollments = (courseData?.statistics?.enrollmentCount || 0) > 0;
 
   const invalidInstructors = fields.filter((field) =>
     REQUIRED_FIELDS.some((reqField) => {
@@ -70,10 +76,20 @@ export function InstructorStep() {
   const handleRemoveInstructor = useCallback(
     (index: number) => {
       const instructor = fields[index];
+
+      // Prevent removing the last instructor from published courses
+      if (isPublished && fields.length === 1) {
+        toast.error(
+          'Cannot remove the last instructor from a published course. Unpublish the course first to make changes.',
+          { duration: 5000 }
+        );
+        return;
+      }
+
       remove(index);
       toast.success(`${instructor.instructor.name} has been removed.`);
     },
-    [remove, fields]
+    [remove, fields, isPublished]
   );
 
   return (
@@ -112,6 +128,8 @@ export function InstructorStep() {
             instructors={fields as CourseInstructor[]}
             onRemoveInstructor={handleRemoveInstructor}
             onUpdateInstructor={handleUpdateInstructor}
+            isPublished={isPublished}
+            hasEnrollments={hasEnrollments}
           />
         </div>
       </div>

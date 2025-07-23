@@ -1,6 +1,15 @@
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { CourseInstructor, InstructorStatus } from '@prisma/client';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  CourseInstructor,
+  InstructorStatus,
+  PublishStatus,
+} from '@prisma/client';
 import { CourseInstructorsUpdateDto } from './dto/course-instructors-update.dto';
 
 @Injectable()
@@ -18,12 +27,23 @@ export class InstructorsService {
 
     const course = await this.prisma.course.findUnique({
       where: { id: courseId, deletedAt: null },
-      select: { id: true },
+      select: {
+        id: true,
+        status: true,
+        _count: {
+          select: {
+            enrollments: true,
+          },
+        },
+      },
     });
 
     if (!course) {
       throw new NotFoundException('Course not found');
     }
+
+    // Validate instructor changes for published courses
+    this.validateInstructorChanges(course, updateDto);
 
     const currentInstructors = await this.prisma.courseInstructor.findMany({
       where: { courseId },
@@ -144,6 +164,37 @@ export class InstructorsService {
         error.stack,
       );
       throw error;
+    }
+  }
+
+  /**
+   * Validate instructor changes for published courses
+   */
+  private validateInstructorChanges(
+    course: {
+      id: string;
+      status: PublishStatus;
+      _count: { enrollments: number };
+    },
+    updateDto: CourseInstructorsUpdateDto,
+  ) {
+    // Only validate for published courses
+    if (course.status !== PublishStatus.PUBLISHED) {
+      return;
+    }
+
+    // Published courses must have at least one instructor
+    if (updateDto.instructors.length === 0) {
+      throw new BadRequestException(
+        'Published courses must have at least one instructor. Unpublish the course first to remove all instructors.',
+      );
+    }
+
+    // Additional protection for courses with enrollments
+    if (course._count.enrollments > 0 && updateDto.instructors.length === 0) {
+      throw new BadRequestException(
+        `Cannot remove all instructors from a published course with ${course._count.enrollments} enrolled students.`,
+      );
     }
   }
 }

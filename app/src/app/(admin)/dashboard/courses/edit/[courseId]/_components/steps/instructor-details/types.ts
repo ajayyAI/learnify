@@ -34,6 +34,8 @@ export interface InstructorCardProps {
   index: number;
   onRemove: () => void;
   onUpdate: (updates: Partial<CourseInstructor>) => void;
+  isRemovalBlocked?: boolean;
+  blockReason?: string;
 }
 
 export interface ValidationStatusProps {

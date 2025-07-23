@@ -1,6 +1,5 @@
 'use client';
 
-import { AlertTriangle, CheckCircle, Info } from 'lucide-react';
 import type { ValidationStatusProps } from './types';
 
 // biome-ignore  lint/complexity/noExcessiveCognitiveComplexity: <explanation>
@@ -14,16 +13,12 @@ export function ValidationStatus({
   const validInstructors = hasInstructors ? instructorCount - invalidCount : 0;
 
   return (
-    <div className="mb-6 flex items-center justify-between rounded-xl border-2 bg-background/30 p-4 backdrop-blur-sm">
+    <div className="mb-6 flex items-center justify-between rounded-xl border bg-muted/50 p-4">
       <div className="flex items-center gap-3">
         <div className="flex h-6 w-6 items-center justify-center">
-          {noInstructors ? (
-            <Info className="h-5 w-5 text-amber-500" />
-          ) : isValid ? (
-            <CheckCircle className="h-5 w-5 text-green-500" />
-          ) : (
-            <AlertTriangle className="h-5 w-5 text-amber-500" />
-          )}
+          <span className="text-lg">
+            {noInstructors ? '💡' : isValid ? '✅' : '⚠️'}
+          </span>
         </div>
         <div>
           <p className="font-medium text-foreground text-sm">

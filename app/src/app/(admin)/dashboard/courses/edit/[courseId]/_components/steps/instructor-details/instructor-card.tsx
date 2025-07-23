@@ -12,15 +12,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  AlertCircle,
-  ExternalLink,
-  Mail,
-  MoreVertical,
-  Settings,
-  Shield,
-  Star,
-  Trash2,
-} from 'lucide-react';
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { ExternalLink, Mail, MoreVertical } from 'lucide-react';
 import { REQUIRED_FIELDS, ROLE_CONFIG, STATUS_CONFIG } from './constants';
 import type { InstructorCardProps } from './types';
 
@@ -28,10 +24,11 @@ export function InstructorCard({
   instructor,
   onRemove,
   onUpdate,
+  isRemovalBlocked = false,
+  blockReason,
 }: InstructorCardProps) {
   const roleConfig = ROLE_CONFIG[instructor.role];
   const statusConfig = STATUS_CONFIG[instructor.status];
-  const RoleIcon = roleConfig.icon;
 
   const missingFields = REQUIRED_FIELDS.filter((field) => {
     if (field === 'image') return !instructor.instructor.image;
@@ -56,8 +53,8 @@ export function InstructorCard({
               </AvatarFallback>
             </Avatar>
             {instructor.isFeatured && (
-              <div className="-top-1 -right-1 absolute rounded-full bg-amber-500 p-0.5">
-                <Star className="h-3 w-3 fill-white text-white" />
+              <div className="-top-1 -right-1 absolute rounded-full border bg-background p-0.5">
+                <span className="text-xs">⭐</span>
               </div>
             )}
           </div>
@@ -93,7 +90,7 @@ export function InstructorCard({
                       onUpdate({ isFeatured: !instructor.isFeatured })
                     }
                   >
-                    <Star className="mr-2 h-4 w-4" />
+                    <span className="mr-2">⭐</span>
                     {instructor.isFeatured
                       ? 'Remove Featured'
                       : 'Mark as Featured'}
@@ -102,7 +99,7 @@ export function InstructorCard({
                     disabled
                     onClick={() => onUpdate({ canEdit: !instructor.canEdit })}
                   >
-                    <Settings className="mr-2 h-4 w-4" />
+                    <span className="mr-2">✎</span>
                     {instructor.canEdit
                       ? 'Remove Edit Access'
                       : 'Grant Edit Access'}
@@ -113,19 +110,35 @@ export function InstructorCard({
                       onUpdate({ canManageQA: !instructor.canManageQA })
                     }
                   >
-                    <Shield className="mr-2 h-4 w-4" />
+                    <span className="mr-2">⚡</span>
                     {instructor.canManageQA
                       ? 'Remove QA Access'
                       : 'Grant QA Access'}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={onRemove}
-                    className="text-destructive"
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Remove Instructor
-                  </DropdownMenuItem>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div>
+                        <DropdownMenuItem
+                          onClick={isRemovalBlocked ? undefined : onRemove}
+                          disabled={isRemovalBlocked}
+                          className={
+                            isRemovalBlocked
+                              ? 'text-muted-foreground'
+                              : 'text-destructive'
+                          }
+                        >
+                          <span className="mr-2">🗑️</span>
+                          Remove Instructor
+                        </DropdownMenuItem>
+                      </div>
+                    </TooltipTrigger>
+                    {isRemovalBlocked && blockReason && (
+                      <TooltipContent>
+                        <p className="max-w-xs text-sm">{blockReason}</p>
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -133,7 +146,7 @@ export function InstructorCard({
             {/* Badges */}
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <Badge variant={roleConfig.badge} className="text-xs">
-                <RoleIcon className={`mr-1 h-3 w-3 ${roleConfig.color}`} />
+                <span className="mr-1">{roleConfig.emoji}</span>
                 {roleConfig.label}
               </Badge>
               <Badge variant={statusConfig.badge} className="text-xs">
@@ -141,13 +154,13 @@ export function InstructorCard({
               </Badge>
               {instructor.canEdit && (
                 <Badge variant="outline" className="text-xs">
-                  <Settings className="mr-1 h-3 w-3" />
+                  <span className="mr-1">✎</span>
                   Editor
                 </Badge>
               )}
               {instructor.canManageQA && (
                 <Badge variant="outline" className="text-xs">
-                  <Shield className="mr-1 h-3 w-3" />
+                  <span className="mr-1">⚡</span>
                   QA Manager
                 </Badge>
               )}
@@ -176,12 +189,25 @@ export function InstructorCard({
 
             {/* Profile completion warning */}
             {!isComplete && (
-              <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3">
+                <span className="mt-0.5 text-sm">⚠️</span>
                 <div>
                   <p className="font-medium text-sm">Profile incomplete</p>
                   <p className="mt-1 text-muted-foreground text-xs">
                     Missing: {missingFields.join(', ')}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Removal protection notice */}
+            {isRemovalBlocked && (
+              <div className="flex items-start gap-2 rounded-lg border bg-muted/50 p-3">
+                <span className="mt-0.5 text-sm">🛡️</span>
+                <div>
+                  <p className="font-medium text-sm">Protected instructor</p>
+                  <p className="mt-1 text-muted-foreground text-xs">
+                    {blockReason}
                   </p>
                 </div>
               </div>

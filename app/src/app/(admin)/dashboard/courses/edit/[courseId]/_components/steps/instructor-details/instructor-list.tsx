@@ -12,12 +12,16 @@ interface InstructorListProps {
     index: number,
     updates: Partial<CourseInstructor>
   ) => void;
+  isPublished: boolean;
+  hasEnrollments: boolean;
 }
 
 export function InstructorList({
   instructors,
   onRemoveInstructor,
   onUpdateInstructor,
+  isPublished,
+  hasEnrollments,
 }: InstructorListProps) {
   if (instructors.length === 0) {
     return (
@@ -40,15 +44,28 @@ export function InstructorList({
 
   return (
     <div className="space-y-4">
-      {instructors.map((instructor, index) => (
-        <InstructorCard
-          key={`${instructor.instructorId}-${index}`}
-          instructor={instructor}
-          index={index}
-          onRemove={() => onRemoveInstructor(index)}
-          onUpdate={(updates) => onUpdateInstructor(index, updates)}
-        />
-      ))}
+      {instructors.map((instructor, index) => {
+        const isLastInstructor = instructors.length === 1;
+        const isRemovalBlocked = isPublished && isLastInstructor;
+
+        return (
+          <InstructorCard
+            key={`${instructor.instructorId}-${index}`}
+            instructor={instructor}
+            index={index}
+            onRemove={() => onRemoveInstructor(index)}
+            onUpdate={(updates) => onUpdateInstructor(index, updates)}
+            isRemovalBlocked={isRemovalBlocked}
+            blockReason={
+              isRemovalBlocked
+                ? hasEnrollments
+                  ? 'Cannot remove the last instructor from a published course with enrolled students'
+                  : 'Cannot remove the last instructor from a published course'
+                : undefined
+            }
+          />
+        );
+      })}
     </div>
   );
 }
