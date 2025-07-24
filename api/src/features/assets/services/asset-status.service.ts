@@ -13,6 +13,7 @@ import {
   AssetStatus,
   AssetType,
   Prisma,
+  PublishStatus,
   ResourceType,
 } from '@prisma/client';
 import {
@@ -34,7 +35,7 @@ export interface AssetMetadata {
 interface AssetForRelationUpdate
   extends Pick<
     Asset,
-    'id' | 'status' | 'type' | 'objectKey' | 'muxPlaybackId'
+    'id' | 'status' | 'type' | 'objectKey' | 'muxPlaybackId' | 'duration'
   > {
   metadata: Prisma.JsonValue;
 }
@@ -178,6 +179,7 @@ export class AssetStatusService {
           metadata: true,
           objectKey: true,
           muxPlaybackId: true,
+          duration: true,
         },
       });
 
@@ -232,6 +234,7 @@ export class AssetStatusService {
   /**
    * Handle video asset relations (lessons and course promos)
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
   private async updateVideoRelations(
     asset: AssetForRelationUpdate,
     metadata: AssetMetadata,
@@ -251,12 +254,34 @@ export class AssetStatusService {
             `Asset ${asset.id} is a lesson resource, not assigning as media content`,
           );
         } else {
+          const updateData: { mediaAssetId: string; durationSeconds?: number } =
+            {
+              mediaAssetId: asset.id,
+            };
+
+          // Update lesson duration if asset has duration information
+          if (asset.duration && asset.duration > 0) {
+            updateData.durationSeconds = asset.duration;
+            this.logger.log(
+              `Updating lesson ${metadata.lessonId} duration to ${asset.duration} seconds`,
+            );
+          }
+
           await client.lesson.update({
             where: { id: metadata.lessonId },
-            data: { mediaAssetId: asset.id },
+            data: updateData,
           });
+
+          // Update course statistics if lesson duration changed
+          if (asset.duration && asset.duration > 0) {
+            await this.updateCourseStatisticsFromLesson(
+              metadata.lessonId,
+              client,
+            );
+          }
+
           this.logger.log(
-            `Linked video asset ${asset.id} as media content for lesson ${metadata.lessonId}`,
+            `Linked video asset ${asset.id} as media content for lesson ${metadata.lessonId}${asset.duration ? ` with duration ${asset.duration}s` : ''}`,
           );
         }
       } catch (error) {
@@ -416,5 +441,82 @@ export class AssetStatusService {
         updateError.stack,
       );
     }
+  }
+
+  /**
+   * Update course statistics based on a lesson change
+   * This method finds the course from the lesson and updates statistics
+   */
+  private async updateCourseStatisticsFromLesson(
+    lessonId: string,
+    client: Prisma.TransactionClient | PrismaService,
+  ): Promise<void> {
+    try {
+      // Get the course ID from the lesson
+      const lesson = await client.lesson.findUnique({
+        where: { id: lessonId },
+        select: {
+          chapter: {
+            select: {
+              courseId: true,
+            },
+          },
+        },
+      });
+
+      if (!lesson) {
+        this.logger.warn(`Lesson ${lessonId} not found for statistics update`);
+        return;
+      }
+
+      const courseId = lesson.chapter.courseId;
+      await this.updateCourseStatistics(courseId, client);
+    } catch (error) {
+      this.logger.error(
+        `Failed to update course statistics from lesson ${lessonId}: ${error.message}`,
+      );
+      // Don't throw - this is a secondary operation that shouldn't fail the main flow
+    }
+  }
+
+  /**
+   * Update course statistics (duration and lesson count) based on published lessons
+   */
+  private async updateCourseStatistics(
+    courseId: string,
+    client: Prisma.TransactionClient | PrismaService,
+  ): Promise<void> {
+    this.logger.debug(`Updating statistics for course: ${courseId}`);
+
+    // Aggregate published lesson statistics
+    const stats = await client.lesson.aggregate({
+      where: {
+        chapter: {
+          courseId: courseId,
+        },
+        status: PublishStatus.PUBLISHED,
+      },
+      _sum: {
+        durationSeconds: true,
+      },
+      _count: {
+        id: true,
+      },
+    });
+
+    // Update course with calculated statistics
+    await client.course.update({
+      where: { id: courseId },
+      data: {
+        durationSeconds: stats._sum.durationSeconds || 0,
+        lessonCount: stats._count.id || 0,
+        lastContentUpdateAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+
+    this.logger.debug(
+      `Updated course ${courseId} statistics: ${stats._count.id} lessons, ${stats._sum.durationSeconds || 0} seconds`,
+    );
   }
 }

@@ -1,9 +1,15 @@
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, PublishStatus } from '@prisma/client';
 import { FullCourse } from '../course.types';
 import { CurriculumUpdateDto } from '../dto';
 import { getStandardCourseInclude } from './course-query.helper';
+import { CourseStatisticsService } from './course-statistics.service';
 import { CourseTransformationService } from './course-transformation.service';
 
 @Injectable()
@@ -13,6 +19,7 @@ export class CurriculumUpdateService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly transformationService: CourseTransformationService,
+    private readonly courseStatisticsService: CourseStatisticsService,
   ) {}
 
   /**
@@ -112,6 +119,37 @@ export class CurriculumUpdateService {
             const lessonId = lessonInput.id;
             const existingLesson = existingLessonMap.get(lessonId);
 
+            // Validate contentType changes for published lessons
+            if (
+              existingLesson.status === PublishStatus.PUBLISHED &&
+              existingLesson.contentType !== lessonInput.contentType
+            ) {
+              throw new BadRequestException(
+                `Cannot change content type for published lesson "${existingLesson.title}" from ${existingLesson.contentType} to ${lessonInput.contentType}. Unpublish the lesson first to make this change.`,
+              );
+            }
+
+            // Validate significant reordering for published lessons with student progress
+            if (
+              existingLesson.status === PublishStatus.PUBLISHED &&
+              Math.abs(existingLesson.displayOrder - lessonDisplayOrder) > 2
+            ) {
+              // Check if this lesson has student progress
+              const progressCount = await tx.lessonProgress.count({
+                where: {
+                  lessonId: lessonId,
+                  isCompleted: true,
+                },
+              });
+
+              if (progressCount > 0) {
+                this.logger.warn(
+                  `Significant reordering of published lesson "${existingLesson.title}" ` +
+                    `with ${progressCount} student completions. This may affect student experience.`,
+                );
+              }
+            }
+
             // Prepare update data
             const updateData: Prisma.LessonUncheckedUpdateInput = {
               title: lessonInput.title.trim(),
@@ -135,6 +173,7 @@ export class CurriculumUpdateService {
               if (existingLesson.contentType === 'VIDEO') {
                 // Clear mediaAssetId when switching from VIDEO to DOCUMENT
                 updateData.mediaAssetId = null;
+                updateData.durationSeconds = null;
               }
 
               // Always clear content JSON when switching types
@@ -184,6 +223,9 @@ export class CurriculumUpdateService {
           (l) => !processedLessonIds.has(l.id),
         );
         if (lessonsToDelete.length) {
+          // Validate deletion of published lessons with student progress
+          await this.validateLessonDeletion(tx, lessonsToDelete);
+
           await tx.lesson.deleteMany({
             where: { id: { in: lessonsToDelete.map((l) => l.id) } },
           });
@@ -199,6 +241,9 @@ export class CurriculumUpdateService {
           where: { id: { in: chaptersToDelete.map((c) => c.id) } },
         });
       }
+
+      // Update course statistics since lessons may have been added/removed
+      await this.courseStatisticsService.updateCourseStatistics(courseId, tx);
     });
 
     this.logger.log(`Curriculum updated for course ${courseId}`);
@@ -215,6 +260,57 @@ export class CurriculumUpdateService {
     return await this.transformationService.transformCourseToResponse(
       updatedCourse as unknown as FullCourse,
     );
+  }
+
+  /**
+   * Validate lesson deletion to prevent removing lessons with student progress
+   */
+  private async validateLessonDeletion(
+    tx: Prisma.TransactionClient,
+    lessonsToDelete: Array<{
+      id: string;
+      title: string;
+      status: PublishStatus;
+    }>,
+  ): Promise<void> {
+    const publishedLessonsToDelete = lessonsToDelete.filter(
+      (lesson) => lesson.status === PublishStatus.PUBLISHED,
+    );
+
+    if (publishedLessonsToDelete.length === 0) {
+      return; // No published lessons to delete, safe to proceed
+    }
+
+    // Check for student progress on published lessons
+    const progressCount = await tx.lessonProgress.count({
+      where: {
+        lessonId: {
+          in: publishedLessonsToDelete.map((l) => l.id),
+        },
+        isCompleted: true,
+      },
+    });
+
+    if (progressCount > 0) {
+      const lessonTitles = publishedLessonsToDelete
+        .map((l) => `"${l.title}"`)
+        .join(', ');
+
+      throw new BadRequestException(
+        `Cannot delete published lessons ${lessonTitles} that students have completed. This would affect their progress tracking. Unpublish the lessons first.`,
+      );
+    }
+
+    // Log warning for published lessons without completions
+    if (publishedLessonsToDelete.length > 0) {
+      const lessonTitles = publishedLessonsToDelete
+        .map((l) => `"${l.title}"`)
+        .join(', ');
+
+      this.logger.warn(
+        `Deleting published lessons ${lessonTitles} without student completions. This will affect course statistics and student access.`,
+      );
+    }
   }
 
   /**

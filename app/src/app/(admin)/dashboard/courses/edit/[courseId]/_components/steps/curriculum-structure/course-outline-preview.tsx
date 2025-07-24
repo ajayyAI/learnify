@@ -1,5 +1,7 @@
 'use client';
 import type { Chapter } from '@/hooks/course-form/schema';
+import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
+import { formatDuration, parseDurationToSeconds } from '@/utils/course-utils';
 import {
   AlertCircle,
   BookOpen,
@@ -22,7 +24,8 @@ interface CourseOutlinePreviewProps {
 const CourseOutlinePreview: React.FC<CourseOutlinePreviewProps> = ({
   chapters,
 }) => {
-  const { form } = useCourseForm();
+  const { form, courseId } = useCourseForm();
+  const { data: courseData } = useAdminCourse(courseId);
 
   // Watch pricing data
   const pricing = form.watch('pricing');
@@ -46,28 +49,34 @@ const CourseOutlinePreview: React.FC<CourseOutlinePreviewProps> = ({
   };
 
   const getTotalDuration = () => {
+    // Use server statistics if available (most accurate)
+    if (courseData?.statistics?.durationSeconds) {
+      return courseData.statistics.durationSeconds;
+    }
+
+    // Fallback to calculating from form data
     return chapters.reduce((total, chapter) => {
       return (
         total +
         chapter.lessons.reduce((chapterTotal, lesson) => {
+          // Use durationFormatted from server response if available
           if (lesson.duration) {
-            const [minutes, seconds] = lesson.duration.split(':').map(Number);
-            return chapterTotal + minutes * 60 + seconds;
+            const totalSeconds = parseDurationToSeconds(lesson.duration);
+            return chapterTotal + totalSeconds;
           }
+
+          // Fallback: estimate based on content type
+          if (lesson.contentType === 'VIDEO') {
+            return chapterTotal + 300; // Default 5 minutes for video
+          }
+          if (lesson.contentType === 'DOCUMENT') {
+            return chapterTotal + 180; // Default 3 minutes for document
+          }
+
           return chapterTotal + 300; // Default 5 minutes
         }, 0)
       );
     }, 0);
-  };
-
-  const formatDuration = (totalSeconds: number) => {
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
   };
 
   const formatPrice = () => {
@@ -106,10 +115,20 @@ const CourseOutlinePreview: React.FC<CourseOutlinePreviewProps> = ({
 
   const getChapterDuration = (chapter: Chapter) => {
     const totalSeconds = chapter.lessons.reduce((total, lesson) => {
+      // Use durationFormatted from server response if available
       if (lesson.duration) {
-        const [minutes, seconds] = lesson.duration.split(':').map(Number);
-        return total + minutes * 60 + seconds;
+        const lessonSeconds = parseDurationToSeconds(lesson.duration);
+        return total + lessonSeconds;
       }
+
+      // Fallback: estimate based on content type
+      if (lesson.contentType === 'VIDEO') {
+        return total + 300; // Default 5 minutes for video
+      }
+      if (lesson.contentType === 'DOCUMENT') {
+        return total + 180; // Default 3 minutes for document
+      }
+
       return total + 300; // Default 5 minutes
     }, 0);
     return totalSeconds;

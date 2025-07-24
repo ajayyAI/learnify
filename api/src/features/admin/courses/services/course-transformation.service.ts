@@ -2,7 +2,6 @@ import { AppConfigService } from '@/core/config/config.service';
 import { generateAssetUrl } from '@/core/utils/assets/asset-url.utils';
 import { AssetService } from '@/features/assets/services/asset.service';
 import { VideoPlaybackData } from '@/features/mux/types';
-import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import {
   Asset,
@@ -23,7 +22,6 @@ import { logValidationWarnings } from '../utils/response-validator';
 export class CourseTransformationService {
   constructor(
     private readonly assetService: AssetService,
-    private readonly prisma: PrismaService,
     private readonly configService: AppConfigService,
   ) {}
   /**

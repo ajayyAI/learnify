@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useCategoryName } from '@/hooks/course-form/use-category-name';
-import { Award, DollarSign, Eye, Lightbulb, Settings } from 'lucide-react';
+import { Award, DollarSign, Eye, Lightbulb } from 'lucide-react';
 import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
 import FormSection from '../../shared/form-section';
@@ -290,7 +290,7 @@ const PricingAccessStep: React.FC = () => {
           </FormSection>
 
           {/* Advanced Settings */}
-          <FormSection
+          {/* <FormSection
             title="Advanced Settings"
             description="Configure course duration and access settings."
             icon={<Settings size={20} />}
@@ -358,7 +358,7 @@ const PricingAccessStep: React.FC = () => {
                 />
               </div>
             </div>
-          </FormSection>
+          </FormSection> */}
         </div>
 
         {/* Sidebar - Enhanced Pricing Preview */}

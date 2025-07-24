@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import type { Chapter, Lesson } from '@/hooks/course-form/schema';
 import { cn } from '@/lib/utils';
+import { formatDuration, parseDurationToSeconds } from '@/utils/course-utils';
 import {
   DndContext,
   DragOverlay,
@@ -33,10 +34,6 @@ import type React from 'react';
 import { createPortal } from 'react-dom';
 import AddLessonForm, { type AddLessonFormValues } from './add-lesson-form';
 import LessonItemContainer from './lesson-item-container';
-
-// Top-level regex constants for performance
-const HOUR_PATTERN = /(\d+)h/;
-const MINUTE_PATTERN = /(\d+)m/;
 
 interface ChapterCardProps {
   chapter: Chapter;
@@ -159,35 +156,11 @@ const ChapterCard: React.FC<ChapterCardProps> = ({
   const getTotalDuration = () => {
     return lessons.reduce((total, lesson) => {
       if (lesson.duration) {
-        // Parse formatted duration strings like "5m", "1h 30m", "1h", etc.
-        const durationStr = lesson.duration.trim();
-        let totalSeconds = 0;
-
-        // Match hours and minutes patterns
-        const hourMatch = durationStr.match(HOUR_PATTERN);
-        const minuteMatch = durationStr.match(MINUTE_PATTERN);
-
-        if (hourMatch) {
-          totalSeconds += Number.parseInt(hourMatch[1]) * 3600;
-        }
-
-        if (minuteMatch) {
-          totalSeconds += Number.parseInt(minuteMatch[1]) * 60;
-        }
-
+        const totalSeconds = parseDurationToSeconds(lesson.duration);
         return total + totalSeconds;
       }
       return total + 300; // Default 5 minutes per lesson
     }, 0);
-  };
-
-  const formatDuration = (totalSeconds: number) => {
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
   };
 
   const renderLessonDragOverlay = () => {

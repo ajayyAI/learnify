@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { LessonDocumentContent } from './types/publishing.types';
 
 export type FullCourse = Prisma.CourseGetPayload<{
   include: {
@@ -46,14 +47,6 @@ export interface PriceBag {
   price: number | Prisma.Decimal | null;
   salePrice: number | Prisma.Decimal | null;
   salePriceEndDate: Date | null;
-}
-
-/** Lesson content structure for document lessons */
-export interface LessonDocumentContent {
-  body: string;
-  format?: string;
-  wordCount?: number;
-  estimatedReadTime?: number;
 }
 
 /** Type for lesson content field which can be document content or other formats */

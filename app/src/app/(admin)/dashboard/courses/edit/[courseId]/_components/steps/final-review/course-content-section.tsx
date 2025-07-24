@@ -2,6 +2,8 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
+import { formatDuration, parseDurationToSeconds } from '@/utils/course-utils';
 import {
   BookOpen,
   Clock,
@@ -14,12 +16,9 @@ import type React from 'react';
 import { useCourseForm } from '../../shared/course-edit/form-context';
 import FormSection from '../../shared/form-section';
 
-const HOURS_REGEX = /(\d+)h/;
-const MINUTES_REGEX = /(\d+)m/;
-const TIME_FORMAT_REGEX = /^(\d+):(\d+)$/;
-
 const CourseContentSection: React.FC = () => {
-  const { form, navigateToStep } = useCourseForm();
+  const { form, navigateToStep, courseId } = useCourseForm();
+  const { data: courseData } = useAdminCourse(courseId);
   const formData = form.getValues();
 
   const handleEditSection = () => {
@@ -34,67 +33,35 @@ const CourseContentSection: React.FC = () => {
   };
 
   const getTotalVideoDuration = () => {
+    // Use server statistics if available (most accurate)
+    if (courseData?.statistics?.durationSeconds) {
+      return formatDuration(courseData.statistics.durationSeconds);
+    }
+
+    // Fallback to calculating from form data
     let totalSeconds = 0;
     let videoLessons = 0;
-    let lessonsWithDuration = 0;
 
     formData.curriculum.chapters.forEach((chapter) => {
-      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
       chapter.lessons.forEach((lesson) => {
         if (lesson.contentType === 'VIDEO') {
           videoLessons++;
-          // Handle different duration formats
           if (lesson.duration) {
-            lessonsWithDuration++;
-            // If it's already formatted (e.g., "10m", "1h 30m"), parse it
-            if (typeof lesson.duration === 'string') {
-              const durationStr = lesson.duration.trim();
-
-              // Handle "1h 30m" format
-              const hoursMatch = durationStr.match(HOURS_REGEX);
-              const minutesMatch = durationStr.match(MINUTES_REGEX);
-
-              if (hoursMatch) {
-                totalSeconds += Number.parseInt(hoursMatch[1]) * 3600;
-              }
-              if (minutesMatch) {
-                totalSeconds += Number.parseInt(minutesMatch[1]) * 60;
-              }
-
-              // If no matches found, try to parse as seconds or other formats
-              if (!hoursMatch && !minutesMatch) {
-                // Try to parse as seconds
-                const seconds = Number.parseInt(durationStr);
-                if (Number.isNaN(seconds)) {
-                  // Try to parse as "MM:SS" format
-                  const timeMatch = durationStr.match(TIME_FORMAT_REGEX);
-                  if (timeMatch) {
-                    const minutes = Number.parseInt(timeMatch[1]);
-                    const seconds = Number.parseInt(timeMatch[2]);
-                    if (!Number.isNaN(minutes) && !Number.isNaN(seconds)) {
-                      totalSeconds += minutes * 60 + seconds;
-                    }
-                  }
-                } else {
-                  totalSeconds += seconds;
-                }
-              }
-            }
+            const lessonSeconds = parseDurationToSeconds(lesson.duration);
+            totalSeconds += lessonSeconds;
+          } else {
+            // Default estimate for video lessons without duration
+            totalSeconds += 300; // 5 minutes
           }
         }
       });
     });
 
     if (videoLessons === 0) return 'No video content';
-    if (lessonsWithDuration === 0) return 'Duration not available';
 
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-
-    if (hours > 0) {
-      return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-    }
-    return `${minutes}m`;
+    return totalSeconds > 0
+      ? formatDuration(totalSeconds)
+      : 'Duration not available';
   };
 
   const getContentStats = () => {

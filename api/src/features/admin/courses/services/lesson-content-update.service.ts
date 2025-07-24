@@ -7,12 +7,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { LessonDocumentContentBatchUpdateDto } from '../dto/lesson-document-content.dto';
+import { CourseStatisticsService } from './course-statistics.service';
 
 @Injectable()
 export class LessonContentUpdateService {
   private readonly logger = new Logger(LessonContentUpdateService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly courseStatisticsService: CourseStatisticsService,
+  ) {}
   /**
    * Batch update multiple lessons' document content in a single transaction
    */
@@ -67,17 +71,14 @@ export class LessonContentUpdateService {
           where: { id: lesson.id },
           data: {
             content,
-            durationSeconds: estimatedReadTime,
+            durationSeconds: Math.round(estimatedReadTime * 60), // Convert minutes to seconds
             updatedAt: new Date(),
           },
         });
       }
 
-      // touch course timestamp once
-      await tx.course.update({
-        where: { id: courseId },
-        data: { lastContentUpdateAt: new Date(), updatedAt: new Date() },
-      });
+      // Update course statistics since lesson durations may have changed
+      await this.courseStatisticsService.updateCourseStatistics(courseId, tx);
     });
 
     this.logger.log(

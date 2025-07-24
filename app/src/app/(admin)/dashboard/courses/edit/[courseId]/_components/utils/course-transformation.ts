@@ -51,9 +51,10 @@ export function transformCourseResponseToFormData(
       saleEndTime: courseResponse.salePriceEndDate
         ? new Date(courseResponse.salePriceEndDate).toTimeString().slice(0, 5)
         : undefined,
-      estimatedDuration:
-        Math.ceil((courseResponse.statistics?.durationSeconds || 0) / 3600) ||
+      estimatedDuration: Math.max(
         1,
+        Math.ceil((courseResponse.statistics?.durationSeconds || 0) / 3600)
+      ),
       durationUnit: 'hours' as const,
     },
     curriculum: {
@@ -68,9 +69,7 @@ export function transformCourseResponseToFormData(
           title: lesson.title,
           description: lesson.description || '',
           contentType: lesson.contentType,
-          duration:
-            lesson.durationFormatted ||
-            (lesson.contentType === 'VIDEO' ? '0m' : undefined),
+          duration: lesson.durationFormatted || undefined,
           isFreePreview: lesson.isFreePreview,
           order: lesson.displayOrder,
           status: lesson.status,

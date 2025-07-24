@@ -1,3 +1,4 @@
+import { ValidationResult } from '@/core/types';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
@@ -5,16 +6,65 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { AssetStatus, ContentType, PublishStatus } from '@prisma/client';
+import { Prisma, PublishStatus } from '@prisma/client';
+import { CourseStatisticsService } from './course-statistics.service';
+import { LessonValidationService } from './lesson-validation.service';
+
+// Prisma transaction type
+type PrismaTransaction = Prisma.TransactionClient;
+
+// Lesson with relations type for publishing operations
+type LessonWithRelations = Prisma.LessonGetPayload<{
+  include: {
+    chapter: {
+      include: {
+        course: {
+          select: {
+            id: true;
+            status: true;
+            title: true;
+          };
+        };
+      };
+    };
+    mediaAsset: {
+      select: {
+        id: true;
+        status: true;
+        muxPlaybackId: true;
+        duration: true;
+        fileName: true;
+        mimeType: true;
+      };
+    };
+    resources: {
+      include: {
+        asset: {
+          select: {
+            id: true;
+            fileName: true;
+            mimeType: true;
+            objectKey: true;
+            status: true;
+          };
+        };
+      };
+    };
+  };
+}>;
 
 /**
- * Service for managing lesson publishing status in published courses
+ * Service for managing lesson publishing operations with transactions
  */
 @Injectable()
 export class LessonPublishingService {
   private readonly logger = new Logger(LessonPublishingService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly lessonValidationService: LessonValidationService,
+    private readonly courseStatisticsService: CourseStatisticsService,
+  ) {}
 
   /**
    * Publish a lesson in a published course
@@ -25,29 +75,8 @@ export class LessonPublishingService {
     this.logger.log(`Publishing lesson: ${lessonId}`);
 
     return await this.prisma.$transaction(async (tx) => {
-      // Get lesson with course info
-      const lesson = await tx.lesson.findUnique({
-        where: { id: lessonId },
-        include: {
-          chapter: {
-            include: {
-              course: {
-                select: {
-                  id: true,
-                  status: true,
-                  title: true,
-                },
-              },
-            },
-          },
-          mediaAsset: {
-            select: {
-              id: true,
-              status: true,
-            },
-          },
-        },
-      });
+      // Get lesson with comprehensive relations
+      const lesson = await this.getLessonWithRelations(lessonId, tx);
 
       if (!lesson) {
         throw new NotFoundException('Lesson not found');
@@ -60,8 +89,20 @@ export class LessonPublishingService {
         );
       }
 
-      // Validate lesson is ready for publishing
-      this.validateLessonReadyForPublishing(lesson);
+      // Validate lesson using validation service
+      const validation =
+        await this.lessonValidationService.validateLesson(lessonId);
+
+      if (!validation.isValid) {
+        throw new BadRequestException({
+          message: 'Lesson validation failed',
+          errors: validation.errors,
+          warnings: validation.warnings,
+        });
+      }
+
+      // Additional business rule validation within transaction
+      await this.validateBusinessRules(lesson, tx);
 
       // Update lesson status
       const updatedLesson = await tx.lesson.update({
@@ -97,14 +138,11 @@ export class LessonPublishingService {
         },
       });
 
-      // Update course metadata
-      await tx.course.update({
-        where: { id: lesson.chapter.course.id },
-        data: {
-          lastContentUpdateAt: new Date(),
-          updatedAt: new Date(),
-        },
-      });
+      // Update course statistics (duration, lesson count, and metadata)
+      await this.courseStatisticsService.updateCourseStatistics(
+        lesson.chapter.course.id,
+        tx,
+      );
 
       this.logger.log(`Successfully published lesson: ${lessonId}`);
       return updatedLesson;
@@ -120,22 +158,8 @@ export class LessonPublishingService {
     this.logger.log(`Unpublishing lesson: ${lessonId}`);
 
     return await this.prisma.$transaction(async (tx) => {
-      // Get lesson with course info
-      const lesson = await tx.lesson.findUnique({
-        where: { id: lessonId },
-        include: {
-          chapter: {
-            include: {
-              course: {
-                select: {
-                  id: true,
-                  status: true,
-                },
-              },
-            },
-          },
-        },
-      });
+      // Get lesson with comprehensive relations
+      const lesson = await this.getLessonWithRelations(lessonId, tx);
 
       if (!lesson) {
         throw new NotFoundException('Lesson not found');
@@ -190,14 +214,11 @@ export class LessonPublishingService {
         },
       });
 
-      // Update course metadata
-      await tx.course.update({
-        where: { id: lesson.chapter.course.id },
-        data: {
-          lastContentUpdateAt: new Date(),
-          updatedAt: new Date(),
-        },
-      });
+      // Update course statistics (duration, lesson count, and metadata)
+      await this.courseStatisticsService.updateCourseStatistics(
+        lesson.chapter.course.id,
+        tx,
+      );
 
       this.logger.log(`Successfully unpublished lesson: ${lessonId}`);
       return updatedLesson;
@@ -205,38 +226,97 @@ export class LessonPublishingService {
   }
 
   /**
-   * Validate lesson is ready for publishing
+   * Validate business rules that require transaction context
    */
-  // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-  private validateLessonReadyForPublishing(lesson: any) {
-    // Check if already published
-    if (lesson.status === PublishStatus.PUBLISHED) {
-      throw new BadRequestException('Lesson is already published');
-    }
+  private async validateBusinessRules(
+    lesson: LessonWithRelations,
+    tx: PrismaTransaction,
+  ): Promise<void> {
+    // Check if lesson has student progress
+    const progressCount = await tx.lessonProgress.count({
+      where: {
+        lessonId: lesson.id,
+      },
+    });
 
-    // For video lessons, check if media asset is ready
-    if (lesson.contentType === ContentType.VIDEO) {
-      if (!lesson.mediaAsset) {
-        throw new BadRequestException(
-          'Video lesson must have media content before publishing',
-        );
-      }
-
-      if (lesson.mediaAsset.status !== AssetStatus.READY) {
-        throw new BadRequestException(
-          'Video content is still processing. Please wait before publishing.',
-        );
-      }
-    }
-
-    // For document lessons, check if content exists
-    if (
-      lesson.contentType === ContentType.DOCUMENT &&
-      (!lesson.content || !lesson.content.body)
-    ) {
-      throw new BadRequestException(
-        'Document lesson must have content before publishing',
+    if (progressCount > 0) {
+      this.logger.warn(
+        `Lesson ${lesson.id} has ${progressCount} student progress record(s). Changes may affect student experience.`,
       );
     }
+
+    // Validate free preview settings
+    if (lesson.isFreePreview) {
+      const freePreviewCount = await tx.lesson.count({
+        where: {
+          chapter: {
+            courseId: lesson.chapter.course.id,
+          },
+          isFreePreview: true,
+          status: PublishStatus.PUBLISHED,
+        },
+      });
+
+      if (freePreviewCount >= 3) {
+        this.logger.warn(
+          `Course ${lesson.chapter.course.id} already has ${freePreviewCount} free preview lessons.`,
+        );
+      }
+    }
+  }
+
+  /**
+   * Get lesson with all necessary relations for publishing operations
+   */
+  private async getLessonWithRelations(
+    lessonId: string,
+    tx: PrismaTransaction,
+  ): Promise<LessonWithRelations | null> {
+    return await tx.lesson.findUnique({
+      where: { id: lessonId },
+      include: {
+        chapter: {
+          include: {
+            course: {
+              select: {
+                id: true,
+                status: true,
+                title: true,
+              },
+            },
+          },
+        },
+        mediaAsset: {
+          select: {
+            id: true,
+            status: true,
+            muxPlaybackId: true,
+            duration: true,
+            fileName: true,
+            mimeType: true,
+          },
+        },
+        resources: {
+          include: {
+            asset: {
+              select: {
+                id: true,
+                fileName: true,
+                mimeType: true,
+                objectKey: true,
+                status: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * Validate lesson without publishing (for pre-publish checks)
+   */
+  async validateLesson(lessonId: string): Promise<ValidationResult> {
+    return await this.lessonValidationService.validateLesson(lessonId);
   }
 }

@@ -1,45 +1,32 @@
-import { BaseRepository } from '@/core/repositories/base.repository';
 import { serializeCourse } from '@/core/utils/bigint-serialization.util';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { AssetStatus, PublishStatus } from '@prisma/client';
-import { FullCourse, LessonDocumentContent } from '../course.types';
+import { PublishStatus } from '@prisma/client';
+import { CourseValidationResult } from '../types/publishing.types';
+import { CourseStatisticsService } from './course-statistics.service';
 import { CourseTransformationService } from './course-transformation.service';
-
-export interface CourseValidationResult {
-  isValid: boolean;
-  errors: CourseValidationError[];
-  warnings: CourseValidationWarning[];
-}
-
-export interface CourseValidationError {
-  field: string;
-  message: string;
-  code: string;
-}
-
-export interface CourseValidationWarning {
-  field: string;
-  message: string;
-  code: string;
-}
+import { CourseValidationService } from './course-validation.service';
+import { LessonValidationService } from './lesson-validation.service';
 
 /**
  * Production-ready service for managing course publishing operations
  * Includes comprehensive validation, asset status checks, and business rule enforcement
  */
 @Injectable()
-export class CoursePublishingService extends BaseRepository {
+export class CoursePublishingService {
+  private logger = new Logger(CoursePublishingService.name);
   constructor(
     private prisma: PrismaService,
     private courseTransformationService: CourseTransformationService,
-  ) {
-    super('CoursePublishingService');
-  }
+    private courseValidationService: CourseValidationService,
+    private lessonValidationService: LessonValidationService,
+    private courseStatisticsService: CourseStatisticsService,
+  ) {}
 
   /**
    * Publish a course after comprehensive validation
@@ -48,7 +35,8 @@ export class CoursePublishingService extends BaseRepository {
     this.logger.debug(`Publishing course ${courseId}`);
 
     const course = await this.getCourseWithRelations(courseId);
-    const validation = await this.validateCourseForPublishing(course);
+    const validation =
+      await this.courseValidationService.validateCourseForPublishing(course);
 
     if (!validation.isValid) {
       throw new BadRequestException({
@@ -68,7 +56,7 @@ export class CoursePublishingService extends BaseRepository {
     });
 
     await this.autoPublishReadyLessons(courseId);
-    await this.updateCourseStatistics(courseId);
+    await this.courseStatisticsService.updateCourseStatistics(courseId);
 
     const updatedCourse = await this.getCourseWithRelations(courseId);
     const transformedCourse =
@@ -85,485 +73,7 @@ export class CoursePublishingService extends BaseRepository {
   }
 
   /**
-   * Comprehensive course validation for publishing
-   */
-  private async validateCourseForPublishing(
-    course: FullCourse,
-  ): Promise<CourseValidationResult> {
-    const errors: CourseValidationError[] = [];
-    const warnings: CourseValidationWarning[] = [];
-
-    await this.validateBasicCourseInfo(course, errors);
-    this.validateInstructors(course, errors, warnings);
-    this.validateCurriculum(course, errors, warnings);
-    this.validateAssets(course, errors, warnings);
-    this.validatePricing(course, errors);
-    await this.validateBusinessRules(course, errors, warnings);
-
-    return {
-      isValid: errors.length === 0,
-      errors,
-      warnings,
-    };
-  }
-
-  /**
-   * Validate basic course information
-   */
-  private async validateBasicCourseInfo(
-    course: FullCourse,
-    errors: CourseValidationError[],
-  ): Promise<void> {
-    this.validateCourseTexts(course, errors);
-    await this.validateCourseCategory(course, errors);
-    this.validateCourseMeta(course, errors);
-  }
-
-  /**
-   * Validate course text fields (title, subtitle, description)
-   */
-  private validateCourseTexts(
-    course: FullCourse,
-    errors: CourseValidationError[],
-  ): void {
-    if (!course.title?.trim()) {
-      errors.push({
-        field: 'title',
-        message: 'Course title is required',
-        code: 'TITLE_REQUIRED',
-      });
-    } else if (course.title.length > 100) {
-      errors.push({
-        field: 'title',
-        message: 'Course title cannot exceed 100 characters',
-        code: 'TITLE_TOO_LONG',
-      });
-    }
-
-    if (!course.subtitle?.trim()) {
-      errors.push({
-        field: 'subtitle',
-        message: 'Course subtitle is required',
-        code: 'SUBTITLE_REQUIRED',
-      });
-    } else if (course.subtitle.length > 200) {
-      errors.push({
-        field: 'subtitle',
-        message: 'Course subtitle cannot exceed 200 characters',
-        code: 'SUBTITLE_TOO_LONG',
-      });
-    }
-
-    if (!course.description?.trim()) {
-      errors.push({
-        field: 'description',
-        message: 'Course description is required',
-        code: 'DESCRIPTION_REQUIRED',
-      });
-    } else if (course.description.length < 100) {
-      errors.push({
-        field: 'description',
-        message: 'Course description must be at least 100 characters',
-        code: 'DESCRIPTION_TOO_SHORT',
-      });
-    }
-  }
-
-  /**
-   * Validate course category
-   */
-  private async validateCourseCategory(
-    course: FullCourse,
-    errors: CourseValidationError[],
-  ): Promise<void> {
-    if (course.categoryId) {
-      const categoryExists = await this.prisma.category.findUnique({
-        where: { id: course.categoryId },
-      });
-      if (!categoryExists) {
-        errors.push({
-          field: 'category',
-          message: 'Selected category does not exist',
-          code: 'CATEGORY_NOT_FOUND',
-        });
-      }
-    } else {
-      errors.push({
-        field: 'category',
-        message: 'Course category is required',
-        code: 'CATEGORY_REQUIRED',
-      });
-    }
-  }
-
-  /**
-   * Validate course metadata (level, objectives, language)
-   */
-  private validateCourseMeta(
-    course: FullCourse,
-    errors: CourseValidationError[],
-  ): void {
-    if (!course.level) {
-      errors.push({
-        field: 'level',
-        message: 'Course level is required',
-        code: 'LEVEL_REQUIRED',
-      });
-    }
-
-    if (!course.learningObjectives || course.learningObjectives.length < 3) {
-      errors.push({
-        field: 'learningObjectives',
-        message: 'At least 3 learning objectives are required',
-        code: 'LEARNING_OBJECTIVES_INSUFFICIENT',
-      });
-    } else {
-      const validObjectives = course.learningObjectives.filter((obj: string) =>
-        obj?.trim(),
-      );
-      if (validObjectives.length < 3) {
-        errors.push({
-          field: 'learningObjectives',
-          message: 'At least 3 non-empty learning objectives are required',
-          code: 'LEARNING_OBJECTIVES_EMPTY',
-        });
-      }
-    }
-
-    if (!course.language || course.language.trim() === '') {
-      errors.push({
-        field: 'language',
-        message: 'Course language is required',
-        code: 'LANGUAGE_REQUIRED',
-      });
-    }
-  }
-
-  /**
-   * Validate instructors
-   */
-  private validateInstructors(
-    course: FullCourse,
-    errors: CourseValidationError[],
-    warnings: CourseValidationWarning[],
-  ) {
-    const instructors = course.instructors || [];
-
-    if (instructors.length === 0) {
-      errors.push({
-        field: 'instructors',
-        message: 'At least one instructor must be assigned to the course',
-        code: 'NO_INSTRUCTORS',
-      });
-      return;
-    }
-
-    const acceptedInstructors = instructors.filter(
-      (ci) => ci.status === 'ACCEPTED',
-    );
-
-    if (acceptedInstructors.length === 0) {
-      errors.push({
-        field: 'instructors',
-        message: 'At least one instructor must accept the invitation',
-        code: 'NO_ACCEPTED_INSTRUCTORS',
-      });
-    }
-
-    for (const courseInstructor of acceptedInstructors) {
-      const instructor = courseInstructor.instructor;
-
-      if (!instructor.bio?.trim()) {
-        errors.push({
-          field: 'instructors',
-          message: `Instructor ${instructor.name} must have a bio`,
-          code: 'INSTRUCTOR_BIO_REQUIRED',
-        });
-      }
-
-      if (!instructor.headline?.trim()) {
-        errors.push({
-          field: 'instructors',
-          message: `Instructor ${instructor.name} must have a headline`,
-          code: 'INSTRUCTOR_HEADLINE_REQUIRED',
-        });
-      }
-
-      if (!instructor.image) {
-        warnings.push({
-          field: 'instructors',
-          message: `Instructor ${instructor.name} should have a profile image`,
-          code: 'INSTRUCTOR_IMAGE_MISSING',
-        });
-      }
-    }
-  }
-
-  /**
-   * Validate curriculum and content
-   */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
-  private validateCurriculum(
-    course: FullCourse,
-    errors: CourseValidationError[],
-    _warnings: CourseValidationWarning[],
-  ) {
-    if (!course.chapters || course.chapters.length === 0) {
-      errors.push({
-        field: 'curriculum',
-        message: 'Course must have at least one chapter',
-        code: 'NO_CHAPTERS',
-      });
-      return;
-    }
-
-    let totalLessons = 0;
-    let lessonsWithContent = 0;
-
-    for (const chapter of course.chapters) {
-      if (!chapter.title?.trim()) {
-        errors.push({
-          field: 'curriculum',
-          message: `Chapter "${chapter.title || 'Untitled'}" must have a title`,
-          code: 'CHAPTER_TITLE_REQUIRED',
-        });
-      }
-
-      if (!chapter.lessons || chapter.lessons.length === 0) {
-        errors.push({
-          field: 'curriculum',
-          message: `Chapter "${chapter.title}" must have at least one lesson`,
-          code: 'CHAPTER_NO_LESSONS',
-        });
-        continue;
-      }
-
-      for (const lesson of chapter.lessons) {
-        totalLessons++;
-
-        if (!lesson.title?.trim()) {
-          errors.push({
-            field: 'curriculum',
-            message: `Lesson in chapter "${chapter.title}" must have a title`,
-            code: 'LESSON_TITLE_REQUIRED',
-          });
-        }
-
-        const contentValidation = this.validateLessonContent(lesson);
-        if (contentValidation.hasContent) {
-          lessonsWithContent++;
-        } else {
-          errors.push({
-            field: 'curriculum',
-            message: `Lesson "${lesson.title}" must have ${lesson.contentType.toLowerCase()} content`,
-            code: contentValidation.errorCode,
-          });
-        }
-
-        if (lesson.status === 'PUBLISHED' && !contentValidation.hasContent) {
-          errors.push({
-            field: 'curriculum',
-            message: `Published lesson "${lesson.title}" must have valid content`,
-            code: 'PUBLISHED_LESSON_NO_CONTENT',
-          });
-        }
-      }
-    }
-
-    if (totalLessons === 0) {
-      errors.push({
-        field: 'curriculum',
-        message: 'Course must have at least one lesson',
-        code: 'NO_LESSONS',
-      });
-    } else if (lessonsWithContent < totalLessons) {
-      const lessonsWithoutContent = totalLessons - lessonsWithContent;
-      errors.push({
-        field: 'curriculum',
-        message: `${lessonsWithoutContent} lesson(s) are missing content`,
-        code: 'LESSONS_WITHOUT_CONTENT',
-      });
-    }
-  }
-
-  /**
-   * Validate lesson content based on type and asset status
-   */
-  private validateLessonContent(
-    lesson: FullCourse['chapters'][0]['lessons'][0],
-  ): { hasContent: boolean; errorCode: string } {
-    if (lesson.contentType === 'VIDEO') {
-      if (!lesson.mediaAssetId || !lesson.mediaAsset) {
-        return { hasContent: false, errorCode: 'LESSON_NO_VIDEO_ASSET' };
-      }
-
-      if (lesson.mediaAsset.status !== AssetStatus.READY) {
-        return { hasContent: false, errorCode: 'LESSON_VIDEO_NOT_READY' };
-      }
-
-      if (!lesson.mediaAsset.muxPlaybackId) {
-        return { hasContent: false, errorCode: 'LESSON_VIDEO_NO_PLAYBACK' };
-      }
-
-      return { hasContent: true, errorCode: '' };
-    }
-
-    if (lesson.contentType === 'DOCUMENT') {
-      const content = lesson.content as unknown as LessonDocumentContent | null;
-      if (!content || !content.body?.trim()) {
-        return { hasContent: false, errorCode: 'LESSON_NO_DOCUMENT_CONTENT' };
-      }
-
-      if (content.body.length < 50) {
-        return { hasContent: false, errorCode: 'LESSON_DOCUMENT_TOO_SHORT' };
-      }
-
-      return { hasContent: true, errorCode: '' };
-    }
-
-    return { hasContent: false, errorCode: 'LESSON_UNKNOWN_CONTENT_TYPE' };
-  }
-
-  /**
-   * Validate assets (thumbnail, promo video)
-   */
-  private validateAssets(
-    course: FullCourse,
-    errors: CourseValidationError[],
-    warnings: CourseValidationWarning[],
-  ) {
-    if (!course.thumbnailId) {
-      warnings.push({
-        field: 'thumbnail',
-        message: 'Course thumbnail is recommended for better visibility',
-        code: 'THUMBNAIL_MISSING',
-      });
-    } else if (
-      course.thumbnail &&
-      course.thumbnail.status !== AssetStatus.READY
-    ) {
-      errors.push({
-        field: 'thumbnail',
-        message: 'Course thumbnail is not ready for publishing',
-        code: 'THUMBNAIL_NOT_READY',
-      });
-    }
-
-    if (!course.promoVideoId) {
-      warnings.push({
-        field: 'promoVideo',
-        message: 'Promotional video is recommended for better engagement',
-        code: 'PROMO_VIDEO_MISSING',
-      });
-    } else if (
-      course.promoVideo &&
-      course.promoVideo.status !== AssetStatus.READY
-    ) {
-      errors.push({
-        field: 'promoVideo',
-        message: 'Promotional video is not ready for publishing',
-        code: 'PROMO_VIDEO_NOT_READY',
-      });
-    }
-  }
-
-  /**
-   * Validate pricing
-   */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
-  private validatePricing(
-    course: FullCourse,
-    errors: CourseValidationError[],
-  ): void {
-    if (course.price === null || course.price === undefined) {
-      errors.push({
-        field: 'pricing',
-        message: 'Course price must be set (can be 0 for free courses)',
-        code: 'PRICE_REQUIRED',
-      });
-    } else {
-      const price = Number(course.price);
-
-      if (price < 0) {
-        errors.push({
-          field: 'pricing',
-          message: 'Course price cannot be negative',
-          code: 'NEGATIVE_PRICE',
-        });
-      }
-
-      if (course.salePrice !== null && course.salePrice !== undefined) {
-        const salePrice = Number(course.salePrice);
-
-        if (salePrice < 0) {
-          errors.push({
-            field: 'pricing',
-            message: 'Sale price cannot be negative',
-            code: 'NEGATIVE_SALE_PRICE',
-          });
-        } else if (salePrice >= price) {
-          errors.push({
-            field: 'pricing',
-            message: 'Sale price must be less than the regular price',
-            code: 'INVALID_SALE_PRICE',
-          });
-        }
-
-        if (
-          course.salePriceEndDate &&
-          new Date(course.salePriceEndDate) <= new Date()
-        ) {
-          errors.push({
-            field: 'pricing',
-            message: 'Sale end date must be in the future',
-            code: 'SALE_END_DATE_PAST',
-          });
-        }
-      }
-    }
-  }
-
-  /**
-   * Validate business rules
-   */
-  private async validateBusinessRules(
-    course: FullCourse,
-    errors: CourseValidationError[],
-    warnings: CourseValidationWarning[],
-  ): Promise<void> {
-    const existingCourse = await this.prisma.course.findFirst({
-      where: {
-        slug: course.slug,
-        id: { not: course.id },
-        deletedAt: null,
-      },
-    });
-
-    if (existingCourse) {
-      errors.push({
-        field: 'slug',
-        message: 'Course URL slug must be unique',
-        code: 'SLUG_NOT_UNIQUE',
-      });
-    }
-
-    if (course.status === PublishStatus.PUBLISHED) {
-      const enrollmentCount = await this.prisma.enrollment.count({
-        where: { courseId: course.id },
-      });
-
-      if (enrollmentCount > 0) {
-        warnings.push({
-          field: 'general',
-          message: `Course has ${enrollmentCount} existing enrollment(s). Changes may affect students.`,
-          code: 'EXISTING_ENROLLMENTS',
-        });
-      }
-    }
-  }
-
-  /**
-   * Auto-publish lessons that have valid content
+   * Auto-publish lessons that pass comprehensive validation
    */
   private async autoPublishReadyLessons(courseId: string): Promise<void> {
     const lessons = await this.prisma.lesson.findMany({
@@ -573,30 +83,28 @@ export class CoursePublishingService extends BaseRepository {
         },
         status: PublishStatus.DRAFT,
       },
-      include: {
-        mediaAsset: true,
-        resources: {
-          include: {
-            asset: {
-              select: {
-                id: true,
-                fileName: true,
-                mimeType: true,
-                objectKey: true,
-                status: true,
-              },
-            },
-          },
-        },
+      select: {
+        id: true,
+        title: true,
       },
     });
 
     const lessonsToPublish: string[] = [];
 
     for (const lesson of lessons) {
-      const contentValidation = this.validateLessonContent(lesson);
-      if (contentValidation.hasContent) {
-        lessonsToPublish.push(lesson.id);
+      try {
+        // Use the lesson validation service
+        const validation = await this.lessonValidationService.validateLesson(
+          lesson.id,
+        );
+        if (validation.isValid) {
+          lessonsToPublish.push(lesson.id);
+        }
+      } catch (error) {
+        // Skip lessons that fail validation
+        this.logger.warn(
+          `Skipping lesson ${lesson.id} due to validation error: ${error}`,
+        );
       }
     }
 
@@ -615,34 +123,6 @@ export class CoursePublishingService extends BaseRepository {
         `Auto-published ${lessonsToPublish.length} lessons for course ${courseId}`,
       );
     }
-  }
-
-  /**
-   * Update course statistics after publishing
-   */
-  private async updateCourseStatistics(courseId: string): Promise<void> {
-    const stats = await this.prisma.lesson.aggregate({
-      where: {
-        chapter: {
-          courseId: courseId,
-        },
-        status: PublishStatus.PUBLISHED,
-      },
-      _sum: {
-        durationSeconds: true,
-      },
-      _count: {
-        id: true,
-      },
-    });
-
-    await this.prisma.course.update({
-      where: { id: courseId },
-      data: {
-        durationSeconds: stats._sum.durationSeconds || 0,
-        lessonCount: stats._count.id || 0,
-      },
-    });
   }
 
   /**
@@ -707,46 +187,88 @@ export class CoursePublishingService extends BaseRepository {
    */
   async validateCourse(courseId: string): Promise<CourseValidationResult> {
     const course = await this.getCourseWithRelations(courseId);
-    return this.validateCourseForPublishing(course);
+    return this.courseValidationService.validateCourseForPublishing(course);
   }
 
   /**
-   * Unpublish a course (set back to draft)
+   * Unpublish a course (set back to draft) and all its lessons
    */
   async unpublishCourse(courseId: string) {
     this.logger.debug(`Unpublishing course ${courseId}`);
 
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId, deletedAt: null },
-      include: {
-        _count: {
-          select: {
-            enrollments: true,
+    return await this.prisma.$transaction(async (tx) => {
+      // Get course with enrollment count and lesson progress
+      const course = await tx.course.findUnique({
+        where: { id: courseId, deletedAt: null },
+        include: {
+          _count: {
+            select: {
+              enrollments: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    if (!course) {
-      throw new NotFoundException(`Course with ID '${courseId}' not found`);
-    }
+      if (!course) {
+        throw new NotFoundException(`Course with ID '${courseId}' not found`);
+      }
 
-    if (course._count.enrollments > 0) {
-      throw new BadRequestException(
-        'Cannot unpublish a course that has active enrollments',
+      if (course._count.enrollments > 0) {
+        throw new BadRequestException(
+          'Cannot unpublish a course that has active enrollments',
+        );
+      }
+
+      // Check if any lessons have completed progress
+      const completedLessonProgress = await tx.lessonProgress.count({
+        where: {
+          lesson: {
+            chapter: {
+              courseId: courseId,
+            },
+          },
+          isCompleted: true,
+        },
+      });
+
+      if (completedLessonProgress > 0) {
+        throw new BadRequestException(
+          'Cannot unpublish course with lessons that students have completed. ' +
+            'This would affect their progress tracking.',
+        );
+      }
+
+      // Unpublish all published lessons in the course
+      const unpublishedLessons = await tx.lesson.updateMany({
+        where: {
+          chapter: {
+            courseId: courseId,
+          },
+          status: PublishStatus.PUBLISHED,
+        },
+        data: {
+          status: PublishStatus.DRAFT,
+          publishedAt: null,
+          updatedAt: new Date(),
+        },
+      });
+
+      // Unpublish the course
+      const updatedCourse = await tx.course.update({
+        where: { id: courseId },
+        data: {
+          status: PublishStatus.DRAFT,
+          publishedAt: null,
+          lastContentUpdateAt: new Date(),
+          updatedAt: new Date(),
+        },
+      });
+
+      this.logger.debug(
+        `Course ${courseId} and ${unpublishedLessons.count} lessons unpublished successfully`,
       );
-    }
 
-    const updatedCourse = await this.prisma.course.update({
-      where: { id: courseId },
-      data: {
-        status: PublishStatus.DRAFT,
-        publishedAt: null,
-      },
+      return updatedCourse;
     });
-
-    this.logger.debug(`Course ${courseId} unpublished successfully`);
-
-    return serializeCourse(updatedCourse);
   }
 }

@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { type Prisma, PublishStatus } from '@prisma/client';
+import { CourseStatisticsService } from './course-statistics.service';
 
 /**
  * Service for managing lesson content lifecycle
@@ -19,6 +20,7 @@ export class LessonContentManagementService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly assetService: AssetService,
+    private readonly courseStatisticsService: CourseStatisticsService,
   ) {}
 
   /**
@@ -125,15 +127,12 @@ export class LessonContentManagementService {
           },
         });
 
-        // Update course metadata if status changed
+        // Update course statistics if status changed (affects lesson count and duration)
         if (statusChanged) {
-          await tx.course.update({
-            where: { id: lesson.chapter.course.id },
-            data: {
-              lastContentUpdateAt: new Date(),
-              updatedAt: new Date(),
-            },
-          });
+          await this.courseStatisticsService.updateCourseStatistics(
+            lesson.chapter.course.id,
+            tx,
+          );
         }
       },
       {

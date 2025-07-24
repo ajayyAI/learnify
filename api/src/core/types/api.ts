@@ -6,6 +6,18 @@ export interface ValidationError {
   code: string;
 }
 
+export interface ValidationWarning {
+  field: string;
+  message: string;
+  code: string;
+}
+
+export interface ValidationResult {
+  isValid: boolean;
+  errors: ValidationError[];
+  warnings: ValidationWarning[];
+}
+
 export interface ApiError {
   code: ErrorCode | string;
   message: string;

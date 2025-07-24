@@ -2,9 +2,14 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useAdminCourse } from '@/hooks/course-form/use-admin-course';
 import { useCategoryName } from '@/hooks/course-form/use-category-name';
 import type { CourseLevel } from '@/types/course';
-import { getCourseLevelLabel } from '@/utils/course-utils';
+import {
+  formatDuration,
+  getCourseLevelLabel,
+  parseDurationToSeconds,
+} from '@/utils/course-utils';
 import { Edit, FileText, Info } from 'lucide-react';
 import Image from 'next/image';
 import type React from 'react';
@@ -12,11 +17,49 @@ import { useCourseForm } from '../../shared/course-edit/form-context';
 import FormSection from '../../shared/form-section';
 
 const CourseOverviewSection: React.FC = () => {
-  const { form, navigateToStep } = useCourseForm();
+  const { form, navigateToStep, courseId } = useCourseForm();
+  const { data: courseData } = useAdminCourse(courseId);
   const formData = form.getValues();
 
   // Get category name from ID
   const { categoryName } = useCategoryName(formData.courseInfo.category);
+
+  // Calculate actual course duration
+  const getActualDuration = (): string => {
+    // Use server statistics if available (most accurate)
+    if (courseData?.statistics?.durationSeconds) {
+      return formatDuration(courseData.statistics.durationSeconds);
+    }
+
+    // Fallback to calculating from form data
+    const chapters = formData.curriculum.chapters || [];
+    const totalSeconds = chapters.reduce((total, chapter) => {
+      return (
+        total +
+        chapter.lessons.reduce((chapterTotal, lesson) => {
+          // Use durationFormatted from server response if available
+          if (lesson.duration) {
+            const lessonSeconds = parseDurationToSeconds(lesson.duration);
+            return chapterTotal + lessonSeconds;
+          }
+
+          // Fallback: estimate based on content type
+          if (lesson.contentType === 'VIDEO') {
+            return chapterTotal + 300; // Default 5 minutes for video
+          }
+          if (lesson.contentType === 'DOCUMENT') {
+            return chapterTotal + 180; // Default 3 minutes for document
+          }
+
+          return chapterTotal + 300; // Default 5 minutes
+        }, 0)
+      );
+    }, 0);
+
+    return totalSeconds > 0
+      ? formatDuration(totalSeconds)
+      : `${formData.pricing.estimatedDuration} ${formData.pricing.durationUnit}`;
+  };
 
   const handleEditSection = () => {
     navigateToStep('course-info');
@@ -99,10 +142,7 @@ const CourseOverviewSection: React.FC = () => {
             </div>
             <div>
               <p className="text-muted-foreground text-sm">Duration</p>
-              <p className="text-foreground">
-                {formData.pricing.estimatedDuration}{' '}
-                {formData.pricing.durationUnit}
-              </p>
+              <p className="text-foreground">{getActualDuration()}</p>
             </div>
           </div>
 
