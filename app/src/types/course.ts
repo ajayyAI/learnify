@@ -187,7 +187,7 @@ export interface CourseChapterWithLessons {
     title: string;
     description: string | null;
     displayOrder: number;
-    durationSeconds: number | null;
+    durationSeconds: number;
     isFreePreview: boolean;
     contentType: ContentType;
     isCompleted?: boolean;
@@ -252,10 +252,11 @@ export interface TransformedCourse
     id: string;
     objectKey: string;
   } | null;
-  chapterCount?: number;
-  videoLessonCount?: number;
-  documentLessonCount?: number;
-  totalVideoSeconds?: number;
+  chapterCount: number;
+  totalLessonCount: number;
+  videoLessonCount: number;
+  documentLessonCount: number;
+  totalDurationSeconds: number;
   chapters?: CourseChapterWithLessons[];
   accessStatus?: CourseAccessStatus;
 }

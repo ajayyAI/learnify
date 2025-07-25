@@ -61,7 +61,7 @@ export function useTransformedCourseStructure(
         title: chapter.title,
         lessons,
         totalDuration: lessons.reduce(
-          (sum, l) => sum + (l.durationSeconds || 0),
+          (sum, l) => sum + (l.durationSeconds ?? 0),
           0
         ),
         lessonCount: lessons.length,

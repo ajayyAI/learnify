@@ -110,7 +110,7 @@ export interface LessonSummary {
   id: string;
   title: string;
   displayOrder: number;
-  durationSeconds?: number | null;
+  durationSeconds?: number;
   isFreePreview: boolean;
   contentType: ContentType;
   accessStatus: LessonAccessStatus;
@@ -140,7 +140,7 @@ export interface LessonDetails {
   id: string;
   title: string;
   displayOrder: number;
-  durationSeconds?: number | null;
+  durationSeconds?: number;
   isFreePreview: boolean;
   contentType: ContentType;
   mediaAsset?: MediaAssetData | null;

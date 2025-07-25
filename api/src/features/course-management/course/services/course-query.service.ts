@@ -215,56 +215,48 @@ export class CourseQueryService extends BaseRepository {
       return course;
     }
 
-    // Process the course data with relations
-    const transformedCourse: TransformedCourse = {
-      ...course,
-      chapters: course.chapters || [],
-    };
+    // Process the course data with relations and normalize lesson durations
+    const chapters = (course.chapters || []).map((chapter) => ({
+      ...chapter,
+      lessons: (chapter.lessons || []).map((lesson) => ({
+        ...lesson,
+        durationSeconds: lesson.durationSeconds || 0, // Convert null to 0
+      })),
+    }));
+
+    const allLessons = chapters.flatMap((chapter) => chapter.lessons || []);
+
+    // Calculate course statistics from the lesson data
+    const chapterCount = chapters.length;
+    const totalLessonCount = allLessons.length;
+    const videoLessonCount = allLessons.filter(
+      (lesson) => lesson.contentType === ContentType.VIDEO,
+    ).length;
+    const documentLessonCount = allLessons.filter(
+      (lesson) => lesson.contentType === ContentType.DOCUMENT,
+    ).length;
+    const totalDurationSeconds = allLessons.reduce(
+      (acc, lesson) => acc + lesson.durationSeconds,
+      0,
+    );
 
     // Process thumbnail URL
-    if (transformedCourse.thumbnail) {
-      transformedCourse.thumbnailUrl = getThumbnailUrl(
-        transformedCourse.thumbnail,
-        this.configService,
-      );
-      transformedCourse.thumbnail = undefined;
+    let thumbnailUrl: string | undefined;
+    if (course.thumbnail) {
+      thumbnailUrl = getThumbnailUrl(course.thumbnail, this.configService);
     }
 
-    // Get counts directly from the database for better performance
-    const [chapterCount, videoLessonData, documentLessonCount] =
-      await Promise.all([
-        // Count chapters
-        this.prisma.courseChapter.count({
-          where: { courseId: course.id },
-        }),
-
-        // Get video lesson count and total duration in one query
-        this.prisma.lesson.aggregate({
-          where: {
-            chapter: { courseId: course.id },
-            contentType: ContentType.VIDEO,
-          },
-          _count: true,
-          _sum: {
-            durationSeconds: true,
-          },
-        }),
-
-        // Count document lessons
-        this.prisma.lesson.count({
-          where: {
-            chapter: { courseId: course.id },
-            contentType: ContentType.DOCUMENT,
-          },
-        }),
-      ]);
-
-    // Add calculated metadata from database queries
-    transformedCourse.chapterCount = chapterCount;
-    transformedCourse.videoLessonCount = videoLessonData._count || 0;
-    transformedCourse.documentLessonCount = documentLessonCount;
-    transformedCourse.totalVideoSeconds =
-      videoLessonData._sum?.durationSeconds || 0;
+    const transformedCourse: TransformedCourse = {
+      ...course,
+      chapters,
+      chapterCount,
+      totalLessonCount,
+      videoLessonCount,
+      documentLessonCount,
+      totalDurationSeconds,
+      thumbnailUrl,
+      thumbnail: undefined,
+    };
 
     return transformedCourse;
   }

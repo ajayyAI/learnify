@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { useCourseWatchingCtx } from '@/providers/course-watching-provider';
 import { useLectureUIStore } from '@/store/lecture';
 import type { LessonSummary } from '@/types';
-import { formatDuration, getVideoSectionTotalDuration } from '@/utils';
+import { formatDuration, getTotalDuration } from '@/utils';
 import { X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { LectureItem } from './lecture-item';
@@ -148,7 +148,7 @@ const Chapter = memo(function Chapter({
 
   // Memoize total duration for better performance
   const totalDuration = useMemo(() => {
-    return getVideoSectionTotalDuration(chapter.lessons) || 0;
+    return getTotalDuration(chapter.lessons) || 0;
   }, [chapter.lessons]);
 
   // Create a stable reference to the lecture change handler with minimal dependencies

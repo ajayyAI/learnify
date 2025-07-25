@@ -44,11 +44,10 @@ export const CourseContent = ({ slug }: CourseContentProps) => {
   const transformedCourse = course as TransformedCourse;
   const chapters = transformedCourse.chapters ?? [];
 
-  const chapterCount = transformedCourse.chapterCount ?? chapters.length;
-  const videoCount = transformedCourse.videoLessonCount ?? 0;
-  const documentCount = transformedCourse.documentLessonCount ?? 0;
-  const totalLessons = videoCount + documentCount;
-  const totalDuration = transformedCourse.totalVideoSeconds ?? 0;
+  // Use server-calculated values
+  const chapterCount = transformedCourse.chapterCount;
+  const totalLessons = transformedCourse.totalLessonCount;
+  const totalDuration = transformedCourse.totalDurationSeconds;
 
   return (
     <div className="w-full space-y-4">

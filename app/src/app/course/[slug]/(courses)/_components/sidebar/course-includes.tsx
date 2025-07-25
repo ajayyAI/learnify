@@ -25,10 +25,11 @@ const CourseIncludes = ({ course }: CourseIncludesProps) => {
       ? course.documentLessonCount
       : 0;
 
-  const totalVideoSeconds =
-    'totalVideoSeconds' in course && course.totalVideoSeconds !== undefined
-      ? course.totalVideoSeconds
-      : course.durationSeconds || 0;
+  const totalDurationSeconds =
+    'totalDurationSeconds' in course &&
+    course.totalDurationSeconds !== undefined
+      ? course.totalDurationSeconds
+      : (course.durationSeconds ?? 0);
 
   return (
     <div className="space-y-4">
@@ -46,7 +47,7 @@ const CourseIncludes = ({ course }: CourseIncludesProps) => {
         )}
         <li className="flex items-center gap-3">
           <Clock className="h-4 w-4 text-gray-400" />
-          <span>{formatDuration(totalVideoSeconds)} total video</span>
+          <span>{formatDuration(totalDurationSeconds)} total content</span>
         </li>
         <li className="flex items-center gap-3">
           <InfinityIcon className="h-4 w-4 text-gray-400" />

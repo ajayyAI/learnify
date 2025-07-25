@@ -1,4 +1,4 @@
-import { ContentType, CourseLevel } from '@/types';
+import { type ContentType, CourseLevel } from '@/types';
 import {
   format as dfFormat,
   formatDuration as dfFormatDuration,
@@ -18,7 +18,7 @@ export interface LessonWithDuration {
   id: string;
   title: string;
   contentType: ContentType;
-  durationSeconds?: number | null;
+  durationSeconds?: number;
   isFreePreview?: boolean;
 }
 
@@ -97,18 +97,8 @@ export const parseDurationToSeconds = (durationStr: string): number => {
 export const formatTime = (seconds: number): string =>
   dfFormat(new Date(seconds * 1000), 'mm:ss');
 
-export const getVideoSectionTotalDuration = (
-  lessons: LessonWithDuration[]
-): number =>
-  lessons.reduce((acc, lesson) => {
-    if (
-      lesson.contentType === ContentType.VIDEO &&
-      typeof lesson.durationSeconds === 'number'
-    ) {
-      return acc + lesson.durationSeconds;
-    }
-    return acc;
-  }, 0);
+export const getTotalDuration = (lessons: LessonWithDuration[]): number =>
+  lessons.reduce((acc, lesson) => acc + (lesson.durationSeconds ?? 0), 0);
 
 export function getCourseLevelLabel(level: CourseLevel): string {
   const labels = {

@@ -51,7 +51,7 @@ export function useSyncCourseProgress(
             ? (localProgress as VideoProgressData).lastPosition
             : 0,
         duration:
-          durationSeconds ||
+          durationSeconds ??
           (localProgress?.contentType === ContentType.VIDEO
             ? (localProgress as VideoProgressData).duration
             : 0),
@@ -99,7 +99,7 @@ export function useSyncCourseProgress(
         id: string;
         progress?: { isCompleted: boolean; progressPercentage: number };
         contentType: ContentType;
-        durationSeconds?: number | null;
+        durationSeconds?: number;
       }>
       // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
     ) => {
@@ -139,7 +139,7 @@ export function useSyncCourseProgress(
                 apiProgress: defaultProgress,
                 localProgress,
                 ...(contentType === ContentType.VIDEO && {
-                  durationSeconds: lesson.durationSeconds || undefined,
+                  durationSeconds: lesson.durationSeconds ?? undefined,
                 }),
               };
 
@@ -197,7 +197,7 @@ export function useSyncCourseProgress(
           apiProgress: finalApiProgressToSync, // Use the potentially adjusted progress
           localProgress,
           ...(contentType === ContentType.VIDEO && {
-            durationSeconds: lesson.durationSeconds || undefined,
+            durationSeconds: lesson.durationSeconds ?? undefined,
           }),
         };
 
