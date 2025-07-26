@@ -13,7 +13,7 @@ import { useCourseWatchingCtx } from '@/providers/course-watching-provider';
 import { useLectureUIStore } from '@/store/lecture';
 import type { LessonSummary } from '@/types';
 import { formatDuration, getTotalDuration } from '@/utils';
-import { X } from 'lucide-react';
+import { PanelRightClose, X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { LectureItem } from './lecture-item';
 
@@ -21,6 +21,8 @@ interface LectureSidebarProps {
   activeLectureId: string;
   onLectureChange: (lectureId: string) => void;
   onClose?: () => void;
+  onToggle?: () => void;
+  isOpen?: boolean;
 }
 
 // Loading skeleton component for better code organization
@@ -55,21 +57,41 @@ const SidebarErrorState = memo(function SidebarErrorState() {
 // Header component for better code organization
 const SidebarHeader = memo(function SidebarHeader({
   onClose,
-}: { onClose?: () => void }) {
+  onToggle,
+}: {
+  onClose?: () => void;
+  onToggle?: () => void;
+}) {
   return (
     <div className="flex items-center justify-between border-white/10 border-b p-4">
       <h3 className="font-semibold">Course Content</h3>
-      {onClose && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 rounded-full"
-          onClick={onClose}
-        >
-          <X className="flex h-4 w-4 sm:hidden" />
-          <span className="sr-only">Close sidebar</span>
-        </Button>
-      )}
+      <div className="flex items-center gap-1">
+        {/* Desktop collapse button */}
+        {onToggle && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden h-8 w-8 rounded-full lg:flex"
+            onClick={onToggle}
+            title="Hide sidebar"
+          >
+            <PanelRightClose className="h-4 w-4" />
+            <span className="sr-only">Hide sidebar</span>
+          </Button>
+        )}
+        {/* Mobile close button */}
+        {onClose && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 rounded-full lg:hidden"
+            onClick={onClose}
+          >
+            <X className="h-4 w-4" />
+            <span className="sr-only">Close sidebar</span>
+          </Button>
+        )}
+      </div>
     </div>
   );
 });
@@ -198,6 +220,8 @@ export const LectureSidebar = memo(function LectureSidebar({
   activeLectureId,
   onLectureChange,
   onClose,
+  onToggle,
+  isOpen = true,
 }: LectureSidebarProps) {
   // Use the optimized course watching hook with transformed structure
   const { transformedStructure, isLoading, error } = useCourseWatchingCtx();
@@ -244,9 +268,14 @@ export const LectureSidebar = memo(function LectureSidebar({
     return <SidebarErrorState />;
   }
 
+  // Don't render content if not open (for performance)
+  if (!isOpen) {
+    return null;
+  }
+
   return (
     <div className="flex h-full flex-col bg-background">
-      <SidebarHeader onClose={onClose} />
+      <SidebarHeader onClose={onClose} onToggle={onToggle} />
       <div className="sidebar-scrollbar scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border flex-1 overflow-y-auto">
         <Accordion
           type="multiple"
