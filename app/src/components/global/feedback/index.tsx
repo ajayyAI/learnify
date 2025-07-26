@@ -1,4 +1,5 @@
 'use client';
+import { useMobileViewport } from '@/components/global/feedback/use-mobile-viewport';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -71,6 +72,25 @@ export function Feedback({
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>(
     {}
   );
+
+  // Mobile viewport handling
+  const { isKeyboardOpen } = useMobileViewport();
+
+  // Scroll to active input when keyboard opens on mobile
+  useEffect(() => {
+    if (isKeyboardOpen && typeof window !== 'undefined') {
+      const activeElement = document.activeElement;
+      if (
+        activeElement &&
+        (activeElement.tagName === 'INPUT' ||
+          activeElement.tagName === 'TEXTAREA')
+      ) {
+        setTimeout(() => {
+          activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    }
+  }, [isKeyboardOpen]);
 
   // Sync external open state
   useEffect(() => {
@@ -168,7 +188,9 @@ export function Feedback({
 
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTitle className="sr-only">{title}</DialogTitle>
-            <DialogContent className="p-5 pb-1 sm:max-w-[425px]">
+            <DialogContent
+              className={`overflow-y-auto p-4 pb-1 sm:max-w-[425px] sm:p-5 ${isKeyboardOpen ? 'max-h-[60vh]' : 'max-h-[90vh]'}`}
+            >
               {step !== 'success' ? (
                 <>
                   <div className="flex flex-col space-y-1.5 text-center sm:text-left">
@@ -179,7 +201,7 @@ export function Feedback({
                       Share your feedback about this product
                     </p>
                   </div>
-                  <div className="py-4">
+                  <div className="py-2 sm:py-4">
                     {step === 1 && (
                       <div className="space-y-4">
                         <div className="space-y-2">
@@ -190,7 +212,7 @@ export function Feedback({
                             onChange={(
                               e: React.ChangeEvent<HTMLTextAreaElement>
                             ) => setMessage(e.target.value)}
-                            className={`flex min-h-[100px] w-full resize-none rounded-md border ${validationErrors.message ? 'border-destructive' : 'border-input'} bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50`}
+                            className={`flex min-h-[80px] w-full resize-none rounded-md border ${validationErrors.message ? 'border-destructive' : 'border-input'} bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[100px]`}
                           />
                           {validationErrors.message && (
                             <p className="mt-1 text-destructive text-sm">
@@ -199,7 +221,7 @@ export function Feedback({
                           )}
                         </div>
                         <div>
-                          <div className="mb-4 flex items-center gap-2">
+                          <div className="mb-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                             {(['😡', '☹️', '😐', '😊', '😍'] as const).map(
                               (emoji) => (
                                 <Button
@@ -209,19 +231,21 @@ export function Feedback({
                                     sentiment === emoji
                                       ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                                       : 'bg-transparent hover:bg-accent hover:text-accent-foreground'
-                                  } h-8 w-8 p-0`}
+                                  } h-10 w-10 p-0 sm:h-8 sm:w-8`}
                                 >
-                                  {emoji}
+                                  <span className="text-lg sm:text-base">
+                                    {emoji}
+                                  </span>
                                 </Button>
                               )
                             )}
                           </div>
                         </div>
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-end gap-2 pt-2">
                           <Button
                             onClick={() => setStep(2)}
                             disabled={!canProceed}
-                            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                            className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-6 py-2 font-medium text-primary-foreground text-sm ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:h-10 sm:px-4"
                           >
                             Next
                           </Button>
@@ -230,7 +254,7 @@ export function Feedback({
                     )}
                     {step === 2 && (
                       <div className="space-y-4">
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                           {showNameField && (
                             <div className="space-y-2">
                               <Label
@@ -247,7 +271,7 @@ export function Feedback({
                                 onChange={(
                                   e: React.ChangeEvent<HTMLInputElement>
                                 ) => setName(e.target.value)}
-                                className={`flex h-10 w-full rounded-md border ${validationErrors.name ? 'border-destructive' : 'border-input'} bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:font-medium file:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50`}
+                                className={`flex h-11 w-full rounded-md border ${validationErrors.name ? 'border-destructive' : 'border-input'} bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:font-medium file:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10`}
                               />
                               {validationErrors.name && (
                                 <p className="mt-1 text-destructive text-sm">
@@ -271,7 +295,7 @@ export function Feedback({
                               onChange={(
                                 e: React.ChangeEvent<HTMLInputElement>
                               ) => setEmail(e.target.value)}
-                              className={`flex h-10 w-full rounded-md border ${validationErrors.email ? 'border-destructive' : 'border-input'} bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:font-medium file:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50`}
+                              className={`flex h-11 w-full rounded-md border ${validationErrors.email ? 'border-destructive' : 'border-input'} bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:font-medium file:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10`}
                               required
                             />
                             {validationErrors.email && (
@@ -281,18 +305,18 @@ export function Feedback({
                             )}
                           </div>
                         </div>
-                        <div className="flex justify-end gap-2">
+                        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
                           <Button
                             onClick={() => setStep(1)}
                             variant="outline"
-                            className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-4 py-2 font-medium text-sm ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                            className="inline-flex h-11 w-full items-center justify-center rounded-md border border-input bg-background px-4 py-2 font-medium text-sm ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:h-10 sm:w-auto"
                           >
                             Back
                           </Button>
                           <Button
                             onClick={handleSubmit}
                             disabled={isSubmitting}
-                            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:h-10 sm:w-auto"
                           >
                             {isSubmitting ? 'Sending...' : 'Send Feedback'}
                           </Button>
@@ -306,11 +330,11 @@ export function Feedback({
                   <div className="flex flex-col space-y-1.5 text-center sm:text-left">
                     <p className="sr-only">Feedback submission confirmation</p>
                   </div>
-                  <div className="flex flex-col items-center justify-center py-10 pb-14 text-center">
+                  <div className="flex flex-col items-center justify-center py-8 pb-10 text-center sm:py-10 sm:pb-14">
                     <div className="mb-4 rounded-full bg-primary/10 p-3">
                       <Check className="zoom-in h-6 w-6 animate-in text-primary duration-300" />
                     </div>
-                    <h3 className="mb-1 font-medium">
+                    <h3 className="mb-1 font-medium text-base sm:text-lg">
                       Thanks for your feedback!
                     </h3>
                     <p className="text-muted-foreground text-sm">
