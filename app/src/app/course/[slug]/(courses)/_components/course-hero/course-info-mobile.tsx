@@ -25,7 +25,7 @@ export const MobileCourseInfo = ({ course }: MobileCourseInfoProps) => {
       {course.thumbnailUrl && (
         <div className="relative aspect-video w-full overflow-hidden rounded-xl">
           <Image
-            src={course.thumbnailUrl || ''}
+            src={course.thumbnailUrl || 'images/course-placeholder.jpg'}
             alt={course.title}
             fill
             className="object-cover"
