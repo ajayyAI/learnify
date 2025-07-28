@@ -21,7 +21,7 @@ export class AuthService {
     this.auth = betterAuth({
       appName: 'learnify_api',
       basePath: '/api/auth',
-      secret: this.configService.get("BETTER_AUTH_SECRET"),
+      secret: this.configService.get('BETTER_AUTH_SECRET'),
       trustedOrigins: this.getTrustedOrigins(),
       database: prismaAdapter(this.prisma, {
         provider: 'postgresql',
@@ -77,7 +77,6 @@ export class AuthService {
       advanced: {
         cookiePrefix: 'learnify',
         ...this.getCookieConfiguration(),
-        generateId: () => crypto.randomUUID(),
       },
       session: {
         cookieCache: {
