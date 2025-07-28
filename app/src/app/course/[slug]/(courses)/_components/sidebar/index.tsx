@@ -133,7 +133,7 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
       {course.thumbnailUrl && (
         <div className="relative aspect-video w-full overflow-hidden">
           <Image
-            src={course.thumbnailUrl || ''}
+            src={course.thumbnailUrl || 'images/course-placeholder.jpg'}
             alt={course.title}
             width={330}
             height={186}

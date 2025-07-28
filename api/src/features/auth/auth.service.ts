@@ -21,6 +21,7 @@ export class AuthService {
     this.auth = betterAuth({
       appName: 'learnify_api',
       basePath: '/api/auth',
+      secret: this.configService.get("BETTER_AUTH_SECRET"),
       trustedOrigins: this.getTrustedOrigins(),
       database: prismaAdapter(this.prisma, {
         provider: 'postgresql',
@@ -76,16 +77,21 @@ export class AuthService {
       advanced: {
         cookiePrefix: 'learnify',
         ...this.getCookieConfiguration(),
+        generateId: () => crypto.randomUUID(),
       },
       session: {
         cookieCache: {
           enabled: true,
-          maxAge: 5 * 60,
+          maxAge: 5 * 60, // 5 minutes
         },
+        // Add session update callback for real-time updates
+        updateAge: 24 * 60 * 60, // 24 hours
+        expiresIn: 60 * 60 * 24 * 7, // 7 days
       },
       account: {
         accountLinking: {
           enabled: true,
+          trustedProviders: ['google'], // Specify trusted providers
         },
       },
       user: {
@@ -103,6 +109,10 @@ export class AuthService {
             input: false,
           },
         },
+      },
+      rateLimit: {
+        window: 60, // 1 minute
+        max: 100, // 100 requests per minute
       },
     });
   }
@@ -130,7 +140,6 @@ export class AuthService {
           sameSite: 'lax' as const,
           secure: true,
           httpOnly: true,
-          partitioned: true,
         },
       };
     }
@@ -140,6 +149,7 @@ export class AuthService {
         sameSite: 'lax' as const,
         secure: false,
         httpOnly: true,
+        path: '/',
       },
     };
   }
