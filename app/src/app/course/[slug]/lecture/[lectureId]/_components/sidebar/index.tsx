@@ -13,7 +13,7 @@ import { useCourseWatchingCtx } from '@/providers/course-watching-provider';
 import { useLectureUIStore } from '@/store/lecture';
 import type { LessonSummary } from '@/types';
 import { formatDuration, getTotalDuration } from '@/utils';
-import { PanelRightClose, X } from 'lucide-react';
+import { PanelRight, X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { LectureItem } from './lecture-item';
 
@@ -75,7 +75,7 @@ const SidebarHeader = memo(function SidebarHeader({
             onClick={onToggle}
             title="Hide sidebar"
           >
-            <PanelRightClose className="h-4 w-4" />
+            <PanelRight className="h-4 w-4" />
             <span className="sr-only">Hide sidebar</span>
           </Button>
         )}
