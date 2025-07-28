@@ -39,6 +39,11 @@ import { PriceCalculationHelper } from './utils/price-calculation.helper';
     // Utilities and helpers
     PriceCalculationHelper,
   ],
-  exports: [PaymentLifecycleService, WebhookHandlerService, RefundService],
+  exports: [
+    PaymentLifecycleService,
+    WebhookHandlerService,
+    RefundService,
+    PriceCalculationHelper,
+  ],
 })
 export class PaymentModule {}

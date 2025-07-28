@@ -1,142 +1,104 @@
-import { toast } from '@/components/ui/sonner';
 import { apiClient } from '@/lib/api/api-client';
+import type { ApiClientResponse, PaginationMeta } from '@/lib/api/types';
 import type {
-  ApiClientResponse,
-  ApiQueryParams,
-  TransformedPaginatedResponse,
-} from '@/lib/api/types';
-import type { EnrolledCourseWithDetails } from '@/types';
-import { ENROLLMENT_ADMIN_BASE_PATH, ENROLLMENT_BASE_PATH } from './constants';
+  EnrolledCourseWithDetails,
+  EnrollmentQueryParams,
+  EnrollmentRequest,
+  EnrollmentResponse,
+  PaymentStatusResponse,
+  PaymentVerificationRequest,
+  PaymentVerificationResponse,
+} from '@/types';
+import {
+  ENROLLMENT_ADMIN_BASE_PATH,
+  ENROLLMENT_BASE_PATH,
+  PAYMENT_BASE_PATH,
+} from './constants';
 
 /**
- * Type aliases for immutability, consistent with other services
+ * Enroll in a course - handles both free and paid courses
+ * @param courseId - Course ID to enroll in
+ * @param enrollmentData - Optional enrollment data
+ * @returns Enrollment response (free or paid)
  */
-type ReadonlyEnrolledCourseWithDetails = Readonly<EnrolledCourseWithDetails>;
+export const enrollInCourse = async (
+  courseId: string,
+  enrollmentData: EnrollmentRequest = {}
+): Promise<ApiClientResponse<EnrollmentResponse>> => {
+  return await apiClient<EnrollmentResponse>(
+    `${ENROLLMENT_BASE_PATH}/${courseId}/enroll`,
+    {
+      method: 'POST',
+      body: enrollmentData,
+    }
+  );
+};
 
 /**
- * Query parameters for enrollment requests
- * Simplified to include only essential parameters
+ * Verify a payment after Razorpay callback (for paid courses)
+ * @param verificationData - Payment verification data from Razorpay
+ * @returns Verified payment details
  */
-export interface EnrollmentQueryParams extends ApiQueryParams {
-  skip?: number;
-  take?: number;
-  orderByField?:
-    | 'enrolledAt'
-    | 'lastAccessedAt'
-    | 'progressPercentage'
-    | 'updatedAt';
-  orderByDirection?: 'asc' | 'desc';
-  status?: string;
-}
+export const verifyPayment = async (
+  verificationData: PaymentVerificationRequest
+): Promise<ApiClientResponse<PaymentVerificationResponse>> => {
+  return await apiClient<PaymentVerificationResponse>(
+    `${PAYMENT_BASE_PATH}/verify`,
+    {
+      method: 'POST',
+      body: verificationData,
+    }
+  );
+};
 
 /**
- * Get enrollments for the current authenticated user with course details
- * Uses the optimized API endpoint that leverages server-side authentication
- *
- * @param params - Query parameters including pagination and filters
- * @param headers - Optional headers for SSR cookie forwarding
- * @returns Paginated list of enrollments with course details
+ * Get payment status for polling (for paid courses)
+ * @param paymentId - Payment ID
+ * @returns Payment status with enrollment information
+ */
+export const getPaymentStatus = async (
+  paymentId: string
+): Promise<ApiClientResponse<PaymentStatusResponse>> => {
+  return await apiClient<PaymentStatusResponse>(
+    `${PAYMENT_BASE_PATH}/${paymentId}/status`
+  );
+};
+
+/**
+ * Get current user's enrollments with course details
+ * @param params - Query parameters for filtering and pagination
+ * @param options - Request options (e.g., cookie for SSR)
+ * @returns User's enrollments with course details
  */
 export const getMyEnrollments = async (
   params?: EnrollmentQueryParams,
-  headers?: HeadersInit
+  options?: { cookie?: string }
 ): Promise<
-  ApiClientResponse<
-    TransformedPaginatedResponse<ReadonlyEnrolledCourseWithDetails>
-  >
+  ApiClientResponse<{
+    items: EnrolledCourseWithDetails[];
+    pagination: PaginationMeta;
+  }>
 > => {
-  try {
-    const response = await apiClient<{
-      items: ReadonlyEnrolledCourseWithDetails[];
-      meta: {
-        pagination: TransformedPaginatedResponse<ReadonlyEnrolledCourseWithDetails>['pagination'];
-      };
-    }>(`${ENROLLMENT_BASE_PATH}/my-enrollments`, {
-      params,
-      headers,
-    });
-
-    if (!response.success || !response.data) {
-      return {
-        data: null,
-        error: response.error,
-        status: response.status,
-        success: false,
-      };
-    }
-
-    return {
-      data: {
-        items: response.data.items,
-        pagination: response.data.meta?.pagination,
-      },
-      error: null,
-      status: response.status,
-      success: true,
-    };
-  } catch (error) {
-    toast.error('Failed to fetch your enrollments');
-
-    return {
-      data: null,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Failed to fetch your enrollments',
-      status: 500,
-      success: false,
-    };
-  }
+  return await apiClient(`${ENROLLMENT_BASE_PATH}/my-enrollments`, {
+    params,
+    headers: options?.cookie ? { cookie: options.cookie } : undefined,
+  });
 };
 
+/**
+ * Get all enrollments (admin only)
+ * @param params - Query parameters for filtering and pagination
+ * @returns All enrollments with course details
+ */
 export const getAllEnrollments = async (
-  params?: EnrollmentQueryParams,
-  headers?: HeadersInit
+  params?: EnrollmentQueryParams
 ): Promise<
-  ApiClientResponse<
-    TransformedPaginatedResponse<ReadonlyEnrolledCourseWithDetails>
-  >
+  ApiClientResponse<{
+    items: EnrolledCourseWithDetails[];
+    pagination: PaginationMeta;
+  }>
 > => {
-  try {
-    const response = await apiClient<{
-      items: ReadonlyEnrolledCourseWithDetails[];
-      meta: {
-        pagination: TransformedPaginatedResponse<ReadonlyEnrolledCourseWithDetails>['pagination'];
-      };
-    }>(`${ENROLLMENT_ADMIN_BASE_PATH}`, {
-      params,
-      headers,
-    });
-
-    if (!response.success || !response.data) {
-      return {
-        data: null,
-        error: response.error,
-        status: response.status,
-        success: false,
-      };
-    }
-
-    return {
-      data: {
-        items: response.data.items,
-        pagination: response.data.meta?.pagination,
-      },
-      error: null,
-      status: response.status,
-      success: true,
-    };
-  } catch (error) {
-    toast.error('Failed to fetch your enrollments');
-
-    return {
-      data: null,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Failed to fetch your enrollments',
-      status: 500,
-      success: false,
-    };
-  }
+  return await apiClient(`${ENROLLMENT_ADMIN_BASE_PATH}`, {
+    params,
+  });
 };
