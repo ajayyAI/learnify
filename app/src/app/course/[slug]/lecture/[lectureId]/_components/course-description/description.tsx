@@ -1,6 +1,6 @@
 'use client';
 
-import { HtmlParser } from '@/components/global/html-parser';
+import { cn } from '@/lib/utils';
 import type { CourseDetails } from '@/types';
 import { memo, useMemo } from 'react';
 
@@ -20,9 +20,16 @@ export const Description = memo(function Description({
   return (
     <div>
       {hasDescription ? (
-        <HtmlParser
-          className="text-muted-foreground text-sm"
-          html={course.description || ''}
+        <div
+          className={cn(
+            'text-muted-foreground text-sm',
+            'flex flex-col gap-y-3',
+            '[&_blockquote]:italic',
+            '[&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm',
+            '[&_iframe]:aspect-video'
+          )}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML content is from trusted CMS source
+          dangerouslySetInnerHTML={{ __html: course.description || '' }}
         />
       ) : (
         <p className="text-muted-foreground text-sm italic">

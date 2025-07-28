@@ -5,9 +5,6 @@ import {
   intervalToDuration,
 } from 'date-fns';
 
-const HOURS_REGEX = /hours?/;
-const MINUTES_REGEX = /minutes?/;
-
 // Duration parsing regex patterns (moved to top level for performance)
 const HOURS_PATTERN = /(\d+)h/;
 const MINUTES_PATTERN = /(\d+)m/;
@@ -55,7 +52,11 @@ export const formatDuration = (seconds: number): string => {
 
   if (!formatted.trim()) return '1m';
 
-  return formatted.replace(HOURS_REGEX, 'h').replace(MINUTES_REGEX, 'm');
+  return formatted
+    .replace(/(\d+)\s+hours?/g, '$1h')
+    .replace(/(\d+)\s+minutes?/g, '$1m')
+    .replace(/\s+/g, ' ')
+    .trim();
 };
 
 /**

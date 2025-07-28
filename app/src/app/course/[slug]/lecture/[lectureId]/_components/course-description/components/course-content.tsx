@@ -29,59 +29,64 @@ export const CourseContent = memo(function CourseContent({
   }, [courseDetails.slug]);
 
   return (
-    <ReadMore
-      id="course-description-read-more"
-      collapsedHeight={750}
-      fadeHeight={80}
-      moreLabel="Show more"
-      lessLabel="Show less"
-      className="space-y-6"
-      buttonClassName="text-purple-500 hover:text-purple-700"
-    >
-      <CourseHeader course={courseDetails} />
-      <Separator className="my-4" />
+    <div className="space-y-6">
+      <ReadMore
+        id="course-description-read-more"
+        collapsedHeight={750}
+        moreLabel="Show more"
+        lessLabel="Show less"
+        buttonClassName="text-purple-500 hover:text-purple-700"
+      >
+        <div className="space-y-6">
+          <CourseHeader course={courseDetails} />
 
-      <section className="space-y-4">
-        <h3 className="font-semibold text-lg">About This Course</h3>
-        <Card className="p-6">
-          <Description course={courseDetails} />
-        </Card>
-      </section>
+          <Separator className="my-6" />
 
-      <section className="space-y-4">
-        <h3 className="font-semibold text-lg">Course Details</h3>
-        <Card className="p-6">
-          <ByTheNumbers course={courseDetails} />
-          {courseDetails.category && (
+          <section className="space-y-4">
+            <h3 className="font-semibold text-lg">About This Course</h3>
+            <Card className="p-6">
+              <Description course={courseDetails} />
+            </Card>
+          </section>
+
+          <section className="space-y-4">
+            <h3 className="font-semibold text-lg">Course Details</h3>
+            <Card className="p-6">
+              <ByTheNumbers course={courseDetails} />
+              {courseDetails.category && (
+                <div className="mt-6">
+                  <h4 className="mb-2 font-medium text-sm">Category</h4>
+                  <div className="inline-flex items-center rounded-full border border-purple-800 bg-purple-100 px-3 py-1 font-medium text-purple-800/20 text-xs dark:bg-purple-950/30 dark:text-purple-300">
+                    {courseDetails.category.name}
+                  </div>
+                </div>
+              )}
+            </Card>
+          </section>
+
+          <section className="space-y-4">
+            <h3 className="font-semibold text-lg">
+              {courseDetails.instructors?.length > 1
+                ? 'Instructors'
+                : 'Instructor'}
+            </h3>
+            <CourseInstructors course={courseDetails} />
+          </section>
+
+          {courseDetails.promoVideo && (
             <div className="mt-6">
-              <h4 className="mb-2 font-medium text-sm">Category</h4>
-              <div className="inline-flex items-center rounded-full border border-purple-800 bg-purple-100 px-3 py-1 font-medium text-purple-800/20 text-xs dark:bg-purple-950/30 dark:text-purple-300">
-                {courseDetails.category.name}
-              </div>
+              <Button
+                variant="outline"
+                className="flex items-center gap-2"
+                onClick={handleViewLandingPage}
+              >
+                View Course Landing Page
+                <ArrowUpRight className="h-4 w-4" />
+              </Button>
             </div>
           )}
-        </Card>
-      </section>
-
-      <section className="space-y-4">
-        <h3 className="font-semibold text-lg">
-          {courseDetails.instructors?.length > 1 ? 'Instructors' : 'Instructor'}
-        </h3>
-        <CourseInstructors course={courseDetails} />
-      </section>
-
-      {courseDetails.promoVideo && (
-        <div className="mt-6">
-          <Button
-            variant="outline"
-            className="flex items-center gap-2"
-            onClick={handleViewLandingPage}
-          >
-            View Course Landing Page
-            <ArrowUpRight className="h-4 w-4" />
-          </Button>
         </div>
-      )}
-    </ReadMore>
+      </ReadMore>
+    </div>
   );
 });

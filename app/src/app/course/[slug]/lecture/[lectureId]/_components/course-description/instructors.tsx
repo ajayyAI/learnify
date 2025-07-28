@@ -1,6 +1,6 @@
-import { HtmlParser } from '@/components/global/html-parser';
 import { UserAvatar } from '@/components/global/user-widget/user';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import type { CourseDetails } from '@/types';
 import { memo, useMemo } from 'react';
 
@@ -67,9 +67,19 @@ export const CourseInstructors = memo(function CourseInstructors({
 
                 {hasBio && (
                   <div className="mt-3">
-                    <div className="text-muted-foreground text-sm">
-                      <HtmlParser html={instructor.instructor.bio || ''} />
-                    </div>
+                    <div
+                      className={cn(
+                        'text-muted-foreground text-sm',
+                        'flex flex-col gap-y-2',
+                        '[&_blockquote]:italic',
+                        '[&_h1]:text-base [&_h2]:text-sm [&_h3]:text-xs',
+                        '[&_iframe]:aspect-video'
+                      )}
+                      // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML content is from trusted CMS source
+                      dangerouslySetInnerHTML={{
+                        __html: instructor.instructor.bio || '',
+                      }}
+                    />
                   </div>
                 )}
               </div>
