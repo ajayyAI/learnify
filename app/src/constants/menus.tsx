@@ -1,6 +1,7 @@
 import {
   About,
   BriefCaseDuoToneBlack,
+  CheckBadge,
   Courses,
   Dashboard,
   Profile,
@@ -68,6 +69,12 @@ export const USER_WIDGET_MENU: MenuProps[] = [
   },
   {
     id: 2,
+    label: 'Certificates',
+    icon: <CheckBadge />,
+    path: '/certificates',
+  },
+  {
+    id: 3,
     label: 'Account',
     icon: <Profile />,
     path: '/account',
