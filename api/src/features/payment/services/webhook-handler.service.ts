@@ -1,4 +1,4 @@
-import { WebhookEventService } from '@/features/webhook/services/webhook-event.service';
+import { WebhookEventService } from '@/features/webhook-event/webhook-event.service';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   BadRequestException,
@@ -222,6 +222,9 @@ export class WebhookHandlerService {
         break;
       case RazorpayWebhookEvent.PAYMENT_FAILED:
         await this.handlePaymentFailure(payload, eventId);
+        break;
+      case RazorpayWebhookEvent.REFUND_CREATED:
+        await this.handleRefundCreated(payload, eventId);
         break;
       case RazorpayWebhookEvent.REFUND_PROCESSED:
         await this.handleRefundProcessed(payload, eventId);
@@ -484,6 +487,72 @@ export class WebhookHandlerService {
     } catch (error) {
       this.logger.error(
         `Failed to process refund failed webhook: ${
+          error instanceof Error ? error.message : 'Unknown error'
+        }`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Handle refund created webhooks
+   * @param payload Webhook payload
+   * @param eventId Webhook event ID
+   */
+  private async handleRefundCreated(
+    payload: Record<string, unknown>,
+    eventId: string,
+  ): Promise<void> {
+    // Razorpay webhooks have a nested structure with refund and payment in the payload
+    const payloadData = payload.payload as Record<string, unknown> | undefined;
+    if (!payloadData) {
+      this.logger.warn('Refund created webhook with missing payload data');
+      throw new BadRequestException('Missing payload data in webhook');
+    }
+
+    const refundData = payloadData.refund;
+    const paymentData = payloadData.payment;
+
+    if (
+      !(refundData && paymentData) ||
+      typeof refundData !== 'object' ||
+      typeof paymentData !== 'object'
+    ) {
+      throw new BadRequestException('Invalid refund or payment data structure');
+    }
+
+    try {
+      const refund = refundData as RefundEntity;
+      const payment = paymentData as PaymentEntity;
+
+      if (
+        !(refund.entity && payment.entity) ||
+        typeof refund.entity !== 'object' ||
+        typeof payment.entity !== 'object'
+      ) {
+        throw new BadRequestException(
+          'Invalid refund or payment entity structure',
+        );
+      }
+
+      const paymentId = payment.entity.id;
+      const refundId = refund.entity.id;
+
+      // Process the refund created event
+      await this.refundService.processRefundCreated(
+        paymentId,
+        refundId,
+        eventId,
+        refund.entity,
+      );
+
+      this.logger.log(
+        `Successfully processed refund created webhook for payment ${paymentId}, refund ${refundId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to process refund created webhook: ${
           error instanceof Error ? error.message : 'Unknown error'
         }`,
         error instanceof Error ? error.stack : undefined,

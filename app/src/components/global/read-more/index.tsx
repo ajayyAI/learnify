@@ -3,98 +3,66 @@
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-
-const useIsomorphicLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 interface ReadMoreProps {
   id: string;
   children: ReactNode;
   collapsedHeight?: number;
-  fadeHeight?: number;
   moreLabel?: string;
   lessLabel?: string;
   className?: string;
   buttonClassName?: string;
 }
 
-const useOverflow = (
-  ref: RefObject<HTMLElement | null>,
-  maxHeight: number
-): boolean => {
-  const [overflow, setOverflow] = useState(false);
-
-  useIsomorphicLayoutEffect(() => {
-    if (!ref.current) {
-      setOverflow(false);
-      return;
-    }
-    const el = ref.current;
-    const check = () => setOverflow(el.scrollHeight > maxHeight);
-    check();
-    const obs = new ResizeObserver(check);
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [ref, maxHeight]);
-
-  return overflow;
-};
-
+/**
+ * ReadMore component that starts collapsed by default
+ * Uses CSS-only approach to avoid layout shifts and improve performance
+ * Only shows button if content actually overflows
+ */
 export const ReadMore = ({
   id,
   children,
-  collapsedHeight = 100,
-  fadeHeight = 40,
+  collapsedHeight = 300,
   moreLabel = 'Show more',
   lessLabel = 'Show less',
   className,
   buttonClassName,
 }: ReadMoreProps) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
-  const canOverflow = useOverflow(containerRef, collapsedHeight);
+  const [showButton, setShowButton] = useState(true); // Start with true to avoid flash
+  const contentRef = useRef<HTMLDivElement>(null);
 
-  const toggle = useCallback(() => setIsExpanded((prev) => !prev), []);
+  // Check if content overflows after first render
+  useEffect(() => {
+    if (contentRef.current) {
+      const isOverflowing = contentRef.current.scrollHeight > collapsedHeight;
+      setShowButton(isOverflowing);
+    }
+  }, [collapsedHeight]);
 
-  const style = useMemo<CSSProperties>(
-    () => ({
-      maxHeight: !isExpanded && canOverflow ? collapsedHeight : undefined,
-      WebkitMaskImage:
-        !isExpanded && canOverflow
-          ? `linear-gradient(to bottom, black, black calc(100% - ${fadeHeight}px), transparent)`
-          : undefined,
-      maskImage:
-        !isExpanded && canOverflow
-          ? `linear-gradient(to bottom, black, black calc(100% - ${fadeHeight}px), transparent)`
-          : undefined,
-    }),
-    [isExpanded, canOverflow, collapsedHeight, fadeHeight]
-  );
+  const toggle = () => setIsExpanded(!isExpanded);
 
   return (
     <div id={id} className={className}>
       <div
-        ref={containerRef}
-        style={style}
+        ref={contentRef}
         className={cn(
           'relative overflow-hidden transition-all duration-300 ease-in-out',
-          className
+          !isExpanded &&
+            showButton &&
+            'after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-0 after:h-12 after:bg-gradient-to-t after:from-background after:to-transparent'
         )}
+        style={{
+          maxHeight:
+            isExpanded || !showButton ? 'none' : `${collapsedHeight}px`,
+        }}
       >
         {children}
       </div>
-      {canOverflow && (
+
+      {/* Only show button if content overflows */}
+      {showButton && (
         <Button
           variant="link"
           className={cn(

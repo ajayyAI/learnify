@@ -1,6 +1,6 @@
 import { AppConfigService } from '@/core/config/config.service';
+import { getThumbnailUrl } from '@/core/utils/assets/asset-url.utils';
 import { ERROR_MESSAGES } from '@/features/assets/constants';
-import { getThumbnailUrl } from '@/infrastructure/assets/asset-url.utils';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ContentType, PublishStatus } from '@prisma/client';

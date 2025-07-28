@@ -22,7 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { Payment, PaymentProvider, UserRole } from '@prisma/client';
 import { WEBHOOK_HEADERS } from './constants';
-import { CreatePaymentDto, VerifyPaymentDto } from './dto';
+import { VerifyPaymentDto } from './dto';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { PaymentMetadata } from './interfaces';
 import { PaymentLifecycleService } from './services/payment-lifecycle.service';
@@ -42,38 +42,6 @@ export class PaymentController {
     private readonly webhookHandlerService: WebhookHandlerService,
     private readonly refundService: RefundService,
   ) {}
-
-  /**
-   * Initiate a new payment for a course
-   */
-  @Post()
-  @Roles(
-    UserRole.STUDENT,
-    UserRole.ADMIN,
-    UserRole.INSTRUCTOR,
-    UserRole.SUPPORT,
-  )
-  @ApiOperation({ summary: 'Initiate a new payment for a course' })
-  @ApiBody({ type: CreatePaymentDto })
-  @ApiResponse({
-    status: 201,
-    description: 'Payment initiated successfully',
-  })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  @ApiResponse({ status: 404, description: 'Course not found' })
-  @ApiResponse({
-    status: 409,
-    description: 'User already enrolled with completed payment',
-  })
-  async initiatePayment(
-    @Body() createPaymentData: CreatePaymentDto,
-    @CurrentUser() user: { id: string; role: UserRole },
-  ) {
-    return await this.paymentLifecycleService.initiatePayment(
-      user.id,
-      createPaymentData,
-    );
-  }
 
   /**
    * Verify a payment after client-side callback
@@ -214,7 +182,7 @@ export class PaymentController {
   /**
    * Get payment by provider order ID
    */
-  @Get('by-order/:orderId')
+  @Get('admin/by-order/:orderId')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get payment by provider order ID (admin only)' })
   @ApiParam({ name: 'orderId', description: 'Provider order ID' })
@@ -232,7 +200,7 @@ export class PaymentController {
   /**
    * Get payment by provider payment ID
    */
-  @Get('by-payment/:paymentId')
+  @Get('admin/by-payment/:paymentId')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Get payment by provider payment ID (admin only)' })
   @ApiParam({ name: 'paymentId', description: 'Provider payment ID' })
@@ -255,7 +223,7 @@ export class PaymentController {
    * @param createRefundDto Refund details
    * @returns Refund details
    */
-  @Post('/:paymentId/refund')
+  @Post('admin/refund/:paymentId')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Initiate a refund for a payment' })
   @ApiParam({ name: 'paymentId', description: 'Payment ID' })

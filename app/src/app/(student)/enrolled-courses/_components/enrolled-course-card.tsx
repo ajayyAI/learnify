@@ -33,7 +33,7 @@ export const EnrolledCourseCard = ({ enrollment }: EnrolledCourseCardProps) => {
     course;
 
   // Format total duration for display
-  const duration = formatDuration(durationSeconds || 0);
+  const duration = formatDuration(durationSeconds ?? 0);
 
   // Determine the URL for continuing the course
   const continueUrl = lastLessonId

@@ -58,6 +58,7 @@ enum EnrollmentStatus {
   ACTIVE
   COMPLETED
   EXPIRED
+  REFUND_INITIATED
   REFUNDED
   CANCELED
   PENDING
@@ -74,8 +75,10 @@ enum PaymentStatus {
   PENDING
   COMPLETED
   FAILED
+  REFUND_INITIATED
   REFUNDED
   PARTIALLY_REFUNDED
+  REFUND_FAILED
   DISPUTED
   CANCELLED
 }
@@ -209,7 +212,7 @@ model Asset {
   objectKey       String           @db.Text
   fileName        String           @db.VarChar(255)
   mimeType        String           @db.VarChar(100)
-  fileSizeBytes   Int
+  fileSizeBytes   BigInt
   muxAssetId      String?          @db.VarChar(255)
   muxPlaybackId   String?          @db.VarChar(255)
   duration        Int?
@@ -241,7 +244,7 @@ model LessonResource {
   resourceType ResourceType @default(INTERNAL)
   title        String       @db.VarChar(100)
   lesson       Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  asset        Asset?       @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  asset        Asset?       @relation(fields: [assetId], references: [id], onDelete: SetNull)
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -314,6 +317,7 @@ model Course {
   @@index([slug])
   @@index([thumbnailId])
   @@index([promoVideoId])
+  @@index([categoryId, status])
   @@map("course")
 }
 
@@ -341,6 +345,7 @@ model CourseInstructor {
   invitedById  String
   invitedAt    DateTime         @default(now())
   acceptedAt   DateTime?
+  updatedAt    DateTime         @updatedAt
 
   course     Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   instructor User   @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Cascade)
@@ -394,6 +399,7 @@ model Lesson {
   @@index([displayOrder])
   @@index([status])
   @@index([isFreePreview])
+  @@index([chapterId, displayOrder])
   @@map("lesson")
 }
 
@@ -418,6 +424,7 @@ model Enrollment {
   @@unique([userId, courseId])
   @@index([courseId])
   @@index([status])
+  @@index([userId, status])
   @@map("enrollment")
 }
 
@@ -504,6 +511,7 @@ model Notification {
   @@index([userId])
   @@index([createdAt])
   @@index([isRead])
+  @@index([userId, isRead])
   @@map("notification")
 }
 
@@ -560,6 +568,9 @@ model WebhookEvent {
 
   @@index([event])
   @@index([status])
+  @@index([status, attempts, lastAttemptAt])
+  @@index([receivedAt])
+  @@index([createdAt])
   @@map("webhook_event")
 }
 

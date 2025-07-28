@@ -1,4 +1,4 @@
-import type { VideoPlaybackData } from '@/services';
+import type { VideoPlaybackData } from './asset';
 import type { Resource } from './resource';
 import type { CourseAccessStatus } from './watching';
 
@@ -32,6 +32,12 @@ export enum InstructorStatus {
   ACCEPTED = 'ACCEPTED',
   DECLINED = 'DECLINED',
   REMOVED = 'REMOVED',
+}
+
+export enum InstructorRole {
+  LEAD = 'LEAD',
+  CO_INSTRUCTOR = 'CO_INSTRUCTOR',
+  TEACHING_ASSISTANT = 'TEACHING_ASSISTANT',
 }
 
 export enum PublishStatus {
@@ -98,6 +104,7 @@ export type Course = {
   instructors: Array<{
     instructorId: string;
     status: InstructorStatus;
+    role: InstructorRole;
     acceptedAt?: string | null;
     isFeatured?: boolean;
     displayOrder?: number;
@@ -180,7 +187,7 @@ export interface CourseChapterWithLessons {
     title: string;
     description: string | null;
     displayOrder: number;
-    durationSeconds: number | null;
+    durationSeconds: number;
     isFreePreview: boolean;
     contentType: ContentType;
     isCompleted?: boolean;
@@ -245,10 +252,11 @@ export interface TransformedCourse
     id: string;
     objectKey: string;
   } | null;
-  chapterCount?: number;
-  videoLessonCount?: number;
-  documentLessonCount?: number;
-  totalVideoSeconds?: number;
+  chapterCount: number;
+  totalLessonCount: number;
+  videoLessonCount: number;
+  documentLessonCount: number;
+  totalDurationSeconds: number;
   chapters?: CourseChapterWithLessons[];
   accessStatus?: CourseAccessStatus;
 }

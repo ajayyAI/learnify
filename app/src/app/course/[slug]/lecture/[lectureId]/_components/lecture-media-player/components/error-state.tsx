@@ -24,7 +24,7 @@ export const ErrorState = memo(function ErrorState({
 
   return (
     <div className="flex h-full w-full items-center justify-center bg-background p-4">
-      <div className="flex aspect-video w-full max-w-6xl flex-col items-center justify-center rounded-xl bg-black/80">
+      <div className="flex aspect-video w-full max-w-6xl flex-col items-center justify-center rounded-xl border border-white/20 bg-black/80">
         <div className="flex flex-col items-center gap-2 text-center">
           <AlertCircle aria-hidden="true" className="h-10 w-10 text-red-500" />
           <p className="text-lg text-white">{errorMessage}</p>

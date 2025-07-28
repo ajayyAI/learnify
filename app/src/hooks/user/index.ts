@@ -4,13 +4,15 @@ import { ProfileEditSchema } from '@/components/forms/profile/schema';
 import { toast } from '@/components/ui/sonner';
 import { PROFILE_KEYS } from '@/constants/queries';
 import {
-  type CourseAssetUploadRequest,
-  type CourseAssetUploadResponse,
   createProfileAvatar,
   getProfileDetails,
   updateProfileDetails,
 } from '@/services';
 import type { ProfileDetails } from '@/services';
+import type {
+  CourseAssetUploadRequest,
+  CourseAssetUploadResponse,
+} from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';

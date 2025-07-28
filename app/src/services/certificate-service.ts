@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/api-client';
 import type { ApiClientResponse } from '@/lib/api/types';
+import { CERTIFICATE_BASE_PATH } from './constants';
 
 export interface Certificate {
   id: string;
@@ -23,8 +24,6 @@ export interface Certificate {
 
 // Type alias for immutability
 type ReadonlyCertificate = Readonly<Certificate>;
-
-const CERTIFICATE_BASE_PATH = '/api/v1/certificates';
 
 /**
  * Get all certificates for the authenticated user

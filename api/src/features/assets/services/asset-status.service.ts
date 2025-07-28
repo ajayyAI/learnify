@@ -1,10 +1,8 @@
 import { AppConfigService } from '@/core/config/config.service';
-import { S3Service } from '@/features/s3/s3.service';
-import { generateAssetUrl } from '@/infrastructure/assets/asset-url.utils';
+import { generateAssetUrl } from '@/core/utils/assets/asset-url.utils';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -15,6 +13,7 @@ import {
   AssetStatus,
   AssetType,
   Prisma,
+  PublishStatus,
   ResourceType,
 } from '@prisma/client';
 import {
@@ -30,28 +29,33 @@ export interface AssetMetadata {
   statusUpdatedAt?: string;
   error?: string;
   errorTimestamp?: string;
-  pathUUID?: string;
   [key: string]: unknown;
 }
 
 interface AssetForRelationUpdate
   extends Pick<
     Asset,
-    'id' | 'status' | 'type' | 'objectKey' | 'muxPlaybackId'
+    'id' | 'status' | 'type' | 'objectKey' | 'muxPlaybackId' | 'duration'
   > {
   metadata: Prisma.JsonValue;
 }
 
+/**
+ * Simplified Asset Status Service
+ * Handles status updates and relation management triggered by webhooks
+ */
 @Injectable()
 export class AssetStatusService {
   private readonly logger: Logger = new Logger(AssetStatusService.name);
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly s3Service: S3Service,
     private readonly configService: AppConfigService,
   ) {}
 
+  /**
+   * Update asset status with proper validation
+   */
   public async updateStatus(
     assetId: string,
     newStatus: AssetStatus,
@@ -142,6 +146,9 @@ export class AssetStatusService {
     }
   }
 
+  /**
+   * Check if status transition is valid
+   */
   public isValidTransition(
     currentStatus: AssetStatus,
     newStatus: AssetStatus,
@@ -150,6 +157,9 @@ export class AssetStatusService {
     return allowedTransitions.includes(newStatus);
   }
 
+  /**
+   * Update entity relations after asset becomes ready
+   */
   public async updateRelations(
     assetId: string,
     tx?: Prisma.TransactionClient,
@@ -169,6 +179,7 @@ export class AssetStatusService {
           metadata: true,
           objectKey: true,
           muxPlaybackId: true,
+          duration: true,
         },
       });
 
@@ -198,8 +209,6 @@ export class AssetStatusService {
           await this.updateImageRelations(asset, metadata, client);
           break;
         case AssetType.DOCUMENT:
-          await this.updateResourceRelations(asset, metadata, client);
-          break;
         case AssetType.AUDIO:
         case AssetType.OTHER:
           await this.updateResourceRelations(asset, metadata, client);
@@ -222,6 +231,10 @@ export class AssetStatusService {
     }
   }
 
+  /**
+   * Handle video asset relations (lessons and course promos)
+   */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
   private async updateVideoRelations(
     asset: AssetForRelationUpdate,
     metadata: AssetMetadata,
@@ -229,13 +242,48 @@ export class AssetStatusService {
   ): Promise<void> {
     if (metadata.lessonId) {
       try {
-        await client.lesson.update({
-          where: { id: metadata.lessonId },
-          data: { mediaAssetId: asset.id },
+        // Only assign as mediaAssetId if this is a lesson video asset (not a resource)
+        // Check if this asset is already linked as a lesson resource
+        const existingResource = await client.lessonResource.findFirst({
+          where: { assetId: asset.id },
         });
-        this.logger.log(
-          `Linked video asset ${asset.id} as media content for lesson ${metadata.lessonId}`,
-        );
+
+        // If it's not a resource asset, then it's a lesson media asset
+        if (existingResource) {
+          this.logger.log(
+            `Asset ${asset.id} is a lesson resource, not assigning as media content`,
+          );
+        } else {
+          const updateData: { mediaAssetId: string; durationSeconds?: number } =
+            {
+              mediaAssetId: asset.id,
+            };
+
+          // Update lesson duration if asset has duration information
+          if (asset.duration && asset.duration > 0) {
+            updateData.durationSeconds = asset.duration;
+            this.logger.log(
+              `Updating lesson ${metadata.lessonId} duration to ${asset.duration} seconds`,
+            );
+          }
+
+          await client.lesson.update({
+            where: { id: metadata.lessonId },
+            data: updateData,
+          });
+
+          // Update course statistics if lesson duration changed
+          if (asset.duration && asset.duration > 0) {
+            await this.updateCourseStatisticsFromLesson(
+              metadata.lessonId,
+              client,
+            );
+          }
+
+          this.logger.log(
+            `Linked video asset ${asset.id} as media content for lesson ${metadata.lessonId}${asset.duration ? ` with duration ${asset.duration}s` : ''}`,
+          );
+        }
       } catch (error) {
         this.logger.error(
           `Failed to link video asset ${asset.id} to lesson ${metadata.lessonId}: ${error.message}`,
@@ -245,13 +293,21 @@ export class AssetStatusService {
 
     if (metadata.courseId) {
       try {
-        await client.course.update({
+        // Use updateMany so the query does not throw if the course does not exist.
+        const result = await client.course.updateMany({
           where: { id: metadata.courseId },
           data: { promoVideoId: asset.id },
         });
-        this.logger.log(
-          `Linked video asset ${asset.id} as promo video for course ${metadata.courseId}`,
-        );
+
+        if (result.count === 0) {
+          this.logger.warn(
+            `Course ${metadata.courseId} not found while linking promo video asset ${asset.id}. Skipping without throwing.`,
+          );
+        } else {
+          this.logger.log(
+            `Linked video asset ${asset.id} as promo video for course ${metadata.courseId}`,
+          );
+        }
       } catch (error) {
         this.logger.error(
           `Failed to link promo video asset ${asset.id} to course ${metadata.courseId}: ${error.message}`,
@@ -260,6 +316,9 @@ export class AssetStatusService {
     }
   }
 
+  /**
+   * Handle image asset relations (avatars and course thumbnails)
+   */
   private async updateImageRelations(
     asset: AssetForRelationUpdate,
     metadata: AssetMetadata,
@@ -268,13 +327,20 @@ export class AssetStatusService {
     if (metadata.userId) {
       try {
         const url = generateAssetUrl(asset, this.configService);
-        await client.user.update({
+        const result = await client.user.updateMany({
           where: { id: metadata.userId },
           data: { image: url },
         });
-        this.logger.log(
-          `Linked image asset ${asset.id} as avatar for user ${metadata.userId} using key ${asset.objectKey}`,
-        );
+
+        if (result.count === 0) {
+          this.logger.warn(
+            `User ${metadata.userId} not found while linking avatar asset ${asset.id}. Skipping without throwing.`,
+          );
+        } else {
+          this.logger.log(
+            `Linked image asset ${asset.id} as avatar for user ${metadata.userId}`,
+          );
+        }
       } catch (error) {
         this.logger.error(
           `Failed to link avatar asset ${asset.id} to user ${metadata.userId}: ${error.message}`,
@@ -284,13 +350,20 @@ export class AssetStatusService {
 
     if (metadata.courseId) {
       try {
-        await client.course.update({
+        const result = await client.course.updateMany({
           where: { id: metadata.courseId },
           data: { thumbnailId: asset.id },
         });
-        this.logger.log(
-          `Linked image asset ${asset.id} as thumbnail for course ${metadata.courseId}`,
-        );
+
+        if (result.count === 0) {
+          this.logger.warn(
+            `Course ${metadata.courseId} not found while linking thumbnail asset ${asset.id}. Skipping without throwing.`,
+          );
+        } else {
+          this.logger.log(
+            `Linked image asset ${asset.id} as thumbnail for course ${metadata.courseId}`,
+          );
+        }
       } catch (error) {
         this.logger.error(
           `Failed to link thumbnail asset ${asset.id} to course ${metadata.courseId}: ${error.message}`,
@@ -299,6 +372,9 @@ export class AssetStatusService {
     }
   }
 
+  /**
+   * Handle resource asset relations (lesson resources)
+   */
   private async updateResourceRelations(
     asset: AssetForRelationUpdate,
     metadata: AssetMetadata,
@@ -336,114 +412,9 @@ export class AssetStatusService {
     }
   }
 
-  public async confirmAssetUpload(
-    assetId: string,
-    verifyOwnership?: (asset: Partial<Asset>) => Promise<void>,
-  ): Promise<void> {
-    const operationDescription = `Confirm upload for asset ${assetId}`;
-    this.logger.log(`Starting: ${operationDescription}`);
-
-    await this.prisma.$transaction(
-      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-      async (tx) => {
-        const asset = await tx.asset.findUnique({
-          where: { id: assetId },
-          select: {
-            id: true,
-            status: true,
-            type: true,
-            objectKey: true,
-            bucketName: true,
-            mimeType: true,
-            fileSizeBytes: true,
-            metadata: true,
-            visibility: true,
-          },
-        });
-
-        if (!asset) {
-          throw new NotFoundException(
-            ERROR_MESSAGES.ASSET_NOT_FOUND.replace('%s', assetId),
-          );
-        }
-
-        if (asset.status !== AssetStatus.PENDING) {
-          if (asset.status === AssetStatus.READY) {
-            this.logger.warn(
-              `Attempted to confirm asset ${assetId} which is already READY.`,
-            );
-            throw new BadRequestException(
-              `Asset ${assetId} is already in READY status.`,
-            );
-          }
-          throw new BadRequestException(
-            ERROR_MESSAGES.INVALID_ASSET_STATUS.replace(
-              '%s',
-              asset.status,
-            ).replace('%s', AssetStatus.PENDING),
-          );
-        }
-
-        if (verifyOwnership) {
-          try {
-            await verifyOwnership(asset);
-            this.logger.debug(
-              `Ownership verified for asset ${assetId} confirmation.`,
-            );
-          } catch (error) {
-            this.logger.warn(
-              `Ownership verification failed for asset ${assetId}: ${error.message}`,
-            );
-            if (
-              error instanceof ForbiddenException ||
-              error instanceof NotFoundException
-            ) {
-              throw error;
-            }
-            throw new ForbiddenException(
-              `Permission denied to confirm asset ${assetId}.`,
-            );
-          }
-        } else {
-          this.logger.debug(
-            `No specific ownership verification provided for asset ${assetId}. Proceeding...`,
-          );
-        }
-
-        if (asset.bucketName === 'mux') {
-          this.logger.warn(
-            `Manual confirmation attempted for Mux asset ${assetId}. This asset status is updated via Mux webhooks.`,
-          );
-          throw new BadRequestException(
-            `Manual confirmation is not applicable for asset ${assetId} as it is processed by Mux. Status updates occur via webhooks.`,
-          );
-        }
-
-        this.logger.debug(
-          `Verifying S3 upload for non-video asset ${assetId}...`,
-        );
-        await this.s3Service.verifyS3Upload({
-          id: asset.id,
-          objectKey: asset.objectKey,
-          bucketName: asset.bucketName,
-          fileSizeBytes: asset.fileSizeBytes,
-          mimeType: asset.mimeType ?? undefined,
-        });
-        this.logger.debug(`S3 upload verified for asset ${assetId}.`);
-
-        await this.updateStatus(assetId, AssetStatus.READY, {}, tx);
-
-        await this.updateRelations(assetId, tx);
-
-        this.logger.log(`Completed: ${operationDescription}`);
-      },
-      {
-        maxWait: 10000,
-        timeout: 20000,
-      },
-    );
-  }
-
+  /**
+   * Handle asset processing failure
+   */
   public async handleAssetProcessingFailure(
     assetId: string,
     errorMessage: string,
@@ -470,5 +441,82 @@ export class AssetStatusService {
         updateError.stack,
       );
     }
+  }
+
+  /**
+   * Update course statistics based on a lesson change
+   * This method finds the course from the lesson and updates statistics
+   */
+  private async updateCourseStatisticsFromLesson(
+    lessonId: string,
+    client: Prisma.TransactionClient | PrismaService,
+  ): Promise<void> {
+    try {
+      // Get the course ID from the lesson
+      const lesson = await client.lesson.findUnique({
+        where: { id: lessonId },
+        select: {
+          chapter: {
+            select: {
+              courseId: true,
+            },
+          },
+        },
+      });
+
+      if (!lesson) {
+        this.logger.warn(`Lesson ${lessonId} not found for statistics update`);
+        return;
+      }
+
+      const courseId = lesson.chapter.courseId;
+      await this.updateCourseStatistics(courseId, client);
+    } catch (error) {
+      this.logger.error(
+        `Failed to update course statistics from lesson ${lessonId}: ${error.message}`,
+      );
+      // Don't throw - this is a secondary operation that shouldn't fail the main flow
+    }
+  }
+
+  /**
+   * Update course statistics (duration and lesson count) based on published lessons
+   */
+  private async updateCourseStatistics(
+    courseId: string,
+    client: Prisma.TransactionClient | PrismaService,
+  ): Promise<void> {
+    this.logger.debug(`Updating statistics for course: ${courseId}`);
+
+    // Aggregate published lesson statistics
+    const stats = await client.lesson.aggregate({
+      where: {
+        chapter: {
+          courseId: courseId,
+        },
+        status: PublishStatus.PUBLISHED,
+      },
+      _sum: {
+        durationSeconds: true,
+      },
+      _count: {
+        id: true,
+      },
+    });
+
+    // Update course with calculated statistics
+    await client.course.update({
+      where: { id: courseId },
+      data: {
+        durationSeconds: stats._sum.durationSeconds || 0,
+        lessonCount: stats._count.id || 0,
+        lastContentUpdateAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+
+    this.logger.debug(
+      `Updated course ${courseId} statistics: ${stats._count.id} lessons, ${stats._sum.durationSeconds || 0} seconds`,
+    );
   }
 }

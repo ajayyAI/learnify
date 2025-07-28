@@ -1,6 +1,6 @@
 import { getErrorMessage } from '@/core/utils';
 import { AssetStatusService } from '@/features/assets/services/asset-status.service';
-import { WebhookEventService } from '@/features/webhook/services/webhook-event.service';
+import { WebhookEventService } from '@/features/webhook-event/webhook-event.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { HeadersLike } from '@mux/mux-node/core.mjs';
 import { UnwrapWebhookEvent } from '@mux/mux-node/resources/webhooks.mjs';
@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { AssetStatus, Prisma, WebhookProcessingStatus } from '@prisma/client';
 import { MUX_EVENTS } from '../types/mux-events.enum';
+import { eventRequiresAssetId } from './mux-event.utils';
 import { MuxService } from './mux.service';
 
 /**
@@ -25,6 +26,10 @@ import { MuxService } from './mux.service';
 export class MuxWebhookService {
   private readonly logger: Logger = new Logger(MuxWebhookService.name);
 
+  private readonly MAX_WEBHOOK_RETRIES = 5;
+  private readonly WEBHOOK_TIMEOUT_MS = 30000; // 30 seconds
+  private readonly MAX_PAYLOAD_SIZE = 1024 * 1024; // 1MB
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly assetStatusService: AssetStatusService,
@@ -32,11 +37,26 @@ export class MuxWebhookService {
     private readonly webhookEventService: WebhookEventService,
   ) {}
 
+  /**
+   * Process incoming Mux webhook events with essential production features
+   */
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
   public async handleWebhookEvent(
     payload: string,
     headers: HeadersLike,
   ): Promise<{ eventId: string; eventType: string }> {
+    const startTime = Date.now();
+
+    // Basic payload size validation
+    if (payload.length > this.MAX_PAYLOAD_SIZE) {
+      this.logger.warn(
+        `Webhook payload exceeds size limit: ${payload.length} bytes`,
+      );
+      throw new BadRequestException(
+        `Payload too large: ${payload.length} bytes`,
+      );
+    }
+
     const signature = headers['mux-signature'];
 
     if (!signature) {
@@ -79,14 +99,44 @@ export class MuxWebhookService {
       return { eventId, eventType: type };
     }
 
+    // Check if event should be marked as failed due to too many attempts
+    if (webhookEvent.attempts >= this.MAX_WEBHOOK_RETRIES) {
+      await this.webhookEventService.updateEventStatus(
+        webhookEvent.id,
+        WebhookProcessingStatus.FAILED,
+        `Event ${eventId} exceeded maximum retry attempts (${this.MAX_WEBHOOK_RETRIES})`,
+      );
+      this.logger.error(
+        `Webhook event ${eventId} exceeded maximum retry attempts`,
+      );
+      throw new BadRequestException(
+        `Event ${eventId} exceeded maximum retry attempts`,
+      );
+    }
+
     // Not all webhook events will have a passthrough with assetId
     // Only require assetId for events that are related to specific assets
     const assetId = (data as { passthrough?: string }).passthrough;
 
     // Check if this event type requires an assetId
-    const requiresAssetId = this.eventRequiresAssetId(type);
+    const requiresAssetId = eventRequiresAssetId(type);
 
     if (requiresAssetId && !assetId) {
+      // Some upload events (e.g., video.upload.asset_created) can legitimately lack passthrough.
+      if (type === MUX_EVENTS.UPLOAD_ASSET_CREATED) {
+        this.logger.warn(
+          `No assetId in passthrough for ${type}. This is expected in some cases; marking event as processed without side-effects.`,
+        );
+
+        await this.webhookEventService.updateEventStatus(
+          webhookEvent.id,
+          WebhookProcessingStatus.PROCESSED,
+          'No assetId (skipped)',
+        );
+
+        return { eventId, eventType: type };
+      }
+
       await this.webhookEventService.updateEventStatus(
         webhookEvent.id,
         WebhookProcessingStatus.FAILED,
@@ -151,43 +201,57 @@ export class MuxWebhookService {
         throw new Error('Asset ID is required but not provided');
       }
 
-      await this.prisma.$transaction(async (tx) => {
-        // Process the event based on its type
-        switch (type) {
-          case MUX_EVENTS.UPLOAD_ASSET_CREATED:
-            await this.handleAssetCreated(assetId, data, tx);
-            break;
-          case MUX_EVENTS.ASSET_READY:
-            await this.handleAssetReady(assetId, data, tx);
-            break;
-          case MUX_EVENTS.ASSET_ERRORED:
-            await this.handleAssetError(assetId, data, tx);
-            break;
-          case MUX_EVENTS.UPLOAD_CANCELLED:
-            await this.handleUploadCancelled(assetId, tx);
-            break;
-          case MUX_EVENTS.ASSET_DELETED:
-            // Handle asset deletion if needed
-            this.logger.debug(`Asset ${assetId} deleted in Mux`);
-            break;
-          default:
-            this.logger.debug(`Unhandled Mux event type: ${type}`);
-        }
+      await this.prisma.$transaction(
+        async (tx) => {
+          // Process the event based on its type
+          switch (type) {
+            case MUX_EVENTS.ASSET_CREATED:
+            case MUX_EVENTS.UPLOAD_ASSET_CREATED:
+              await this.handleAssetCreated(assetId, data, tx);
+              break;
+            case MUX_EVENTS.ASSET_READY:
+              await this.handleAssetReady(assetId, data, tx);
+              break;
+            case MUX_EVENTS.ASSET_ERRORED:
+            case MUX_EVENTS.UPLOAD_ERRORED:
+              await this.handleAssetError(assetId, data, tx);
+              break;
+            case MUX_EVENTS.UPLOAD_CANCELLED:
+              await this.handleUploadCancelled(assetId, tx);
+              break;
+            case MUX_EVENTS.ASSET_DELETED:
+              // Handle asset deletion if needed
+              this.logger.debug(`Asset ${assetId} deleted in Mux`);
+              break;
+            default:
+              this.logger.debug(`Unhandled Mux event type: ${type}`);
+          }
 
-        // Mark the webhook event as processed
-        await this.webhookEventService.updateEventStatus(
-          webhookEvent.id,
-          WebhookProcessingStatus.PROCESSED,
-          undefined, // Use undefined instead of null for optional parameter
-          tx,
-        );
-      });
+          // Mark the webhook event as processed
+          await this.webhookEventService.updateEventStatus(
+            webhookEvent.id,
+            WebhookProcessingStatus.PROCESSED,
+            undefined, // Use undefined instead of null for optional parameter
+            tx,
+          );
+        },
+        {
+          maxWait: 10000,
+          timeout: this.WEBHOOK_TIMEOUT_MS,
+        },
+      );
+
+      const processingTime = Date.now() - startTime;
+      this.logger.log(
+        `Webhook ${eventId} processed successfully in ${processingTime}ms`,
+      );
 
       return { eventId, eventType: type };
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
       const errorStack = error instanceof Error ? error.stack : undefined;
+      const processingTime = Date.now() - startTime;
 
       // Update the webhook event status to failed
       await this.webhookEventService.updateEventStatus(
@@ -197,7 +261,7 @@ export class MuxWebhookService {
       );
 
       this.logger.error(
-        `Error processing webhook event ${type} for asset ${assetId}: ${errorMessage}`,
+        `Error processing webhook event ${type} for asset ${assetId} in ${processingTime}ms: ${errorMessage}`,
         errorStack,
       );
       throw new InternalServerErrorException(
@@ -222,13 +286,20 @@ export class MuxWebhookService {
   ): Promise<void> {
     const client = tx || this.prisma;
 
+    // Update status using centralized service for transition validation
+    await this.assetStatusService.updateStatus(
+      assetId,
+      AssetStatus.PROCESSING,
+      { muxAssetId: data.id },
+      client,
+    );
+
+    // Store muxAssetId column separately
     await client.asset.update({
       where: { id: assetId },
-      data: {
-        muxAssetId: data.id,
-        status: AssetStatus.PROCESSING,
-      },
+      data: { muxAssetId: data.id },
     });
+
     this.logger.debug(`Asset ${assetId} created in Mux with ID ${data.id}`);
   }
 
@@ -240,7 +311,6 @@ export class MuxWebhookService {
    * @param tx - Optional transaction client for atomic operations.
    * @returns A promise that resolves when the asset is updated.
    */
-  // biome-ignore  lint/complexity/noExcessiveCognitiveComplexity: <explanation>
   private async handleAssetReady(
     assetId: string,
     // biome-ignore lint/suspicious/noExplicitAny: <explanation>
@@ -291,108 +361,36 @@ export class MuxWebhookService {
 
     const client = tx || this.prisma;
 
-    // Retrieve current metadata and default to empty object if not present.
-    const assetRecord = await client.asset.findUnique({
+    // Apply status transition first (ensures validation & metadata merge)
+    await this.assetStatusService.updateStatus(
+      assetId,
+      AssetStatus.READY,
+      {
+        muxAssetId: data.id,
+        muxPlaybackId: playbackId,
+        aspectRatio: data.aspect_ratio,
+        muxReadyAt: new Date().toISOString(),
+      },
+      client,
+    );
+
+    // Update additional fields that are outside metadata
+    await client.asset.update({
       where: { id: assetId },
-      select: { metadata: true },
+      data: {
+        muxAssetId: data.id,
+        muxPlaybackId: playbackId,
+        duration,
+        dimensions: dimensions || undefined,
+      },
     });
-    const existingMetadata: Record<string, unknown> =
-      assetRecord &&
-      typeof assetRecord.metadata === 'object' &&
-      assetRecord.metadata !== null
-        ? (assetRecord.metadata as Record<string, unknown>)
-        : {};
 
-    if (tx) {
-      // If we're already in a transaction, use it directly
-      await client.asset.update({
-        where: { id: assetId },
-        data: {
-          status: AssetStatus.READY,
-          muxAssetId: data.id,
-          muxPlaybackId: playbackId,
-          duration,
-          dimensions: dimensions || undefined,
-          metadata: {
-            ...existingMetadata,
-            muxAssetId: data.id,
-            muxPlaybackId: playbackId,
-            aspectRatio: data.aspect_ratio,
-            muxReadyAt: new Date().toISOString(),
-          },
-        },
-      });
-
-      await this.assetStatusService.updateRelations(assetId, tx);
-    } else {
-      // If we're not in a transaction, create one
-      await this.prisma.$transaction(async (newTx) => {
-        await newTx.asset.update({
-          where: { id: assetId },
-          data: {
-            status: AssetStatus.READY,
-            muxAssetId: data.id,
-            muxPlaybackId: playbackId,
-            duration,
-            dimensions: dimensions || undefined,
-            metadata: {
-              ...existingMetadata,
-              muxAssetId: data.id,
-              muxPlaybackId: playbackId,
-              aspectRatio: data.aspect_ratio,
-              muxReadyAt: new Date().toISOString(),
-            },
-          },
-        });
-
-        await this.assetStatusService.updateRelations(assetId, newTx);
-      });
-    }
+    // Update downstream relations
+    await this.assetStatusService.updateRelations(assetId, client);
 
     this.logger.debug(
       `Asset ${assetId} is ready with playback ID ${playbackId}`,
     );
-  }
-
-  /**
-   * Handles the asset error event from Mux.
-   *
-   * @param assetId - The local asset ID.
-   * @param data - The webhook event data.
-   * @param tx - Optional transaction client for atomic operations.
-   * @returns A promise that resolves when the asset is updated.
-   */
-  /**
-   * Determines if a specific event type requires an assetId in the passthrough field
-   * @param eventType - The Mux webhook event type
-   * @returns boolean indicating if the event requires an assetId
-   */
-  private eventRequiresAssetId(eventType: string): boolean {
-    // List of event types that require an assetId
-    // These are typically events related to specific assets
-    const assetRelatedEvents = [
-      // Asset lifecycle events
-      'video.asset.created',
-      'video.asset.ready',
-      'video.asset.errored',
-      'video.asset.updated',
-      'video.asset.deleted',
-
-      // Asset processing events
-      'video.asset.static_renditions.ready',
-      'video.asset.static_renditions.preparing',
-      'video.asset.static_renditions.deleted',
-      'video.asset.static_renditions.errored',
-      'video.asset.master.ready',
-      'video.asset.master.preparing',
-      'video.asset.master.deleted',
-      'video.asset.master.errored',
-
-      // Live stream to asset events
-      'video.asset.live_stream_completed',
-    ];
-
-    return assetRelatedEvents.includes(eventType);
   }
 
   /**
@@ -410,31 +408,16 @@ export class MuxWebhookService {
     tx?: Prisma.TransactionClient,
   ): Promise<void> {
     const client = tx || this.prisma;
-
-    // Retrieve current metadata to preserve any existing fields
-    const assetRecord = await client.asset.findUnique({
-      where: { id: assetId },
-      select: { metadata: true },
-    });
-    const existingMetadata: Record<string, unknown> =
-      assetRecord &&
-      typeof assetRecord.metadata === 'object' &&
-      assetRecord.metadata !== null
-        ? (assetRecord.metadata as Record<string, unknown>)
-        : {};
-
-    await client.asset.update({
-      where: { id: assetId },
-      data: {
-        status: AssetStatus.FAILED,
-        metadata: {
-          ...existingMetadata,
-          muxError: data.errors || data.messages || 'Unknown error',
-          errorMessage: data.messages || [],
-          errorTimestamp: new Date().toISOString(),
-        },
+    await this.assetStatusService.updateStatus(
+      assetId,
+      AssetStatus.FAILED,
+      {
+        muxError: data.errors || data.messages || 'Unknown error',
+        errorMessage: data.messages || [],
+        errorTimestamp: new Date().toISOString(),
       },
-    });
+      client,
+    );
     this.logger.error(
       `Mux asset error for ${assetId}: ${JSON.stringify(data.errors || data.messages || 'Unknown error')}`,
     );
@@ -452,30 +435,15 @@ export class MuxWebhookService {
     tx?: Prisma.TransactionClient,
   ): Promise<void> {
     const client = tx || this.prisma;
-
-    // Retrieve current metadata to preserve any existing fields
-    const assetRecord = await client.asset.findUnique({
-      where: { id: assetId },
-      select: { metadata: true },
-    });
-    const existingMetadata: Record<string, unknown> =
-      assetRecord &&
-      typeof assetRecord.metadata === 'object' &&
-      assetRecord.metadata !== null
-        ? (assetRecord.metadata as Record<string, unknown>)
-        : {};
-
-    await client.asset.update({
-      where: { id: assetId },
-      data: {
-        status: AssetStatus.FAILED,
-        metadata: {
-          ...existingMetadata,
-          muxError: 'Upload cancelled',
-          cancelledAt: new Date().toISOString(),
-        },
+    await this.assetStatusService.updateStatus(
+      assetId,
+      AssetStatus.FAILED,
+      {
+        muxError: 'Upload cancelled',
+        cancelledAt: new Date().toISOString(),
       },
-    });
+      client,
+    );
     this.logger.log(`Mux upload cancelled for asset ${assetId}`);
   }
 }

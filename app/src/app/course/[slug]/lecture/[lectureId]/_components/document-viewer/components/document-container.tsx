@@ -23,8 +23,8 @@ export const DocumentContainer = memo(function DocumentContainer({
         'group',
         'relative',
         'to-black/90',
-        'border border-white/10',
-        isFullscreenActive && 'h-screen'
+        'overflow-hidden rounded-lg border border-white/20',
+        isFullscreenActive && 'h-screen rounded-none'
       )}
     >
       {children}

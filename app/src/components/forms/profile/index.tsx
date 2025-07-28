@@ -85,12 +85,14 @@ const ProfileEditForm: React.FC = () => {
             {/* Bio */}
             <div className="flex flex-col gap-2 md:col-span-2">
               <Label htmlFor="bio">Bio</Label>
-              <RichTextEditor
-                id="bio"
-                value={bioHTML}
-                onChange={setBioHTML}
-                error={errors.bio?.message as string}
-              />
+              <div className="[&_.rich-text-editor-content-wrapper]:max-h-64 [&_.rich-text-editor-content-wrapper]:overflow-y-auto">
+                <RichTextEditor
+                  id="bio"
+                  value={bioHTML}
+                  onChange={setBioHTML}
+                  error={errors.bio?.message as string}
+                />
+              </div>
             </div>
             {/* Submit */}
             <div className="flex justify-end md:col-span-2">

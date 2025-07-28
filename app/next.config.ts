@@ -16,10 +16,16 @@ const sentryConfig = {
   hideSourceMaps: true,
   disableLogger: true,
   automaticVercelMonitors: true,
+  sourcemaps: {
+    deleteSourcemapsAfterUpload: true,
+  },
 };
 
 // Base Next.js config
 let config: NextConfig = {
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
   output: 'standalone',
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -32,19 +38,25 @@ let config: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'dqsd3q5beulcz.cloudfront.net',
+        hostname: '*.r2.cloudflarestorage.com',
         port: '',
         pathname: '/**',
       },
       {
         protocol: 'https',
-        hostname: '*.amazonaws.com',
+        hostname: '*.r2.dev',
         port: '',
         pathname: '/**',
       },
       {
         protocol: 'https',
         hostname: '*.mux.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.learnify.io',
         port: '',
         pathname: '/**',
       },

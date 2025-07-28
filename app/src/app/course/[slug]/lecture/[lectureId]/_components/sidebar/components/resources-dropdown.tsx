@@ -37,8 +37,7 @@ const BUTTON_CLASS_NAMES = cn(
 );
 
 const ICON_CLASS_NAMES = cn('h-4', 'text-muted-foreground', 'w-4');
-const LIST_CLASS_NAMES =
-  'flex flex-col space-y-1 rounded-md bg-background p-2 shadow-md';
+const LIST_CLASS_NAMES = 'flex flex-col space-y-1 rounded-lg bg-background p-2';
 
 // Memoized folder icon to prevent unnecessary re-renders
 const MemoizedFolderIcon = memo(function MemoizedFolderIcon() {
@@ -152,7 +151,7 @@ export const ResourcesDropdown = memo(function ResourcesDropdown({
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="z-[100] w-72 rounded-md border bg-background p-2 shadow-md"
+          className="z-[100] w-72 rounded-xl border bg-background p-3 shadow-lg"
           align="end"
           side="bottom"
           sideOffset={5}

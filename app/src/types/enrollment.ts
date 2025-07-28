@@ -1,4 +1,5 @@
 import type { CourseLevel, PublishStatus } from './course';
+import type { PaymentStatus } from './payment';
 
 export interface EnrolledCourseWithDetails {
   // Enrollment fields
@@ -45,16 +46,17 @@ export interface EnrolledCourseWithDetails {
  * Simplified to include only essential parameters
  */
 export interface EnrollmentQueryParams {
-  skip?: number;
-  take?: number;
-  orderByField?:
+  readonly skip?: number;
+  readonly take?: number;
+  readonly orderByField?:
     | 'enrolledAt'
     | 'lastAccessedAt'
     | 'progressPercentage'
     | 'updatedAt';
-  orderByDirection?: 'asc' | 'desc';
-  status?: string;
-  includeProgress?: boolean;
+  readonly orderByDirection?: 'asc' | 'desc';
+  readonly status?: string;
+  readonly includeProgress?: boolean;
+  readonly [key: string]: string | number | boolean | undefined;
 }
 
 /**
@@ -85,16 +87,6 @@ export interface Enrollment {
   };
 }
 
-export enum PaymentStatus {
-  PENDING = 'PENDING',
-  COMPLETED = 'COMPLETED',
-  FAILED = 'FAILED',
-  REFUNDED = 'REFUNDED',
-  PARTIALLY_REFUNDED = 'PARTIALLY_REFUNDED',
-  DISPUTED = 'DISPUTED',
-  CANCELLED = 'CANCELLED',
-}
-
 export enum EnrollmentStatus {
   ACTIVE = 'ACTIVE',
   COMPLETED = 'COMPLETED',
@@ -103,3 +95,73 @@ export enum EnrollmentStatus {
   CANCELED = 'CANCELED',
   PENDING = 'PENDING',
 }
+
+/**
+ * Enrollment request interface
+ */
+export interface EnrollmentRequest extends Record<string, unknown> {
+  description?: string;
+  metadata?: Record<string, string>;
+  billingAddress?: {
+    name: string;
+    line1: string;
+    line2?: string;
+    city: string;
+    state: string;
+    postal_code: string;
+    country: string;
+    email: string;
+    phone?: string;
+  };
+}
+
+/**
+ * Free enrollment response interface
+ */
+export interface FreeEnrollmentResponse {
+  type: 'free_enrollment';
+  enrollment: {
+    id: string;
+    status: EnrollmentStatus;
+    enrolledAt: string;
+  };
+  course: {
+    id: string;
+    title: string;
+    slug: string;
+    price: number;
+  };
+  message: string;
+}
+
+/**
+ * Paid enrollment response interface
+ */
+export interface PaidEnrollmentResponse {
+  type: 'paid_enrollment';
+  payment: {
+    id: string;
+    amount: string;
+    currency: string;
+    status: PaymentStatus;
+  };
+  razorpay: {
+    orderId: string;
+    amount: number;
+    currency: string;
+  };
+  course: {
+    id: string;
+    title: string;
+    price: string;
+  };
+  paymentId: string;
+  message: string;
+}
+
+/**
+ * Union type for enrollment responses
+ */
+export type EnrollmentResponse =
+  | FreeEnrollmentResponse
+  | PaidEnrollmentResponse;

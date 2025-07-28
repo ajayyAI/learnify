@@ -1,19 +1,16 @@
 import { CurrentUser, Roles } from '@/core/decorators';
 import { PaginatedResponse } from '@/core/types';
+import { EnrollmentQueryDto } from '@/features/admin/enrollment/dto';
+import { EnrollmentWithCourseDto } from '@/features/admin/enrollment/dto/enrollment-with-course.dto';
 import {
   Body,
   Controller,
-  DefaultValuePipe,
-  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
-  ParseBoolPipe,
-  Patch,
   Post,
   Query,
-  ValidationPipe,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -23,14 +20,8 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Enrollment, EnrollmentStatus, UserRole } from '@prisma/client';
-import {
-  CreateEnrollmentDto,
-  EnrollmentQueryDto,
-  StatusUpdateDto,
-  UpdateEnrollmentDto,
-} from './dto';
-import { EnrollmentWithCourseDto } from './dto/enrollment-with-course.dto';
+import { EnrollmentStatus, UserRole } from '@prisma/client';
+import { EnrollCourseDto } from './dto';
 import { EnrollmentService } from './enrollment.service';
 
 /**
@@ -45,37 +36,11 @@ export class EnrollmentController {
   constructor(private readonly enrollmentService: EnrollmentService) {}
 
   /**
-   * Create a new enrollment
-   */
-  @Post()
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a new enrollment' })
-  @ApiBody({ type: CreateEnrollmentDto })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: 'Enrollment created successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid input data or user already enrolled',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'User or course not found',
-  })
-  async create(
-    @Body() createEnrollmentDto: CreateEnrollmentDto,
-  ): Promise<Enrollment> {
-    return await this.enrollmentService.create(createEnrollmentDto);
-  }
-
-  /**
    * Get current user's enrollments with course details
    * Optimized endpoint that uses the current user from the session
    */
   @Get('my-enrollments')
-  @Roles(UserRole.STUDENT, UserRole.ADMIN)
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: "Get current user's enrollments with course details",
@@ -136,182 +101,122 @@ export class EnrollmentController {
   }
 
   /**
-   * Get all enrollments with pagination and filtering
+   * Enroll in a course - handles both free and paid courses
+   * For free courses: immediate enrollment
+   * For paid courses: initiates payment flow
    */
-  @Get()
-  @Roles(UserRole.ADMIN)
+  @Post(':courseId/enroll')
+  @Roles(
+    UserRole.STUDENT,
+    UserRole.ADMIN,
+    UserRole.INSTRUCTOR,
+    UserRole.SUPPORT,
+  )
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get paginated list of enrollments' })
-  @ApiQuery({
-    name: 'skip',
-    required: false,
-    type: Number,
-    description: 'Number of items to skip for pagination',
-    example: 0,
+  @ApiOperation({
+    summary: 'Enroll in a course',
+    description:
+      'Enroll in a course. For free courses (price = 0), enrollment is immediate. For paid courses, initiates payment flow.',
   })
-  @ApiQuery({
-    name: 'take',
-    required: false,
-    type: Number,
-    description: 'Number of items to take for pagination',
-    example: 10,
-  })
-  @ApiQuery({
-    name: 'orderByField',
-    required: false,
-    type: String,
-    description: "Field to order by (e.g., 'enrolledAt', 'progressPercentage')",
-    example: 'enrolledAt',
-  })
-  @ApiQuery({
-    name: 'orderByDirection',
-    required: false,
-    type: String,
-    enum: ['asc', 'desc'],
-    description: 'Direction of ordering',
-    example: 'desc',
-  })
-  @ApiQuery({
-    name: 'userId',
-    required: false,
-    type: String,
-    description: 'Filter by user ID',
-  })
-  @ApiQuery({
+  @ApiParam({
     name: 'courseId',
-    required: false,
-    type: String,
-    description: 'Filter by course ID',
+    description: 'Course ID to enroll in',
+    example: 'clx1234567890',
   })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    type: String,
-    enum: Object.values(EnrollmentStatus),
-    description: 'Filter by enrollment status',
-    example: 'ACTIVE',
-  })
-  @ApiQuery({
-    name: 'includeCertificate',
-    required: false,
-    type: Boolean,
-    description: 'Include certificate data in the response',
-    example: false,
-  })
-  @ApiResponse({ status: HttpStatus.OK, description: 'List of enrollments' })
-  async findAll(
-    @Query(
-      new ValidationPipe({
-        transform: true,
-        transformOptions: { enableImplicitConversion: true },
-        forbidNonWhitelisted: false,
-      }),
-    )
-    query: EnrollmentQueryDto,
-  ): Promise<PaginatedResponse<Enrollment>> {
-    return await this.enrollmentService.findAll(query);
-  }
-
-  /**
-   * Get a specific enrollment by ID
-   */
-  @Get(':id')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get enrollment by ID' })
-  @ApiParam({ name: 'id', description: 'Enrollment ID' })
-  @ApiQuery({
-    name: 'includeCertificate',
-    required: false,
-    type: Boolean,
-    description: 'Include certificate data',
-    example: false,
-  })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Enrollment details' })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Enrollment not found',
-  })
-  async findOne(
-    @Param('id') id: string,
-    @Query('includeCertificate', new DefaultValuePipe(false), ParseBoolPipe)
-    includeCertificate: boolean,
-  ): Promise<Enrollment> {
-    return await this.enrollmentService.findOne(id, includeCertificate);
-  }
-
-  /**
-   * Update an enrollment
-   */
-  @Patch(':id')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Update an enrollment' })
-  @ApiParam({ name: 'id', description: 'Enrollment ID' })
-  @ApiBody({ type: UpdateEnrollmentDto })
+  @ApiBody({ type: EnrollCourseDto })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Enrollment updated successfully',
+    description: 'Enrollment successful or payment initiated',
+    schema: {
+      oneOf: [
+        {
+          type: 'object',
+          properties: {
+            type: { type: 'string', example: 'free_enrollment' },
+            enrollment: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                status: { type: 'string', example: 'ACTIVE' },
+                enrolledAt: { type: 'string', format: 'date-time' },
+              },
+            },
+            course: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                title: { type: 'string' },
+                slug: { type: 'string' },
+                price: { type: 'number', example: 0 },
+              },
+            },
+            message: {
+              type: 'string',
+              example: 'Successfully enrolled in free course',
+            },
+          },
+        },
+        {
+          type: 'object',
+          properties: {
+            type: { type: 'string', example: 'paid_enrollment' },
+            payment: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                amount: { type: 'string' },
+                currency: { type: 'string' },
+                status: { type: 'string', example: 'PENDING' },
+              },
+            },
+            razorpay: {
+              type: 'object',
+              properties: {
+                orderId: { type: 'string' },
+                amount: { type: 'number' },
+                currency: { type: 'string' },
+              },
+            },
+            course: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                title: { type: 'string' },
+                price: { type: 'string' },
+              },
+            },
+            paymentId: { type: 'string' },
+            message: {
+              type: 'string',
+              example: 'Payment initiated for course enrollment',
+            },
+          },
+        },
+      ],
+    },
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid input data',
+    description: 'Invalid input data or course not found',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'User already enrolled in this course',
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: 'Enrollment not found',
+    description: 'Course not found or not published',
   })
-  async update(
-    @Param('id') id: string,
-    @Body() updateEnrollmentDto: UpdateEnrollmentDto,
-  ): Promise<Enrollment> {
-    return await this.enrollmentService.update(id, updateEnrollmentDto);
-  }
-
-  /**
-   * Update enrollment status
-   */
-  @Patch(':id/status')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Update enrollment status' })
-  @ApiParam({ name: 'id', description: 'Enrollment ID' })
-  @ApiBody({ type: StatusUpdateDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Enrollment status updated successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Enrollment not found',
-  })
-  async updateStatus(
-    @Param('id') id: string,
-    @Body() statusUpdateDto: StatusUpdateDto,
-  ): Promise<Enrollment> {
-    return await this.enrollmentService.updateStatus(
-      id,
-      statusUpdateDto.status,
+  async enrollInCourse(
+    @Param('courseId') courseId: string,
+    @Body() enrollData: EnrollCourseDto,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ) {
+    return await this.enrollmentService.enrollInCourse(
+      user.id,
+      courseId,
+      enrollData,
+      user.role,
     );
-  }
-
-  /**
-   * Delete an enrollment
-   */
-  @Delete(':id')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Delete an enrollment' })
-  @ApiParam({ name: 'id', description: 'Enrollment ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Enrollment deleted successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Enrollment not found',
-  })
-  async remove(@Param('id') id: string): Promise<Enrollment> {
-    return await this.enrollmentService.remove(id);
   }
 }

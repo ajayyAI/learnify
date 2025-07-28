@@ -32,8 +32,8 @@ export const LOG_MESSAGES = {
   MUX_WEBHOOK_RECEIVED: 'Received Mux webhook event: %s',
   MUX_ASSET_READY: 'Mux asset ready with playback ID: %s',
   MUX_ASSET_ERROR: 'Error processing Mux asset: %s',
-  S3_CALLBACK_RECEIVED: 'Received S3 callback for asset: %s',
-  S3_CALLBACK_PROCESSED: 'Processed S3 callback for asset: %s',
+  R2_CALLBACK_RECEIVED: 'Received r2 callback for asset: %s',
+  R2_CALLBACK_PROCESSED: 'Processed r2 callback for asset: %s',
   SERVICE_ERROR: 'Error in %s: %s',
 } as const;
 
@@ -65,11 +65,11 @@ export const ERROR_MESSAGES = {
  * Asset status transitions
  * Defines allowed status transitions to ensure state integrity
  */
-export const ASSET_STATUS_TRANSITIONS = {
-  PENDING: ['READY', 'PROCESSING', 'ERROR', 'DELETED'],
-  PROCESSING: ['READY', 'ERROR', 'DELETED'],
+export const ASSET_STATUS_TRANSITIONS: Record<string, readonly string[]> = {
+  PENDING: ['READY', 'PROCESSING', 'FAILED', 'DELETED'],
+  PROCESSING: ['READY', 'FAILED', 'DELETED'],
   READY: ['DELETED'],
-  ERROR: ['PENDING', 'PROCESSING', 'DELETED'],
+  FAILED: ['PENDING', 'PROCESSING', 'DELETED'],
   DELETED: [],
 } as const;
 
@@ -80,6 +80,6 @@ export const ASSET_STATUS_DESCRIPTIONS = {
   PENDING: 'Asset is pending upload or processing',
   PROCESSING: 'Asset is being processed',
   READY: 'Asset is ready for use',
-  ERROR: 'Error occurred during asset processing',
+  FAILED: 'Error occurred during asset processing',
   DELETED: 'Asset has been deleted',
 } as const;

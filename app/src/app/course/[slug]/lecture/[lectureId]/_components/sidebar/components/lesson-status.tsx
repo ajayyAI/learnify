@@ -6,7 +6,7 @@ import { Lock } from 'lucide-react';
 import { memo, useMemo } from 'react';
 
 interface LessonStatusProps {
-  durationSeconds?: number | null;
+  durationSeconds?: number;
   isAccessible: boolean;
 }
 
@@ -14,15 +14,7 @@ interface LessonStatusProps {
 const SPAN_CLASS_NAMES = cn(
   'flex',
   'items-center',
-  'text-muted-foreground',
-  'text-xs'
-);
-
-const LOCK_SPAN_CLASS_NAMES = cn(
-  'flex',
   'gap-1',
-  'items-center',
-  'ml-2',
   'text-muted-foreground',
   'text-xs'
 );
@@ -52,27 +44,18 @@ export const LessonStatus = memo(function LessonStatus({
 }: LessonStatusProps) {
   // Memoize formatted duration to prevent recalculation on re-renders
   const formattedDuration = useMemo(() => {
-    return durationSeconds ? formatDuration(durationSeconds) : '';
+    return formatDuration(durationSeconds ?? 0);
   }, [durationSeconds]);
 
   // Memoized lock content - must be called unconditionally before any early returns
   const lockContent = useMemo(() => {
     if (isAccessible) return null;
-    return (
-      <span className={LOCK_SPAN_CLASS_NAMES}>
-        <MemoizedLockIcon />
-      </span>
-    );
+    return <MemoizedLockIcon />;
   }, [isAccessible]);
-
-  // If no duration and accessible, don't render anything
-  if (!formattedDuration && isAccessible) {
-    return null;
-  }
 
   return (
     <span className={SPAN_CLASS_NAMES}>
-      {formattedDuration}
+      <span>{formattedDuration}</span>
       {lockContent}
     </span>
   );

@@ -10,7 +10,7 @@ import {
 import { useCourseProgressStats } from '@/hooks/course-watching/progress-tracking/hooks/use-course-progress-stats';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { memo } from 'react';
 
@@ -112,9 +112,22 @@ const LectureNav = memo(function LectureNav({
   return (
     <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
       <div className="flex items-center gap-5">
+        {/* Back button */}
+        <Link href="/courses">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 border border-white/20 text-white/70 hover:border-white/40 hover:bg-white/10 hover:text-white"
+            aria-label="Back to courses"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+        </Link>
+
         <Link href="/">
           <LearnifyLogo />
         </Link>
+
         <div className="hidden sm:block">
           <span className="max-w-xs truncate font-bold text-lg text-white">
             {courseTitle}

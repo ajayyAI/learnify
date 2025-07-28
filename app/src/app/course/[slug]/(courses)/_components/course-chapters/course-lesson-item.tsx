@@ -1,8 +1,8 @@
 'use client';
 
-import { GlassModal } from '@/components/global/glass-modal';
 import { VideoPlayer } from '@/components/global/video-player';
 import { LoaderOverlay } from '@/components/global/video-player/loader-overlay';
+import { VideoModal } from '@/components/ui/video-modal';
 import { useLessonVideoPreviewData } from '@/hooks/assets';
 import { ContentType } from '@/types';
 import { formatDuration } from '@/utils';
@@ -46,51 +46,40 @@ export const ContentItem: FC<ContentItemProps> = ({ lesson }) => {
       </div>
       <div className="flex items-center gap-2 text-muted-foreground text-sm">
         {lesson.isFreePreview && lesson.contentType === ContentType.VIDEO && (
-          <GlassModal
+          <VideoModal
             open={isPreviewOpen}
             onOpenChange={setPreviewOpen}
             trigger={
               <button
                 type="button"
-                className="cursor-pointer text-[#af5bf7] text-xs underline"
+                className="cursor-pointer text-[#af5bf7] text-xs underline transition-colors hover:text-[#9d4de8]"
               >
                 Preview
               </button>
             }
             title="Lesson Preview"
             description={lesson.title}
-            className="p-4 sm:p-6 md:max-w-3xl md:p-8 lg:max-w-4xl lg:p-10"
+            animationStyle="from-center"
           >
-            <div
-              style={{
-                width: '100%',
-                paddingTop: '56.25%',
-                position: 'relative',
-              }}
-            >
-              {isVideoLoading ? (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <LoaderOverlay />
-                </div>
-              ) : (
-                <VideoPlayer
-                  playbackId={videoData?.playbackId}
-                  playbackToken={videoData?.tokens?.playback.token}
-                  thumbnailToken={videoData?.tokens?.thumbnail.token}
-                  title={lesson.title}
-                  autoPlay
-                  muted
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: '100%',
-                  }}
-                />
-              )}
-            </div>
-          </GlassModal>
+            {isVideoLoading ? (
+              <div className="flex h-full items-center justify-center">
+                <LoaderOverlay />
+              </div>
+            ) : (
+              <VideoPlayer
+                playbackId={videoData?.playbackId}
+                playbackToken={videoData?.tokens?.playback.token}
+                thumbnailToken={videoData?.tokens?.thumbnail.token}
+                title={lesson.title}
+                autoPlay
+                muted
+                style={{
+                  width: '100%',
+                  height: '100%',
+                }}
+              />
+            )}
+          </VideoModal>
         )}
         <div className="flex items-center gap-1">
           <span>{formatDuration(lesson.durationSeconds ?? 0)}</span>

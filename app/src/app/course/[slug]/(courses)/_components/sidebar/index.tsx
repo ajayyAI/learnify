@@ -1,8 +1,8 @@
 'use client';
 
-import { GlassModal } from '@/components/global/glass-modal';
 import { VideoPlayer } from '@/components/global/video-player';
 import { Skeleton } from '@/components/ui/skeleton';
+import { VideoModal } from '@/components/ui/video-modal';
 import { useCourseBySlug } from '@/hooks/course';
 import { PlayCircle } from '@/icons';
 import { cn } from '@/lib/utils';
@@ -142,41 +142,30 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
             priority
           />
           {course.promoVideo?.muxPlaybackId && (
-            <GlassModal
+            <VideoModal
               trigger={
                 <button
                   type="button"
-                  className="absolute inset-0 flex items-center justify-center transition"
+                  className="absolute inset-0 flex items-center justify-center transition hover:bg-black/20"
                 >
-                  <PlayCircle className="h-14 w-14 text-gray-100" />
+                  <PlayCircle className="h-14 w-14 text-gray-100 transition-transform hover:scale-110" />
                 </button>
               }
               title="Course Preview"
               description={course.title}
-              className="p-4 sm:p-6 md:max-w-3xl md:p-8 lg:max-w-4xl lg:p-10"
+              animationStyle="from-center"
             >
-              <div
+              <VideoPlayer
+                playbackId={course.promoVideo?.muxPlaybackId}
+                title={course.title}
+                autoPlay
+                muted
                 style={{
                   width: '100%',
-                  paddingTop: '56.25%',
-                  position: 'relative',
+                  height: '100%',
                 }}
-              >
-                <VideoPlayer
-                  playbackId={course.promoVideo?.muxPlaybackId}
-                  title={course.title}
-                  autoPlay
-                  muted
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: '100%',
-                  }}
-                />
-              </div>
-            </GlassModal>
+              />
+            </VideoModal>
           )}
         </div>
       )}

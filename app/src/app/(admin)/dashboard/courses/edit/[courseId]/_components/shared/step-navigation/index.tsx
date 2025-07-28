@@ -1,0 +1,231 @@
+'use client';
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
+import { ArrowLeft, ArrowRight, Save, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import type React from 'react';
+import { useState } from 'react';
+import { useCourseForm } from '../course-edit/form-context';
+
+interface StepNavigationProps {
+  isDirty: boolean;
+  onSave: () => Promise<boolean>;
+  validateCurrentStep: () => Promise<boolean>;
+}
+
+// Regex constant for extracting courseId from the pathname
+const COURSE_ID_REGEX = /edit\/([^/?]+)/;
+
+const StepNavigation: React.FC<StepNavigationProps> = ({
+  isDirty,
+  onSave,
+  validateCurrentStep,
+}) => {
+  const router = useRouter();
+  const [showExitDialog, setShowExitDialog] = useState(false);
+
+  const { steps, isSaving, currentStep, assetManager } = useCourseForm();
+
+  // Check if there are pending uploads or deletions
+  const hasPendingUploads = assetManager.state.pendingAssets.size > 0;
+  const hasPendingDeletions = assetManager.state.deletedAssets.size > 0;
+  const hasPendingAssetChanges = hasPendingUploads || hasPendingDeletions;
+
+  // Combined dirty state check
+  const hasChangesToSave = isDirty || hasPendingAssetChanges;
+
+  const currentStepData = steps.find((s) => s.key === currentStep);
+  const currentStepNumber = currentStepData ? currentStepData.id : 1;
+
+  const isFirstStep = currentStepNumber === 1;
+  const isFinalReviewStep = currentStep === 'final-review';
+
+  const handleNext = async () => {
+    // Validate current step
+    const isValid = await validateCurrentStep();
+
+    if (!isValid) {
+      toast.error('Please complete all required fields before proceeding.');
+      return;
+    }
+
+    // Save current step if there are changes
+    if (hasChangesToSave) {
+      const saveSuccess = await onSave();
+      if (!saveSuccess) {
+        toast.error('Failed to save changes. Please resolve and try again.');
+        return;
+      }
+    }
+
+    // Navigate to next step
+    if (currentStepNumber < steps.length) {
+      const nextStep = steps.find((s) => s.id === currentStepNumber + 1);
+      if (nextStep) {
+        router.push(`?step=${nextStep.key}`);
+      }
+    }
+  };
+
+  const handlePrevious = async () => {
+    if (currentStepNumber > 1) {
+      // Save current step if there are changes
+      if (hasChangesToSave) {
+        const saveSuccess = await onSave();
+        if (!saveSuccess) {
+          toast.error('Failed to save changes. Please resolve and try again.');
+          return;
+        }
+      }
+
+      // Navigate to previous step
+      const previousStep = steps.find((s) => s.id === currentStepNumber - 1);
+      if (previousStep) {
+        router.push(`?step=${previousStep.key}`);
+      }
+    }
+  };
+
+  const handleSave = async () => {
+    try {
+      const success = await onSave();
+      if (!success) {
+        toast.error('Failed to save. Please try again.');
+      }
+    } catch (_error) {
+      toast.error('Failed to save. Please try again.');
+    }
+  };
+
+  const handleExit = () => {
+    setShowExitDialog(true);
+  };
+
+  const confirmExit = () => {
+    // Clear any persisted form data when user confirms exit
+    if (typeof window !== 'undefined') {
+      const courseId = window.location.pathname.match(COURSE_ID_REGEX)?.[1];
+      if (courseId) {
+        sessionStorage.removeItem(`course-form-${courseId}`);
+      }
+    }
+    router.push('/dashboard/courses');
+  };
+
+  return (
+    <>
+      <div className="py-4">
+        <div className="container mx-auto flex items-center justify-between px-6">
+          <div className="flex items-center space-x-4">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleExit}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X size={16} />
+              <span className="hidden sm:ml-2 sm:inline">Cancel</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSave}
+              disabled={isSaving || !hasChangesToSave}
+              className="sm:min-w-[120px]"
+            >
+              {isSaving ? (
+                <>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                  <span className="hidden sm:ml-2 sm:inline">
+                    {assetManager.state.isProcessing
+                      ? 'Processing...'
+                      : 'Saving...'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Save size={16} />
+                  <span className="hidden sm:ml-2 sm:inline">
+                    {hasPendingAssetChanges ? 'Save Changes' : 'Save Draft'}
+                  </span>
+                </>
+              )}
+            </Button>
+          </div>
+
+          <div className="flex items-center space-x-4">
+            {!isFirstStep && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handlePrevious}
+                disabled={isSaving}
+                className="sm:min-w-[120px]"
+              >
+                <ArrowLeft size={16} />
+                <span className="hidden sm:ml-2 sm:inline">Previous</span>
+              </Button>
+            )}
+
+            {/* Only show Next button if not on final review step */}
+            {!isFinalReviewStep && (
+              <Button
+                type="button"
+                onClick={handleNext}
+                disabled={isSaving}
+                className="sm:min-w-[120px]"
+              >
+                {isSaving ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
+                    <span className="hidden sm:ml-2 sm:inline">Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Save & Continue</span>
+                    <ArrowRight size={16} className="sm:ml-2" />
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Exit Course Creation</AlertDialogTitle>
+            <AlertDialogDescription>
+              {hasChangesToSave
+                ? 'You have unsaved changes. Are you sure you want to exit? All unsaved progress will be lost.'
+                : 'Are you sure you want to exit course creation?'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Continue Editing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmExit}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {hasChangesToSave ? 'Exit Without Saving' : 'Exit'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+};
+
+export default StepNavigation;

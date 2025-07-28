@@ -5,57 +5,84 @@ import type {
   TransformedPaginatedResponse,
 } from '@/lib/api/types';
 import type { Category } from '@/types';
+import { unstable_cache } from 'next/cache';
 import { apiClient } from '../lib/api/api-client';
-import { CATEGORY_BASE_PATH } from './constants';
+import { CATEGORY_ADMIN_BASE_PATH, CATEGORY_BASE_PATH } from './constants';
 
 type ReadonlyCategory = Readonly<Category>;
 type ReadonlyCategoryFormValues = Readonly<CategoryFormValues>;
 
 /**
- * Retrieves all categories with pagination
+ * Retrieves all categories with pagination and caching
  * @param params - Pagination parameters
+ * @param headers - Optional headers for the API request
  * @returns Paginated list of categories
  */
 export const getAllCategories = async (
-  params?: PaginationParams
+  params?: PaginationParams,
+  headers?: HeadersInit
 ): Promise<
   ApiClientResponse<TransformedPaginatedResponse<ReadonlyCategory>>
 > => {
-  try {
-    const response = await apiClient<{
-      items: ReadonlyCategory[];
-      meta: {
-        pagination: TransformedPaginatedResponse<ReadonlyCategory>['pagination'];
-      };
-    }>(CATEGORY_BASE_PATH, { params });
+  // Create a cache key based on the parameters
+  const cacheKey = `all-categories-${JSON.stringify(params || {})}`;
 
-    if (response.data) {
+  const fetchCategories = async () => {
+    try {
+      const response = await apiClient<{
+        items: ReadonlyCategory[];
+        meta: {
+          pagination: TransformedPaginatedResponse<ReadonlyCategory>['pagination'];
+        };
+      }>(CATEGORY_BASE_PATH, {
+        params,
+        headers,
+        // Use force-cache for Next.js fetch caching when on the server
+        cache: typeof window === 'undefined' ? 'force-cache' : 'no-store',
+      });
+
+      if (response.data) {
+        return {
+          data: {
+            items: response.data?.items,
+            pagination: response.data?.meta?.pagination,
+          },
+          error: null,
+          status: response.status,
+          success: true,
+        } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCategory>>;
+      }
+
       return {
-        data: {
-          items: response.data?.items,
-          pagination: response.data?.meta?.pagination,
-        },
-        error: null,
+        data: null,
+        error: response.error,
         status: response.status,
-        success: true,
-      };
+        success: false,
+      } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCategory>>;
+    } catch (error) {
+      return {
+        data: null,
+        error:
+          error instanceof Error ? error.message : 'Failed to fetch categories',
+        status: 500,
+        success: false,
+      } as ApiClientResponse<TransformedPaginatedResponse<ReadonlyCategory>>;
     }
+  };
 
-    return {
-      data: null,
-      error: response.error,
-      status: response.status,
-      success: false,
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error:
-        error instanceof Error ? error.message : 'Failed to fetch categories',
-      status: 500,
-      success: false,
-    };
+  // On the client we cannot use `unstable_cache` (server-only). Simply run the fetch.
+  if (typeof window !== 'undefined') {
+    return await fetchCategories();
   }
+
+  // On the server we keep the cached version for performance.
+  const cachedFetch = unstable_cache(fetchCategories, [cacheKey], {
+    // Cache for 5 minutes (300 seconds)
+    revalidate: 300,
+    tags: ['categories'],
+  });
+
+  return await cachedFetch();
 };
 
 /**
@@ -72,10 +99,13 @@ export const createCategory = async (
       name: data.name,
       description: data.description || '',
     };
-    const response = await apiClient<ReadonlyCategory>(CATEGORY_BASE_PATH, {
-      method: 'POST',
-      body,
-    });
+    const response = await apiClient<ReadonlyCategory>(
+      CATEGORY_ADMIN_BASE_PATH,
+      {
+        method: 'POST',
+        body,
+      }
+    );
     if (response.data) {
       return {
         data: response.data,
@@ -117,7 +147,7 @@ export const updateCategory = async (
     if (data.name !== undefined) body.name = data.name;
     if (data.description !== undefined) body.description = data.description;
     const response = await apiClient<ReadonlyCategory>(
-      `${CATEGORY_BASE_PATH}/${id}`,
+      `${CATEGORY_ADMIN_BASE_PATH}/${id}`,
       {
         method: 'PATCH',
         body,
@@ -157,9 +187,14 @@ export const deleteCategory = async (
   id: string
 ): Promise<ApiClientResponse<void>> => {
   try {
-    const response = await apiClient<void>(`${CATEGORY_BASE_PATH}/${id}`, {
-      method: 'DELETE',
-    });
+    const response = await apiClient<void>(
+      `${CATEGORY_ADMIN_BASE_PATH}/${id}`,
+      {
+        method: 'DELETE',
+        cache: 'no-store',
+      }
+    );
+
     return { ...response, success: response.status === 200 };
   } catch (err) {
     const message = err instanceof Error ? err.message : JSON.stringify(err);

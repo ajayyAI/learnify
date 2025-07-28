@@ -4,13 +4,19 @@ import { toast } from '@/components/ui/sonner';
 import { ENROLLMENT_STATUS_KEYS } from '@/constants/queries';
 import { PUBLIC } from '@/lib/env/client';
 import {
+  enrollInCourse,
+  getPaymentStatus,
+  verifyPayment as verifyPaymentApi,
+} from '@/services/enrollment-service';
+import {
+  CourseAccessStatus,
+  EnrollmentStatus,
+  type FreeEnrollmentResponse,
+  type PaidEnrollmentResponse,
+  PaymentStatus,
   type PaymentStatusResponse,
   type PaymentVerificationRequest,
-  getPaymentStatus,
-  initiatePayment as initiatePaymentApi,
-  verifyPayment as verifyPaymentApi,
-} from '@/services/payment-service';
-import { EnrollmentStatus, PaymentStatus } from '@/types';
+} from '@/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -174,15 +180,11 @@ export const usePayment = (
   );
 
   /**
-   * Check if Razorpay is ready to use
+   * Check if Razorpay is ready to use (only needed for paid courses)
    */
   const checkRazorpayReady = useCallback((): boolean => {
-    if (typeof window === 'undefined' || !window.Razorpay) {
-      toast.error('Payment gateway not loaded', {
-        description: 'Please refresh the page and try again',
-      });
-      return false;
-    }
+    // For free courses, we don't need Razorpay, so always return true
+    // The actual Razorpay check will happen in the enrollment flow if needed
     return true;
   }, []);
 
@@ -217,19 +219,18 @@ export const usePayment = (
       duration: 5000,
     });
 
-    // Force refetch all enrollment status queries to ensure UI is updated
-    queryClient.invalidateQueries({
-      queryKey: ENROLLMENT_STATUS_KEYS.all,
-      // Force refetch to ensure we get fresh data
-      refetchType: 'all',
-    });
-
-    // Also update the specific course enrollment status
+    // Immediately update enrollment status in cache for instant UI update
     if (courseId) {
       queryClient.setQueryData(ENROLLMENT_STATUS_KEYS.detail(courseId), {
-        accessStatus: 'ENROLLED',
+        accessStatus: CourseAccessStatus.ENROLLED,
       });
     }
+
+    // Invalidate and refetch enrollment queries in background
+    queryClient.invalidateQueries({
+      queryKey: ENROLLMENT_STATUS_KEYS.all,
+      refetchType: 'all',
+    });
 
     // Get course data for celebration modal
     const courseData = queryClient.getQueryData<{ title: string }>([
@@ -239,8 +240,6 @@ export const usePayment = (
     ]);
 
     // Dispatch event to show celebration modal
-    // Using a custom event allows us to communicate with the provider
-    // without direct import dependencies
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('payment:success', {
@@ -497,7 +496,127 @@ export const usePayment = (
   );
 
   /**
-   * Initiate payment process
+   * Handle successful free course enrollment
+   */
+  const handleFreeEnrollmentSuccess = useCallback(
+    (enrollmentData: FreeEnrollmentResponse) => {
+      updateState({
+        isInitiating: false,
+        isLoading: false,
+      });
+
+      toast.success('Enrolled successfully!', {
+        description: `You have been enrolled in ${enrollmentData.course.title}.`,
+        duration: 5000,
+      });
+
+      // Immediately update enrollment status in cache for instant UI update
+      if (enrollmentData.course.id) {
+        queryClient.setQueryData(
+          ENROLLMENT_STATUS_KEYS.detail(enrollmentData.course.id),
+          {
+            accessStatus: CourseAccessStatus.ENROLLED,
+          }
+        );
+      }
+
+      // Invalidate enrollment queries in background
+      queryClient.invalidateQueries({
+        queryKey: ENROLLMENT_STATUS_KEYS.all,
+        refetchType: 'all',
+      });
+
+      // Dispatch success event for free enrollment
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('payment:success', {
+            detail: {
+              courseTitle: enrollmentData.course.title,
+              courseSlug: enrollmentData.course.slug,
+            },
+          })
+        );
+      }
+    },
+    [queryClient, updateState]
+  );
+
+  /**
+   * Handle paid course enrollment with Razorpay
+   */
+  const handlePaidEnrollment = useCallback(
+    async (enrollmentData: PaidEnrollmentResponse) => {
+      const { razorpay } = enrollmentData;
+
+      // Verify Razorpay is loaded
+      if (!window.Razorpay) {
+        throw new Error('Payment gateway not loaded');
+      }
+
+      // Create Razorpay options
+      const razorpayOptions = {
+        key: PUBLIC.RAZORPAY_KEY,
+        amount: razorpay.amount,
+        currency: razorpay.currency,
+        name: 'learnify.io',
+        description: 'Course Enrollment',
+        order_id: razorpay.orderId,
+        handler: async (response: {
+          razorpay_payment_id: string;
+          razorpay_order_id: string;
+          razorpay_signature: string;
+        }) => {
+          // Verify payment with backend
+          const verifiedPaymentId = await verifyPayment({
+            razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          });
+
+          updateState({ isInitiating: false });
+
+          // Poll for webhook confirmation if verification succeeded
+          if (verifiedPaymentId) {
+            await pollPaymentStatus(verifiedPaymentId);
+          } else {
+            updateState({ isLoading: false });
+          }
+        },
+        prefill: {
+          name: '',
+          email: '',
+          contact: '',
+        },
+        theme: {
+          color: '#3182CE',
+        },
+        modal: {
+          ondismiss: () => {
+            updateState({
+              isInitiating: false,
+              isLoading: false,
+            });
+          },
+        },
+      };
+
+      // Create and open Razorpay instance
+      const razorpayInstance = new window.Razorpay(razorpayOptions);
+      razorpayInstance.open();
+
+      // Handle payment cancellation
+      razorpayInstance.on('payment.cancel', () => {
+        updateState({
+          isInitiating: false,
+          isLoading: false,
+        });
+      });
+    },
+    [pollPaymentStatus, updateState, verifyPayment]
+  );
+
+  /**
+   * Initiate enrollment process (handles both free and paid courses)
    */
   const initiatePayment = useCallback(
     async (courseId: string): Promise<void> => {
@@ -507,90 +626,44 @@ export const usePayment = (
       });
 
       try {
-        // Step 1: Initiate payment with backend
-        const paymentResponse = await initiatePaymentApi(courseId);
+        // Step 1: Enroll in course (handles both free and paid)
+        const enrollmentResponse = await enrollInCourse(courseId);
 
-        if (!paymentResponse.success || !paymentResponse.data) {
+        if (!enrollmentResponse.success || !enrollmentResponse.data) {
           throw new Error(
-            paymentResponse.error || 'Failed to initiate payment'
+            enrollmentResponse.error || 'Failed to enroll in course'
           );
         }
 
-        // Extract payment details from response
-        const { razorpay } = paymentResponse.data;
+        const enrollmentData = enrollmentResponse.data;
 
-        // Verify Razorpay is loaded
-        if (!window.Razorpay) {
-          throw new Error('Payment gateway not loaded');
+        // Handle free course enrollment
+        if (enrollmentData.type === 'free_enrollment') {
+          handleFreeEnrollmentSuccess(enrollmentData);
+          return;
         }
 
-        // Step 2: Open Razorpay payment modal
-        const razorpayOptions = {
-          key: PUBLIC.RAZORPAY_KEY,
-          amount: razorpay.amount,
-          currency: razorpay.currency,
-          name: 'learnify.io',
-          description: 'Course Enrollment',
-          order_id: razorpay.orderId,
-          handler: async (response: {
-            razorpay_payment_id: string;
-            razorpay_order_id: string;
-            razorpay_signature: string;
-          }) => {
-            // Step 3: Verify payment with backend
-            const verifiedPaymentId = await verifyPayment({
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
+        // Handle paid course enrollment
+        if (enrollmentData.type === 'paid_enrollment') {
+          await handlePaidEnrollment(enrollmentData);
+          return;
+        }
 
-            updateState({ isInitiating: false });
-
-            // Step 4: Poll for webhook confirmation if verification succeeded
-            if (verifiedPaymentId) {
-              await pollPaymentStatus(verifiedPaymentId);
-            } else {
-              updateState({ isLoading: false });
-            }
-          },
-          prefill: {
-            name: '',
-            email: '',
-            contact: '',
-          },
-          theme: {
-            color: '#3182CE',
-          },
-          modal: {
-            ondismiss: () => {
-              updateState({
-                isInitiating: false,
-                isLoading: false,
-              });
-            },
-          },
-        };
-
-        // Create and open Razorpay instance
-        const razorpayInstance = new window.Razorpay(razorpayOptions);
-        razorpayInstance.open();
-
-        // Handle payment cancellation
-        razorpayInstance.on('payment.cancel', () => {
-          updateState({
-            isInitiating: false,
-            isLoading: false,
-          });
-        });
+        throw new Error('Unknown enrollment type');
       } catch (error) {
         updateState({
           isInitiating: false,
           isLoading: false,
         });
-        showErrorToast(error, 'Failed to initiate payment');
+        showErrorToast(error, 'Failed to enroll in course');
       }
     },
-    [pollPaymentStatus, showErrorToast, updateState, verifyPayment]
+    [
+      handleFreeEnrollmentSuccess,
+      handlePaidEnrollment,
+      showErrorToast,
+      updateState,
+    ]
   );
 
   // Clean up polling on unmount

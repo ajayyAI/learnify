@@ -1,9 +1,9 @@
 'use client';
 
-import { HtmlParser } from '@/components/global/html-parser';
 import { ReadMore } from '@/components/global/read-more';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCourseBySlug } from '@/hooks/course';
+import { cn } from '@/lib/utils';
 import type { FC } from 'react';
 
 interface CourseDescriptionProps {
@@ -29,6 +29,17 @@ export const CourseDescription: FC<CourseDescriptionProps> = ({ slug }) => {
     );
   }
 
+  const description = course.description;
+
+  if (!description) {
+    return (
+      <div>
+        <h3 className="mb-4 font-bold text-2xl">Course Description</h3>
+        <p className="text-muted-foreground">No description available.</p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <h3 className="mb-4 font-bold text-2xl">Course Description</h3>
@@ -38,8 +49,15 @@ export const CourseDescription: FC<CourseDescriptionProps> = ({ slug }) => {
         lessLabel="Show less"
         id="course-description"
       >
-        <HtmlParser
-          html={course.description || '<p>No description available.</p>'}
+        <div
+          className={cn(
+            'flex flex-col gap-y-3 text-themeTextGray',
+            '[&_blockquote]:italic',
+            '[&_h1]:text-4xl [&_h2]:text-3xl [&_h3]:text-2xl',
+            '[&_iframe]:aspect-video'
+          )}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML content is from trusted CMS source
+          dangerouslySetInnerHTML={{ __html: description }}
         />
       </ReadMore>
     </div>

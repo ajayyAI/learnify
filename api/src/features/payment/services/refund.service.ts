@@ -229,94 +229,42 @@ export class RefundService {
     refundDetails: Record<string, any>,
     createRefundDto: CreateRefundDto,
   ): Promise<Payment> {
-    // Calculate new payment status
-    const newStatus =
-      refundAmount === Number(payment.amount)
-        ? PaymentStatus.REFUNDED
-        : PaymentStatus.PARTIALLY_REFUNDED;
+    const newStatus = PaymentStatus.REFUND_INITIATED;
 
     // Calculate new refunded amount
     const newRefundedAmount =
       (payment.refundedAmount ? Number(payment.refundedAmount) : 0) +
       refundAmount;
 
-    // Determine if this is a full refund
-    const isFullRefund = refundAmount === Number(payment.amount);
-
-    // Store enrollment ID for later use if it exists and this is a full refund
+    // Store enrollment ID for later use
     const enrollmentId = payment.enrollmentId;
 
-    // Update payment record
+    // Update payment record - WAIT for webhook confirmation before marking as REFUNDED
     const updatedPayment = await this.prisma.payment.update({
       where: { id: payment.id },
       data: {
         status: newStatus,
-        // Set enrollmentId to null for full refunds to allow future payments to use this enrollment
-        enrollmentId: isFullRefund ? null : payment.enrollmentId,
         refundedAmount: new Prisma.Decimal(newRefundedAmount),
         refundReason: createRefundDto.reason || 'Customer requested refund',
-        refundedAt: new Date(),
         metadata: {
           ...(payment.metadata as Prisma.JsonObject),
           refundId: refundDetails.id,
           refundStatus: refundDetails.status as string,
-          refundCreatedAt: new Date().toISOString(),
-          previousEnrollmentId: isFullRefund ? enrollmentId : undefined, // Store the previous enrollment ID for reference
+          refundInitiatedAt: new Date().toISOString(), // Track when initiated
+          refundAmount: refundAmount,
+          previousEnrollmentId: enrollmentId,
         } as Prisma.JsonObject,
       },
     });
 
-    // If there's an enrollment, update its status
+    // If there's an enrollment, update its status to REFUND_INITIATED (not REFUNDED)
     if (payment.enrollment) {
       await this.prisma.enrollment.update({
         where: { id: payment.enrollment.id },
         data: {
-          status: EnrollmentStatus.REFUNDED,
+          status: EnrollmentStatus.REFUND_INITIATED,
         },
       });
-
-      // =========
-      // EMAIL: Send refund initiated notification (commented out for now): Using refund processed webhook
-      // =========
-      // try {
-      //   // Get user and course details for the email
-      //   const user = await this.prisma.user.findUnique({
-      //     where: { id: payment.enrollment.userId },
-      //     select: { email: true, name: true },
-      //   });
-
-      //   const course = await this.prisma.course.findUnique({
-      //     where: { id: payment.enrollment.courseId },
-      //     select: { title: true },
-      //   });
-
-      //   if (user && course && user.email) {
-      //     // Send email asynchronously to not delay the response
-      //     // biome-ignore lint/complexity/noVoid: <explanation>
-      //     void this.emailService
-      //       .sendRefundInitiatedEmail({
-      //         to: user.email,
-      //         userName: user.name || 'there',
-      //         courseTitle: course.title,
-      //         amount: refundAmount.toString(),
-      //         currency: payment.currency,
-      //         refundId: refundDetails.id as string,
-      //         reason: createRefundDto.reason || 'Customer requested refund',
-      //       })
-      //       .catch((error) => {
-      //         this.logger.error(
-      //           `Failed to send refund initiated email: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      //           error instanceof Error ? error.stack : undefined,
-      //         );
-      //       });
-      //   }
-      // } catch (emailError) {
-      //   // Log error but don't fail the operation
-      //   this.logger.error(
-      //     `Failed to send refund initiated email: ${emailError instanceof Error ? emailError.message : 'Unknown error'}`,
-      //     emailError instanceof Error ? emailError.stack : undefined,
-      //   );
-      // }
     }
 
     return updatedPayment;
@@ -324,6 +272,7 @@ export class RefundService {
 
   /**
    * Process refund created webhook
+   * INDUSTRY STANDARD: Acknowledge refund request has been created at provider level
    * @param paymentId Provider payment ID
    * @param refundId Provider refund ID
    * @param eventId Webhook event ID
@@ -367,45 +316,20 @@ export class RefundService {
         return payment;
       }
 
-      // Calculate refund amount in our currency format
-      const refundAmount = Number(refundDetails.amount) / 100; // Convert from paise to rupees
-
-      // Determine if this is a full or partial refund
-      const isFullRefund = refundAmount === Number(payment.amount);
-      const newStatus = isFullRefund
-        ? PaymentStatus.REFUNDED
-        : PaymentStatus.PARTIALLY_REFUNDED;
-
-      // Update payment record with refund information
+      // Update payment record with refund creation confirmation
       const updatedPayment = await this.prisma.payment.update({
         where: { id: payment.id },
         data: {
-          status: newStatus,
-          refundedAmount: isFullRefund
-            ? payment.amount
-            : payment.refundedAmount
-              ? Number(payment.refundedAmount) + refundAmount
-              : refundAmount,
-          refundedAt: new Date(),
           metadata: {
             ...(payment.metadata as Prisma.JsonObject),
             refundId,
             refundStatus: refundDetails.status as string,
+            refundCreatedAt: new Date().toISOString(),
             [PAYMENT_METADATA.WEBHOOK_EVENTS]: [...processedEvents, eventId],
-            [PAYMENT_METADATA.WEBHOOK_PROCESSED]: true,
+            // Note: Don't mark as WEBHOOK_PROCESSED yet - wait for processed event
           } as Prisma.JsonObject,
         },
       });
-
-      // If there's an enrollment, update its status
-      if (payment.enrollment && isFullRefund) {
-        await this.prisma.enrollment.update({
-          where: { id: payment.enrollment.id },
-          data: {
-            status: EnrollmentStatus.REFUNDED,
-          },
-        });
-      }
 
       return updatedPayment;
     } catch (error) {
@@ -419,10 +343,11 @@ export class RefundService {
 
   /**
    * Process refund processed webhook
+   * INDUSTRY STANDARD: This is when the money is actually transferred back to customer
    * @param paymentId Provider payment ID
    * @param refundId Provider refund ID
    * @param eventId Webhook event ID
-   * @param refundDetails Refund details from webhook
+   * @param _refundDetails Refund details from webhook
    * @returns Updated payment
    */
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
@@ -463,17 +388,28 @@ export class RefundService {
         return payment;
       }
 
+      // Get refund amount from metadata (stored during initiation)
+      const refundAmount =
+        (metadata.refundAmount as number) || Number(payment.amount);
+
+      // Determine final refund status based on amount
+      const isFullRefund = refundAmount === Number(payment.amount);
+      const finalStatus = isFullRefund
+        ? PaymentStatus.REFUNDED
+        : PaymentStatus.PARTIALLY_REFUNDED;
+
       // Store enrollment ID for later use if it exists
       const enrollmentId = payment.enrollmentId;
 
       // Use a transaction to ensure both payment and enrollment updates are atomic
       const updatedPayment = await this.prisma.$transaction(async (tx) => {
-        // Update payment record with refund processed information and detach from enrollment
         const updatedPayment = await tx.payment.update({
           where: { id: payment.id },
           data: {
+            status: finalStatus, // Now mark as actually refunded
             // Set enrollmentId to null to allow future payments to use this enrollment
             enrollmentId: null,
+            refundedAt: new Date(), // set the actual refund completion time
             metadata: {
               ...(payment.metadata as Prisma.JsonObject),
               refundId,
@@ -491,7 +427,7 @@ export class RefundService {
           await tx.enrollment.update({
             where: { id: enrollmentId },
             data: {
-              status: EnrollmentStatus.REFUNDED,
+              status: EnrollmentStatus.REFUNDED, // refunded since money transferred
             },
           });
         }
@@ -557,6 +493,7 @@ export class RefundService {
 
   /**
    * Process refund failed webhook
+   * INDUSTRY STANDARD: Revert payment status when refund fails
    * @param paymentId Provider payment ID
    * @param refundId Provider refund ID
    * @param eventId Webhook event ID
@@ -607,11 +544,11 @@ export class RefundService {
 
       // Use a transaction to ensure both payment and enrollment updates are atomic
       const updatedPayment = await this.prisma.$transaction(async (tx) => {
-        // Revert payment status to COMPLETED since refund failed
+        // Mark as REFUND_FAILED and revert to COMPLETED since refund failed
         const updatedPayment = await tx.payment.update({
           where: { id: payment.id },
           data: {
-            status: PaymentStatus.COMPLETED, // Revert to completed status
+            status: PaymentStatus.REFUND_FAILED,
             // Restore the enrollment ID if it was previously detached
             enrollmentId: previousEnrollmentId || payment.enrollmentId,
             metadata: {
@@ -629,18 +566,18 @@ export class RefundService {
           },
         });
 
-        // If there's an enrollment, ensure it's still active
+        // If there's an enrollment, ensure it's still active since refund failed
         if (
           previousEnrollmentId ||
           (payment.enrollment &&
-            payment.enrollment.status === EnrollmentStatus.REFUNDED)
+            payment.enrollment.status === EnrollmentStatus.REFUND_INITIATED)
         ) {
           const enrollmentId = previousEnrollmentId || payment.enrollment?.id;
           if (enrollmentId) {
             await tx.enrollment.update({
               where: { id: enrollmentId },
               data: {
-                status: EnrollmentStatus.ACTIVE,
+                status: EnrollmentStatus.ACTIVE, // Revert to active since refund failed
               },
             });
           }

@@ -1,5 +1,4 @@
 import type { CourseCreateFormValues } from '@/app/(admin)/dashboard/courses/_components/forms/schema';
-import type { CourseEditFormValues } from '@/app/(admin)/dashboard/courses/edit/[courseId]/_components/schema';
 import { toast } from '@/components/ui/sonner';
 import { COURSE_KEYS, ENROLLMENT_STATUS_KEYS } from '@/constants/queries';
 import type { ApiClientResponse } from '@/lib/api/types';
@@ -8,13 +7,9 @@ import {
   createCourse,
   deleteCourse,
   getAllCourses,
-  getCourseById,
   getCourseBySlug,
   getCourseEnrollmentStatus,
-  getCoursesAdmin,
   hardDeleteCourse,
-  updateCourse,
-  updateCourseStatus,
 } from '@/services';
 import type { CourseQueryParams } from '@/types';
 import {
@@ -35,31 +30,6 @@ const getCourseQueryKey = (id: string): QueryKey =>
   COURSE_KEYS.admin.detail(id);
 const getCourseBySlugQueryKey = (slug: string): QueryKey =>
   COURSE_KEYS.bySlugDetail(slug);
-
-/**
- * Hook for fetching a course by ID
- * @param id - Course ID
- * @returns Query result containing course data
- */
-export const useCourseById = ({
-  courseId,
-  options: { includeRelations = false },
-}: { courseId: string; options: { includeRelations?: boolean } }) => {
-  return useQuery({
-    queryKey: getCourseQueryKey(courseId),
-    queryFn: async () => {
-      const response: ApiClientResponse<Course> = await getCourseById(
-        courseId,
-        { includeRelations }
-      );
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to fetch course');
-      }
-      return response.data;
-    },
-    enabled: !!courseId,
-  });
-};
 
 /**
  * Hook for fetching a course by slug
@@ -116,7 +86,7 @@ export const useCoursesAdmin = (params?: CourseQueryParams) => {
   return useQuery<{ courses: Course[]; pagination: PaginationMeta }, Error>({
     queryKey: params ? [...COURSE_KEYS.lists(), params] : COURSE_KEYS.lists(),
     queryFn: async () => {
-      const response = await getCoursesAdmin(params);
+      const response = await getAllCourses(params);
       if (!response.success || !response.data) {
         throw new Error(response.error ?? 'Failed to fetch courses');
       }
@@ -192,126 +162,6 @@ export const useCreateCourse = ({
   });
 
   const handleSubmit = (data: CourseCreateFormValues) => {
-    mutate(data);
-  };
-
-  return { handleSubmit, isPending };
-};
-
-/**
- * Hook for updating an existing course with optimistic UI
- * @param options - Course ID and optional callbacks
- * @returns An object with handleSubmit function and isPending state
- */
-export const useUpdateCourse = ({
-  courseId,
-  onSuccess,
-}: {
-  courseId: string;
-  onSuccess?: (course: Course) => void;
-}) => {
-  const queryClient = useQueryClient();
-  const courseQueryKey = getCourseQueryKey(courseId);
-
-  const getOptimisticCourse = (
-    previousCourse: Course,
-    newData: CourseEditFormValues
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: <explanation>
-  ): Course => ({
-    ...previousCourse,
-    title: newData.title !== undefined ? newData.title : previousCourse.title,
-    subtitle:
-      newData.subtitle !== undefined
-        ? newData.subtitle || ''
-        : previousCourse.subtitle || '',
-    description:
-      newData.description !== undefined
-        ? newData.description
-        : previousCourse.description || '',
-    categoryId:
-      newData.categoryId !== undefined
-        ? newData.categoryId
-        : previousCourse.categoryId,
-    level: newData.level !== undefined ? newData.level : previousCourse.level,
-    price:
-      newData.price !== undefined
-        ? Number(newData.price)
-        : previousCourse.price,
-    salePrice:
-      newData.salePrice !== undefined
-        ? newData.salePrice || null
-        : previousCourse.salePrice,
-    salePriceEndDate:
-      newData.salePriceEndDate !== undefined
-        ? newData.salePriceEndDate?.toISOString() || null
-        : previousCourse.salePriceEndDate,
-    learningObjectives:
-      newData.learningObjectives !== undefined
-        ? newData.learningObjectives
-        : previousCourse.learningObjectives,
-    prerequisites:
-      newData.prerequisites !== undefined
-        ? newData.prerequisites
-        : previousCourse.prerequisites,
-  });
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (data: CourseEditFormValues) => {
-      const response: ApiClientResponse<Course> = await updateCourse(
-        courseId,
-        data
-      );
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to update course');
-      }
-      return response.data;
-    },
-    onMutate: async (newData) => {
-      await queryClient.cancelQueries({ queryKey: courseQueryKey });
-      await queryClient.cancelQueries({ queryKey: courseListQueryKey });
-
-      const previousCourse = queryClient.getQueryData<Course>(courseQueryKey);
-      const previousCourses =
-        queryClient.getQueryData<Course[]>(courseListQueryKey);
-
-      if (previousCourse) {
-        const updatedCourse = getOptimisticCourse(previousCourse, newData);
-        queryClient.setQueryData<Course>(courseQueryKey, updatedCourse);
-
-        if (previousCourses) {
-          queryClient.setQueryData<Course[]>(
-            courseListQueryKey,
-            previousCourses.map((course) =>
-              course.id === courseId ? updatedCourse : course
-            )
-          );
-        }
-      }
-
-      return { previousCourse, previousCourses };
-    },
-    onSuccess: (data) => {
-      toast.success('Course updated successfully');
-      onSuccess?.(data);
-    },
-    onError: (error, _newData, context) => {
-      if (context?.previousCourse) {
-        queryClient.setQueryData(courseQueryKey, context.previousCourse);
-      }
-      if (context?.previousCourses) {
-        queryClient.setQueryData(courseListQueryKey, context.previousCourses);
-      }
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to update course';
-      toast.error(errorMessage);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: courseQueryKey });
-      queryClient.invalidateQueries({ queryKey: courseListQueryKey });
-    },
-  });
-
-  const handleSubmit = (data: CourseEditFormValues) => {
     mutate(data);
   };
 
@@ -433,84 +283,6 @@ export const useDeleteCourse = ({
   return { deleteCourse: mutate, isDeleting: isPending };
 };
 
-/**
- * Hook for updating a course's status with optimistic UI
- * @param options - Optional success callback and validation error handler
- * @returns Object with updateStatus function and isUpdating state
- */
-export const useUpdateCourseStatus = ({
-  onSuccess,
-  onValidationError,
-}: {
-  onSuccess?: (course: Course) => void;
-  onValidationError?: (errors: string[]) => void;
-} = {}) => {
-  const queryClient = useQueryClient();
-  const { mutate, isPending } = useMutation({
-    mutationFn: async ({
-      courseId,
-      status,
-    }: { courseId: string; status: PublishStatus }) => {
-      const response: ApiClientResponse<Course> = await updateCourseStatus(
-        courseId,
-        status
-      );
-
-      if (!response.success || !response.data) {
-        // Extract validation errors from structured error details
-        if (response.errorDetails?.details) {
-          throw new Error(response.errorDetails.message, {
-            cause: { validationErrors: response.errorDetails.details },
-          });
-        }
-
-        // Handle string error response
-        throw new Error(response.error || 'Failed to update course status');
-      }
-
-      return response.data;
-    },
-    onSuccess: (data) => {
-      toast.success('Course status updated successfully');
-      onSuccess?.(data);
-    },
-    onError: (error) => {
-      // Check if this is a validation error with details
-      if (
-        error instanceof Error &&
-        error.cause &&
-        typeof error.cause === 'object' &&
-        'validationErrors' in error.cause
-      ) {
-        const validationErrors = (error.cause as { validationErrors: string[] })
-          .validationErrors;
-        if (onValidationError && Array.isArray(validationErrors)) {
-          onValidationError(validationErrors);
-          return;
-        }
-      }
-
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Failed to update course status';
-      toast.error(message);
-    },
-    onSettled: (data, _error, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: getCourseQueryKey(variables.courseId),
-      });
-      queryClient.invalidateQueries({ queryKey: courseListQueryKey });
-      if (data?.slug) {
-        queryClient.invalidateQueries({
-          queryKey: getCourseBySlugQueryKey(data.slug),
-        });
-      }
-    },
-  });
-  return { updateStatus: mutate, isUpdating: isPending };
-};
-
 interface UseCourseEnrollmentStatusOptions {
   enabled?: boolean;
   staleTime?: number;
@@ -521,9 +293,8 @@ interface UseCourseEnrollmentStatusOptions {
 }
 
 /**
- * Hook to fetch the enrollment status for a course
- * This is separate from the course data to allow for global caching of course data
- * while still providing user-specific enrollment status
+ * Optimized hook to fetch enrollment status with better caching strategy
+ * Uses longer cache times and smarter defaults to reduce loading states
  *
  * @param courseId - The ID of the course to check enrollment status for
  * @param options - Configuration options for the query
@@ -535,9 +306,9 @@ export function useCourseEnrollmentStatus(
 ) {
   const {
     enabled = true,
-    staleTime = 1000 * 60, // 1 minute by default
-    refetchOnWindowFocus = true,
-    refetchOnMount = true,
+    staleTime = 5 * 60 * 1000, // 5 minutes by default (longer cache)
+    refetchOnWindowFocus = false, // Reduce unnecessary refetches
+    refetchOnMount = false, // Don't refetch on every mount
     refetchOnReconnect = true,
     isAuthenticated = false,
   } = options;
@@ -569,10 +340,12 @@ export function useCourseEnrollmentStatus(
     refetchOnWindowFocus,
     refetchOnMount,
     refetchOnReconnect,
-    // Retry failed queries a limited number of times
-    retry: 2,
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-    // Ensure we have a consistent cache time
-    gcTime: 5 * 60 * 1000, // 5 minutes
+    // Reduce retries for faster failure handling
+    retry: 1,
+    retryDelay: 1000,
+    // Longer cache time for enrollment status (changes infrequently)
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    // Add placeholder data to prevent loading states
+    placeholderData: { accessStatus: CourseAccessStatus.NOT_ENROLLED },
   });
 }

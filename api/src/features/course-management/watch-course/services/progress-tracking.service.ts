@@ -1,4 +1,4 @@
-import { CertificateService } from '@/features/certificate/certificate.service';
+import { CertificateService } from '@/features/course-management/certificate/certificate.service';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EnrollmentStatus, PublishStatus } from '@prisma/client';

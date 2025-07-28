@@ -149,14 +149,47 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       fullscreenSupported,
     ]);
 
+    const handleRetry = useCallback(() => {
+      setError(null);
+      setIsLoading(true);
+      setRetryCount((prev) => prev + 1);
+    }, []);
+
     const handleError = useCallback(
+      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
       (error: unknown) => {
-        const message =
-          error instanceof Error
-            ? error.message
-            : typeof error === 'string'
-              ? error
-              : 'Failed to load video';
+        // Handle HLS-specific errors more gracefully
+        let message = 'Failed to load video';
+        let shouldRetry = false;
+
+        if (error instanceof Error) {
+          message = error.message;
+
+          // Check for recoverable HLS errors
+          if (
+            error.message.includes('getErrorFromHlsErrorData') ||
+            error.message.includes('BUFFER_STALLED') ||
+            error.message.includes('NETWORK_ERROR')
+          ) {
+            shouldRetry = retryCount < 3;
+            message = shouldRetry
+              ? 'Connection issue, retrying...'
+              : 'Video temporarily unavailable';
+          }
+        } else if (typeof error === 'string') {
+          message = error;
+        }
+
+        // Auto-retry for certain errors
+        if (shouldRetry) {
+          setTimeout(
+            () => {
+              handleRetry();
+            },
+            1000 * (retryCount + 1)
+          ); // Exponential backoff
+          return;
+        }
 
         setError(message);
         setIsLoading(false);
@@ -167,14 +200,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           );
         }
       },
-      [onError]
+      [onError, retryCount, handleRetry]
     );
-
-    const handleRetry = useCallback(() => {
-      setError(null);
-      setIsLoading(true);
-      setRetryCount((prev) => prev + 1);
-    }, []);
 
     // Handle autoplay issues
     useEffect(() => {
@@ -328,7 +355,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       // biome-ignore lint/nursery/noStaticElementInteractions: <explanation>
       <div
         ref={containerRef}
-        className="group relative h-full w-full overflow-hidden focus-visible:outline-none"
+        className="group relative h-full w-full overflow-hidden rounded-lg bg-gradient-to-br from-[#9e74fb] to-[#623de2] focus-visible:outline-none"
         style={style}
         tabIndex={-1} /* Make container focusable but not in tab order */
         onFocus={(e) =>
@@ -388,13 +415,39 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           onPause={() => {
             onPause?.();
           }}
-          className="h-full w-full"
+          className="h-full w-full rounded-lg"
           streamType="on-demand"
           aria-label={`Video player for ${title}`}
           onLoadedData={() => {
             setIsLoading(false);
+            setError(null); // Clear any previous errors on successful load
+          }}
+          onLoadStart={() => {
+            setIsLoading(true);
+            setError(null);
+          }}
+          onWaiting={() => {
+            // Handle buffering state
+            setIsLoading(true);
+          }}
+          onCanPlay={() => {
+            // Video is ready to play
+            setIsLoading(false);
           }}
           defaultHiddenCaptions={true}
+          // Add additional props for better error recovery
+          preload="metadata"
+          crossOrigin="anonymous"
+          // Apply Learnify brand colors to player controls
+          style={
+            {
+              '--media-accent-color': '#9e74fb',
+              '--media-control-background': 'rgba(98, 61, 226, 0.8)',
+              '--media-control-hover-background': 'rgba(158, 116, 251, 0.9)',
+              '--media-preview-background': 'rgba(98, 61, 226, 0.95)',
+              '--media-loading-indicator-color': '#9e74fb',
+            } as CSSProperties
+          }
         />
       </div>
     );

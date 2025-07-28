@@ -71,15 +71,13 @@ interface PaymentButtonProps
 }
 
 /**
- * Payment button component that integrates with Razorpay payment gateway
+ * Enrollment button component that handles both free and paid course enrollment
  *
- * This component handles the entire payment flow with webhook-based verification:
- * 1. Loads the Razorpay script only when user is authenticated
- * 2. Initiates payment with the backend (reusing existing orders when possible)
- * 3. Opens the Razorpay payment modal
- * 4. Performs client-side verification after completion
- * 5. Polls for webhook confirmation
- * 6. Provides real-time feedback on payment/enrollment status
+ * This component handles the entire enrollment flow:
+ * 1. For free courses: Direct enrollment with immediate confirmation
+ * 2. For paid courses: Payment flow with Razorpay integration and webhook verification
+ * 3. Loads the Razorpay script only when user is authenticated and course is paid
+ * 4. Provides real-time feedback on enrollment/payment status
  */
 export const PaymentButton = ({
   courseId,
@@ -104,9 +102,9 @@ export const PaymentButton = ({
   } = usePayment({ courseId, courseSlug });
 
   /**
-   * Handle payment initiation when user clicks the button
+   * Handle enrollment when user clicks the button
    */
-  const handlePayment = useCallback(async (): Promise<void> => {
+  const handleEnrollment = useCallback(async (): Promise<void> => {
     try {
       // Check if user is authenticated
       if (
@@ -119,18 +117,20 @@ export const PaymentButton = ({
         return;
       }
 
-      // Check if Razorpay is available
+      // For paid courses, check if Razorpay is available
+      // For free courses, this check will be skipped in the hook
       if (!checkRazorpayReady()) {
+        // This will only fail for paid courses, free courses will proceed
         return;
       }
 
-      // Initiate payment process
+      // Initiate enrollment process (handles both free and paid courses)
       await initiatePayment(courseId);
     } catch (error) {
-      // Reset the payment state on any error
+      // Reset the state on any error
       cancelPayment();
       // biome-ignore lint/suspicious/noConsole: <explanation>
-      console.error('Payment initiation failed:', error);
+      console.error('Enrollment failed:', error);
     }
   }, [
     courseId,
@@ -178,7 +178,7 @@ export const PaymentButton = ({
         />
       )}
       <GradientButton
-        onClick={handlePayment}
+        onClick={handleEnrollment}
         disabled={isDisabled}
         size={size}
         className={className}

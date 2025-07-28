@@ -4,7 +4,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import type { CourseChapterWithLessons } from '@/types';
-import { formatDuration, getVideoSectionTotalDuration } from '@/utils';
+import { formatDuration, getTotalDuration } from '@/utils';
 import { ChevronDownIcon } from 'lucide-react';
 import { ContentItem } from './course-lesson-item';
 
@@ -14,7 +14,7 @@ interface SectionItemProps {
 
 export const SectionItem = ({ chapter }: SectionItemProps) => {
   const lessons = chapter.lessons ?? [];
-  const sectionTotalDuration = getVideoSectionTotalDuration(lessons);
+  const sectionTotalDuration = getTotalDuration(lessons);
   const lessonCount = lessons.length;
 
   return (

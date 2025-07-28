@@ -1,15 +1,25 @@
 'use client';
 
-import { HtmlParser } from '@/components/global/html-parser';
 import { ReadMore } from '@/components/global/read-more';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCourseBySlug } from '@/hooks/course';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import type { FC } from 'react';
 
 interface CourseInstructorsProps {
   slug: string;
+}
+
+interface Instructor {
+  instructor: {
+    id: string;
+    name: string;
+    image?: string;
+    headline?: string;
+    bio?: string;
+  };
 }
 
 export const CourseInstructors: FC<CourseInstructorsProps> = ({ slug }) => {
@@ -40,7 +50,12 @@ export const CourseInstructors: FC<CourseInstructorsProps> = ({ slug }) => {
     );
   }
 
-  const instructors = course.instructors || [];
+  const instructors = (course.instructors as Instructor[]) || [];
+
+  if (instructors.length === 0) {
+    return null;
+  }
+
   const headingText = instructors.length > 1 ? 'Instructors' : 'Instructor';
 
   return (
@@ -68,11 +83,26 @@ export const CourseInstructors: FC<CourseInstructorsProps> = ({ slug }) => {
                 </p>
               </Link>
             </div>
-            <ReadMore id={`instructor-${instructor.instructor.id}`}>
+            <ReadMore
+              id={`instructor-${instructor.instructor.id}`}
+              collapsedHeight={150}
+              moreLabel="Show more"
+              lessLabel="Show less"
+            >
               {instructor.instructor.bio && (
-                <div className="mt-2 text-foreground text-sm">
-                  <HtmlParser html={instructor.instructor.bio} />
-                </div>
+                <div
+                  className={cn(
+                    'mt-2 text-foreground text-sm',
+                    'flex flex-col gap-y-3',
+                    '[&_blockquote]:italic',
+                    '[&_h1]:text-xl [&_h2]:text-lg [&_h3]:text-base',
+                    '[&_iframe]:aspect-video'
+                  )}
+                  // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML content is from trusted CMS source
+                  dangerouslySetInnerHTML={{
+                    __html: instructor.instructor.bio,
+                  }}
+                />
               )}
             </ReadMore>
           </div>

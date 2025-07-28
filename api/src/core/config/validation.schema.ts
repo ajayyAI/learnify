@@ -83,23 +83,56 @@ export const validationSchema = z.object({
       { message: 'Database URL must include authentication credentials' },
     ),
 
-  // AWS Security
-  AWS_REGION: z.string().min(1),
-  AWS_ACCESS_KEY_ID: z.string().min(16, 'AWS Access Key ID too short'),
-  AWS_SECRET_ACCESS_KEY: z.string().min(32, 'AWS Secret Access Key too short'),
-  AWS_PUBLIC_ASSET_BUCKET: z.string().min(1),
-  AWS_PRIVATE_ASSET_BUCKET: z.string().min(1),
+  // Cloudflare R2 Security - Enhanced for 2025 Production Standards
+  CLOUDFLARE_ACCOUNT_ID: z.string().min(32, 'Cloudflare Account ID invalid'),
+  R2_ACCESS_KEY_ID: z.string().min(16, 'R2 Access Key ID too short'),
+  R2_SECRET_ACCESS_KEY: z.string().min(32, 'R2 Secret Access Key too short'),
 
-  // CloudFront Security
-  CLOUDFRONT_DISTRIBUTION_URL: z.string().url(),
-  CLOUDFRONT_KEY_PAIR_ID: z.string().min(1),
-  CLOUDFRONT_PRIVATE_KEY: z
+  R2_PUBLIC_ASSET_BUCKET: z
     .string()
-    .min(100, 'CloudFront private key seems too short'),
+    .min(3, 'Public bucket name too short')
+    .refine((bucket) => !bucket.includes('private'), {
+      message: 'Public bucket name should not contain "private"',
+    }),
+  R2_PRIVATE_ASSET_BUCKET: z
+    .string()
+    .min(3, 'Private bucket name too short')
+    .refine(
+      (bucket) => bucket.includes('private') || bucket.includes('secure'),
+      {
+        message:
+          'Private bucket name should indicate security (e.g., include "private" or "secure")',
+      },
+    ),
+
+  // PRODUCTION SECURITY: Custom domains are REQUIRED for production
+  R2_PUBLIC_DOMAIN: z
+    .string()
+    .url('R2 Public domain must be a valid HTTPS URL')
+    .refine((domain) => domain.startsWith('https://'), {
+      message: 'R2 Public domain must use HTTPS',
+    })
+    .optional(),
+  R2_PRIVATE_DOMAIN: z
+    .string()
+    .url('R2 Private domain must be a valid HTTPS URL')
+    .refine((domain) => domain.startsWith('https://'), {
+      message: 'R2 Private domain must use HTTPS',
+    })
+    .optional(),
+
+  // Cloudflare Workers & Queues - Enhanced Security
+  R2_QUEUE_WEBHOOK_SECRET: z
+    .string()
+    .min(40, 'Cloudflare API token too short for security'),
+  R2_ASSET_EVENTS_QUEUE: z.string().min(1).default('asset-events'),
+
+  // SECURITY: Add CloudFlare Access configuration for private buckets
+  // CLOUDFLARE_ACCESS_ENABLED: z.coerce.boolean().default(false),
+  // CLOUDFLARE_ACCESS_DOMAIN: z.string().optional(),
 
   // Application URLs - Security Critical
   BACKEND_URL: z.string().url(),
-
   FRONTEND_URL: z.string().url('Frontend URL must be a valid URL'),
 
   // OAuth Security
