@@ -6,6 +6,7 @@ import {
 } from '@/core/utils';
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
   PutObjectCommandInput,
@@ -35,13 +36,11 @@ export class R2Service {
 
   private readonly accountId: string;
   private readonly publicDomain?: string;
-  private readonly privateDomain?: string;
   private readonly isProduction: boolean;
 
   constructor(private readonly configService: AppConfigService) {
     this.accountId = this.configService.get('CLOUDFLARE_ACCOUNT_ID');
     this.publicDomain = this.configService.get('R2_PUBLIC_DOMAIN');
-    this.privateDomain = this.configService.get('R2_PRIVATE_DOMAIN');
     this.isProduction = this.configService.isProd();
 
     // Validate production configuration
@@ -134,16 +133,16 @@ export class R2Service {
    * @param options - Download URL generation options
    * @returns Secure download URL result with expiration time
    */
-  public generateSecureDownloadUrl(options: {
+  public async generateSecureDownloadUrl(options: {
     objectKey: string;
     bucketName: string;
     fileName?: string;
     expirySeconds?: number;
-  }): {
+  }): Promise<{
     url: string;
     expiresAt: Date;
     requiresAuth: boolean;
-  } {
+  }> {
     try {
       const {
         objectKey,
@@ -165,25 +164,25 @@ export class R2Service {
         throw new Error(`Unknown bucket: ${bucketName}`);
       }
 
-      // Get appropriate custom domain (required for production)
-      const customDomain = this.getCustomDomainForBucket(bucketName);
-
-      if (this.isProduction && !customDomain) {
-        throw new Error(
-          `Custom domain required for production bucket: ${bucketName}`,
-        );
-      }
-
       if (isPrivateBucket) {
-        // Private bucket - use CloudFlare Access protected URL
-        return this.generatePrivateAssetUrl(
+        // Private bucket - use presigned URL directly from R2
+        return await this.generatePrivateAssetUrl(
           objectKey,
-          customDomain,
+          bucketName,
           fileName,
           expirySeconds,
         );
       }
-      // Public bucket - use custom domain URL
+
+      // Public bucket - use custom domain URL (required for production)
+      const customDomain = this.getCustomDomainForBucket(bucketName);
+
+      if (this.isProduction && !customDomain) {
+        throw new Error(
+          `Custom domain required for production public bucket: ${bucketName}`,
+        );
+      }
+
       return this.generatePublicAssetUrl(
         objectKey,
         customDomain,
@@ -206,13 +205,9 @@ export class R2Service {
    */
   private getCustomDomainForBucket(bucketName: string): string | undefined {
     const publicBucket = this.configService.get('R2_PUBLIC_ASSET_BUCKET');
-    const privateBucket = this.configService.get('R2_PRIVATE_ASSET_BUCKET');
 
     if (bucketName === publicBucket && this.publicDomain) {
       return this.publicDomain;
-    }
-    if (bucketName === privateBucket && this.privateDomain) {
-      return this.privateDomain;
     }
     return undefined;
   }
@@ -337,46 +332,49 @@ export class R2Service {
   }
 
   /**
-   * Generate private asset URL with CloudFlare Access protection
-   * Uses Cloudflare Access for authentication (equivalent to AWS OAC)
+   * Generate private asset URL using R2 presigned URL
+   * Private buckets use presigned URLs for secure access without custom domains
    */
-  private generatePrivateAssetUrl(
+  private async generatePrivateAssetUrl(
     objectKey: string,
-    customDomain: string | undefined,
+    bucketName: string,
     fileName?: string,
     expirySeconds?: number,
-  ): { url: string; expiresAt: Date; requiresAuth: boolean } {
-    if (!customDomain) {
-      throw new Error(
-        'Custom domain required for private bucket access in production',
+  ): Promise<{ url: string; expiresAt: Date; requiresAuth: boolean }> {
+    try {
+      const expiry = expirySeconds || 3600; // 1 hour default for private assets
+      const maxExpirySeconds = this.isProduction ? 3600 : expiry;
+      const finalExpiry = Math.min(expiry, maxExpirySeconds);
+
+      // Create a presigned URL for GET operation
+      const command = new GetObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+        ResponseContentDisposition: fileName
+          ? `attachment; filename="${fileName}"`
+          : undefined,
+      });
+
+      const url = await getR2SignedUrl(this.r2Client, command, {
+        expiresIn: finalExpiry,
+      });
+
+      const expiresAt = new Date(Date.now() + finalExpiry * 1000);
+
+      this.logger.debug(
+        `Generated private asset presigned URL for ${objectKey} (expires: ${expiresAt.toISOString()})`,
+      );
+
+      return { url, expiresAt, requiresAuth: false }; // Presigned URL handles auth
+    } catch (error) {
+      this.logger.error(
+        `Failed to generate private asset URL: ${getErrorMessage(error)}`,
+        getErrorStack(error),
+      );
+      throw new InternalServerErrorException(
+        'Failed to generate private asset URL',
       );
     }
-
-    const urlBase = normalizeBaseDomain(customDomain);
-
-    let url = `${urlBase}/${objectKey}`;
-
-    // Add query parameters for file download
-    const params = new URLSearchParams();
-    if (fileName) {
-      params.set('download', fileName);
-    }
-
-    // Add timestamp for cache busting and audit trail
-    params.set('t', Date.now().toString());
-
-    if (params.toString()) {
-      url += `?${params.toString()}`;
-    }
-
-    const expiry = expirySeconds || 3600; // 1 hour default for private assets
-    const expiresAt = new Date(Date.now() + expiry * 1000);
-
-    this.logger.debug(
-      `Generated private asset URL for ${objectKey} (expires: ${expiresAt.toISOString()})`,
-    );
-
-    return { url, expiresAt, requiresAuth: true };
   }
 
   /**
@@ -467,8 +465,6 @@ export class R2Service {
         missingVars.push('R2_PRIVATE_ASSET_BUCKET');
       if (!this.configService.get('R2_PUBLIC_DOMAIN'))
         missingVars.push('R2_PUBLIC_DOMAIN');
-      if (!this.configService.get('R2_PRIVATE_DOMAIN'))
-        missingVars.push('R2_PRIVATE_DOMAIN');
 
       if (missingVars.length > 0) {
         throw new Error(
@@ -486,20 +482,9 @@ export class R2Service {
         );
       }
 
-      // SECURITY: Validate custom domains are different
-      if (this.publicDomain === this.privateDomain) {
-        throw new Error(
-          'Public and private domains must be different in production',
-        );
-      }
-
-      // SECURITY: Validate domains are HTTPS-only
+      // SECURITY: Validate public domain is HTTPS-only
       if (this.publicDomain && !this.publicDomain.startsWith('https://')) {
         this.logger.warn('⚠️  Public domain should use HTTPS in production');
-      }
-
-      if (this.privateDomain && !this.privateDomain.startsWith('https://')) {
-        this.logger.warn('⚠️  Private domain should use HTTPS in production');
       }
 
       this.logger.log('✅ Production R2 configuration validated');

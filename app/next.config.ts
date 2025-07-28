@@ -56,7 +56,7 @@ let config: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: '*.weretry.com',
+        hostname: '*.learnify.io',
         port: '',
         pathname: '/**',
       },

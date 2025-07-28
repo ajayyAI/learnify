@@ -122,7 +122,7 @@ export const validationSchema = z.object({
     .optional(),
 
   // Cloudflare Workers & Queues - Enhanced Security
-  CLOUDFLARE_API_TOKEN: z
+  R2_QUEUE_WEBHOOK_SECRET: z
     .string()
     .min(40, 'Cloudflare API token too short for security'),
   R2_ASSET_EVENTS_QUEUE: z.string().min(1).default('asset-events'),

@@ -43,7 +43,7 @@ export class R2QueueController {
     private readonly configService: AppConfigService,
     private readonly webhookEventService: WebhookEventService,
   ) {
-    this.queueSecret = this.configService.get('CLOUDFLARE_API_TOKEN');
+    this.queueSecret = this.configService.get('R2_QUEUE_WEBHOOK_SECRET');
   }
 
   /**
