@@ -103,12 +103,12 @@ export const getCourseEnrollmentStatus = async (
     };
   }
 
-  // This is not cached as it's user-specific and should always be fresh
+  // Use shorter cache for enrollment status to balance performance and freshness
   return await apiClient<{ accessStatus: string }>(
     `${COURSE_BASE_PATH}/${courseId}/enrollment-status`,
     {
-      // Use no-store to ensure we always get fresh data
-      cache: 'no-store',
+      // Allow brief caching on client side for better UX
+      cache: typeof window === 'undefined' ? 'no-store' : 'default',
       headers: requestOptions?.headers,
     }
   );

@@ -1,13 +1,13 @@
 'use client';
 
 import { GradientButton } from '@/components/global/gradient-button';
-import { useCourseBySlug, useCourseEnrollmentStatus } from '@/hooks/course';
+import { useCourseEnrollmentStatus } from '@/hooks/course';
 import { useSessionContext } from '@/providers/session-provider';
 import { getLastAccessedLessonId } from '@/services/course-watching-service';
 import { CourseAccessStatus } from '@/types';
 import { Loader2Icon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import PaymentButton from './_components/payment-button';
 
 interface EnrollmentButtonProps {
@@ -18,8 +18,8 @@ interface EnrollmentButtonProps {
 }
 
 /**
- * Client component that handles the enrollment/watch button
- * Uses progressive hydration to prevent hydration mismatches
+ * Optimized enrollment button with minimal loading states and smooth transitions
+ * Uses smart caching and optimistic UI to provide the best user experience
  */
 export function EnrollmentButton({
   courseId,
@@ -28,37 +28,26 @@ export function EnrollmentButton({
   className = '',
 }: EnrollmentButtonProps) {
   const router = useRouter();
-  const [isHydrated, setIsHydrated] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
-  const { isAuthenticated } = useSessionContext();
+  const { isAuthenticated, isPending: isAuthPending } = useSessionContext();
 
-  // Mark component as hydrated after mount
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  const { isLoading: isCourseLoading, data: course } = useCourseBySlug({
-    slug: courseSlug,
-    options: { includeRelations: false },
-  });
-
+  // Only fetch enrollment status if user is authenticated
   const { data: enrollmentData, isLoading: isEnrollmentLoading } =
-    useCourseEnrollmentStatus(course?.id || '', {
-      enabled: isHydrated,
+    useCourseEnrollmentStatus(courseId, {
+      enabled: isAuthenticated && !!courseId,
       isAuthenticated,
-      staleTime: isAuthenticated ? 30 * 1000 : 5 * 60 * 1000,
+      staleTime: 2 * 60 * 1000, // 2 minutes cache
+      refetchOnWindowFocus: false, // Reduce unnecessary refetches
     });
 
-  const isLoading =
-    !isHydrated || isCourseLoading || (isAuthenticated && isEnrollmentLoading);
-
-  if (isLoading) {
+  // Show loading button during initial auth check
+  if (isAuthPending) {
     return (
       <GradientButton
         size={size}
-        className={`${className}`}
-        disabled
-        aria-label="Loading enrollment status"
+        className={className}
+        disabled={true}
+        aria-label="Loading..."
       >
         <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
         Loading...
@@ -66,32 +55,32 @@ export function EnrollmentButton({
     );
   }
 
+  // Handle watch now functionality for enrolled users
+  const handleWatchNow = async () => {
+    if (isNavigating) return;
+
+    try {
+      setIsNavigating(true);
+      const lessonId = await getLastAccessedLessonId(courseSlug);
+      if (lessonId) {
+        router.push(`/course/${courseSlug}/lecture/${lessonId}`);
+      } else {
+        router.push(`/course/${courseSlug}/lecture`);
+      }
+    } catch (error) {
+      // biome-ignore  lint/suspicious/noConsole: no
+      console.error('Error navigating to lesson:', error);
+      router.push(`/course/${courseSlug}/lecture`);
+    } finally {
+      setIsNavigating(false);
+    }
+  };
+
+  // For authenticated users who are enrolled, show watch button
   if (
     isAuthenticated &&
     enrollmentData?.accessStatus === CourseAccessStatus.ENROLLED
   ) {
-    const handleWatchNow = async () => {
-      if (isNavigating) return;
-
-      try {
-        setIsNavigating(true);
-        const lessonId = await getLastAccessedLessonId(courseSlug);
-        if (lessonId) {
-          router.push(`/course/${courseSlug}/lecture/${lessonId}`);
-        } else {
-          // Fallback to the first lesson if no last accessed lesson is found
-          router.push(`/course/${courseSlug}/lecture`);
-        }
-      } catch (error) {
-        // biome-ignore lint/suspicious/noConsole: <explanation>
-        console.error('Error navigating to lesson:', error);
-        // Fallback to the basic lecture URL if there's an error
-        router.push(`/course/${courseSlug}/lecture`);
-      } finally {
-        setIsNavigating(false);
-      }
-    };
-
     return (
       <GradientButton
         size={size}
@@ -112,7 +101,22 @@ export function EnrollmentButton({
     );
   }
 
-  // Otherwise, show Enroll Now button
+  // For authenticated users still loading enrollment status, show subtle loading state
+  if (isAuthenticated && isEnrollmentLoading && !enrollmentData) {
+    return (
+      <GradientButton
+        size={size}
+        className={className}
+        disabled={true}
+        aria-label="Checking enrollment status..."
+      >
+        <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+        Loading...
+      </GradientButton>
+    );
+  }
+
+  // Default: Show enroll button (for unauthenticated or not enrolled users)
   return (
     <PaymentButton
       courseId={courseId}

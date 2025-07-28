@@ -9,6 +9,7 @@ import {
   verifyPayment as verifyPaymentApi,
 } from '@/services/enrollment-service';
 import {
+  CourseAccessStatus,
   EnrollmentStatus,
   type FreeEnrollmentResponse,
   type PaidEnrollmentResponse,
@@ -218,19 +219,18 @@ export const usePayment = (
       duration: 5000,
     });
 
-    // Force refetch all enrollment status queries to ensure UI is updated
-    queryClient.invalidateQueries({
-      queryKey: ENROLLMENT_STATUS_KEYS.all,
-      // Force refetch to ensure we get fresh data
-      refetchType: 'all',
-    });
-
-    // Also update the specific course enrollment status
+    // Immediately update enrollment status in cache for instant UI update
     if (courseId) {
       queryClient.setQueryData(ENROLLMENT_STATUS_KEYS.detail(courseId), {
-        accessStatus: 'ENROLLED',
+        accessStatus: CourseAccessStatus.ENROLLED,
       });
     }
+
+    // Invalidate and refetch enrollment queries in background
+    queryClient.invalidateQueries({
+      queryKey: ENROLLMENT_STATUS_KEYS.all,
+      refetchType: 'all',
+    });
 
     // Get course data for celebration modal
     const courseData = queryClient.getQueryData<{ title: string }>([
@@ -240,8 +240,6 @@ export const usePayment = (
     ]);
 
     // Dispatch event to show celebration modal
-    // Using a custom event allows us to communicate with the provider
-    // without direct import dependencies
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('payment:success', {
@@ -512,20 +510,21 @@ export const usePayment = (
         duration: 5000,
       });
 
-      // Update enrollment status in cache
-      queryClient.invalidateQueries({
-        queryKey: ENROLLMENT_STATUS_KEYS.all,
-        refetchType: 'all',
-      });
-
+      // Immediately update enrollment status in cache for instant UI update
       if (enrollmentData.course.id) {
         queryClient.setQueryData(
           ENROLLMENT_STATUS_KEYS.detail(enrollmentData.course.id),
           {
-            accessStatus: 'ENROLLED',
+            accessStatus: CourseAccessStatus.ENROLLED,
           }
         );
       }
+
+      // Invalidate enrollment queries in background
+      queryClient.invalidateQueries({
+        queryKey: ENROLLMENT_STATUS_KEYS.all,
+        refetchType: 'all',
+      });
 
       // Dispatch success event for free enrollment
       if (typeof window !== 'undefined') {

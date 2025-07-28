@@ -293,9 +293,8 @@ interface UseCourseEnrollmentStatusOptions {
 }
 
 /**
- * Hook to fetch the enrollment status for a course
- * This is separate from the course data to allow for global caching of course data
- * while still providing user-specific enrollment status
+ * Optimized hook to fetch enrollment status with better caching strategy
+ * Uses longer cache times and smarter defaults to reduce loading states
  *
  * @param courseId - The ID of the course to check enrollment status for
  * @param options - Configuration options for the query
@@ -307,9 +306,9 @@ export function useCourseEnrollmentStatus(
 ) {
   const {
     enabled = true,
-    staleTime = 1000 * 60, // 1 minute by default
-    refetchOnWindowFocus = true,
-    refetchOnMount = true,
+    staleTime = 5 * 60 * 1000, // 5 minutes by default (longer cache)
+    refetchOnWindowFocus = false, // Reduce unnecessary refetches
+    refetchOnMount = false, // Don't refetch on every mount
     refetchOnReconnect = true,
     isAuthenticated = false,
   } = options;
@@ -341,10 +340,12 @@ export function useCourseEnrollmentStatus(
     refetchOnWindowFocus,
     refetchOnMount,
     refetchOnReconnect,
-    // Retry failed queries a limited number of times
-    retry: 2,
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-    // Ensure we have a consistent cache time
-    gcTime: 5 * 60 * 1000, // 5 minutes
+    // Reduce retries for faster failure handling
+    retry: 1,
+    retryDelay: 1000,
+    // Longer cache time for enrollment status (changes infrequently)
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    // Add placeholder data to prevent loading states
+    placeholderData: { accessStatus: CourseAccessStatus.NOT_ENROLLED },
   });
 }
