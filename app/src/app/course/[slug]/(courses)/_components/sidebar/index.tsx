@@ -130,45 +130,43 @@ export function CourseSidebar({ slug, className }: CourseSidebarProps) {
 
   const content = (
     <>
-      {course.thumbnailUrl && (
-        <div className="relative aspect-video w-full overflow-hidden">
-          <Image
-            src={course.thumbnailUrl || 'images/course-placeholder.jpg'}
-            alt={course.title}
-            width={330}
-            height={186}
-            className="h-full w-full object-cover"
-            sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            priority
-          />
-          {course.promoVideo?.muxPlaybackId && (
-            <VideoModal
-              trigger={
-                <button
-                  type="button"
-                  className="absolute inset-0 flex items-center justify-center transition hover:bg-black/20"
-                >
-                  <PlayCircle className="h-14 w-14 text-gray-100 transition-transform hover:scale-110" />
-                </button>
-              }
-              title="Course Preview"
-              description={course.title}
-              animationStyle="from-center"
-            >
-              <VideoPlayer
-                playbackId={course.promoVideo?.muxPlaybackId}
-                title={course.title}
-                autoPlay
-                muted
-                style={{
-                  width: '100%',
-                  height: '100%',
-                }}
-              />
-            </VideoModal>
-          )}
-        </div>
-      )}
+      <div className="relative aspect-video w-full overflow-hidden">
+        <Image
+          src={course.thumbnailUrl || '/images/course-placeholder.jpg'}
+          alt={course.title}
+          width={330}
+          height={186}
+          className="h-full w-full object-cover"
+          sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          priority
+        />
+        {course.promoVideo?.muxPlaybackId && (
+          <VideoModal
+            trigger={
+              <button
+                type="button"
+                className="absolute inset-0 flex items-center justify-center transition hover:bg-black/20"
+              >
+                <PlayCircle className="h-14 w-14 text-gray-100 transition-transform hover:scale-110" />
+              </button>
+            }
+            title="Course Preview"
+            description={course.title}
+            animationStyle="from-center"
+          >
+            <VideoPlayer
+              playbackId={course.promoVideo?.muxPlaybackId}
+              title={course.title}
+              autoPlay
+              muted
+              style={{
+                width: '100%',
+                height: '100%',
+              }}
+            />
+          </VideoModal>
+        )}
+      </div>
 
       <div className="p-6">
         <div className="mb-6 space-y-3">

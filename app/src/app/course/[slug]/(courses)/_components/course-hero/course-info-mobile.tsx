@@ -22,55 +22,53 @@ export const MobileCourseInfo = ({ course }: MobileCourseInfoProps) => {
 
   return (
     <div className="mb-8 space-y-6 lg:hidden">
-      {course.thumbnailUrl && (
-        <div className="relative aspect-video w-full overflow-hidden rounded-xl">
-          <Image
-            src={course.thumbnailUrl || 'images/course-placeholder.jpg'}
-            alt={course.title}
-            fill
-            className="object-cover"
-            sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            priority
-          />
-          {course.promoVideo?.muxPlaybackId && (
-            <GlassModal
-              trigger={
-                <button
-                  type="button"
-                  className="absolute inset-0 flex items-center justify-center transition"
-                >
-                  <PlayCircle className="h-14 w-14 text-gray-100" />
-                </button>
-              }
-              title="Course Preview"
-              description={course.title}
-              className="p-4 sm:p-6 md:max-w-3xl md:p-8 lg:max-w-4xl lg:p-10"
-            >
-              <div
-                style={{
-                  width: '100%',
-                  paddingTop: '56.25%',
-                  position: 'relative',
-                }}
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl">
+        <Image
+          src={course.thumbnailUrl || '/images/course-placeholder.jpg'}
+          alt={course.title}
+          fill
+          className="object-cover"
+          sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          priority
+        />
+        {course.promoVideo?.muxPlaybackId && (
+          <GlassModal
+            trigger={
+              <button
+                type="button"
+                className="absolute inset-0 flex items-center justify-center transition"
               >
-                <VideoPlayer
-                  playbackId={course.promoVideo.muxPlaybackId}
-                  title={course.title}
-                  autoPlay
-                  muted
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: '100%',
-                  }}
-                />
-              </div>
-            </GlassModal>
-          )}
-        </div>
-      )}
+                <PlayCircle className="h-14 w-14 text-gray-100" />
+              </button>
+            }
+            title="Course Preview"
+            description={course.title}
+            className="p-4 sm:p-6 md:max-w-3xl md:p-8 lg:max-w-4xl lg:p-10"
+          >
+            <div
+              style={{
+                width: '100%',
+                paddingTop: '56.25%',
+                position: 'relative',
+              }}
+            >
+              <VideoPlayer
+                playbackId={course.promoVideo.muxPlaybackId}
+                title={course.title}
+                autoPlay
+                muted
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  height: '100%',
+                }}
+              />
+            </div>
+          </GlassModal>
+        )}
+      </div>
 
       <div className="space-y-2">
         <Badge variant="secondary">{course.category?.name}</Badge>
