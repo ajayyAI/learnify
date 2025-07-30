@@ -45,12 +45,22 @@ const getCookieConfiguration = () => {
         enabled: true,
         domain: '.learnify.io',
       },
+      defaultCookieAttributes: {
+        sameSite: 'none' as const, // Required for cross-domain
+        secure: true,
+        httpOnly: true,
+      },
     };
   }
 
   return {
     crossSubDomainCookies: {
       enabled: false,
+    },
+    defaultCookieAttributes: {
+      sameSite: 'lax' as const, // Safe for localhost
+      secure: false, // Allow HTTP in development
+      httpOnly: true,
     },
   };
 };
@@ -125,27 +135,21 @@ export const auth: ReturnType<typeof betterAuth> = betterAuth({
   advanced: {
     cookiePrefix: 'learnify',
     ipAddress: {
-      ipAddressHeaders: ['x-forwarded-for', 'cf-connecting-ip'],
+      ipAddressHeaders: ['x-forwarded-for', 'cf-connecting-ip', 'x-real-ip'],
       disableIpTracking: false,
     },
-    useSecureCookies: true,
+    useSecureCookies: isProd(),
     disableCSRFCheck: false,
     ...getCookieConfiguration(),
-    defaultCookieAttributes: {
-      secure: true,
-      httpOnly: true,
-      sameSite: isProd() ? 'none' : 'lax', // 'none' for cross-domain in production
-    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 24 * 60 * 60, // rotate token daily
     cookieCache: {
-      enabled: false, // Disabled for immediate session invalidation
+      enabled: true,
+      maxAge: 300, // 5 minutes
     },
     storeSessionInDatabase: true,
-    // Ensure sessions are not preserved after deletion for immediate invalidation
-    preserveSessionInDatabase: false,
   },
   account: {
     accountLinking: {
