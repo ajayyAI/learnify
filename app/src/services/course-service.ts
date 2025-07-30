@@ -26,8 +26,6 @@ export const getAllCourses = async (
       };
     }>(COURSE_BASE_PATH, {
       params,
-      // Use force-cache for Next.js fetch caching when on the server
-      cache: typeof window === 'undefined' ? 'force-cache' : 'no-store',
     });
 
     if (response.data) {
@@ -77,8 +75,6 @@ export const getCourseBySlug = async (
         includeRelations,
       },
       headers: requestOptions?.headers,
-      // Use force-cache for Next.js fetch caching when on the server
-      cache: typeof window === 'undefined' ? 'force-cache' : 'no-store',
     }
   );
 };
