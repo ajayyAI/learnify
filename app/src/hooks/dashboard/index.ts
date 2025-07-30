@@ -1,4 +1,5 @@
 import { toast } from '@/components/ui/sonner';
+import { DASHBOARD_KEYS } from '@/constants/queries';
 import type { PaginatedResponse } from '@/lib/api/api.response.type';
 import {
   getDashboardAnalytics,
@@ -11,46 +12,31 @@ import {
   toggleUserStatus,
   updateUser,
 } from '@/services/user-admin-service';
-import type { User } from '@/types';
+import type {
+  EnhancedChartData,
+  RecentEnrollment,
+  RecentUser,
+  User,
+} from '@/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /**
- * Enhanced chart data type for enrollment and revenue data
+ * Hook to fetch dashboard analytics data with trends
  */
-export interface EnhancedChartData {
-  name: string;
-  enrollments: number;
-  revenue: number;
-}
-
-/**
- * Query keys for dashboard data
- */
-const DASHBOARD_KEYS = {
-  analytics: ['dashboard', 'analytics'] as const,
-  enrollmentChart: ['dashboard', 'enrollment-chart'] as const,
-  recentEnrollments: ['dashboard', 'recent-enrollments'] as const,
-  recentUsers: ['dashboard', 'recent-users'] as const,
-  users: {
-    all: ['dashboard', 'users', 'all'] as const,
-    detail: (id: string) => ['dashboard', 'users', 'detail', id] as const,
-  },
-};
-
-/**
- * Hook to fetch dashboard analytics data
- */
-export const useDashboardAnalytics = (options?: { enabled?: boolean }) => {
+export const useDashboardAnalytics = (options?: {
+  enabled?: boolean;
+  headers?: HeadersInit;
+}) => {
   return useQuery({
-    queryKey: DASHBOARD_KEYS.analytics,
+    queryKey: DASHBOARD_KEYS.analytics(),
     queryFn: async () => {
-      const response = await getDashboardAnalytics();
+      const response = await getDashboardAnalytics(options?.headers);
       if (!response.success || !response.data) {
         throw new Error(
           response.error || 'Failed to fetch dashboard analytics'
         );
       }
-      return response;
+      return response.data;
     },
     enabled: options?.enabled ?? true,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -59,32 +45,25 @@ export const useDashboardAnalytics = (options?: { enabled?: boolean }) => {
 };
 
 /**
- * Hook to fetch enrollment chart data
+ * Hook to fetch enrollment chart data for specified months
  */
 export const useEnrollmentChartData = (options?: {
   months?: number;
   enabled?: boolean;
+  headers?: HeadersInit;
 }) => {
-  const { months = 12, enabled = true } = options || {};
+  const { months = 12, enabled = true, headers } = options || {};
 
   return useQuery<EnhancedChartData[]>({
-    queryKey: [...DASHBOARD_KEYS.enrollmentChart, { months }],
+    queryKey: DASHBOARD_KEYS.enrollmentChart(months),
     queryFn: async () => {
-      const response = await getEnrollmentChartData(months);
+      const response = await getEnrollmentChartData(months, headers);
       if (!response.success || !response.data) {
         throw new Error(
           response.error || 'Failed to fetch enrollment chart data'
         );
       }
-
-      // Transform the API response to match our EnhancedChartData interface
-      return response.data.map(
-        (item: { name: string; enrollments?: number; revenue?: number }) => ({
-          name: item.name,
-          enrollments: item.enrollments || 0,
-          revenue: item.revenue || 0,
-        })
-      );
+      return response.data;
     },
     enabled,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -93,23 +72,23 @@ export const useEnrollmentChartData = (options?: {
 };
 
 /**
- * Hook to fetch recent enrollments
+ * Hook to fetch recent enrollments with detailed information
  */
 export const useRecentEnrollments = (options?: {
   limit?: number;
   enabled?: boolean;
+  headers?: HeadersInit;
 }) => {
-  // Default limit set to 5 as requested
-  const { limit = 5, enabled = true } = options || {};
+  const { limit = 5, enabled = true, headers } = options || {};
 
-  return useQuery({
-    queryKey: [...DASHBOARD_KEYS.recentEnrollments, { limit }],
+  return useQuery<RecentEnrollment[]>({
+    queryKey: DASHBOARD_KEYS.recentEnrollments(limit),
     queryFn: async () => {
-      const response = await getRecentEnrollments(limit);
+      const response = await getRecentEnrollments(limit, headers);
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to fetch recent enrollments');
       }
-      return response;
+      return response.data;
     },
     enabled,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -118,23 +97,23 @@ export const useRecentEnrollments = (options?: {
 };
 
 /**
- * Hook to fetch recent users
+ * Hook to fetch recent users with enrollment statistics
  */
 export const useRecentUsers = (options?: {
   limit?: number;
   enabled?: boolean;
+  headers?: HeadersInit;
 }) => {
-  // Default limit set to 5 as requested
-  const { limit = 5, enabled = true } = options || {};
+  const { limit = 5, enabled = true, headers } = options || {};
 
-  return useQuery({
-    queryKey: [...DASHBOARD_KEYS.recentUsers, { limit }],
+  return useQuery<RecentUser[]>({
+    queryKey: DASHBOARD_KEYS.recentUsers(limit),
     queryFn: async () => {
-      const response = await getRecentUsers(limit);
+      const response = await getRecentUsers(limit, headers);
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to fetch recent users');
       }
-      return response;
+      return response.data;
     },
     enabled,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -153,7 +132,7 @@ export const useUsersTable = (options?: {
   const { skip = 0, take = 10, enabled = true } = options || {};
 
   return useQuery({
-    queryKey: [...DASHBOARD_KEYS.users.all, { skip, take }],
+    queryKey: DASHBOARD_KEYS.users.list({ skip, take }),
     queryFn: async () => {
       const response = await getAllUsers(skip, take);
       if (!response.success || !response.data) {
@@ -163,8 +142,8 @@ export const useUsersTable = (options?: {
     },
     enabled,
     staleTime: 1000 * 60 * 5, // 5 minutes
-    refetchOnWindowFocus: false, // Disable automatic refetching on window focus
-    placeholderData: (previousData) => previousData, // Keep previous data while loading new data
+    refetchOnWindowFocus: false,
+    placeholderData: (previousData) => previousData,
   });
 };
 
@@ -194,7 +173,7 @@ export const useUpdateUser = (options?: {
     onSuccess: (data) => {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({
-        queryKey: DASHBOARD_KEYS.users.all,
+        queryKey: DASHBOARD_KEYS.users.all(),
       });
       queryClient.invalidateQueries({
         queryKey: DASHBOARD_KEYS.users.detail(data.id),
@@ -238,7 +217,7 @@ export const useToggleUserStatus = (options?: {
     onSuccess: (data) => {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({
-        queryKey: DASHBOARD_KEYS.users.all,
+        queryKey: DASHBOARD_KEYS.users.all(),
       });
       queryClient.invalidateQueries({
         queryKey: DASHBOARD_KEYS.users.detail(data.id),

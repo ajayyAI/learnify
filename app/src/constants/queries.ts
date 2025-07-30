@@ -113,3 +113,25 @@ export const CERTIFICATE_KEYS = {
       [...CERTIFICATE_KEYS.verify.all(), 'public', publicViewId] as const,
   },
 };
+
+/**
+ * Query keys for dashboard-related queries
+ * Structured to optimize caching and invalidation strategies
+ */
+export const DASHBOARD_KEYS = {
+  all: ['dashboard'] as const,
+  analytics: () => [...DASHBOARD_KEYS.all, 'analytics'] as const,
+  enrollmentChart: (months?: number) =>
+    [...DASHBOARD_KEYS.all, 'enrollment-chart', { months }] as const,
+  recentEnrollments: (limit?: number) =>
+    [...DASHBOARD_KEYS.all, 'recent-enrollments', { limit }] as const,
+  recentUsers: (limit?: number) =>
+    [...DASHBOARD_KEYS.all, 'recent-users', { limit }] as const,
+  users: {
+    all: () => [...DASHBOARD_KEYS.all, 'users', 'all'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...DASHBOARD_KEYS.users.all(), { filters }] as const,
+    detail: (id: string) =>
+      [...DASHBOARD_KEYS.all, 'users', 'detail', id] as const,
+  },
+};

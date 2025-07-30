@@ -7,12 +7,20 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import type { EnhancedChartData } from '@/hooks/dashboard';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import type { EnhancedChartData } from '@/types';
+import { useState } from 'react';
 import {
   Area,
   AreaChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -30,76 +38,157 @@ export const EnrollmentChart = ({
   title,
   description,
 }: EnrollmentChartProps) => {
+  const [timeRange, setTimeRange] = useState('12');
+
+  // Filter data based on selected time range
+  const filteredData = data.slice(-Number.parseInt(timeRange));
+
   return (
-    <Card className="col-span-4">
+    <Card className="@container/chart">
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      <CardContent>
-        <div className="h-[400px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={data}
-              margin={{
-                top: 10,
-                right: 30,
-                left: 0,
-                bottom: 0,
-              }}
+        <div className="flex items-center justify-between">
+          <div className="space-y-1">
+            <CardTitle>{title}</CardTitle>
+            {description && <CardDescription>{description}</CardDescription>}
+          </div>
+          <div className="flex items-center space-x-2">
+            <ToggleGroup
+              type="single"
+              value={timeRange}
+              onValueChange={setTimeRange}
+              variant="outline"
+              className="@[767px]/chart:flex hidden"
             >
-              <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+              <ToggleGroupItem value="6">Last 6 months</ToggleGroupItem>
+              <ToggleGroupItem value="12">Last 12 months</ToggleGroupItem>
+              <ToggleGroupItem value="24">Last 24 months</ToggleGroupItem>
+            </ToggleGroup>
+            <Select value={timeRange} onValueChange={setTimeRange}>
+              <SelectTrigger className="@[767px]/chart:hidden w-40">
+                <SelectValue placeholder="Select range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="6">Last 6 months</SelectItem>
+                <SelectItem value="12">Last 12 months</SelectItem>
+                <SelectItem value="24">Last 24 months</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
+        <div className="h-[350px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={filteredData}>
+              <defs>
+                <linearGradient
+                  id="fillEnrollments"
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop
+                    offset="5%"
+                    stopColor="hsl(var(--primary))"
+                    stopOpacity={0.8}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor="hsl(var(--primary))"
+                    stopOpacity={0.1}
+                  />
+                </linearGradient>
+                <linearGradient id="fillRevenue" x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="5%"
+                    stopColor="hsl(var(--chart-2))"
+                    stopOpacity={0.8}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor="hsl(var(--chart-2))"
+                    stopOpacity={0.1}
+                  />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: 'hsl(var(--foreground))' }}
-                tickLine={{ stroke: 'hsl(var(--muted-foreground))' }}
-                axisLine={{ stroke: 'hsl(var(--border))' }}
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                minTickGap={32}
+                tickFormatter={(value) => {
+                  const date = new Date(value);
+                  return date.toLocaleDateString('en-US', {
+                    month: 'short',
+                    year: '2-digit',
+                  });
+                }}
               />
               <YAxis
                 yAxisId="left"
-                tick={{ fill: 'hsl(var(--foreground))' }}
-                tickLine={{ stroke: 'hsl(var(--muted-foreground))' }}
-                axisLine={{ stroke: 'hsl(var(--border))' }}
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
               />
               <YAxis
                 yAxisId="right"
                 orientation="right"
-                tick={{ fill: 'hsl(var(--foreground))' }}
-                tickLine={{ stroke: 'hsl(var(--muted-foreground))' }}
-                axisLine={{ stroke: 'hsl(var(--border))' }}
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                tickFormatter={(value) => `₹${value.toLocaleString()}`}
               />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: 'hsl(var(--background))',
-                  border: '1px solid hsl(var(--border))',
-                  borderRadius: '6px',
-                  color: 'hsl(var(--foreground))',
-                }}
-                formatter={(value: number, name: string) => {
-                  if (name === 'revenue') {
-                    return [`₹${value.toLocaleString()}`, 'Revenue'];
+                cursor={false}
+                content={({ active, payload, label }) => {
+                  if (active && payload && payload.length) {
+                    return (
+                      <div className="rounded-lg border bg-background p-2 shadow-sm">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="flex flex-col">
+                            <span className="text-[0.70rem] text-muted-foreground uppercase">
+                              {label}
+                            </span>
+                            <span className="font-bold text-muted-foreground">
+                              Enrollments
+                            </span>
+                            <span className="font-bold">
+                              {payload[0]?.value}
+                            </span>
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="text-[0.70rem] text-muted-foreground uppercase">
+                              Revenue
+                            </span>
+                            <span className="font-bold">
+                              ₹{payload[1]?.value?.toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
                   }
-                  return [value, name === 'enrollments' ? 'Enrollments' : name];
+                  return null;
                 }}
               />
-              <Legend />
               <Area
-                type="monotone"
-                dataKey="enrollments"
-                name="Enrollments"
                 yAxisId="left"
+                dataKey="enrollments"
+                type="natural"
+                fill="url(#fillEnrollments)"
                 stroke="hsl(var(--primary))"
-                fill="hsl(var(--primary)/0.2)"
-                activeDot={{ r: 8 }}
+                stackId="a"
               />
               <Area
-                type="monotone"
-                dataKey="revenue"
-                name="Revenue"
                 yAxisId="right"
-                stroke="hsl(var(--success))"
-                fill="hsl(var(--success)/0.2)"
-                activeDot={{ r: 8 }}
+                dataKey="revenue"
+                type="natural"
+                fill="url(#fillRevenue)"
+                stroke="hsl(var(--chart-2))"
+                stackId="b"
               />
             </AreaChart>
           </ResponsiveContainer>
