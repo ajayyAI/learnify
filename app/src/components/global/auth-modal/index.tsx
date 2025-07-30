@@ -126,11 +126,13 @@ export const AuthModal = ({
             {isSignUp ? (
               <SignUpForm
                 onSuccess={handleAuthSuccess}
+                callbackURL={redirectUrl}
                 shouldRedirect={false}
               />
             ) : (
               <SignInForm
                 onSuccess={handleAuthSuccess}
+                callbackURL={redirectUrl}
                 shouldRedirect={false}
               />
             )}
@@ -145,7 +147,7 @@ export const AuthModal = ({
               </span>
               <Separator className="flex-1 bg-gray-800" />
             </div>
-            <GoogleAuthButton />
+            <GoogleAuthButton callbackURL={redirectUrl} />
           </div>
         </div>
 

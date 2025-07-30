@@ -3,10 +3,40 @@
 import { FormGenerator } from '@/components/global/form-generator';
 import { GradientButton } from '@/components/global/gradient-button';
 import { Loader } from '@/components/global/loader';
-import { useAuthMagicLink } from '@/hooks/authentication';
+import { type AuthOptions, useAuthMagicLink } from '@/hooks/authentication';
 
-const MagicLinkForm = () => {
-  const { register, errors, loading, sent, onSubmit } = useAuthMagicLink();
+export interface MagicLinkFormProps {
+  /**
+   * Optional callback function to execute after successful magic link send
+   */
+  onSuccess?: () => void;
+
+  /**
+   * Optional URL to redirect to after successful sign-in via magic link
+   */
+  callbackURL?: string;
+
+  /**
+   * Whether to redirect after successful sign-in
+   * @default false
+   */
+  shouldRedirect?: boolean;
+}
+
+const MagicLinkForm = ({
+  onSuccess,
+  callbackURL,
+  shouldRedirect = false,
+}: MagicLinkFormProps = {}) => {
+  // Configure auth options
+  const authOptions: AuthOptions = {
+    onSuccess,
+    callbackURL,
+    shouldRedirect,
+  };
+
+  const { register, errors, loading, sent, onSubmit } =
+    useAuthMagicLink(authOptions);
 
   if (sent) {
     return (

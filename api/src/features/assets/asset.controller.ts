@@ -1,4 +1,4 @@
-import { CurrentUser, Public, Roles } from '@/core/decorators';
+import { CurrentUser, Roles } from '@/core/decorators';
 import {
   Controller,
   ForbiddenException,
@@ -12,6 +12,7 @@ import {
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AssetStatus, UserRole } from '@prisma/client';
 import type { User } from '@prisma/client';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { AssetConfirmationService } from './services/asset-confirm.service';
 import { AssetService } from './services/asset.service';
 

@@ -1,4 +1,3 @@
-import { Public } from '@/core/decorators';
 import {
   Body,
   Controller,
@@ -8,6 +7,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { ContactDto, FeedbackDto } from './dto';
 import { SupportService } from './support.service';
 

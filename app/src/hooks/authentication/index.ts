@@ -19,6 +19,7 @@ import { toast } from '@/components/ui/sonner';
 import type { SocialProvider } from '@/constants/forms';
 import { useHydration } from '@/hooks/hydration';
 import { authClient, signIn, signUp } from '@/lib/auth-client';
+import { refreshSession } from '@/lib/auth/refresh-session';
 import { useAuthStore } from '@/store/auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -79,7 +80,8 @@ export const useAuthSignIn = (options?: AuthOptions) => {
           onResponse: () => {
             setIsPending(false);
           },
-          onSuccess: () => {
+          onSuccess: async () => {
+            await refreshSession();
             toast.success('Welcome back!');
             reset();
 
@@ -90,9 +92,8 @@ export const useAuthSignIn = (options?: AuthOptions) => {
 
             // Only redirect if shouldRedirect is true or not specified
             if (options?.shouldRedirect !== false) {
-              setTimeout(() => {
-                router.push(options?.callbackURL || getCallbackURL('/'));
-              }, 500);
+              // Use replace for smoother navigation without page reload
+              router.replace(options?.callbackURL || getCallbackURL('/'));
             }
           },
           onError: (ctx) => {
@@ -168,7 +169,8 @@ export const useAuthSignUp = (options?: AuthOptions) => {
           onResponse: () => {
             setLoading(false);
           },
-          onSuccess: () => {
+          onSuccess: async () => {
+            await refreshSession();
             initVerification(values.email);
 
             // Call onSuccess callback if provided
@@ -177,7 +179,7 @@ export const useAuthSignUp = (options?: AuthOptions) => {
             }
 
             // Only redirect if shouldRedirect is true or not specified
-            router.push('/verify-email');
+            router.replace('/verify-email');
             toast.success('Account created successfully', {
               description: 'Verification email has been sent to your inbox.',
             });
@@ -222,7 +224,7 @@ export const useVerification = () => {
   useEffect(() => {
     if (isHydrated && !isVerificationActive()) {
       clearVerification();
-      router.push('/sign-in');
+      router.replace('/sign-in');
     }
   }, [isHydrated, isVerificationActive, clearVerification, router]);
 
@@ -420,7 +422,7 @@ export const useAuthResetPassword = (token: string) => {
       toast.success('Password reset successful!');
 
       setTimeout(() => {
-        router.push('/sign-in');
+        router.replace('/sign-in');
       }, 2000);
     } catch (error) {
       const errorMessage = handleAuthError(error);
@@ -453,7 +455,13 @@ export const useAuthSocial = (
       await signIn.social(
         {
           provider,
-          callbackURL: getCallbackURL(options?.callbackURL),
+          callbackURL: getCallbackURL(
+            `/callback?returnUrl=${encodeURIComponent(
+              options?.callbackURL || '/'
+            )}`
+          ),
+          errorCallbackURL: getCallbackURL('/error'),
+          newUserCallbackURL: getCallbackURL('/welcome'),
         },
         {
           onRequest: () => {
@@ -497,13 +505,27 @@ export const useAuthSignOut = () => {
   const handleSignOut = async () => {
     try {
       setIsLoading(true);
+
+      // Force session invalidation by disabling cookie cache
+      await authClient.getSession({ query: { disableCookieCache: true } });
+
       await authClient.signOut({
         fetchOptions: {
-          onSuccess: () => {
+          onSuccess: async () => {
+            // Force refresh session to clear client-side cache
+            await refreshSession();
+
+            // Clear any client-side storage
+            if (typeof window !== 'undefined') {
+              // Clear localStorage/sessionStorage if used
+              localStorage.removeItem('auth-session');
+              sessionStorage.removeItem('auth-session');
+            }
+
             toast.success('Signed out successfully');
 
-            // Use window.location for a full page refresh to clear all React state
-            window.location.href = '/sign-in';
+            // Use window.location.replace for better cache clearing
+            window.location.replace('/sign-in');
           },
           onError: (error) => {
             toast.error('Sign out failed', {
@@ -533,7 +555,7 @@ const getCallbackURL = (path = ''): string => {
     return path || '/';
   }
 
-  // If path is provided, use it
+  // 1. If explicit path is provided, use it
   if (path) {
     // Check if it's a full URL or just a path
     if (path.startsWith('http')) {
@@ -545,8 +567,20 @@ const getCallbackURL = (path = ''): string => {
     return `${window.location.origin}${normalizedPath}`;
   }
 
-  // If no path is provided, use the current URL
-  return window.location.href;
+  // 2. Check URL search params for callback URL (from middleware redirect)
+  const params = new URLSearchParams(window.location.search);
+  const callbackUrl = params.get('callbackUrl');
+  if (callbackUrl) {
+    // If it's already a full URL, return as-is
+    if (callbackUrl.startsWith('http')) {
+      return callbackUrl;
+    }
+    // Otherwise, construct full URL
+    return `${window.location.origin}${callbackUrl}`;
+  }
+
+  // 3. Default fallback to home page
+  return `${window.location.origin}/`;
 };
 
 const handleAuthError = (error: unknown) => {

@@ -1,4 +1,4 @@
-import { Public, Roles } from '@/core/decorators';
+import { Roles } from '@/core/decorators';
 import {
   Controller,
   DefaultValuePipe,
@@ -18,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { CategoryService } from './category.service';
 import { CategoryQueryDto } from './dto/category-query.dto';
 

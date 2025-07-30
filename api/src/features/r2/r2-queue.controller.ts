@@ -1,6 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { AppConfigService } from '@/core/config/config.service';
-import { Public } from '@/core/decorators';
 import { getErrorMessage, getErrorStack } from '@/core/utils';
 import { AssetStatusService } from '@/features/assets/services/asset-status.service';
 import { WebhookEventService } from '@/features/webhook-event/webhook-event.service';
@@ -17,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AssetStatus, WebhookProcessingStatus } from '@prisma/client';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { R2QueueBatchDto } from './dto/r2-queue.dto';
 import { R2Service } from './r2.service';

@@ -17,6 +17,9 @@ export const authClient = createAuthClient({
       },
     }),
   ],
+  fetchOptions: {
+    credentials: 'include',
+  },
 });
 
 export const { signIn, signOut, signUp, useSession } = authClient;

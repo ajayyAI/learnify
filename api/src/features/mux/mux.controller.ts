@@ -1,4 +1,3 @@
-import { Public } from '@/core/decorators';
 import type { RawBodyRequest } from '@/core/middlewares';
 import {
   BadRequestException,
@@ -18,6 +17,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { MuxWebhookService } from './services/mux-webhook.service';
 
 @ApiTags('mux')

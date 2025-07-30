@@ -1,4 +1,4 @@
-import { CurrentUser, Public, Roles } from '@/core/decorators';
+import { CurrentUser, Roles } from '@/core/decorators';
 import {
   BadRequestException,
   Controller,
@@ -20,6 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { PublishStatus, UserRole } from '@prisma/client';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { CourseService } from './course.service';
 import { CourseQueryDto } from './dto';
 

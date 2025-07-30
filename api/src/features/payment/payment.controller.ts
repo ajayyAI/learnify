@@ -1,4 +1,4 @@
-import { CurrentUser, Public, Roles } from '@/core/decorators';
+import { CurrentUser, Roles } from '@/core/decorators';
 import type { RawBodyRequest } from '@/core/middlewares';
 import {
   BadRequestException,
@@ -21,6 +21,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Payment, PaymentProvider, UserRole } from '@prisma/client';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { WEBHOOK_HEADERS } from './constants';
 import { VerifyPaymentDto } from './dto';
 import { CreateRefundDto } from './dto/create-refund.dto';

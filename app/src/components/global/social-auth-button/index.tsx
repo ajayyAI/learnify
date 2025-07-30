@@ -10,14 +10,18 @@ interface SocialAuthButtonProps {
   provider: SocialProvider;
   children: ReactNode;
   className?: string;
+  callbackURL?: string;
 }
 
 export const SocialAuthButton = ({
   provider,
   children,
   className = '',
+  callbackURL,
 }: SocialAuthButtonProps) => {
-  const { loading, handleSocialSignIn } = useAuthSocial(provider);
+  const { loading, handleSocialSignIn } = useAuthSocial(provider, {
+    callbackURL,
+  });
 
   return (
     <Button

@@ -1,4 +1,4 @@
-import { CurrentUser, Public, Roles } from '@/core/decorators';
+import { CurrentUser, Roles } from '@/core/decorators';
 import {
   Body,
   Controller,
@@ -19,6 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { UpdateLessonProgressDto } from './dto/update-lesson-progress.dto';
 import {
   CourseDetails,

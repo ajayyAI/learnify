@@ -1,4 +1,4 @@
-import { CurrentUser, Public, Roles } from '@/core/decorators';
+import { CurrentUser, Roles } from '@/core/decorators';
 import {
   Controller,
   ForbiddenException,
@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { CertificateService } from './certificate.service';
 import { CertificateData } from './interfaces/certificate.interface';
 import { PdfService } from './services/pdf.service';

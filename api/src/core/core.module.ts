@@ -4,17 +4,31 @@ import {
   PrismaExceptionFilter,
   ZodValidationExceptionFilter,
 } from '@/core/filters';
-import { AuthGuard, RolesGuard } from '@/core/guards';
+import { RolesGuard } from '@/core/guards';
 import { ApiResponseInterceptor } from '@/core/interceptors';
-import { AuthModule } from '@/features/auth/auth.module';
+import { auth } from '@/features/auth/auth';
+import { EmailHelperModule } from '@/features/auth/email-helper';
+import { EmailModule } from '@/infrastructure/email/email.module';
 import { LoggerModule } from '@/infrastructure/logging/logger.module';
 import { PrismaModule } from '@/infrastructure/prisma/prisma.module';
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { AuthGuard, AuthModule } from '@thallesp/nestjs-better-auth';
 import { ZodValidationPipe } from 'nestjs-zod';
 
 @Module({
-  imports: [ConfigModule, LoggerModule.forRoot(), PrismaModule, AuthModule],
+  imports: [
+    ConfigModule,
+    LoggerModule.forRoot(),
+    PrismaModule,
+    EmailModule,
+    EmailHelperModule,
+    AuthModule.forRoot(auth, {
+      disableExceptionFilter: true,
+      disableTrustedOriginsCors: false,
+      disableBodyParser: true,
+    }),
+  ],
   providers: [
     {
       provide: APP_FILTER,

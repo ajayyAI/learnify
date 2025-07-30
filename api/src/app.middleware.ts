@@ -8,7 +8,7 @@ import { AppConfigService } from './core/config/config.service';
 import { CorsConfigService } from './core/config/cors.config';
 import { SecurityConfigService } from './core/config/security.config';
 import { setupRequestTracking } from './core/utils/request.utils';
-import { AuthService } from './features/auth/auth.service';
+import { auth } from './features/auth/auth';
 
 export const setupMiddleware = (app: INestApplication) => {
   const configService = app.get(AppConfigService);
@@ -67,8 +67,7 @@ export const setupMiddleware = (app: INestApplication) => {
 
   // Better-auth handler - This MUST come before any body parsing
   const expressApp = app.getHttpAdapter().getInstance();
-  const authService = app.get(AuthService);
-  expressApp.all('/api/auth/*', toNodeHandler(authService.auth));
+  expressApp.all('/api/auth/*', toNodeHandler(auth));
 
   return app;
 };

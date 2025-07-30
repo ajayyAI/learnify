@@ -1,8 +1,7 @@
-import { Public } from '@/core/decorators/public.decorator';
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Public } from '@thallesp/nestjs-better-auth';
 
-@Public()
 @ApiTags('API')
 @Controller({
   version: '1',
@@ -10,6 +9,7 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 })
 export class HealthController {
   @Get('health')
+  @Public()
   @ApiOperation({ summary: 'Check API health' })
   @ApiResponse({
     status: 200,

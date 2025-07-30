@@ -6,10 +6,13 @@ import { GoogleAuthButton } from '@/components/global/google-oauth-button';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
 const SignInPage = () => {
   const [activeTab, setActiveTab] = useState<string>('email');
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get('callbackUrl');
 
   return (
     <>
@@ -30,7 +33,10 @@ const SignInPage = () => {
         </TabsList>
 
         <TabsContent value="email" className="mt-4">
-          <SignInForm />
+          <SignInForm
+            callbackURL={callbackUrl || undefined}
+            shouldRedirect={true}
+          />
           <div className="mt-2 text-center">
             <Link
               href="/forgot-password"
@@ -42,7 +48,7 @@ const SignInPage = () => {
         </TabsContent>
 
         <TabsContent value="magic" className="mt-4">
-          <MagicLinkForm />
+          <MagicLinkForm callbackURL={callbackUrl || undefined} />
         </TabsContent>
       </Tabs>
 
@@ -54,7 +60,7 @@ const SignInPage = () => {
         <Separator className="flex-1 bg-themeGray" />
       </div>
 
-      <GoogleAuthButton />
+      <GoogleAuthButton callbackURL={callbackUrl || undefined} />
 
       <p className="mt-4 text-center text-muted-foreground text-sm">
         Don't have an account?&nbsp;

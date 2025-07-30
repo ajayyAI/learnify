@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
   Inject,
+  UnauthorizedException,
 } from '@nestjs/common';
 
 import { ErrorCode } from '@/core/types';
@@ -70,8 +71,36 @@ export class AllExceptionsFilter implements ExceptionFilter {
           : responseObj.message || responseObj.error;
         details = isProduction ? undefined : responseObj.message;
       }
+
+      // Special handling for UnauthorizedException from Better Auth
+      if (exception instanceof UnauthorizedException) {
+        message = isProduction
+          ? 'Authentication required. Please sign in to access this resource.'
+          : message;
+      }
     } else if (exception instanceof Error) {
-      message = isProduction ? 'Internal server error' : exception.message;
+      // Handle authentication errors from Better Auth
+      if (
+        exception.message === 'Unauthorized' ||
+        exception.message.toLowerCase().includes('unauthorized')
+      ) {
+        statusCode = HttpStatus.UNAUTHORIZED;
+        errorCode = ErrorCode.UNAUTHORIZED;
+        message = isProduction
+          ? 'Authentication required. Please sign in to access this resource.'
+          : 'Authentication required. Please sign in to access this resource.';
+      } else if (
+        exception.message.toLowerCase().includes('forbidden') ||
+        exception.message.toLowerCase().includes('access denied')
+      ) {
+        statusCode = HttpStatus.FORBIDDEN;
+        errorCode = ErrorCode.FORBIDDEN;
+        message = isProduction
+          ? 'Access denied. You do not have permission to access this resource.'
+          : exception.message;
+      } else {
+        message = isProduction ? 'Internal server error' : exception.message;
+      }
       details = isProduction ? undefined : exception.message;
     }
 

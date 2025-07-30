@@ -20,6 +20,7 @@ interface SessionContextType {
   isPending: boolean;
   error: Error | null;
   isAuthenticated: boolean;
+  refetch: () => void;
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
@@ -29,7 +30,7 @@ const SessionContext = createContext<SessionContextType | undefined>(undefined);
  * throughout the application with optimized rendering
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const { data, error, isPending } = useAuthSession();
+  const { data, error, isPending, refetch } = useAuthSession();
 
   const sessionValue = useMemo(
     () => ({
@@ -38,8 +39,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       isPending,
       error,
       isAuthenticated: !!data?.user,
+      refetch, // Expose refetch for manual session refresh
     }),
-    [data?.session, data?.user, isPending, error]
+    [data?.session, data?.user, isPending, error, refetch]
   );
 
   return (
