@@ -25,7 +25,7 @@ export const FeedbackFormSchema = z
       .max(255, 'Email must be at most 255 characters'),
     message: z
       .string()
-      .min(10, 'Message must be at least 10 characters')
+      .min(3, 'Message must be at least 3 characters')
       .max(2000, 'Message must be at most 2000 characters'),
     sentiment: z
       .string()
