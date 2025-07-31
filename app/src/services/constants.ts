@@ -12,6 +12,7 @@ export const COURSE_WATCHING_BASE_PATH = '/api/v1/courses/course-watching';
 export const ASSETS_BASE_PATH = '/api/v1/assets';
 export const ASSETS_ADMIN_BASE_PATH = '/api/v1/admin/assets';
 export const SUPPORT_BASE_PATH = '/api/v1/support';
+export const SUPPORT_ADMIN_BASE_PATH = '/api/v1/admin/support';
 export const ADMIN_BASE_PATH = '/api/v1/admin';
 export const DASHBOARD_BASE_PATH = '/api/v1/admin/dashboard';
 export const CERTIFICATE_BASE_PATH = '/api/v1/certificates';

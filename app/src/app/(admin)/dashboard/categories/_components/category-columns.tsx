@@ -2,11 +2,12 @@
 
 import { Checkbox } from '@/components/ui/checkbox';
 import type { ColumnDef } from '@tanstack/react-table';
-import { formatDistanceToNow } from 'date-fns';
+
 import { Book, Copy, Edit, Trash2 } from 'lucide-react';
 
 import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
 import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
+import { RelativeDate } from '@/components/global/date';
 import type { Category } from '@/types';
 import { DeleteCategoryModal } from './delete-category-modal';
 import { EditCategoryModal } from './edit-category-modal';
@@ -85,8 +86,7 @@ export const categoryColumns: ColumnDef<Category>[] = [
       <DataTableColumnHeader column={column} title="Created" />
     ),
     cell: ({ row }) => {
-      const date = new Date(row.getValue('createdAt'));
-      return <div>{formatDistanceToNow(date, { addSuffix: true })}</div>;
+      return <RelativeDate date={row.getValue('createdAt')} />;
     },
   },
   {

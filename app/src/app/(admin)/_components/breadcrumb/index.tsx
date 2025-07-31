@@ -125,6 +125,8 @@ function formatSegmentLabel(segment: string): string {
     payments: 'Payments',
     subscriptions: 'Subscriptions',
     support: 'Support',
+    contact: 'Contact Messages',
+    feedback: 'Feedback',
     help: 'Help',
     docs: 'Documentation',
     api: 'API',

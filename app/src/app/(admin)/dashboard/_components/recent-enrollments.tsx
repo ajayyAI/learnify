@@ -1,5 +1,6 @@
 'use client';
 
+import { SafeRelativeDate } from '@/components/global/date';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRecentEnrollments } from '@/hooks/dashboard';
 import type { RecentEnrollment } from '@/types';
-import { formatDistanceToNow } from 'date-fns';
 import { AlertCircle, ArrowRight, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 
@@ -106,9 +106,7 @@ export const RecentEnrollments = () => {
                       </span>
                     </p>
                     <p className="text-muted-foreground text-xs">
-                      {formatDistanceToNow(new Date(enrollment.enrolledAt), {
-                        addSuffix: true,
-                      })}
+                      <SafeRelativeDate date={enrollment.enrolledAt} />
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">

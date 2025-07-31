@@ -11,6 +11,7 @@ import {
   Contact,
   CreditCard,
   Grid,
+  HeadphonesIcon,
   HomeIcon,
   Users,
 } from 'lucide-react';
@@ -111,5 +112,11 @@ export const ADMIN_MENU: MenuProps[] = [
     label: 'Enrollments',
     icon: <CreditCard />,
     path: '/dashboard/enrollments',
+  },
+  {
+    id: 5,
+    label: 'Support',
+    icon: <HeadphonesIcon />,
+    path: '/dashboard/support',
   },
 ];

@@ -2,6 +2,7 @@
 
 import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
 import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
+import { RelativeDate } from '@/components/global/date';
 import { ConfirmationDialog } from '@/components/global/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useToggleUserStatus } from '@/hooks/dashboard';
 import type { User } from '@/types';
 import type { ColumnDef, Row } from '@tanstack/react-table';
-import { formatDistanceToNow } from 'date-fns';
+
 import { Copy, Mail, UserCog, UserX } from 'lucide-react';
 import { useState } from 'react';
 import EditUserModal from './edit-user-modal';
@@ -141,8 +142,7 @@ export const userColumns: ColumnDef<User>[] = [
       <DataTableColumnHeader column={column} title="Joined" />
     ),
     cell: ({ row }) => {
-      const date = new Date(row.getValue('createdAt'));
-      return <div>{formatDistanceToNow(date, { addSuffix: true })}</div>;
+      return <RelativeDate date={row.getValue('createdAt')} />;
     },
   },
   {

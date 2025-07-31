@@ -2,12 +2,13 @@
 
 import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
 import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
+import { SafeRelativeDate } from '@/components/global/date';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { EnrolledCourseWithDetails } from '@/types';
 import type { EnrollmentStatus } from '@/types';
 import type { ColumnDef } from '@tanstack/react-table';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import { Copy, CreditCard } from 'lucide-react';
 import { RefundEnrollmentModal } from './refund-enrollment-modal';
 
@@ -34,17 +35,6 @@ function getEnrollmentStatusVariant(status: EnrollmentStatus) {
       return 'default';
   }
 }
-
-const formatDateDistance = (
-  dateInput: Date | string | null | undefined
-): string => {
-  if (!dateInput) return 'N/A';
-  try {
-    return formatDistanceToNow(new Date(dateInput), { addSuffix: true });
-  } catch {
-    return 'Invalid date';
-  }
-};
 
 const formatDateAbsolute = (
   dateInput: Date | string | null | undefined,
@@ -137,7 +127,7 @@ export const enrollmentColumns: ColumnDef<EnrollmentData>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Enrolled" />
     ),
-    cell: ({ row }) => formatDateDistance(row.original.enrolledAt),
+    cell: ({ row }) => <SafeRelativeDate date={row.original.enrolledAt} />,
     enableSorting: true,
   },
   {
@@ -145,7 +135,7 @@ export const enrollmentColumns: ColumnDef<EnrollmentData>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Last Accessed" />
     ),
-    cell: ({ row }) => formatDateDistance(row.original.lastAccessedAt),
+    cell: ({ row }) => <SafeRelativeDate date={row.original.lastAccessedAt} />,
     enableSorting: true,
   },
   {

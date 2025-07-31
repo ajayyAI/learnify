@@ -135,3 +135,25 @@ export const DASHBOARD_KEYS = {
       [...DASHBOARD_KEYS.all, 'users', 'detail', id] as const,
   },
 };
+
+/**
+ * Query keys for support-related queries
+ * Structured to optimize caching and invalidation strategies
+ */
+export const SUPPORT_KEYS = {
+  all: ['support'] as const,
+  contact: {
+    all: () => [...SUPPORT_KEYS.all, 'contact'] as const,
+    lists: () => [...SUPPORT_KEYS.contact.all(), 'list'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...SUPPORT_KEYS.contact.lists(), { filters }] as const,
+    detail: (id: string) => [...SUPPORT_KEYS.contact.all(), id] as const,
+  },
+  feedback: {
+    all: () => [...SUPPORT_KEYS.all, 'feedback'] as const,
+    lists: () => [...SUPPORT_KEYS.feedback.all(), 'list'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...SUPPORT_KEYS.feedback.lists(), { filters }] as const,
+    detail: (id: string) => [...SUPPORT_KEYS.feedback.all(), id] as const,
+  },
+};

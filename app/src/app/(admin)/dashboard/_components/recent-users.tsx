@@ -1,5 +1,6 @@
 'use client';
 
+import { SafeRelativeDate } from '@/components/global/date';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRecentUsers } from '@/hooks/dashboard';
 import type { RecentUser } from '@/types';
-import { formatDistanceToNow } from 'date-fns';
 import { AlertCircle, ArrowRight, Users } from 'lucide-react';
 import Link from 'next/link';
 
@@ -106,10 +106,7 @@ export const RecentUsers = () => {
                       {user.email}
                     </p>
                     <p className="text-muted-foreground text-xs">
-                      Joined{' '}
-                      {formatDistanceToNow(new Date(user.createdAt), {
-                        addSuffix: true,
-                      })}
+                      Joined <SafeRelativeDate date={user.createdAt} />
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">
