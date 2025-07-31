@@ -524,7 +524,6 @@ export class AssetService {
         expiresAt: new Date(
           Date.now() + ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS * 1000,
         ),
-        requiresAuth: false, // Presigned URLs handle auth
       };
     } catch (error) {
       this.logger.error(

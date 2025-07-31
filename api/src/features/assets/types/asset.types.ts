@@ -44,5 +44,4 @@ export interface AssetDownloadResult {
   readonly mimeType: string;
   readonly fileSizeBytes: number;
   readonly expiresAt: Date;
-  readonly requiresAuth?: boolean;
 }
