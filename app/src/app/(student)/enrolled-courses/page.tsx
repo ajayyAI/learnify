@@ -1,4 +1,5 @@
 import BackdropGradient from '@/components/global/backdrop-gradient';
+import { PageHeader } from '@/components/global/page-header';
 import { ENROLLMENT_KEYS } from '@/constants/queries';
 import { getMyEnrollments } from '@/services/enrollment-service';
 import { getQueryClient } from '@/utils/get-query-client';
@@ -44,9 +45,12 @@ export default async function EnrolledCoursesPage() {
         container="fixed inset-0 overflow-hidden -z-10"
         className="mt-10 ml-10 h-[420px] w-[420px] opacity-30"
       />
-      <HydrationBoundary state={dehydratedState}>
-        <EnrolledCoursesList />
-      </HydrationBoundary>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <PageHeader title="My Enrolled Courses" />
+        <HydrationBoundary state={dehydratedState}>
+          <EnrolledCoursesList />
+        </HydrationBoundary>
+      </div>
     </>
   );
 }
