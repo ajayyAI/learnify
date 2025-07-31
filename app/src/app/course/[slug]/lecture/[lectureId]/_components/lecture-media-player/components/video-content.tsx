@@ -2,8 +2,9 @@
 
 import { useLessonVideoData, useLessonVideoPreviewData } from '@/hooks/assets';
 import type { VideoContentProps } from '@/hooks/course-watching';
+import { useLectureUIStore } from '@/store/lecture';
 import dynamic from 'next/dynamic';
-import { memo } from 'react';
+import { memo, useCallback, useEffect } from 'react';
 import { NavigationOverlay } from '../../navigation-overlay';
 import { LoadingState } from './loading-state';
 
@@ -29,18 +30,34 @@ export const VideoContent = memo(function VideoContent({
   navigation,
   fullscreen,
 }: VideoContentProps) {
-  // Fetch video preview data
+  const setVideoError = useLectureUIStore((state) => state.setVideoError);
+
+  // Fetch video data
   const { data: previewData, isLoading: isPreviewLoading } =
     useLessonVideoPreviewData(lectureId, { enabled: isFreePreview });
 
-  // Fetch full video data
   const { data: videoData, isLoading: isVideoDataLoading } = useLessonVideoData(
     lectureId,
     { enabled: !isFreePreview && isEnrolled }
   );
 
-  // Determine loading state
   const isLoading = isFreePreview ? isPreviewLoading : isVideoDataLoading;
+
+  // Handle video errors without blocking navigation
+  const handleVideoError = useCallback(
+    (error: Error) => {
+      setVideoError(true);
+      // biome-ignore lint/suspicious/noConsole: no
+      console.warn('Video error occurred:', error.message);
+    },
+    [setVideoError]
+  );
+
+  // Clear video error state when component unmounts or lesson changes
+  useEffect(() => {
+    setVideoError(false);
+    return () => setVideoError(false);
+  }, [setVideoError]);
 
   // Show loading state if data is still loading
   if (isLoading) {
@@ -75,6 +92,7 @@ export const VideoContent = memo(function VideoContent({
         onTimeUpdate={videoProps.onTimeUpdate}
         onPlay={videoProps.onPlay}
         onPause={videoProps.onPause}
+        onError={handleVideoError}
         playbackId={playbackId}
         playbackToken={tokens?.playback.token}
         poster={thumbnailUrl}

@@ -156,9 +156,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     }, []);
 
     const handleError = useCallback(
-      // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
+      //biome-ignore lint/complexity/noExcessiveCognitiveComplexity: no
       (error: unknown) => {
-        // Handle HLS-specific errors more gracefully
         let message = 'Failed to load video';
         let shouldRetry = false;
 
@@ -182,12 +181,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
 
         // Auto-retry for certain errors
         if (shouldRetry) {
-          setTimeout(
-            () => {
-              handleRetry();
-            },
-            1000 * (retryCount + 1)
-          ); // Exponential backoff
+          setTimeout(() => handleRetry(), 1000 * (retryCount + 1));
           return;
         }
 

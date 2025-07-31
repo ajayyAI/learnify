@@ -7,6 +7,7 @@ export interface LectureUIState {
   isSidebarOpen: boolean;
   openSections: string[];
   isHydrated: boolean;
+  hasVideoError: boolean;
 
   // Actions
   setFullscreen: (value: boolean) => void;
@@ -15,6 +16,7 @@ export interface LectureUIState {
   toggleSidebar: () => void;
   setOpenSections: (sections: string[]) => void;
   setHydrated: () => void;
+  setVideoError: (hasError: boolean) => void;
 }
 
 export const useLectureUIStore = create<LectureUIState>()(
@@ -24,6 +26,7 @@ export const useLectureUIStore = create<LectureUIState>()(
       isSidebarOpen: false, // Always start with false for SSR safety
       openSections: [],
       isHydrated: false,
+      hasVideoError: false,
 
       setFullscreen: (value) => set({ isFullscreen: value }),
       toggleFullscreen: () =>
@@ -33,6 +36,7 @@ export const useLectureUIStore = create<LectureUIState>()(
         set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
       setOpenSections: (sections) => set({ openSections: sections }),
       setHydrated: () => set({ isHydrated: true }),
+      setVideoError: (hasError) => set({ hasVideoError: hasError }),
     }),
     {
       name: 'lecture-ui-state',

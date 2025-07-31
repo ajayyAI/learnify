@@ -4,13 +4,13 @@ import { COURSE_WATCHING_KEYS } from '@/constants/queries';
 import { getCourseDetails, getCourseStructure } from '@/services';
 import { ContentType, CourseAccessStatus } from '@/types';
 import { useQueries } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useSyncCourseProgress } from './progress-tracking';
 import { useLectureNavigation } from './use-lecture-navigation';
 import { useLessonDetails } from './use-lesson-details';
 import { useTransformedCourseStructure } from './use-transformed-course-structure';
 
-export const useCourseWatching = (slug: string, initialLectureId?: string) => {
+export const useCourseWatching = (slug: string, currentLectureId?: string) => {
   const [structureResult, detailsResult] = useQueries({
     queries: [
       {
@@ -46,7 +46,11 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
 
   const transformedStructure = useTransformedCourseStructure(structure);
 
-  const navigation = useLectureNavigation(slug, transformedStructure);
+  const navigation = useLectureNavigation(
+    slug,
+    transformedStructure,
+    currentLectureId
+  );
   const isEnrolled = structure?.accessStatus === CourseAccessStatus.ENROLLED;
 
   useSyncCourseProgress(
@@ -55,25 +59,15 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
     isEnrolled
   );
 
+  // Optimize lesson details fetching with better caching
   const {
     data: currentLessonDetails,
     error: lessonError,
     isLoading: isLessonLoading,
-  } = useLessonDetails(navigation.activeLectureId || initialLectureId || '', {
-    enabled: !!(navigation.activeLectureId || initialLectureId),
+  } = useLessonDetails(currentLectureId || '', {
+    enabled: !!currentLectureId,
     skipIfCompleted: true,
   });
-
-  // Set initial lecture if needed
-  useEffect(() => {
-    if (initialLectureId && navigation.activeLectureId !== initialLectureId) {
-      navigation.setActiveLectureId(initialLectureId);
-    }
-  }, [
-    initialLectureId,
-    navigation.activeLectureId,
-    navigation.setActiveLectureId,
-  ]);
 
   // Combine loading and error states
   const error = structureResult.error || detailsResult.error;
@@ -91,10 +85,12 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
       lessonDetails: currentLessonDetails,
       isLessonLoading,
       lessonError,
-      contentType: currentLessonDetails?.contentType || ContentType.DOCUMENT,
+      contentType:
+        // biome-ignore  lint/suspicious/noExplicitAny: no
+        (currentLessonDetails as any)?.contentType || ContentType.DOCUMENT,
       ...navigation,
       isEnrolled,
-      lectureIdToUse: navigation.activeLectureId || initialLectureId,
+      lectureIdToUse: currentLectureId,
     }),
     [
       courseDetails,
@@ -108,7 +104,7 @@ export const useCourseWatching = (slug: string, initialLectureId?: string) => {
       lessonError,
       navigation,
       isEnrolled,
-      initialLectureId,
+      currentLectureId,
     ]
   );
 };

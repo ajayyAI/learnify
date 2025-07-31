@@ -11,10 +11,10 @@ export const CourseWatchingContext =
 
 export function CourseWatchingProvider({
   slug,
-  initialLectureId,
+  currentLectureId,
   children,
-}: { slug: string; initialLectureId?: string; children: React.ReactNode }) {
-  const value = useCourseWatching(slug, initialLectureId);
+}: { slug: string; currentLectureId?: string; children: React.ReactNode }) {
+  const value = useCourseWatching(slug, currentLectureId);
   return (
     <CourseWatchingContext.Provider value={value}>
       {children}
