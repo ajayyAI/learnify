@@ -81,9 +81,49 @@ export class CertificateController {
   }
 
   /**
+   * Get certificate PDF view URL (for inline display)
+   */
+  @Get('/:id/view')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
+  @ApiOperation({
+    summary: 'Get certificate PDF view URL for inline display',
+  })
+  @ApiParam({ name: 'id', description: 'Certificate ID' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'PDF view URL for inline display',
+  })
+  async getCertificateView(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ): Promise<{ url: string }> {
+    // First check if user has access to this certificate
+    const certificate = await this.certificateService.getCertificateById(id);
+
+    // Only allow access to certificate owner or admins
+    if (certificate.userId !== user.id && user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException(
+        'You do not have permission to access this certificate',
+      );
+    }
+
+    try {
+      const url = await this.pdfService.getCertificateViewUrl(id);
+      return { url };
+    } catch (error) {
+      this.logger.error(
+        `Error generating certificate view URL: ${error.message}`,
+        error.stack,
+      );
+      throw error;
+    }
+  }
+
+  /**
    * Get certificate PDF download URL
    */
-  @Get('/:id/pdf')
+  @Get('/:id/download')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.STUDENT, UserRole.INSTRUCTOR)
   @ApiOperation({
@@ -92,9 +132,9 @@ export class CertificateController {
   @ApiParam({ name: 'id', description: 'Certificate ID' })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Presigned PDF download URL',
+    description: 'PDF download URL with proper headers',
   })
-  async getCertificatePdf(
+  async getCertificateDownload(
     @Param('id') id: string,
     @CurrentUser() user: { id: string; role: UserRole },
   ): Promise<{ url: string }> {
@@ -113,7 +153,7 @@ export class CertificateController {
       return { url };
     } catch (error) {
       this.logger.error(
-        `Error generating certificate PDF URL: ${error.message}`,
+        `Error generating certificate download URL: ${error.message}`,
         error.stack,
       );
       throw error;

@@ -30,7 +30,7 @@ export function EnrolledCoursesList() {
               : 'Something went wrong. Please try again later.'}
           </p>
           <Button asChild className="mt-4" variant="default">
-            <Link href="/explore">Explore Courses</Link>
+            <Link href="/courses">Explore Courses</Link>
           </Button>
         </div>
       </div>

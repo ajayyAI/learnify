@@ -509,7 +509,7 @@ export class AssetService {
     }
 
     try {
-      const secureUrl = await this.r2Service.generateSecureDownloadUrl({
+      const downloadUrl = await this.r2Service.generateDownloadUrl({
         objectKey: asset.objectKey,
         bucketName: asset.bucketName,
         fileName: asset.fileName,
@@ -517,12 +517,14 @@ export class AssetService {
       });
 
       return {
-        downloadUrl: secureUrl.url,
+        downloadUrl,
         fileName: asset.fileName,
         mimeType: asset.mimeType,
         fileSizeBytes: Number(asset.fileSizeBytes),
-        expiresAt: secureUrl.expiresAt,
-        requiresAuth: secureUrl.requiresAuth,
+        expiresAt: new Date(
+          Date.now() + ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS * 1000,
+        ),
+        requiresAuth: false, // Presigned URLs handle auth
       };
     } catch (error) {
       this.logger.error(
