@@ -10,6 +10,10 @@ import {
 
 import { ErrorCode } from '@/core/types';
 import { AppConfigService } from '../config/config.service';
+import {
+  isBetterAuthError,
+  mapBetterAuthError,
+} from '../utils/better-auth-error.utils';
 import { ErrorResponseBuilder } from '../utils/error-response.utils';
 
 @Catch()
@@ -54,6 +58,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let message = 'Internal server error';
     let details: string | undefined;
 
+    // Handle Better Auth errors first
+    if (isBetterAuthError(exception)) {
+      const authErrorMapping = mapBetterAuthError(exception);
+      return {
+        statusCode: authErrorMapping.statusCode,
+        errorCode: authErrorMapping.errorCode,
+        message: authErrorMapping.message,
+        details: isProduction ? undefined : JSON.stringify(exception),
+      };
+    }
+
     if (exception instanceof HttpException) {
       statusCode = exception.getStatus();
       errorCode = this.mapStatusToErrorCode(statusCode);
@@ -72,14 +87,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
         details = isProduction ? undefined : responseObj.message;
       }
 
-      // Special handling for UnauthorizedException from Better Auth
+      // Special handling for UnauthorizedException
       if (exception instanceof UnauthorizedException) {
         message = isProduction
           ? 'Authentication required. Please sign in to access this resource.'
           : message;
       }
     } else if (exception instanceof Error) {
-      // Handle authentication errors from Better Auth
+      // Handle authentication errors from Better Auth or other sources
       if (
         exception.message === 'Unauthorized' ||
         exception.message.toLowerCase().includes('unauthorized')
@@ -88,7 +103,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         errorCode = ErrorCode.UNAUTHORIZED;
         message = isProduction
           ? 'Authentication required. Please sign in to access this resource.'
-          : 'Authentication required. Please sign in to access this resource.';
+          : exception.message;
       } else if (
         exception.message.toLowerCase().includes('forbidden') ||
         exception.message.toLowerCase().includes('access denied')

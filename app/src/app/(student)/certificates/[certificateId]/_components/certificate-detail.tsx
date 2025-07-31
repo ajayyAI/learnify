@@ -119,12 +119,7 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
       {/* PDF Preview */}
       <div className="rounded-lg border bg-card p-1">
         {certificate.pdfUrl ? (
-          <PdfViewer
-            fileUrl={certificate.pdfUrl}
-            className="w-full rounded"
-            onLoad={() => console.log('PDF loaded')}
-            onError={(error) => console.error('PDF error:', error)}
-          />
+          <PdfViewer fileUrl={certificate.pdfUrl} className="w-full rounded" />
         ) : (
           <div className="flex h-96 items-center justify-center rounded bg-muted">
             <p className="text-muted-foreground text-sm">
