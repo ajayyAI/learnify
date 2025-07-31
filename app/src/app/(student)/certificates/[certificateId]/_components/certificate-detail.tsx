@@ -108,9 +108,9 @@ export function CertificateDetail({ certificateId }: CertificateDetailProps) {
         <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
           <Lock className="h-4 w-4 text-muted-foreground" />
           <div>
-            <p className="text-muted-foreground text-xs">ID</p>
+            <p className="text-muted-foreground text-xs">Serial Number</p>
             <code className="font-mono text-xs">
-              {certificate.serialNumber.slice(-8)}
+              {certificate.serialNumber}
             </code>
           </div>
         </div>
