@@ -25,6 +25,7 @@ export const AddCategoryModal = () => {
       description="Create a new category for organizing courses."
       open={open}
       onOpenChange={setOpen}
+      size="md"
     >
       <CategoryForm
         onSubmit={handleSubmit}

@@ -1,15 +1,7 @@
 'use client';
 
+import { GlassModal } from '@/components/global/glass-modal';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import {
   Form,
   FormControl,
@@ -111,8 +103,8 @@ export function RefundEnrollmentModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
+    <GlassModal
+      trigger={
         <Button
           id={id}
           variant="ghost"
@@ -122,54 +114,50 @@ export function RefundEnrollmentModal({
         >
           <CreditCard className="h-4 w-4" />
         </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Issue Refund</DialogTitle>
-          <DialogDescription>
-            Issue a refund for the enrollment in &quot;{enrollment.course.title}
-            &quot;
-          </DialogDescription>
-        </DialogHeader>
+      }
+      title="Issue Refund"
+      description={`Issue a refund for the enrollment in "${enrollment.course.title}"`}
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      size="md"
+    >
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="reason"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Reason for Refund</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Please provide a detailed reason for the refund"
+                    className="resize-none"
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  This will be recorded in the system for audit purposes.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="reason"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Reason for Refund</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Please provide a detailed reason for the refund"
-                      className="resize-none"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    This will be recorded in the system for audit purposes.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Processing...' : 'Issue Refund'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+          <div className="flex justify-end gap-3 border-border/50 border-t pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Processing...' : 'Issue Refund'}
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </GlassModal>
   );
 }

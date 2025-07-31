@@ -26,17 +26,20 @@ export const searchUsers = async (query: string): Promise<User[]> => {
  * Get all users with pagination for admin dashboard.
  * @param skip Number of records to skip.
  * @param take Number of records to return.
+ * @param headers Optional headers for authentication.
  * @returns Paginated response of users.
  */
 export const getAllUsers = async (
   skip?: number,
-  take?: number
+  take?: number,
+  headers?: HeadersInit
 ): Promise<ApiClientResponse<PaginatedResponse<User>>> => {
   try {
     const response = await apiClient<PaginatedResponse<User>>(
       `${USER_ADMIN_BASE_PATH}/all`,
       {
         params: { skip, take },
+        headers,
       }
     );
 

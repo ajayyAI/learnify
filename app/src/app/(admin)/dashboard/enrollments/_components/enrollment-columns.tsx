@@ -183,7 +183,21 @@ export const enrollmentColumns: ColumnDef<EnrollmentData>[] = [
                   }
                 },
                 icon: <CreditCard className="h-4 w-4" />,
-                disabled: !enrollment.payment?.id,
+                disabled: (data) => {
+                  // Check if payment exists and enrollment is not already canceled
+                  const hasPayment = !!data.payment?.id;
+                  const isCanceled = data.status === 'CANCELED';
+                  const _isCompleted = data.status === 'COMPLETED';
+
+                  return !hasPayment || isCanceled;
+                },
+                tooltip: (data) => {
+                  if (!data.payment?.id)
+                    return 'No payment information available';
+                  if (data.status === 'CANCELED')
+                    return 'Enrollment already canceled';
+                  return 'Issue refund for this enrollment';
+                },
               },
             ]}
           />

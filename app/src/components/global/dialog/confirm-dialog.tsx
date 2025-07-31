@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
 import type React from 'react';
 
@@ -36,7 +37,14 @@ export const ConfirmationDialog = ({
   loading = false,
 }: ConfirmationDialogProps) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent>
+    <DialogContent
+      className={cn(
+        'border-border/50',
+        'bg-background/95 backdrop-blur-xl',
+        'shadow-2xl shadow-black/25',
+        'rounded-2xl'
+      )}
+    >
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           {icon}

@@ -51,7 +51,8 @@ export const EditUserModal = ({ user, id }: EditUserModalProps) => {
       description="Update user details and permissions."
       open={open}
       onOpenChange={setOpen}
-      className="max-h-[90vh] max-w-md overflow-y-auto"
+      size="lg"
+      className="max-h-[90vh] overflow-y-auto sm:max-w-lg md:max-w-xl lg:max-w-2xl"
     >
       <UserForm
         initialData={user}

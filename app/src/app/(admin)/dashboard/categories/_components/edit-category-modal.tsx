@@ -31,6 +31,7 @@ export const EditCategoryModal = ({ category, id }: EditCategoryModalProps) => {
       description="Update the selected category details."
       open={open}
       onOpenChange={setOpen}
+      size="md"
     >
       <CategoryForm
         initialData={category}

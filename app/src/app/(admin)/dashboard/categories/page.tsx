@@ -1,50 +1,38 @@
-'use client';
+import { getAllCategories } from '@/services/category-service';
+import { getQueryClient } from '@/utils/get-query-client';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import { headers } from 'next/headers';
+import { CategoriesContent } from './_components/categories-content';
 
-import { DataTable } from '@/components/global/data-table';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useCategories } from '@/hooks/category';
-import { AddCategoryModal } from './_components/add-category-modal';
-import { categoryColumns } from './_components/category-columns';
+const CATEGORY_QUERY_KEY = ['admin', 'categories'];
 
-const CategoriesPage = () => {
-  const { data: categories, isLoading } = useCategories();
+/**
+ * Admin Categories Page
+ * Server component with prefetched data for optimal performance
+ */
+export default async function CategoriesPage() {
+  const queryClient = getQueryClient();
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
+  const authHeaders = cookie ? { cookie } : undefined;
+
+  // Prefetch categories data with authentication headers
+  await queryClient.prefetchQuery({
+    queryKey: CATEGORY_QUERY_KEY,
+    queryFn: async () => {
+      const response = await getAllCategories(undefined, authHeaders);
+      if (!response.success || !response.data) {
+        throw new Error(response.error ?? 'Failed to fetch categories');
+      }
+      return response.data.items;
+    },
+  });
+
+  const dehydratedState = dehydrate(queryClient);
 
   return (
-    <div className="mx-auto w-full max-w-[100rem] space-y-6 ">
-      <div className="flex items-center justify-between">
-        <h1 className="font-bold text-3xl">Categories</h1>
-        <AddCategoryModal />
-      </div>
-
-      <div className="rounded-md border">
-        {isLoading ? (
-          <div className="space-y-4 p-8">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-10 w-64 rounded-lg" />
-              <Skeleton className="h-10 w-24 rounded-lg" />
-            </div>
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full rounded-lg" />
-              {[...new Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-lg" />
-              ))}
-            </div>
-            <div className="flex items-center justify-between pt-4">
-              <Skeleton className="h-8 w-32 rounded-lg" />
-              <Skeleton className="h-8 w-48 rounded-lg" />
-            </div>
-          </div>
-        ) : (
-          <DataTable
-            columns={categoryColumns}
-            data={categories || []}
-            filterKey="name"
-            filterPlaceholder="Filter categories..."
-          />
-        )}
-      </div>
-    </div>
+    <HydrationBoundary state={dehydratedState}>
+      <CategoriesContent />
+    </HydrationBoundary>
   );
-};
-
-export default CategoriesPage;
+}

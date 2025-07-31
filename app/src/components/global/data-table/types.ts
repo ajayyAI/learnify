@@ -5,49 +5,95 @@ import type {
   SortingState,
   Updater,
 } from '@tanstack/react-table';
+import type React from 'react';
 
 /**
- * Server pagination configuration
+ * Standardized pagination state that aligns with API responses
  */
-export interface ServerPaginationState {
-  /** Total number of pages */
-  pageCount: number;
-  /** Current page index (0-based) */
+export interface TablePaginationState {
   pageIndex: number;
-  /** Number of items per page */
   pageSize: number;
-  /** Total number of items across all pages */
   totalItems: number;
+  totalPages: number;
 }
 
 /**
- * Base properties for all data table implementations
+ * Server-side table configuration
+ */
+export interface ServerTableConfig {
+  pagination: TablePaginationState;
+  onPaginationChange: (pagination: PaginationState) => void;
+  sorting?: SortingState;
+  onSortingChange?: (sorting: SortingState) => void;
+}
+
+/**
+ * Filter configuration for the table
+ */
+export interface TableFilterConfig {
+  key: string;
+  placeholder?: string;
+  options?: Array<{
+    label: string;
+    value: string;
+    options: Array<{ label: string; value: string }>;
+  }>;
+}
+
+/**
+ * Base props for all data table implementations
  */
 export interface DataTableProps<TData, TValue> {
-  /** Column definitions for the table */
   columns: ColumnDef<TData, TValue>[];
-  /** Data to be displayed in the table */
   data: TData[];
-  /** Optional key to use for filtering (must match a column accessor) */
-  filterKey?: string;
-  /** Placeholder text for the filter input */
-  filterPlaceholder?: string;
-  /** Optional title for the table */
+
+  // Display options
   title?: string;
-  /** Optional description for the table */
   description?: string;
-  /** Number of items to show per page */
-  pageSize?: number;
-  /** Whether to show the row selection checkbox */
-  showRowSelection?: boolean;
-  /** Callback for when rows are selected */
-  onRowSelectionChange?: (selectedRows: Updater<RowSelectionState>) => void;
-  /** Server pagination state for server-side pagination */
-  serverPagination?: ServerPaginationState;
-  /** Callback for when pagination changes */
-  onPaginationChange?: (pagination: PaginationState) => void;
-  /** Sorting state for the table */
-  sorting?: SortingState;
-  /** Callback for when sorting changes */
-  onSortingChange?: (updater: Updater<SortingState>) => void;
+
+  // Filtering
+  filter?: TableFilterConfig;
+
+  // Row selection
+  enableRowSelection?: boolean;
+  rowSelection?: RowSelectionState;
+  onRowSelectionChange?: (selection: Updater<RowSelectionState>) => void;
+
+  // Server-side operations
+  serverConfig?: ServerTableConfig;
+
+  // Loading and empty states
+  isLoading?: boolean;
+  loadingRowCount?: number;
+  emptyStateMessage?: string;
+
+  // Styling
+  className?: string;
+
+  // Error handling
+  error?: Error | null;
+  onRetry?: () => void;
+}
+
+/**
+ * Action definition for row actions dropdown
+ */
+export interface TableRowAction<TData> {
+  label: string;
+  icon?: React.ReactNode;
+  onClick: (data: TData) => void;
+  disabled?: (data: TData) => boolean;
+  variant?: 'default' | 'destructive';
+  showSeparatorAfter?: boolean;
+  tooltip?: string | ((data: TData) => string);
+}
+
+/**
+ * Hook for managing table state with URL synchronization
+ */
+export interface UseTableStateOptions {
+  initialPage?: number;
+  initialSize?: number;
+  enableUrlSync?: boolean;
+  basePath?: string;
 }

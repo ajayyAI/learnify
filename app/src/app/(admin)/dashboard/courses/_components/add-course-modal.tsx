@@ -32,6 +32,7 @@ export const AddCourseModal = () => {
       description="Create a new course for organizing courses."
       open={open}
       onOpenChange={setOpen}
+      size="lg"
     >
       <CourseCreateForm
         onSubmit={handleSubmit}

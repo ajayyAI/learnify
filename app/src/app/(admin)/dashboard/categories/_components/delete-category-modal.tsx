@@ -1,6 +1,6 @@
 'use client';
 
-import { GlassModal } from '@/components/global/glass-modal';
+import { ConfirmationDialog } from '@/components/global/dialog';
 import { Button } from '@/components/ui/button';
 import { useDeleteCategory } from '@/hooks/category';
 import type { Category } from '@/types';
@@ -30,41 +30,28 @@ export const DeleteCategoryModal = ({
 
   const warningMessage =
     category.courseCount > 0 ? (
-      <span className="mt-2 block font-medium text-destructive">
-        Warning: This category has {category.courseCount} course
+      <span className="font-medium">
+        This category has {category.courseCount} course
         {category.courseCount === 1 ? '' : 's'} associated with it.
       </span>
     ) : null;
 
   return (
-    <GlassModal
-      trigger={
-        <Button variant="ghost" size="icon" id={id}>
-          <Trash2 className="h-4 w-4" style={{ color: 'var(--destructive)' }} />
-        </Button>
-      }
-      title="Delete Category"
-      description={`Are you sure you want to delete the category "${category.name}"?`}
-      open={open}
-      onOpenChange={setOpen}
-    >
-      {warningMessage}
-      <div className="mt-6 flex justify-end gap-4">
-        <Button
-          variant="outline"
-          onClick={() => setOpen(false)}
-          disabled={isDeleting}
-        >
-          Cancel
-        </Button>
-        <Button
-          variant="destructive"
-          onClick={handleDelete}
-          disabled={isDeleting}
-        >
-          {isDeleting ? 'Deleting...' : 'Delete Category'}
-        </Button>
-      </div>
-    </GlassModal>
+    <>
+      <Button variant="ghost" size="icon" id={id} onClick={() => setOpen(true)}>
+        <Trash2 className="h-4 w-4 text-destructive" />
+      </Button>
+      <ConfirmationDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Delete Category"
+        description={`Are you sure you want to delete the category "${category.name}"?${warningMessage ? ` ${warningMessage}` : ''}`}
+        icon={<Trash2 className="h-4 w-4" />}
+        confirmLabel="Delete Category"
+        confirmVariant="destructive"
+        onConfirm={handleDelete}
+        loading={isDeleting}
+      />
+    </>
   );
 };

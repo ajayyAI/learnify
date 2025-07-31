@@ -23,7 +23,11 @@ export function DataTableViewOptions<TData>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="ml-auto h-8 lg:flex">
+        <Button
+          variant="outline"
+          size="sm"
+          className="ml-auto h-9 rounded-lg border-border/50 lg:flex"
+        >
           <SlidersHorizontal className="mr-2 h-4 w-4" />
           <span>View</span>
         </Button>

@@ -18,33 +18,53 @@ import {
   ChevronsRight,
 } from 'lucide-react';
 
+import type { ServerTableConfig, TablePaginationState } from './types';
+
 interface DataTablePaginationProps<TData> {
   table: Table<TData>;
   pageSizeOptions?: number[];
-  totalItems?: number; // Total number of items from server pagination
+  serverConfig?: ServerTableConfig;
 }
+
+const calculatePaginationInfo = (pagination: TablePaginationState) => {
+  const { pageIndex, pageSize, totalItems } = pagination;
+  const startItem = totalItems === 0 ? 0 : pageIndex * pageSize + 1;
+  const endItem = Math.min((pageIndex + 1) * pageSize, totalItems);
+
+  return {
+    startItem,
+    endItem,
+    totalItems,
+    currentPage: pageIndex + 1,
+    totalPages: pagination.totalPages,
+  };
+};
 
 export function DataTablePagination<TData>({
   table,
   pageSizeOptions = [10, 20, 30, 50, 100],
-  totalItems,
+  serverConfig,
 }: DataTablePaginationProps<TData>) {
-  // Use server-provided total items count if available, otherwise use client-side count
-  const totalRowCount = React.useMemo(
-    () => totalItems ?? table.getFilteredRowModel().rows.length,
-    [totalItems, table.getFilteredRowModel]
-  );
+  // Calculate pagination info
+  const paginationInfo = React.useMemo(() => {
+    if (serverConfig) {
+      return calculatePaginationInfo(serverConfig.pagination);
+    }
 
-  // For server-side pagination, we need to calculate the range of items being displayed
-  const { pageIndex, pageSize } = table.getState().pagination;
-  const startItem = React.useMemo(
-    () => pageIndex * pageSize + 1,
-    [pageIndex, pageSize]
-  );
-  const endItem = React.useMemo(
-    () => Math.min((pageIndex + 1) * pageSize, totalRowCount),
-    [pageIndex, pageSize, totalRowCount]
-  );
+    // Client-side pagination
+    const { pageIndex, pageSize } = table.getState().pagination;
+    const totalItems = table.getFilteredRowModel().rows.length;
+    const startItem = totalItems === 0 ? 0 : pageIndex * pageSize + 1;
+    const endItem = Math.min((pageIndex + 1) * pageSize, totalItems);
+
+    return {
+      startItem,
+      endItem,
+      totalItems,
+      currentPage: pageIndex + 1,
+      totalPages: table.getPageCount(),
+    };
+  }, [serverConfig, table]);
 
   // Handle page size change with debounce
   const handlePageSizeChange = React.useCallback(
@@ -58,16 +78,28 @@ export function DataTablePagination<TData>({
   );
 
   return (
-    <div className="flex flex-col items-center justify-between gap-4 border-t px-2 py-4 md:flex-row">
+    <div className="flex flex-col items-center justify-between gap-4 border-border/30 border-t px-2 py-4 md:flex-row">
       <div className="flex-1 text-muted-foreground text-sm">
         {table.getFilteredSelectedRowModel().rows.length > 0 ? (
-          <p>
-            {table.getFilteredSelectedRowModel().rows.length} of {totalRowCount}{' '}
-            row(s) selected.
+          <p className="font-medium">
+            {table.getFilteredSelectedRowModel().rows.length} of{' '}
+            {paginationInfo.totalItems} row(s) selected.
           </p>
         ) : (
           <p>
-            Showing {startItem} to {endItem} of {totalRowCount} row(s)
+            Showing{' '}
+            <span className="font-medium text-foreground">
+              {paginationInfo.startItem}
+            </span>{' '}
+            to{' '}
+            <span className="font-medium text-foreground">
+              {paginationInfo.endItem}
+            </span>{' '}
+            of{' '}
+            <span className="font-medium text-foreground">
+              {paginationInfo.totalItems}
+            </span>{' '}
+            row(s)
           </p>
         )}
       </div>
@@ -93,15 +125,20 @@ export function DataTablePagination<TData>({
         </div>
 
         <div className="flex items-center justify-center gap-2 md:justify-end">
-          <div className="flex w-[100px] items-center justify-center font-medium text-sm">
-            Page {table.getState().pagination.pageIndex + 1} of{' '}
-            {table.getPageCount() || 1}
+          <div className="flex w-[100px] items-center justify-center font-medium text-muted-foreground text-sm">
+            Page{' '}
+            <span className="text-foreground">
+              {paginationInfo.currentPage}
+            </span>{' '}
+            of{' '}
+            <span className="text-foreground">{paginationInfo.totalPages}</span>
           </div>
 
           <div className="flex items-center gap-1">
             <Button
               variant="outline"
-              className="h-8 w-8 p-0"
+              size="sm"
+              className="h-8 w-8 rounded-md p-0"
               onClick={() => {
                 requestAnimationFrame(() => table.setPageIndex(0));
               }}
@@ -112,7 +149,8 @@ export function DataTablePagination<TData>({
             </Button>
             <Button
               variant="outline"
-              className="h-8 w-8 p-0"
+              size="sm"
+              className="h-8 w-8 rounded-md p-0"
               onClick={() => {
                 requestAnimationFrame(() => table.previousPage());
               }}
@@ -123,7 +161,8 @@ export function DataTablePagination<TData>({
             </Button>
             <Button
               variant="outline"
-              className="h-8 w-8 p-0"
+              size="sm"
+              className="h-8 w-8 rounded-md p-0"
               onClick={() => {
                 requestAnimationFrame(() => table.nextPage());
               }}
@@ -134,7 +173,8 @@ export function DataTablePagination<TData>({
             </Button>
             <Button
               variant="outline"
-              className="h-8 w-8 p-0"
+              size="sm"
+              className="h-8 w-8 rounded-md p-0"
               onClick={() => {
                 requestAnimationFrame(() =>
                   table.setPageIndex(table.getPageCount() - 1)

@@ -1,49 +1,47 @@
-'use client';
+import { COURSE_KEYS } from '@/constants/queries';
+import { getAllCourses } from '@/services/course-service';
+import { getQueryClient } from '@/utils/get-query-client';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import { headers } from 'next/headers';
+import { CoursesContent } from './_components/courses-content';
 
-import { AddCourseModal } from '@/app/(admin)/dashboard/courses/_components/add-course-modal';
-import { courseColumns } from '@/app/(admin)/dashboard/courses/_components/course-columns';
-import { DataTable } from '@/components/global/data-table';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useCoursesAdmin } from '@/hooks/course';
+/**
+ * Admin Courses Page
+ * Server component with prefetched data for optimal performance
+ */
+export default async function CoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; size?: string }>;
+}) {
+  const queryClient = getQueryClient();
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
+  const authHeaders = cookie ? { Cookie: cookie } : undefined;
 
-const CoursesPage = () => {
-  const { data: courses, isLoading } = useCoursesAdmin();
+  // Parse pagination from URL
+  const params = await searchParams;
+  const page = params.page ? Number.parseInt(params.page, 10) : 1;
+  const size = params.size ? Number.parseInt(params.size, 10) : 10;
+  const skip = (page - 1) * size;
+
+  // Prefetch courses data with authentication headers and pagination
+  await queryClient.prefetchQuery({
+    queryKey: COURSE_KEYS.admin.list({ skip, take: size }),
+    queryFn: async () => {
+      const response = await getAllCourses({ skip, take: size }, authHeaders);
+      if (!response.success || !response.data) {
+        throw new Error(response.error ?? 'Failed to fetch courses');
+      }
+      return response.data;
+    },
+  });
+
+  const dehydratedState = dehydrate(queryClient);
 
   return (
-    <div className="mx-auto w-full max-w-[100rem] space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="font-bold text-3xl">Courses</h1>
-        <AddCourseModal />
-      </div>
-      <div className="rounded-md border">
-        {isLoading ? (
-          <div className="space-y-4 p-8">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-10 w-64 rounded-lg" />
-              <Skeleton className="h-10 w-24 rounded-lg" />
-            </div>
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full rounded-lg" />
-              {[...new Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-lg" />
-              ))}
-            </div>
-            <div className="flex items-center justify-between pt-4">
-              <Skeleton className="h-8 w-32 rounded-lg" />
-              <Skeleton className="h-8 w-48 rounded-lg" />
-            </div>
-          </div>
-        ) : (
-          <DataTable
-            columns={courseColumns}
-            data={courses?.courses || []}
-            filterKey="title"
-            filterPlaceholder="Filter courses..."
-          />
-        )}
-      </div>
-    </div>
+    <HydrationBoundary state={dehydratedState}>
+      <CoursesContent initialPage={page} initialSize={size} />
+    </HydrationBoundary>
   );
-};
-
-export default CoursesPage;
+}
