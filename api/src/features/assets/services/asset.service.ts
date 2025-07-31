@@ -24,7 +24,6 @@ import {
   PublishStatus,
   ResourceType,
   User,
-  UserRole,
 } from '@prisma/client';
 import { ASSET_CONFIG } from '../constants';
 import { AssetDownloadResult, AssetUploadResult } from '../types/asset.types';
@@ -499,13 +498,9 @@ export class AssetService {
     }
 
     // Verify access permissions
-    if (user.role === UserRole.STUDENT) {
-      const hasAccess = await this.verifyStudentLessonAccess(user.id, lessonId);
-      if (!hasAccess) {
-        throw new ForbiddenException('You do not have access to this lesson');
-      }
-    } else if (user.role === UserRole.INSTRUCTOR) {
-      await this.verifyInstructorLessonAccess(user.id, lessonId);
+    const hasAccess = await this.verifyLessonAccess(user.id, lessonId);
+    if (!hasAccess) {
+      throw new ForbiddenException('You do not have access to this lesson');
     }
 
     try {
@@ -644,18 +639,41 @@ export class AssetService {
   }
 
   /**
-   * Verify student access for lesson video
+   * Unified lesson access verification
+   * Checks if a user has access to a lesson based on enrollment or free preview status
    */
-  async verifyStudentVideoAccess(
-    studentId: string,
-    lessonId: string,
-  ): Promise<boolean> {
+  async verifyLessonAccess(userId: string, lessonId: string): Promise<boolean> {
+    // Define valid enrollment statuses that grant access to course content
+    const VALID_ACCESS_STATUSES = [
+      EnrollmentStatus.ACTIVE,
+      EnrollmentStatus.COMPLETED,
+    ];
+
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
       select: {
         isFreePreview: true,
         status: true,
-        chapter: { select: { courseId: true } },
+        chapter: {
+          select: {
+            courseId: true,
+            course: {
+              select: {
+                enrollments: {
+                  where: {
+                    userId,
+                    status: { in: VALID_ACCESS_STATUSES },
+                  },
+                  select: {
+                    id: true,
+                    status: true,
+                    expiresAt: true,
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -663,86 +681,23 @@ export class AssetService {
       throw new NotFoundException(`Lesson ${lessonId} not found`);
     }
 
+    // Draft lessons are not accessible
     if (lesson.status === PublishStatus.DRAFT) {
-      throw new ForbiddenException('You do not have access to this lesson');
+      return false;
     }
 
+    // Free preview lessons are accessible to everyone
     if (lesson.isFreePreview) {
       return true;
     }
 
-    const courseId = lesson.chapter.courseId;
-    if (!courseId) {
+    // Check if user has valid enrollment in the course
+    const validEnrollments = lesson.chapter.course.enrollments;
+    if (validEnrollments.length === 0) {
       return false;
     }
 
-    const enrollment = await this.prisma.enrollment.findFirst({
-      where: {
-        userId: studentId,
-        courseId,
-        status: EnrollmentStatus.ACTIVE,
-      },
-    });
-
-    return !!enrollment;
-  }
-
-  /**
-   * Verify student access for lesson resources
-   */
-  async verifyStudentLessonAccess(
-    studentId: string,
-    lessonId: string,
-  ): Promise<boolean> {
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
-      select: { chapter: { select: { courseId: true } } },
-    });
-
-    if (!lesson?.chapter?.courseId) {
-      return false;
-    }
-
-    const enrollment = await this.prisma.enrollment.findFirst({
-      where: {
-        userId: studentId,
-        courseId: lesson.chapter.courseId,
-        status: EnrollmentStatus.ACTIVE,
-      },
-    });
-
-    return !!enrollment;
-  }
-
-  /**
-   * Verify instructor access to lesson
-   */
-  async verifyInstructorLessonAccess(
-    instructorId: string,
-    lessonId: string,
-  ): Promise<void> {
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
-      select: { chapter: { select: { courseId: true } } },
-    });
-
-    if (!lesson?.chapter?.courseId) {
-      throw new NotFoundException(`Lesson ${lessonId} not found`);
-    }
-
-    const course = await this.prisma.course.findFirst({
-      where: {
-        id: lesson.chapter.courseId,
-        OR: [
-          { creatorId: instructorId },
-          { instructors: { some: { instructorId } } },
-        ],
-      },
-    });
-
-    if (!course) {
-      throw new ForbiddenException('You do not have access to this lesson');
-    }
+    return true;
   }
 
   // ===========================

@@ -72,16 +72,12 @@ export class AssetController {
     @Param('lessonId') lessonId: string,
     @CurrentUser() user: User,
   ) {
-    if (user.role === UserRole.STUDENT) {
-      const hasAccess = await this.assetService.verifyStudentVideoAccess(
-        user.id,
-        lessonId,
-      );
-      if (!hasAccess) {
-        throw new ForbiddenException('You do not have access to this lesson');
-      }
-    } else if (user.role === UserRole.INSTRUCTOR) {
-      await this.assetService.verifyInstructorLessonAccess(user.id, lessonId);
+    const hasAccess = await this.assetService.verifyLessonAccess(
+      user.id,
+      lessonId,
+    );
+    if (!hasAccess) {
+      throw new ForbiddenException('You do not have access to this lesson');
     }
     return await this.assetService.getLessonVideoData(lessonId);
   }
