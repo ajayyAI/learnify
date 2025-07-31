@@ -1,7 +1,7 @@
 'use client';
 
 import AuthModal from '@/components/global/auth-modal';
-import { useSession } from '@/lib/auth-client';
+import { useSession } from '@/lib/auth/auth-client';
 import {
   type JSX,
   type ReactNode,

@@ -18,7 +18,7 @@ import {
 import { toast } from '@/components/ui/sonner';
 import type { SocialProvider } from '@/constants/forms';
 import { useHydration } from '@/hooks/hydration';
-import { authClient, signIn, signUp } from '@/lib/auth-client';
+import { authClient, signIn, signUp } from '@/lib/auth/auth-client';
 import { refreshSession } from '@/lib/auth/refresh-session';
 import { useAuthStore } from '@/store/auth';
 import { zodResolver } from '@hookform/resolvers/zod';
