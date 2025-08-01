@@ -14,6 +14,7 @@ import { CourseHero } from './_components/course-hero';
 import { CourseInstructors } from './_components/instructors';
 import { WhatYoullLearnCard } from './_components/learnings';
 import { CourseRequirements } from './_components/requirements';
+import { CourseReviews } from './_components/reviews';
 import { CourseSidebar } from './_components/sidebar';
 import { CourseStats } from './_components/stats';
 
@@ -76,6 +77,7 @@ const CoursePage = async ({ params }: CoursePageProps) => {
             <CourseRequirements slug={slug} />
             <CourseDescription slug={slug} />
             <CourseInstructors slug={slug} />
+            <CourseReviews slug={slug} />
           </div>
           {/* Sidebar (visible on large screens) */}
           <div className="hidden lg:block lg:w-[330px]">

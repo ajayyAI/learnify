@@ -120,9 +120,12 @@ export class ReviewRepository {
 
     return {
       items: reviews,
-      total,
-      skip,
-      take,
+      pagination: {
+        page: Math.floor(skip / take) + 1,
+        limit: take,
+        totalItems: total,
+        totalPages: Math.ceil(total / take),
+      },
     };
   }
 
