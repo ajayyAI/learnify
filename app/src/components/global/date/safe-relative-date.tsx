@@ -24,18 +24,18 @@ export function SafeRelativeDate({
     setMounted(true);
   }, []);
 
-  if (!date) return <div>{fallback}</div>;
+  if (!date) return <span>{fallback}</span>;
 
   try {
     const dateObj = new Date(date);
 
     if (!mounted) {
       // Return a placeholder that matches the server-rendered content
-      return <div>{dateObj.toLocaleDateString()}</div>;
+      return <span>{dateObj.toLocaleDateString()}</span>;
     }
 
-    return <div>{formatDistanceToNow(dateObj, { addSuffix })}</div>;
+    return <span>{formatDistanceToNow(dateObj, { addSuffix })}</span>;
   } catch {
-    return <div>Invalid date</div>;
+    return <span>Invalid date</span>;
   }
 }
