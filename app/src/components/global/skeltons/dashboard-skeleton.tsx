@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export default function DashboardLoading() {
+export function DashboardSkeleton() {
   return (
     <div className="flex flex-1 flex-col space-y-6">
       {/* Header */}

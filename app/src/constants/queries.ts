@@ -157,3 +157,36 @@ export const SUPPORT_KEYS = {
     detail: (id: string) => [...SUPPORT_KEYS.feedback.all(), id] as const,
   },
 };
+
+/**
+ * Query keys for review-related queries
+ * Structured to optimize caching and invalidation strategies
+ */
+export const REVIEW_KEYS = {
+  all: ['reviews'] as const,
+  lists: () => [...REVIEW_KEYS.all, 'list'] as const,
+  list: (filters: Record<string, unknown>) =>
+    [...REVIEW_KEYS.lists(), { filters }] as const,
+  details: () => [...REVIEW_KEYS.all, 'detail'] as const,
+  detail: (id: string) => [...REVIEW_KEYS.details(), id] as const,
+  course: {
+    all: (courseId: string) =>
+      [...REVIEW_KEYS.all, 'course', courseId] as const,
+    list: (courseId: string, filters: Record<string, unknown>) =>
+      [...REVIEW_KEYS.course.all(courseId), { filters }] as const,
+  },
+  user: {
+    all: (userId: string) => [...REVIEW_KEYS.all, 'user', userId] as const,
+    course: (userId: string, courseId: string) =>
+      [...REVIEW_KEYS.user.all(userId), 'course', courseId] as const,
+  },
+  admin: {
+    all: () => [...REVIEW_KEYS.all, 'admin'] as const,
+    lists: () => [...REVIEW_KEYS.admin.all(), 'list'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...REVIEW_KEYS.admin.lists(), { filters }] as const,
+    details: () => [...REVIEW_KEYS.admin.all(), 'detail'] as const,
+    detail: (id: string) => [...REVIEW_KEYS.admin.details(), id] as const,
+    stats: () => [...REVIEW_KEYS.admin.all(), 'stats'] as const,
+  },
+};

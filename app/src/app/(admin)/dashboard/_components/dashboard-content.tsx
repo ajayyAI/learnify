@@ -1,9 +1,12 @@
 'use client';
 
+import { DashboardSkeleton } from '@/components/global/skeltons';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useDashboardAnalytics,
   useEnrollmentChartData,
+  useRecentEnrollments,
+  useRecentUsers,
 } from '@/hooks/dashboard';
 import { BookOpen, CreditCard, Ticket, Users } from 'lucide-react';
 import {
@@ -13,11 +16,23 @@ import {
   RecentUsers,
 } from './index';
 
+// biome-ignore  lint/complexity/noExcessiveCognitiveComplexity:no
 export const DashboardContent = () => {
   const { data: analyticsData, isLoading: analyticsLoading } =
     useDashboardAnalytics();
   const { data: enrollmentChartData, isLoading: chartLoading } =
     useEnrollmentChartData();
+  const { isLoading: usersLoading } = useRecentUsers();
+  const { isLoading: enrollmentsLoading } = useRecentEnrollments();
+
+  // Show full skeleton when all data is loading initially
+  const isInitialLoading =
+    analyticsLoading && chartLoading && usersLoading && enrollmentsLoading;
+
+  // Show full skeleton when all data is loading initially
+  if (isInitialLoading) {
+    return <DashboardSkeleton />;
+  }
 
   return (
     <div className="flex flex-1 flex-col space-y-6">

@@ -16,3 +16,5 @@ export const SUPPORT_ADMIN_BASE_PATH = '/api/v1/admin/support';
 export const ADMIN_BASE_PATH = '/api/v1/admin';
 export const DASHBOARD_BASE_PATH = '/api/v1/admin/dashboard';
 export const CERTIFICATE_BASE_PATH = '/api/v1/certificates';
+export const REVIEWS_BASE_PATH = '/api/v1/reviews';
+export const ADMIN_REVIEWS_BASE_PATH = '/api/v1/admin/reviews';

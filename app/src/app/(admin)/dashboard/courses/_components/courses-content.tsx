@@ -1,8 +1,8 @@
 'use client';
 
-import { AdminTableSkeleton } from '@/components/global/admin-table-skeleton';
 import { DataTable } from '@/components/global/data-table';
 import { useTableState } from '@/components/global/data-table/use-table-state';
+import { AdminTableSkeleton } from '@/components/global/skeltons';
 import { useCoursesAdmin } from '@/hooks/course';
 import { useMemo } from 'react';
 import { AddCourseModal } from './add-course-modal';

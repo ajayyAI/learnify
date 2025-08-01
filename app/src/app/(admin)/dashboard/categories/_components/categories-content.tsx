@@ -1,7 +1,7 @@
 'use client';
 
-import { AdminTableSkeleton } from '@/components/global/admin-table-skeleton';
 import { DataTable } from '@/components/global/data-table';
+import { AdminTableSkeleton } from '@/components/global/skeltons';
 import { useCategories } from '@/hooks/category';
 import { AddCategoryModal } from './add-category-modal';
 import { categoryColumns } from './category-columns';

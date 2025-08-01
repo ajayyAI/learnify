@@ -1,7 +1,7 @@
 'use client';
 
-import { AdminTableSkeleton } from '@/components/global/admin-table-skeleton';
 import { DataTable } from '@/components/global/data-table';
+import { AdminTableSkeleton } from '@/components/global/skeltons';
 import { useGetAllEnrollments } from '@/hooks/enrollment';
 import type { EnrollmentQueryParams } from '@/types';
 import type { PaginationState } from '@tanstack/react-table';

@@ -1,4 +1,4 @@
-import { AdminTableSkeleton } from '@/components/global/admin-table-skeleton';
+import { AdminTableSkeleton } from '@/components/global/skeltons';
 
 export default function ContactMessagesLoading() {
   return (

@@ -1,5 +1,5 @@
 import { COURSE_KEYS } from '@/constants/queries';
-import { getAllCourses } from '@/services/course-service';
+import { getAllCourses } from '@/services';
 import { getQueryClient } from '@/utils/get-query-client';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { headers } from 'next/headers';
@@ -17,7 +17,7 @@ export default async function CoursesPage({
   const queryClient = getQueryClient();
   const hdr = await headers();
   const cookie = hdr.get('cookie') ?? '';
-  const authHeaders = cookie ? { Cookie: cookie } : undefined;
+  const authHeaders = cookie ? { cookie } : undefined;
 
   // Parse pagination from URL
   const params = await searchParams;
@@ -33,7 +33,10 @@ export default async function CoursesPage({
       if (!response.success || !response.data) {
         throw new Error(response.error ?? 'Failed to fetch courses');
       }
-      return response.data;
+      return {
+        courses: response.data.items,
+        pagination: response.data.pagination,
+      };
     },
   });
 

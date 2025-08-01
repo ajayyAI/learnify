@@ -1,3 +1,4 @@
+import { DashboardSkeleton } from '@/components/global/skeltons';
 import { DASHBOARD_KEYS } from '@/constants/queries';
 import {
   getDashboardAnalytics,
@@ -7,6 +8,7 @@ import {
 import { getQueryClient } from '@/utils/get-query-client';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { headers } from 'next/headers';
+import { Suspense } from 'react';
 import { DashboardContent } from './_components/dashboard-content';
 
 /**
@@ -65,7 +67,9 @@ export default async function DashboardPage() {
 
   return (
     <HydrationBoundary state={dehydratedState}>
-      <DashboardContent />
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardContent />
+      </Suspense>
     </HydrationBoundary>
   );
 }

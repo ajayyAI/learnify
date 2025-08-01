@@ -13,6 +13,7 @@ import {
   Grid,
   HeadphonesIcon,
   HomeIcon,
+  Star,
   Users,
 } from 'lucide-react';
 import type { JSX } from 'react';
@@ -103,18 +104,24 @@ export const ADMIN_MENU: MenuProps[] = [
   },
   {
     id: 3,
+    label: 'Reviews',
+    icon: <Star />,
+    path: '/dashboard/reviews',
+  },
+  {
+    id: 4,
     label: 'Categories',
     icon: <Grid />,
     path: '/dashboard/categories',
   },
   {
-    id: 4,
+    id: 5,
     label: 'Enrollments',
     icon: <CreditCard />,
     path: '/dashboard/enrollments',
   },
   {
-    id: 5,
+    id: 6,
     label: 'Support',
     icon: <HeadphonesIcon />,
     path: '/dashboard/support',

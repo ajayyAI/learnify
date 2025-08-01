@@ -60,31 +60,9 @@ export const useCourseBySlug = ({
   });
 };
 
-/**
- * Hook for fetching a list of courses
- * @param params - Optional query parameters
- * @returns Query result containing courses data and pagination metadata
- */
-export const useCourses = (params?: CourseQueryParams) => {
-  return useQuery<{ courses: Course[]; pagination: PaginationMeta }, Error>({
-    queryKey: params ? [...COURSE_KEYS.lists(), params] : COURSE_KEYS.lists(),
-    queryFn: async () => {
-      const response = await getAllCourses(params);
-      if (!response.success || !response.data) {
-        throw new Error(response.error ?? 'Failed to fetch courses');
-      }
-      return {
-        courses: response.data.items,
-        pagination: response.data.pagination,
-      };
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-};
-
 export const useCoursesAdmin = (params?: CourseQueryParams) => {
   return useQuery<{ courses: Course[]; pagination: PaginationMeta }, Error>({
-    queryKey: params ? [...COURSE_KEYS.lists(), params] : COURSE_KEYS.lists(),
+    queryKey: COURSE_KEYS.admin.list(params || {}),
     queryFn: async () => {
       const response = await getAllCourses(params);
       if (!response.success || !response.data) {

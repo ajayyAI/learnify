@@ -36,7 +36,10 @@ export default async function EnrollmentsPage({
       if (!response.success || !response.data) {
         throw new Error(response.error ?? 'Failed to fetch enrollments');
       }
-      return response.data;
+      return {
+        enrollments: response.data.items,
+        pagination: response.data.pagination,
+      };
     },
   });
 

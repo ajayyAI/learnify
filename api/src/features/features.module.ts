@@ -9,6 +9,7 @@ import { MuxModule } from './mux/mux.module';
 import { NotificationModule } from './notification/notification.module';
 import { PaymentModule } from './payment/payment.module';
 import { R2Module } from './r2/r2.module';
+import { ReviewModule } from './review/review.module';
 import { SupportModule } from './support/support.module';
 import { UserModule } from './user/user.module';
 import { WebhookEventModule } from './webhook-event/webhook-event.module';
@@ -25,6 +26,7 @@ const FEATURE_MODULES = [
   NotificationModule,
   WebhookEventModule,
   SupportModule,
+  ReviewModule,
   AdminModule,
 ];
 
