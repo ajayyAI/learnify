@@ -44,9 +44,12 @@ export const useCreateReview = () => {
       queryClient.invalidateQueries({
         queryKey: REVIEW_KEYS.course.all(data.courseId),
       });
-      // Invalidate user's review for this course
+      // Invalidate user's review for this course (both old and new cache keys)
       queryClient.invalidateQueries({
         queryKey: REVIEW_KEYS.user.course(data.userId, data.courseId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: REVIEW_KEYS.user.course('current', data.courseId),
       });
       // Invalidate admin reviews if needed
       queryClient.invalidateQueries({
@@ -79,9 +82,12 @@ export const useUpdateReview = () => {
       queryClient.invalidateQueries({
         queryKey: REVIEW_KEYS.course.all(data.courseId),
       });
-      // Invalidate user's review for this course
+      // Invalidate user's review for this course (both old and new cache keys)
       queryClient.invalidateQueries({
         queryKey: REVIEW_KEYS.user.course(data.userId, data.courseId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: REVIEW_KEYS.user.course('current', data.courseId),
       });
       // Invalidate admin reviews if needed
       queryClient.invalidateQueries({
@@ -138,9 +144,9 @@ export const useCourseReviews = (
 /**
  * Hook for fetching user's review for a course
  */
-export const useUserCourseReview = (courseId: string) => {
+export const useUserCourseReview = (courseId: string, userId?: string) => {
   return useQuery<Review, Error>({
-    queryKey: REVIEW_KEYS.user.course('current', courseId),
+    queryKey: REVIEW_KEYS.user.course(userId || 'current', courseId),
     queryFn: async () => {
       const response = await getUserCourseReview(courseId);
       if (!response.success || !response.data) {

@@ -144,6 +144,8 @@ const LectureNav = memo(function LectureNav({
             variant="outline"
             size="sm"
             className="hidden sm:flex"
+            mode="add-only"
+            showRatingInButton={true}
           />
         )}
         {user && isEnrolled && (
