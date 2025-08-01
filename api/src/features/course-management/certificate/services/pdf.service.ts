@@ -24,13 +24,16 @@ export class PdfService {
     private readonly certificateRepository: CertificateRepository,
     private readonly prisma: PrismaService,
   ) {
-    this.bucketName = this.configService.get('R2_PRIVATE_ASSET_BUCKET');
+    // Use public bucket for certificates so they can be easily shared and viewed
+    this.bucketName = this.configService.get('R2_PUBLIC_ASSET_BUCKET');
     this.organizationName =
       this.configService.get('ORGANIZATION_NAME') || 'Learnify';
 
     // Initialize PDFKit generator
     this.pdfkitGenerator = new PdfkitCertificateGenerator();
-    this.logger.log('Using PDFKit for certificate generation');
+    this.logger.log(
+      'Using PDFKit for certificate generation with public bucket',
+    );
   }
 
   /**
@@ -97,12 +100,44 @@ export class PdfService {
   }
 
   /**
-   * Get a pre-signed download URL for a certificate PDF. If the PDF is not yet generated, it will be generated and
-   * uploaded first.
+   * Get a certificate PDF URL for viewing (inline display)
    * @param certificateId ID of the certificate
-   * @returns Pre-signed R2 download URL
+   * @returns Public URL for viewing the certificate PDF
+   */
+  async getCertificateViewUrl(certificateId: string): Promise<string> {
+    const storageKey = await this.ensureCertificatePdfExists(certificateId);
+
+    return await this.r2Service.generateViewUrl({
+      objectKey: storageKey,
+      bucketName: this.bucketName,
+      expirySeconds: 24 * 60 * 60, // 24 hours validity for viewing
+    });
+  }
+
+  /**
+   * Get a certificate PDF URL for downloading
+   * @param certificateId ID of the certificate
+   * @returns Download URL with proper headers
    */
   async getCertificateDownloadUrl(certificateId: string): Promise<string> {
+    const storageKey = await this.ensureCertificatePdfExists(certificateId);
+
+    return await this.r2Service.generateDownloadUrl({
+      bucketName: this.bucketName,
+      objectKey: storageKey,
+      fileName: `certificate-${certificateId}.pdf`,
+      expirySeconds: 3600,
+    });
+  }
+
+  /**
+   * Ensure certificate PDF exists and return storage key
+   * @param certificateId ID of the certificate
+   * @returns Storage key of the certificate PDF
+   */
+  private async ensureCertificatePdfExists(
+    certificateId: string,
+  ): Promise<string> {
     // Fetch certificate
     const certificate =
       await this.certificateRepository.findById(certificateId);
@@ -135,15 +170,7 @@ export class PdfService {
       storageKey = updatedCert.pdfStorageKey as string;
     }
 
-    // Generate secure download URL using consolidated method
-    const secureUrl = await this.r2Service.generateSecureDownloadUrl({
-      objectKey: storageKey,
-      bucketName: this.bucketName,
-      fileName: `certificate-${certificateId}.pdf`,
-      expirySeconds: 60 * 60, // 1 hour validity
-    });
-
-    return secureUrl.url;
+    return storageKey;
   }
 
   /**

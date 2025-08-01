@@ -72,7 +72,7 @@ export const useGetAllEnrollments = (params?: {
     { enrollments: EnrolledCourseWithDetails[]; pagination: PaginationMeta },
     Error
   >({
-    queryKey: params ? [...enrollmentsQueryKey, params] : enrollmentsQueryKey,
+    queryKey: ENROLLMENT_KEYS.list(params || {}),
     queryFn: async () => {
       const response = await getAllEnrollments(params);
 

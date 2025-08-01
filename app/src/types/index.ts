@@ -7,3 +7,5 @@ export * from './dashboard';
 export * from './resource';
 export * from './watching';
 export * from './asset';
+export * from './support';
+export * from './review';

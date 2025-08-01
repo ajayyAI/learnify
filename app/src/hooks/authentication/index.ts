@@ -18,8 +18,9 @@ import {
 import { toast } from '@/components/ui/sonner';
 import type { SocialProvider } from '@/constants/forms';
 import { useHydration } from '@/hooks/hydration';
-import { authClient, signIn, signUp } from '@/lib/auth-client';
+import { authClient, signIn, signUp } from '@/lib/auth/auth-client';
 import { refreshSession } from '@/lib/auth/refresh-session';
+import { getBetterAuthErrorInfo } from '@/lib/errors/better-auth-errors';
 import { useAuthStore } from '@/store/auth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -97,23 +98,35 @@ export const useAuthSignIn = (options?: AuthOptions) => {
             }
           },
           onError: (ctx) => {
-            if (ctx.error.status === 403) {
-              initVerification(email);
+            const errorInfo = getBetterAuthErrorInfo(ctx);
 
+            // Handle email verification specifically
+            if (
+              ctx.error.status === 403 ||
+              ctx.error.code === 'EMAIL_NOT_VERIFIED'
+            ) {
+              initVerification(email);
               router.push('/verify-email');
-              toast.info('Email verification required', {
+              toast.info(errorInfo.title, {
                 description:
+                  errorInfo.action ||
                   'A verification email has been sent to your inbox.',
               });
               return;
             }
 
-            toast.error(ctx.error.message || 'An unexpected error occurred');
+            // Show user-friendly error message
+            toast.error(errorInfo.title, {
+              description: errorInfo.action,
+            });
           },
         }
       );
     } catch (error) {
-      toast.error(handleAuthError(error));
+      const errorInfo = getBetterAuthErrorInfo(error);
+      toast.error(errorInfo.title, {
+        description: errorInfo.action,
+      });
       setIsPending(false);
     }
   };
@@ -186,14 +199,19 @@ export const useAuthSignUp = (options?: AuthOptions) => {
           },
           onError: (ctx) => {
             setLoading(false);
-            toast.error(ctx.error.message || 'An unexpected error occurred');
+            const errorInfo = getBetterAuthErrorInfo(ctx);
+            toast.error(errorInfo.title, {
+              description: errorInfo.action,
+            });
           },
         }
       );
     } catch (error) {
       setLoading(false);
-      const errorMessage = handleAuthError(error);
-      toast.error(errorMessage);
+      const errorInfo = getBetterAuthErrorInfo(error);
+      toast.error(errorInfo.title, {
+        description: errorInfo.action,
+      });
     }
   });
 
@@ -272,8 +290,9 @@ export const useVerification = () => {
         description: 'Please check your inbox',
       });
     } catch (error) {
+      const errorInfo = getBetterAuthErrorInfo(error);
       toast.error('Failed to resend verification email', {
-        description: handleAuthError(error),
+        description: errorInfo.message,
       });
     } finally {
       setIsResending(false);
@@ -313,7 +332,10 @@ export const useAuthMagicLink = (options?: AuthOptions) => {
         },
         {
           onError: (ctx) => {
-            toast.error(ctx.error.message || 'An unexpected error occurred');
+            const errorInfo = getBetterAuthErrorInfo(ctx);
+            toast.error(errorInfo.title, {
+              description: errorInfo.action,
+            });
           },
           onSuccess: () => {
             setSent(true);
@@ -327,8 +349,10 @@ export const useAuthMagicLink = (options?: AuthOptions) => {
         }
       );
     } catch (error) {
-      const errorMessage = handleAuthError(error);
-      toast.error(errorMessage);
+      const errorInfo = getBetterAuthErrorInfo(error);
+      toast.error(errorInfo.title, {
+        description: errorInfo.action,
+      });
     } finally {
       setLoading(false);
     }
@@ -373,8 +397,10 @@ export const useAuthForgotPassword = () => {
         description: 'Check your email for the password reset link.',
       });
     } catch (error) {
-      const errorMessage = handleAuthError(error);
-      toast.error(errorMessage);
+      const errorInfo = getBetterAuthErrorInfo(error);
+      toast.error(errorInfo.title, {
+        description: errorInfo.action,
+      });
     } finally {
       setLoading(false);
     }
@@ -425,8 +451,10 @@ export const useAuthResetPassword = (token: string) => {
         router.replace('/sign-in');
       }, 2000);
     } catch (error) {
-      const errorMessage = handleAuthError(error);
-      toast.error(errorMessage);
+      const errorInfo = getBetterAuthErrorInfo(error);
+      toast.error(errorInfo.title, {
+        description: errorInfo.action,
+      });
     } finally {
       setLoading(false);
     }
@@ -470,16 +498,20 @@ export const useAuthSocial = (
             setLoading(true);
           },
           onError: (ctx) => {
-            const errorMessage = ctx.error.message || 'Something went wrong';
-            setError(errorMessage);
-            toast.error(errorMessage);
+            const errorInfo = getBetterAuthErrorInfo(ctx);
+            setError(errorInfo.message);
+            toast.error(errorInfo.title, {
+              description: errorInfo.action,
+            });
           },
         }
       );
     } catch (error) {
-      const errorMessage = handleAuthError(error);
-      setError(errorMessage);
-      toast.error(errorMessage);
+      const errorInfo = getBetterAuthErrorInfo(error);
+      setError(errorInfo.message);
+      toast.error(errorInfo.title, {
+        description: errorInfo.action,
+      });
       setLoading(false);
     }
   };
@@ -528,15 +560,17 @@ export const useAuthSignOut = () => {
             window.location.replace('/sign-in');
           },
           onError: (error) => {
+            const errorInfo = getBetterAuthErrorInfo(error);
             toast.error('Sign out failed', {
-              description: handleAuthError(error),
+              description: errorInfo.message,
             });
           },
         },
       });
     } catch (error) {
+      const errorInfo = getBetterAuthErrorInfo(error);
       toast.error('Sign out failed', {
-        description: handleAuthError(error),
+        description: errorInfo.message,
       });
     } finally {
       setIsLoading(false);
@@ -581,10 +615,4 @@ const getCallbackURL = (path = ''): string => {
 
   // 3. Default fallback to home page
   return `${window.location.origin}/`;
-};
-
-const handleAuthError = (error: unknown) => {
-  const errorMessage =
-    error instanceof Error ? error.message : 'An unexpected error occurred';
-  return errorMessage;
 };

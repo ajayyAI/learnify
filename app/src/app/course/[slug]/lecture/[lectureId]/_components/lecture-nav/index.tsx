@@ -1,5 +1,6 @@
 'use client';
 
+import { ReviewButton } from '@/components/global/review-system';
 import { UserWidget } from '@/components/global/user-widget';
 import { Button } from '@/components/ui/button';
 import {
@@ -135,6 +136,18 @@ const LectureNav = memo(function LectureNav({
         </div>
       </div>
       <div className="flex items-center gap-4">
+        {/* Review Button - Only show for enrolled users */}
+        {user && isEnrolled && courseId && (
+          <ReviewButton
+            courseId={courseId}
+            courseTitle={courseTitle}
+            variant="outline"
+            size="sm"
+            className="hidden sm:flex"
+            mode="add-only"
+            showRatingInButton={true}
+          />
+        )}
         {user && isEnrolled && (
           <div className="flex items-center gap-0">
             <ProgressCircle percentage={progressPercentage} />

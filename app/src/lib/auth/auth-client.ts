@@ -19,6 +19,16 @@ export const authClient = createAuthClient({
   ],
   fetchOptions: {
     credentials: 'include',
+    onError: (context) => {
+      const { response } = context;
+
+      // Handle specific error cases
+      if (response?.status === 401 && typeof window !== 'undefined') {
+        // Clear any stale session data on unauthorized
+        localStorage.removeItem('auth-session');
+        sessionStorage.removeItem('auth-session');
+      }
+    },
   },
 });
 

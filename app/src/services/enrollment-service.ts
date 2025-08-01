@@ -88,10 +88,12 @@ export const getMyEnrollments = async (
 /**
  * Get all enrollments (admin only)
  * @param params - Query parameters for filtering and pagination
+ * @param headers - Optional headers for authentication
  * @returns All enrollments with course details
  */
 export const getAllEnrollments = async (
-  params?: EnrollmentQueryParams
+  params?: EnrollmentQueryParams,
+  headers?: HeadersInit
 ): Promise<
   ApiClientResponse<{
     items: EnrolledCourseWithDetails[];
@@ -100,5 +102,6 @@ export const getAllEnrollments = async (
 > => {
   return await apiClient(`${ENROLLMENT_ADMIN_BASE_PATH}`, {
     params,
+    headers,
   });
 };

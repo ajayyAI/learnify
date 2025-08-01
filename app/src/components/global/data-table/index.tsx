@@ -5,7 +5,6 @@ import {
   type OnChangeFn,
   type PaginationState,
   type SortingState,
-  type Updater,
   type VisibilityState,
   flexRender,
   getCoreRowModel,
@@ -25,154 +24,212 @@ import {
   Table as UITable,
 } from '@/components/ui/table';
 
+import { cn } from '@/lib/utils';
 import { DataTablePagination } from './data-table-pagination';
+import { DataTableSkeleton } from './data-table-skeleton';
 import { DataTableToolbar } from './data-table-toolbar';
 import { DataTableViewOptions } from './data-table-view-options';
-import type { DataTableProps, ServerPaginationState } from './types';
+import type { DataTableProps } from './types';
 
+//biome-ignore lint/complexity/noExcessiveCognitiveComplexity:no
 export function DataTable<TData, TValue>({
   columns,
   data,
-  filterKey,
-  filterPlaceholder = 'Search...',
   title,
   description,
-  pageSize = 10,
-  showRowSelection = true,
+  filter,
+  enableRowSelection = false,
+  rowSelection,
   onRowSelectionChange,
-  serverPagination,
-  onPaginationChange,
-  sorting: externalSorting,
-  onSortingChange,
+  serverConfig,
+  isLoading = false,
+  loadingRowCount = 5,
+  emptyStateMessage = 'No results found.',
+  className,
+  error,
+  onRetry,
 }: DataTableProps<TData, TValue>) {
-  const [sorting, setSorting] = React.useState<SortingState>(
-    externalSorting || []
-  );
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
 
-  // Store previous server pagination to avoid unnecessary updates
-  const prevServerPaginationRef = React.useRef<
-    ServerPaginationState | undefined
-  >(undefined);
+  // Use internal row selection state if not controlled
+  const [internalRowSelection, setInternalRowSelection] = React.useState({});
+  const currentRowSelection = rowSelection ?? internalRowSelection;
+  const handleRowSelectionChange =
+    onRowSelectionChange ?? setInternalRowSelection;
 
-  // Initialize pagination state from server or default values
-  const [paginationState, setPaginationState] = React.useState<PaginationState>(
-    {
-      pageIndex: serverPagination?.pageIndex ?? 0,
-      pageSize: serverPagination?.pageSize ?? pageSize,
-    }
-  );
-
-  // Handle pagination changes internally without triggering parent updates
-  const handlePaginationChange: OnChangeFn<PaginationState> = React.useCallback(
-    (updaterOrValue) => {
-      // Handle both function updater and direct value
-      const updatedPagination =
-        typeof updaterOrValue === 'function'
-          ? updaterOrValue(paginationState)
-          : updaterOrValue;
-
-      setPaginationState(updatedPagination);
-
-      // Only notify parent if this is a user-initiated change, not from server prop updates
-      if (onPaginationChange) {
-        const currentServerPagination = prevServerPaginationRef.current;
-
-        // Check if this update was triggered by a server pagination change
-        const isServerUpdate =
-          currentServerPagination?.pageIndex === updatedPagination.pageIndex &&
-          currentServerPagination?.pageSize === updatedPagination.pageSize;
-
-        if (!isServerUpdate) {
-          onPaginationChange(updatedPagination);
-        }
-      }
-    },
-    [onPaginationChange, paginationState]
-  );
-
-  // Update internal state when server pagination changes, but avoid infinite loops
-  React.useEffect(() => {
-    if (!serverPagination) return;
-
-    // Skip update if values haven't changed
-    if (
-      prevServerPaginationRef.current?.pageIndex ===
-        serverPagination.pageIndex &&
-      prevServerPaginationRef.current?.pageSize === serverPagination.pageSize
-    ) {
-      return;
-    }
-
-    // Update the ref to the current server pagination
-    prevServerPaginationRef.current = serverPagination;
-
-    // Update internal state without triggering the callback
-    setPaginationState({
-      pageIndex: serverPagination.pageIndex,
-      pageSize: serverPagination.pageSize,
-    });
-  }, [serverPagination]);
-
-  // Memoize data to prevent unnecessary re-renders
-  const memoizedData = React.useMemo(() => data, [data]);
+  // Determine if we're using server-side operations
+  const isServerSide = !!serverConfig;
 
   // Memoize columns to prevent unnecessary re-renders
   const memoizedColumns = React.useMemo(() => {
-    if (!showRowSelection) {
+    if (!enableRowSelection) {
       return columns.filter((column) => column.id !== 'select');
     }
     return columns;
-  }, [columns, showRowSelection]);
+  }, [columns, enableRowSelection]);
 
-  // Add a handler for sorting changes
-  const handleSortingChange = React.useCallback(
-    (updater: Updater<SortingState>) => {
-      setSorting(updater);
-      if (onSortingChange) {
-        onSortingChange(updater);
-      }
-    },
-    [onSortingChange]
-  );
-
-  // Update the useReactTable call to use the handler
-  const table = useReactTable({
-    data: memoizedData,
-    columns: memoizedColumns,
-    state: {
-      sorting,
+  // Configure table state
+  const tableState = React.useMemo(() => {
+    const state: {
+      columnFilters: ColumnFiltersState;
+      columnVisibility: VisibilityState;
+      rowSelection: Record<string, boolean>;
+      pagination?: PaginationState;
+      sorting?: SortingState;
+    } = {
       columnFilters,
       columnVisibility,
-      rowSelection,
-      pagination: paginationState,
+      rowSelection: currentRowSelection,
+    };
+
+    if (isServerSide) {
+      state.pagination = {
+        pageIndex: serverConfig.pagination.pageIndex,
+        pageSize: serverConfig.pagination.pageSize,
+      };
+      state.sorting = serverConfig.sorting || [];
+    }
+
+    return state;
+  }, [
+    columnFilters,
+    columnVisibility,
+    currentRowSelection,
+    isServerSide,
+    serverConfig,
+  ]);
+
+  // Create proper handlers for server-side operations
+  const handlePaginationChange: OnChangeFn<PaginationState> = React.useCallback(
+    (updaterOrValue) => {
+      if (isServerSide && serverConfig.onPaginationChange) {
+        const newPagination =
+          typeof updaterOrValue === 'function'
+            ? updaterOrValue({
+                pageIndex: serverConfig.pagination.pageIndex,
+                pageSize: serverConfig.pagination.pageSize,
+              })
+            : updaterOrValue;
+        serverConfig.onPaginationChange(newPagination);
+      }
     },
-    pageCount: serverPagination?.pageCount ?? -1,
-    manualPagination: !!serverPagination, // Enable manual pagination when server pagination is provided
-    enableRowSelection: showRowSelection,
-    onRowSelectionChange: (updatedRowSelection) => {
-      setRowSelection(updatedRowSelection);
-      onRowSelectionChange?.(updatedRowSelection);
+    [isServerSide, serverConfig]
+  );
+
+  const handleSortingChange: OnChangeFn<SortingState> = React.useCallback(
+    (updaterOrValue) => {
+      if (isServerSide && serverConfig.onSortingChange) {
+        const newSorting =
+          typeof updaterOrValue === 'function'
+            ? updaterOrValue(serverConfig.sorting || [])
+            : updaterOrValue;
+        serverConfig.onSortingChange(newSorting);
+      }
     },
-    onPaginationChange: handlePaginationChange,
-    onSortingChange: handleSortingChange,
+    [isServerSide, serverConfig]
+  );
+
+  const table = useReactTable({
+    data,
+    columns: memoizedColumns,
+    state: tableState,
+
+    // Server-side configuration
+    ...(isServerSide && {
+      pageCount: serverConfig.pagination.totalPages,
+      manualPagination: true,
+      manualSorting: !!serverConfig.onSortingChange,
+      onPaginationChange: handlePaginationChange,
+      onSortingChange: handleSortingChange,
+    }),
+
+    // Row selection
+    enableRowSelection,
+    onRowSelectionChange: handleRowSelectionChange,
+
+    // Column management
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
+
+    // Table models
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
+    ...(!isServerSide && {
+      getPaginationRowModel: getPaginationRowModel(),
+      getSortedRowModel: getSortedRowModel(),
+      getFilteredRowModel: getFilteredRowModel(),
+    }),
   });
 
+  // Show error state
+  if (error) {
+    return (
+      <div className={cn('space-y-6', className)}>
+        {(title || description) && (
+          <div className="space-y-2">
+            {title && (
+              <h2 className="font-bold text-2xl tracking-tight">{title}</h2>
+            )}
+            {description && (
+              <p className="text-muted-foreground">{description}</p>
+            )}
+          </div>
+        )}
+        <div className="rounded-xl border border-border/50 bg-card shadow-sm">
+          <div className="flex flex-col items-center justify-center space-y-4 p-8">
+            <div className="text-4xl opacity-20">⚠️</div>
+            <div className="text-center">
+              <p className="font-medium text-destructive">
+                {error.message || 'Something went wrong'}
+              </p>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="mt-2 text-muted-foreground text-sm underline hover:text-foreground"
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className={cn('space-y-6', className)}>
+        {(title || description) && (
+          <div className="space-y-2">
+            {title && (
+              <h2 className="font-bold text-2xl tracking-tight">{title}</h2>
+            )}
+            {description && (
+              <p className="text-muted-foreground">{description}</p>
+            )}
+          </div>
+        )}
+        <div className="rounded-xl border border-border/50 bg-card shadow-sm">
+          <DataTableSkeleton
+            columnCount={columns.length}
+            rowCount={loadingRowCount}
+            showFilter={!!filter}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-4 p-2 sm:p-4">
+    <div className={cn('space-y-6', className)}>
       {(title || description) && (
-        <div className="space-y-1">
+        <div className="space-y-2">
           {title && (
             <h2 className="font-bold text-2xl tracking-tight">{title}</h2>
           )}
@@ -182,72 +239,78 @@ export function DataTable<TData, TValue>({
         </div>
       )}
 
-      <div className="flex items-center justify-between">
-        {filterKey && (
-          <DataTableToolbar
-            table={table}
-            filterKey={filterKey}
-            filterPlaceholder={filterPlaceholder}
-          />
-        )}
-        <DataTableViewOptions table={table} />
-      </div>
+      <div className="rounded-xl border border-border/50 bg-card shadow-sm">
+        <div className="space-y-4 p-6">
+          <div className="flex items-center justify-between">
+            {filter && <DataTableToolbar table={table} filter={filter} />}
+            <DataTableViewOptions table={table} />
+          </div>
 
-      <div className="rounded-md border">
-        <UITable>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id} colSpan={header.colSpan}>
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
+          <div className="rounded-lg border border-border/50 bg-background/50">
+            <UITable>
+              <TableHeader>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow
+                    key={headerGroup.id}
+                    className="border-border/50 hover:bg-muted/30"
+                  >
+                    {headerGroup.headers.map((header) => {
+                      return (
+                        <TableHead
+                          key={header.id}
+                          colSpan={header.colSpan}
+                          className="h-12 font-medium"
+                        >
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext()
+                              )}
+                        </TableHead>
+                      );
+                    })}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {table.getRowModel().rows?.length ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && 'selected'}
+                      className="border-border/30 transition-colors hover:bg-muted/20"
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className="py-4">
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
                           )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell
+                      className="h-32 text-center text-muted-foreground"
+                      colSpan={columns.length}
+                    >
+                      <div className="flex flex-col items-center justify-center space-y-2">
+                        <div className="text-4xl opacity-20">📋</div>
+                        <p className="text-sm">{emptyStateMessage}</p>
+                      </div>
                     </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  className="h-24 text-center"
-                  colSpan={columns.length}
-                >
-                  No results.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </UITable>
-      </div>
+                  </TableRow>
+                )}
+              </TableBody>
+            </UITable>
+          </div>
 
-      <DataTablePagination
-        table={table}
-        totalItems={serverPagination?.totalItems}
-      />
+          <DataTablePagination table={table} serverConfig={serverConfig} />
+        </div>
+      </div>
     </div>
   );
 }

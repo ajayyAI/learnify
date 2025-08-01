@@ -2,24 +2,15 @@
 
 import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
 import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { RelativeDate } from '@/components/global/date';
+import { ConfirmationDialog } from '@/components/global/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToggleUserStatus } from '@/hooks/dashboard';
 import type { User } from '@/types';
 import type { ColumnDef, Row } from '@tanstack/react-table';
-import { formatDistanceToNow } from 'date-fns';
+
 import { Copy, Mail, UserCog, UserX } from 'lucide-react';
 import { useState } from 'react';
 import EditUserModal from './edit-user-modal';
@@ -151,8 +142,7 @@ export const userColumns: ColumnDef<User>[] = [
       <DataTableColumnHeader column={column} title="Joined" />
     ),
     cell: ({ row }) => {
-      const date = new Date(row.getValue('createdAt'));
-      return <div>{formatDistanceToNow(date, { addSuffix: true })}</div>;
+      return <RelativeDate date={row.getValue('createdAt')} />;
     },
   },
   {
@@ -224,36 +214,21 @@ const UserRowActions = ({ user, row }: UserRowActionsProps) => {
         <EditUserModal user={user} id={`edit-user-${user.id}`} />
       </span>
 
-      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {user.isActive ? 'Deactivate' : 'Activate'} User
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {user.isActive
-                ? `Are you sure you want to deactivate ${user.name}? They will no longer be able to access the platform.`
-                : `Are you sure you want to activate ${user.name}? They will regain access to the platform.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <Button
-                variant={user.isActive ? 'destructive' : 'default'}
-                onClick={handleToggleStatus}
-                disabled={toggleStatus.isPending}
-              >
-                {toggleStatus.isPending
-                  ? 'Processing...'
-                  : user.isActive
-                    ? 'Deactivate'
-                    : 'Activate'}
-              </Button>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmationDialog
+        open={isConfirmOpen}
+        onOpenChange={setIsConfirmOpen}
+        title={`${user.isActive ? 'Deactivate' : 'Activate'} User`}
+        description={
+          user.isActive
+            ? `Are you sure you want to deactivate ${user.name}? They will no longer be able to access the platform.`
+            : `Are you sure you want to activate ${user.name}? They will regain access to the platform.`
+        }
+        icon={<UserX className="h-4 w-4" />}
+        confirmLabel={user.isActive ? 'Deactivate' : 'Activate'}
+        confirmVariant={user.isActive ? 'destructive' : 'default'}
+        onConfirm={handleToggleStatus}
+        loading={toggleStatus.isPending}
+      />
     </>
   );
 };

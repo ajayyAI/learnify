@@ -7,6 +7,7 @@ import { CoursesModule } from './courses/courses-admin.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { EnrollmentAdminModule } from './enrollment/enrollment.admin.module';
 import { InstructorsModule } from './instructors/instructors.module';
+import { ReviewAdminModule } from './review/review.admin.module';
 import { SupportAdminModule } from './support/support.admin.module';
 import { UserAdminModule } from './user/user.admin.module';
 
@@ -22,6 +23,7 @@ import { UserAdminModule } from './user/user.admin.module';
     CategoryAdminModule,
     CertificateAdminModule,
     EnrollmentAdminModule,
+    ReviewAdminModule,
   ],
   exports: [CoursesModule],
 })

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/global/page-header';
 import PdfViewer from '@/components/global/pdf-viewer';
 import { getCertificateByPublicViewId } from '@/services/certificate-service';
 import type { Metadata } from 'next';
@@ -34,11 +35,12 @@ export default async function VerifyCertificatePage({
   const certificate = res.data;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-      <h1 className="mb-6 text-center font-bold text-2xl">
-        {certificate.courseTitle} Certificate
-      </h1>
-      <div className="mb-6 overflow-hidden rounded-lg border border-white/10 shadow-md">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <PageHeader
+        title={`${certificate.courseTitle} Certificate`}
+        className="text-center"
+      />
+      <div className="mx-auto mb-6 max-w-4xl overflow-hidden rounded-lg border border-white/10 shadow-md">
         <PdfViewer
           fileUrl={certificate.publicPdfUrl ?? certificate.pdfUrl ?? ''}
           className="aspect-[1/1.414] w-full"

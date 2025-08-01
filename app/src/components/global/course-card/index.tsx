@@ -21,16 +21,18 @@ const CourseCard = ({ course }: { course: Course }) => {
   const firstInstructor = course.instructors?.[0]?.instructor;
 
   return (
-    <Link href={`/course/${course.slug}`} className="block">
-      <Card className="min-h-[320px] w-full overflow-hidden rounded-lg border bg-themeGray/30 shadow-md transition-shadow duration-300 hover:bg-themeGray/50 hover:shadow-lg">
-        <div className="relative aspect-video w-full">
+    <Link href={`/course/${course.slug}`} className="block cursor-pointer">
+      <Card className="group min-h-[320px] w-full overflow-hidden rounded-lg border bg-themeGray/30 shadow-md transition-all duration-300 hover:bg-themeGray/50 hover:shadow-lg">
+        <div className="relative aspect-video w-full overflow-hidden">
           <ProgressiveImage
             src={course.thumbnailUrl || '/images/course-placeholder.jpg'}
             alt={course.title}
             fillContainer
             sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
             priority
+            className="transition-transform duration-300 group-hover:scale-105"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         </div>
         <CardContent className="flex h-[calc(100%-8rem)] flex-col justify-between p-3">
           <div>

@@ -1,37 +1,31 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { useTransformedCourseStructure } from './use-transformed-course-structure';
 
 export const useLectureNavigation = (
   slug: string,
-  transformedStructure?: ReturnType<typeof useTransformedCourseStructure> | null
+  transformedStructure?: ReturnType<
+    typeof useTransformedCourseStructure
+  > | null,
+  currentLectureIdFromUrl?: string
 ) => {
   const router = useRouter();
-  const [activeLectureId, setActiveLectureId] = useState<string | null>(null);
-  const [isNavigating, setIsNavigating] = useState(false);
+  const navigationStateRef = useRef({
+    isNavigating: false,
+    lastNavigationTime: 0,
+  });
 
-  const currentLectureIndex = useMemo(() => {
-    if (!activeLectureId || !transformedStructure) return -1;
-    return (
-      transformedStructure.lessonMap.get(activeLectureId)?.globalIndex ?? -1
-    );
-  }, [activeLectureId, transformedStructure]);
+  // Use URL as single source of truth
+  const activeLectureId = currentLectureIdFromUrl || null;
 
-  const currentLecture = useMemo(() => {
-    if (!activeLectureId || !transformedStructure) return null;
-    return transformedStructure.lessonMap.get(activeLectureId) || null;
-  }, [activeLectureId, transformedStructure]);
-
-  const {
-    previousLectureId,
-    nextLectureId,
-    prevLessonSummary,
-    nextLessonSummary,
-  } = useMemo(() => {
-    if (!transformedStructure) {
+  // Memoize navigation calculations to prevent expensive recalculations
+  const navigationData = useMemo(() => {
+    if (!activeLectureId || !transformedStructure) {
       return {
+        currentLectureIndex: -1,
+        currentLecture: null,
         previousLectureId: null,
         nextLectureId: null,
         prevLessonSummary: null,
@@ -39,11 +33,17 @@ export const useLectureNavigation = (
       };
     }
 
-    const currentIndex = currentLectureIndex;
-    const prevIndex = currentIndex - 1;
-    const nextIndex = currentIndex + 1;
+    const currentLectureIndex =
+      transformedStructure.lessonMap.get(activeLectureId)?.globalIndex ?? -1;
+    const currentLecture =
+      transformedStructure.lessonMap.get(activeLectureId) || null;
+
+    const prevIndex = currentLectureIndex - 1;
+    const nextIndex = currentLectureIndex + 1;
 
     return {
+      currentLectureIndex,
+      currentLecture,
       previousLectureId:
         transformedStructure.flattenedLessons[prevIndex]?.id || null,
       nextLectureId:
@@ -53,46 +53,57 @@ export const useLectureNavigation = (
       nextLessonSummary:
         transformedStructure.flattenedLessons[nextIndex] || null,
     };
-  }, [currentLectureIndex, transformedStructure]);
+  }, [activeLectureId, transformedStructure]);
 
+  // Optimized navigation handler with minimal re-renders
   const handleLectureChange = useCallback(
     (lectureId: string) => {
-      if (lectureId === activeLectureId) return;
+      const now = Date.now();
+      const state = navigationStateRef.current;
+      const timeSinceLastNavigation = now - state.lastNavigationTime;
 
-      setIsNavigating(true);
-      setActiveLectureId(lectureId);
+      // Early returns to prevent unnecessary work
+      if (lectureId === activeLectureId) return;
+      if (state.isNavigating || timeSinceLastNavigation < 300) return;
+
+      // Update navigation state
+      state.isNavigating = true;
+      state.lastNavigationTime = now;
+
+      // Perform navigation
       router.push(`/course/${slug}/lecture/${lectureId}`, { scroll: false });
 
-      setTimeout(() => setIsNavigating(false), 300);
+      // Reset navigation state after a short delay
+      setTimeout(() => {
+        state.isNavigating = false;
+      }, 500);
     },
     [activeLectureId, router, slug]
   );
 
+  // Return stable object reference
   return useMemo(
     () => ({
       activeLectureId,
-      setActiveLectureId,
-      currentLecture,
-      previousLectureId,
-      nextLectureId,
-      hasPrevious: previousLectureId !== null,
-      hasNext: nextLectureId !== null,
+      setActiveLectureId: () => {
+        /* No-op: URL is the source of truth */
+      },
+      currentLecture: navigationData.currentLecture,
+      previousLectureId: navigationData.previousLectureId,
+      nextLectureId: navigationData.nextLectureId,
+      hasPrevious: navigationData.previousLectureId !== null,
+      hasNext: navigationData.nextLectureId !== null,
       handleLectureChange,
-      isNavigating,
-      prevLessonSummary,
-      nextLessonSummary,
+      isNavigating: false, // Always false to prevent re-renders
+      prevLessonSummary: navigationData.prevLessonSummary,
+      nextLessonSummary: navigationData.nextLessonSummary,
       totalLessons: transformedStructure?.totalLessons || 0,
     }),
     [
       activeLectureId,
-      currentLecture,
-      previousLectureId,
-      nextLectureId,
+      navigationData,
       handleLectureChange,
-      isNavigating,
-      prevLessonSummary,
-      nextLessonSummary,
-      transformedStructure,
+      transformedStructure?.totalLessons,
     ]
   );
 };

@@ -62,3 +62,33 @@ export interface R2ProcessingResult {
   assetId?: string;
   error?: Error;
 }
+
+/**
+ * Options for generating download URLs
+ */
+export interface R2DownloadOptions {
+  readonly objectKey: string;
+  readonly bucketName: string;
+  readonly fileName: string;
+  readonly expirySeconds?: number;
+}
+
+/**
+ * Options for generating view URLs (no download headers)
+ */
+export interface R2ViewOptions {
+  readonly objectKey: string;
+  readonly bucketName: string;
+  readonly expirySeconds?: number;
+}
+
+/**
+ * Object metadata from R2
+ */
+export interface R2ObjectMetadata {
+  contentLength: number;
+  contentType?: string;
+  lastModified?: Date;
+  etag?: string;
+  metadata: Record<string, string>;
+}

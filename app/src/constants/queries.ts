@@ -113,3 +113,80 @@ export const CERTIFICATE_KEYS = {
       [...CERTIFICATE_KEYS.verify.all(), 'public', publicViewId] as const,
   },
 };
+
+/**
+ * Query keys for dashboard-related queries
+ * Structured to optimize caching and invalidation strategies
+ */
+export const DASHBOARD_KEYS = {
+  all: ['dashboard'] as const,
+  analytics: () => [...DASHBOARD_KEYS.all, 'analytics'] as const,
+  enrollmentChart: (months?: number) =>
+    [...DASHBOARD_KEYS.all, 'enrollment-chart', { months }] as const,
+  recentEnrollments: (limit?: number) =>
+    [...DASHBOARD_KEYS.all, 'recent-enrollments', { limit }] as const,
+  recentUsers: (limit?: number) =>
+    [...DASHBOARD_KEYS.all, 'recent-users', { limit }] as const,
+  users: {
+    all: () => [...DASHBOARD_KEYS.all, 'users', 'all'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...DASHBOARD_KEYS.users.all(), { filters }] as const,
+    detail: (id: string) =>
+      [...DASHBOARD_KEYS.all, 'users', 'detail', id] as const,
+  },
+};
+
+/**
+ * Query keys for support-related queries
+ * Structured to optimize caching and invalidation strategies
+ */
+export const SUPPORT_KEYS = {
+  all: ['support'] as const,
+  contact: {
+    all: () => [...SUPPORT_KEYS.all, 'contact'] as const,
+    lists: () => [...SUPPORT_KEYS.contact.all(), 'list'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...SUPPORT_KEYS.contact.lists(), { filters }] as const,
+    detail: (id: string) => [...SUPPORT_KEYS.contact.all(), id] as const,
+  },
+  feedback: {
+    all: () => [...SUPPORT_KEYS.all, 'feedback'] as const,
+    lists: () => [...SUPPORT_KEYS.feedback.all(), 'list'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...SUPPORT_KEYS.feedback.lists(), { filters }] as const,
+    detail: (id: string) => [...SUPPORT_KEYS.feedback.all(), id] as const,
+  },
+};
+
+/**
+ * Query keys for review-related queries
+ * Structured to optimize caching and invalidation strategies
+ */
+export const REVIEW_KEYS = {
+  all: ['reviews'] as const,
+  lists: () => [...REVIEW_KEYS.all, 'list'] as const,
+  list: (filters: Record<string, unknown>) =>
+    [...REVIEW_KEYS.lists(), { filters }] as const,
+  details: () => [...REVIEW_KEYS.all, 'detail'] as const,
+  detail: (id: string) => [...REVIEW_KEYS.details(), id] as const,
+  course: {
+    all: (courseId: string) =>
+      [...REVIEW_KEYS.all, 'course', courseId] as const,
+    list: (courseId: string, filters: Record<string, unknown>) =>
+      [...REVIEW_KEYS.course.all(courseId), { filters }] as const,
+  },
+  user: {
+    all: (userId: string) => [...REVIEW_KEYS.all, 'user', userId] as const,
+    course: (userId: string, courseId: string) =>
+      [...REVIEW_KEYS.user.all(userId), 'course', courseId] as const,
+  },
+  admin: {
+    all: () => [...REVIEW_KEYS.all, 'admin'] as const,
+    lists: () => [...REVIEW_KEYS.admin.all(), 'list'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...REVIEW_KEYS.admin.lists(), { filters }] as const,
+    details: () => [...REVIEW_KEYS.admin.all(), 'detail'] as const,
+    detail: (id: string) => [...REVIEW_KEYS.admin.details(), id] as const,
+    stats: () => [...REVIEW_KEYS.admin.all(), 'stats'] as const,
+  },
+};

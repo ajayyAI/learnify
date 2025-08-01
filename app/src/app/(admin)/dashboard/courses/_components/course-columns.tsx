@@ -3,11 +3,11 @@
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { ColumnDef } from '@tanstack/react-table';
-import { format, formatDistanceToNow } from 'date-fns';
 import { BarChart2, Copy, Edit, ExternalLink, Trash2 } from 'lucide-react';
 
 import { DataTableColumnHeader } from '@/components/global/data-table/data-table-column-header';
 import { DataTableRowActions } from '@/components/global/data-table/data-table-row-actions';
+import { DualDate } from '@/components/global/date';
 import type { Course } from '@/types';
 import { useRouter } from 'next/navigation';
 import { DeleteCourseModal } from './delete-course-modal';
@@ -189,15 +189,7 @@ export const courseColumns: ColumnDef<Course>[] = [
         );
       }
 
-      const date = new Date(publishedAt);
-      return (
-        <div className="flex flex-col">
-          <span>{formatDistanceToNow(date, { addSuffix: true })}</span>
-          <span className="text-muted-foreground text-xs">
-            {format(date, 'PPP')}
-          </span>
-        </div>
-      );
+      return <DualDate date={publishedAt} />;
     },
   },
   {

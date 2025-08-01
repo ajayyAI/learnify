@@ -8,3 +8,4 @@ export * from './enrollment-service';
 export * from './support-service';
 export * from './course-admin-service';
 export * from './dashboard-admin-service';
+export * from './review-service';

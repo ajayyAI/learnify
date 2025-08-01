@@ -1,5 +1,6 @@
 import { toast } from '@/components/ui/sonner';
 import { generateResourceDownloadUrl } from '@/services';
+import { downloadFile } from '@/utils/download';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
@@ -45,49 +46,10 @@ export const useResourceDownload = () => {
     },
     onSuccess: (data, resourceId) => {
       try {
-        // Force download by creating a direct blob download
-        fetch(data.downloadUrl)
-          .then((response) => response.blob())
-          .then((blob) => {
-            // Create a blob with the correct MIME type
-            const file = new Blob([blob], { type: data.mimeType });
-
-            // Create a download link
-            const downloadUrl = URL.createObjectURL(file);
-            const link = document.createElement('a');
-
-            // Set download attributes to force download
-            link.href = downloadUrl;
-            link.setAttribute('download', data.fileName);
-            link.setAttribute('target', '_blank');
-            link.style.display = 'none';
-
-            // Append to body, click and remove
-            document.body.appendChild(link);
-            link.click();
-
-            // Clean up
-            setTimeout(() => {
-              URL.revokeObjectURL(downloadUrl);
-              document.body.removeChild(link);
-              setResourceLoading(resourceId, false);
-            }, 100);
-          })
-          .catch((_error) => {
-            // Fallback method if fetch fails
-            const link = document.createElement('a');
-            link.href = data.downloadUrl;
-            link.setAttribute('download', data.fileName);
-            link.setAttribute('target', '_blank');
-            link.style.display = 'none';
-            document.body.appendChild(link);
-            link.click();
-
-            setTimeout(() => {
-              document.body.removeChild(link);
-              setResourceLoading(resourceId, false);
-            }, 100);
-          });
+        // Use the unified download utility
+        downloadFile(data.downloadUrl, data.fileName);
+        setResourceLoading(resourceId, false);
+        toast.success(`Downloaded ${data.fileName}`);
       } catch (_error) {
         setResourceLoading(resourceId, false);
         toast.error('Download failed. Please try again.');

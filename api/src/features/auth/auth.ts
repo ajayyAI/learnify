@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { PrismaClient } from '@prisma/client';
 import { betterAuth } from 'better-auth';
@@ -7,6 +8,16 @@ import { emailHelper } from './email-helper';
 
 // Create a Prisma client instance for Better Auth
 const prisma = new PrismaClient();
+
+// Create logger for Better Auth
+const logger = new Logger('BetterAuth');
+
+// Type for Better Auth error
+interface BetterAuthError {
+  message: string;
+  code?: string;
+  status?: number;
+}
 
 // Environment variables helper
 const getEnvVar = (key: string, fallback?: string): string => {
@@ -174,6 +185,20 @@ export const auth: ReturnType<typeof betterAuth> = betterAuth({
   },
   onAPIError: {
     throw: isDev(),
+    onError: (error) => {
+      // Log authentication errors for monitoring
+      const authError = error as BetterAuthError;
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+
+      logger.error('Better Auth Error', {
+        error: errorMessage,
+        code: authError.code,
+        status: authError.status,
+        timestamp: new Date().toISOString(),
+      });
+    },
+    errorURL: '/error',
   },
 });
 

@@ -1,4 +1,4 @@
-import { UserAvatar } from '@/components/global/user-widget/user';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { CourseDetails } from '@/types';
@@ -40,11 +40,15 @@ export const CourseInstructors = memo(function CourseInstructors({
         return (
           <div key={instructor.instructor.id} className="rounded-lg">
             <div className="flex flex-col sm:flex-row sm:items-start sm:gap-4">
-              <UserAvatar
-                className="h-16 w-16 border-2 border-purple-100 sm:h-20 sm:w-20 dark:border-purple-900"
-                image={instructor.instructor.image}
-                name={instructor.instructor.name}
-              />
+              <Avatar className="h-16 w-16 border-2 border-purple-100 sm:h-20 sm:w-20 dark:border-purple-900">
+                <AvatarImage src={instructor.instructor.image || undefined} />
+                <AvatarFallback>
+                  {instructor.instructor.name
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')}
+                </AvatarFallback>
+              </Avatar>
 
               <div className="mt-3 flex-1 sm:mt-0">
                 <div className="flex flex-wrap items-center gap-2">

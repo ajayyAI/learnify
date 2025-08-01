@@ -266,16 +266,14 @@ export class CertificateService {
   private async mapCertificateToData(
     certificate: Certificate,
   ): Promise<CertificateData> {
-    // Generate presigned PDF URL if stored
+    // Generate PDF view URL for inline display (not download)
     let pdfUrl: string | undefined;
     if (certificate.pdfStorageKey) {
       try {
-        pdfUrl = await this.pdfService.getCertificateDownloadUrl(
-          certificate.id,
-        );
+        pdfUrl = await this.pdfService.getCertificateViewUrl(certificate.id);
       } catch (err) {
         this.logger.warn(
-          `Failed to generate presigned PDF URL for certificate ${certificate.id}: ${err.message}`,
+          `Failed to generate PDF view URL for certificate ${certificate.id}: ${err.message}`,
         );
       }
     }

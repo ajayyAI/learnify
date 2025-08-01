@@ -1,61 +1,42 @@
 /**
- * Utility function to download a file from a URL
+ * Clean, unified download utility for files
  * @param url The URL of the file to download
  * @param filename The name to save the file as
  */
-export async function downloadFile(
-  url: string,
-  filename: string
-): Promise<void> {
+export function downloadFile(url: string, filename: string): void {
   try {
-    // First try using the fetch API for better control over the download
-    const response = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Cache-Control': 'no-cache',
-      },
-    });
+    // For presigned URLs with proper Content-Disposition headers,
+    // use a hidden iframe to trigger download without navigation
+    if (
+      url.includes('X-Amz-Signature') ||
+      url.includes('response-content-disposition')
+    ) {
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = url;
+      document.body.appendChild(iframe);
 
-    if (!response.ok) {
-      throw new Error(`Failed to download file: ${response.statusText}`);
+      // Clean up after a short delay
+      setTimeout(() => {
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 1000);
+      return;
     }
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
 
-    const blob = await response.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = filename;
-    a.style.display = 'none';
-
-    // Open in a new tab as a fallback
-    const newWindow = window.open('', '_blank');
-    if (newWindow) {
-      newWindow.location.href = blobUrl;
-    } else {
-      // If popup is blocked, trigger download directly
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
-
-    // Clean up
-    setTimeout(() => {
-      window.URL.revokeObjectURL(blobUrl);
-      if (newWindow) newWindow.focus();
-    }, 100);
+    // Don't use target="_blank" to avoid new tab
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   } catch (error) {
-    // biome-ignore lint/suspicious/noConsole: <explanation>
+    // biome-ignore lint/suspicious/noConsole: no
     console.error('Download error:', error);
-    // Fallback to simple download if fetch fails
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    throw new Error('Failed to download file');
   }
 }
 

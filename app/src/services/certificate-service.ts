@@ -105,3 +105,32 @@ export const getCertificateByPublicViewId = async (
     };
   }
 };
+
+/**
+ * Get certificate download URL
+ * @param id - Certificate ID
+ * @param requestOptions - Optional request options including headers with cookie
+ * @returns Download URL for the certificate
+ */
+export const getCertificateDownloadUrl = async (
+  id: string,
+  requestOptions?: { headers?: Record<string, string> }
+): Promise<ApiClientResponse<{ url: string }>> => {
+  try {
+    return await apiClient<{ url: string }>(
+      `${CERTIFICATE_BASE_PATH}/${id}/download`,
+      {
+        cache: 'no-store',
+        headers: requestOptions?.headers,
+      }
+    );
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error ? error.message : 'Failed to get download URL',
+      status: 500,
+      success: false,
+    };
+  }
+};

@@ -51,6 +51,30 @@ function LectureLayoutContent({ children }: { children: ReactNode }) {
     prevLessonSummary,
   } = useCourseWatchingCtx();
 
+  // Keyboard shortcuts for navigation (optimized)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(
+          document.activeElement?.tagName || ''
+        )
+      ) {
+        return;
+      }
+
+      if (e.key === 'ArrowLeft' && previousLectureId) {
+        e.preventDefault();
+        handleLectureChange(previousLectureId);
+      } else if (e.key === 'ArrowRight' && nextLectureId) {
+        e.preventDefault();
+        handleLectureChange(nextLectureId);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleLectureChange, previousLectureId, nextLectureId]);
+
   // Ensure fullscreen is properly exited on component unmount
   useEffect(() => {
     return () => {
@@ -302,7 +326,7 @@ export default function LectureLayout({ children }: LectureLayoutProps) {
   const lectureId = params.lectureId as string;
 
   return (
-    <CourseWatchingProvider slug={slug} initialLectureId={lectureId}>
+    <CourseWatchingProvider slug={slug} currentLectureId={lectureId}>
       <LectureLayoutContent>{children}</LectureLayoutContent>
     </CourseWatchingProvider>
   );

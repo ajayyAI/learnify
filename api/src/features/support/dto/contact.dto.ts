@@ -17,7 +17,7 @@ export const ContactSchema = z
     message: z
       .string()
       .min(10, 'Message must be at least 10 characters')
-      .max(2000, 'Message must be at most 2000 characters'),
+      .max(4000, 'Message must be at most 4000 characters'),
   })
   .strict();
 

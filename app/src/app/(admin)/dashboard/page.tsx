@@ -1,126 +1,75 @@
-'use client';
-
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/global/skeltons';
+import { DASHBOARD_KEYS } from '@/constants/queries';
 import {
-  useDashboardAnalytics,
-  useEnrollmentChartData,
-} from '@/hooks/dashboard';
-import { BookOpen, CreditCard, Ticket, Users } from 'lucide-react';
-import {
-  AnalyticsCard,
-  EnrollmentChart,
-  RecentEnrollments,
-  RecentUsers,
-} from './_components';
+  getDashboardAnalytics,
+  getRecentEnrollments,
+  getRecentUsers,
+} from '@/services/dashboard-admin-service';
+import { getQueryClient } from '@/utils/get-query-client';
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
+import { headers } from 'next/headers';
+import { Suspense } from 'react';
+import { DashboardContent } from './_components/dashboard-content';
 
-const DashboardPage = () => {
-  const { data: analyticsResponse, isLoading: analyticsLoading } =
-    useDashboardAnalytics();
-  const { data: enrollmentChartData, isLoading: chartLoading } =
-    useEnrollmentChartData();
+/**
+ * Admin Dashboard Page
+ * Displays comprehensive analytics and recent activity
+ * Uses server-side data prefetching for optimal performance
+ */
+export default async function DashboardPage() {
+  const queryClient = getQueryClient();
+  const hdr = await headers();
+  const cookie = hdr.get('cookie') ?? '';
+  const authHeaders = cookie ? { cookie } : undefined;
 
-  // Extract data from the API response
-  const analyticsData = analyticsResponse?.data || {
-    data: {
-      activeUsers: { current: 0, previous: 0 },
-      coursesCreated: { current: 0, previous: 0 },
-      newEnrollments: { current: 0, previous: 0 },
-      revenue: { current: 0, previous: 0 },
-    },
-    trends: {
-      users: 0,
-      courses: 0,
-      enrollments: 0,
-      revenue: 0,
-    },
-  };
+  // Prefetch all dashboard data in parallel with authentication headers
+  await Promise.all([
+    // Analytics data
+    queryClient.prefetchQuery({
+      queryKey: DASHBOARD_KEYS.analytics(),
+      queryFn: async () => {
+        const response = await getDashboardAnalytics(authHeaders);
+        if (!response.success || !response.data) {
+          throw new Error(response.error ?? 'Failed to fetch analytics');
+        }
+        return response.data;
+      },
+    }),
 
-  // Access the nested data structure
-  const analytics = analyticsData.data;
-  const trends = analyticsData.trends;
+    // Recent enrollments (5 items)
+    queryClient.prefetchQuery({
+      queryKey: DASHBOARD_KEYS.recentEnrollments(5),
+      queryFn: async () => {
+        const response = await getRecentEnrollments(5, authHeaders);
+        if (!response.success || !response.data) {
+          throw new Error(
+            response.error ?? 'Failed to fetch recent enrollments'
+          );
+        }
+        return response.data;
+      },
+    }),
+
+    // Recent users (5 items)
+    queryClient.prefetchQuery({
+      queryKey: DASHBOARD_KEYS.recentUsers(5),
+      queryFn: async () => {
+        const response = await getRecentUsers(5, authHeaders);
+        if (!response.success || !response.data) {
+          throw new Error(response.error ?? 'Failed to fetch recent users');
+        }
+        return response.data;
+      },
+    }),
+  ]);
+
+  const dehydratedState = dehydrate(queryClient);
 
   return (
-    <div className="mx-auto w-full max-w-[100rem] space-y-6">
-      <h1 className="mb-6 font-bold text-3xl">Dashboard</h1>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {analyticsLoading ? (
-          <>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-32 w-full" />
-            ))}
-          </>
-        ) : (
-          <>
-            <AnalyticsCard
-              title="Active Users"
-              icon={Users}
-              value={analytics.activeUsers.current.toString()}
-              subtitle="Last 30 days"
-              trend={
-                trends?.users
-                  ? { value: trends.users, positive: trends.users > 0 }
-                  : undefined
-              }
-            />
-            <AnalyticsCard
-              title="Published Courses"
-              icon={BookOpen}
-              value={analytics.coursesCreated.current.toString()}
-              subtitle="This month"
-              trend={
-                trends?.courses
-                  ? { value: trends.courses, positive: trends.courses > 0 }
-                  : undefined
-              }
-            />
-            <AnalyticsCard
-              title="New Enrollments"
-              icon={Ticket}
-              value={analytics.newEnrollments.current.toString()}
-              subtitle="This month"
-              trend={
-                trends?.enrollments
-                  ? {
-                      value: trends.enrollments,
-                      positive: trends.enrollments > 0,
-                    }
-                  : undefined
-              }
-            />
-            <AnalyticsCard
-              title="Net Revenue"
-              icon={CreditCard}
-              value={`₹${analytics.revenue.current.toLocaleString()}`}
-              subtitle="This month (after refunds)"
-              trend={
-                trends?.revenue
-                  ? { value: trends.revenue, positive: trends.revenue > 0 }
-                  : undefined
-              }
-            />
-          </>
-        )}
-      </div>
-
-      <div className="mt-8">
-        {chartLoading ? (
-          <Skeleton className="h-96 w-full" />
-        ) : (
-          <EnrollmentChart
-            data={enrollmentChartData || []}
-            title="Monthly Performance"
-            description="Enrollments and revenue trends by month"
-          />
-        )}
-      </div>
-
-      <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <RecentUsers />
-        <RecentEnrollments />
-      </div>
-    </div>
+    <HydrationBoundary state={dehydratedState}>
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardContent />
+      </Suspense>
+    </HydrationBoundary>
   );
-};
-
-export default DashboardPage;
+}

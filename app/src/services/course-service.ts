@@ -13,10 +13,12 @@ type ReadonlyCourse = Readonly<Course>;
 /**
  * Retrieves all courses with pagination
  * @param params - Pagination parameters
+ * @param headers - Optional headers for authentication
  * @returns Paginated list of courses
  */
 export const getAllCourses = async (
-  params?: CourseQueryParams
+  params?: CourseQueryParams,
+  headers?: HeadersInit
 ): Promise<ApiClientResponse<TransformedPaginatedResponse<ReadonlyCourse>>> => {
   try {
     const response = await apiClient<{
@@ -26,6 +28,7 @@ export const getAllCourses = async (
       };
     }>(COURSE_BASE_PATH, {
       params,
+      headers,
     });
 
     if (response.data) {

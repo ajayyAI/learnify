@@ -1,6 +1,6 @@
 'use client';
 
-import { useSession as useAuthSession } from '@/lib/auth-client';
+import { useSession as useAuthSession } from '@/lib/auth/auth-client';
 import { type ReactNode, createContext, useContext, useMemo } from 'react';
 
 export type SessionUser = {

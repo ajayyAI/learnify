@@ -22,13 +22,14 @@ import {
   ASSET_CONFIG,
   ERROR_MESSAGES,
 } from '../assets/constants/asset.constants';
-import { R2UploadUrlOptions, R2UploadUrlResult } from './types/r2.types';
+import {
+  R2DownloadOptions,
+  R2ObjectMetadata,
+  R2UploadUrlOptions,
+  R2UploadUrlResult,
+  R2ViewOptions,
+} from './types/r2.types';
 
-/**
- * R2 Service - Handles all Cloudflare R2 operations for asset storage
- * Replaces S3Service with R2-optimized functionality
- * Includes CDN integration and custom domain support
- */
 @Injectable()
 export class R2Service {
   private readonly r2Client: S3Client;
@@ -66,10 +67,8 @@ export class R2Service {
   }
 
   /**
-   * Generate a presigned URL for uploading assets to R2
-   *
-   * @param options - Upload URL generation options
-   * @returns Upload URL result with expiration time
+   * Generate presigned URL for uploading files to R2
+   * Works with both public and private buckets
    */
   public async generateUploadUrl(
     options: R2UploadUrlOptions,
@@ -127,89 +126,68 @@ export class R2Service {
   }
 
   /**
-   * Generate secure download URL for assets with custom domain support
-   * Always uses custom domains when available for better performance and security
-   *
-   * @param options - Download URL generation options
-   * @returns Secure download URL result with expiration time
+   * Generate URL for viewing files inline (no download headers)
    */
-  public async generateSecureDownloadUrl(options: {
-    objectKey: string;
-    bucketName: string;
-    fileName?: string;
-    expirySeconds?: number;
-  }): Promise<{
-    url: string;
-    expiresAt: Date;
-    requiresAuth: boolean;
-  }> {
+  public async generateViewUrl(options: R2ViewOptions): Promise<string> {
     try {
-      const {
-        objectKey,
-        bucketName,
-        fileName,
-        expirySeconds = ASSET_CONFIG.DOWNLOAD_EXPIRY_SECONDS,
-      } = options;
-
+      const { objectKey, bucketName, expirySeconds = 24 * 60 * 60 } = options;
       this.validateObjectKey(objectKey);
 
-      const privateBucket = this.configService.get('R2_PRIVATE_ASSET_BUCKET');
       const publicBucket = this.configService.get('R2_PUBLIC_ASSET_BUCKET');
+      const customDomain = this.publicDomain;
 
-      // Determine bucket type and security requirements
-      const isPrivateBucket = bucketName === privateBucket;
-      const isPublicBucket = bucketName === publicBucket;
-
-      if (!isPrivateBucket && !isPublicBucket) {
-        throw new Error(`Unknown bucket: ${bucketName}`);
+      // Use custom domain for public bucket if available
+      if (bucketName === publicBucket && customDomain) {
+        const urlBase = normalizeBaseDomain(customDomain);
+        return `${urlBase}/${objectKey}`;
       }
 
-      if (isPrivateBucket) {
-        // Private bucket - use presigned URL directly from R2
-        return await this.generatePrivateAssetUrl(
-          objectKey,
-          bucketName,
-          fileName,
-          expirySeconds,
-        );
-      }
+      // Use presigned URL for private buckets or public without custom domain
+      const command = new GetObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+      });
 
-      // Public bucket - use custom domain URL (required for production)
-      const customDomain = this.getCustomDomainForBucket(bucketName);
-
-      if (this.isProduction && !customDomain) {
-        throw new Error(
-          `Custom domain required for production public bucket: ${bucketName}`,
-        );
-      }
-
-      return this.generatePublicAssetUrl(
-        objectKey,
-        customDomain,
-        fileName,
-        expirySeconds,
-      );
+      return await getR2SignedUrl(this.r2Client, command, {
+        expiresIn: expirySeconds,
+      });
     } catch (error) {
       this.logger.error(
-        `Failed to generate secure download URL: ${getErrorMessage(error)}`,
+        `Failed to generate view URL: ${getErrorMessage(error)}`,
         getErrorStack(error),
       );
-      throw new InternalServerErrorException(
-        'Failed to generate secure download URL',
-      );
+      throw new InternalServerErrorException('Failed to generate view URL');
     }
   }
 
   /**
-   * Get the appropriate custom domain for a bucket
+   * Generate URL for downloading files (with proper download headers)
    */
-  private getCustomDomainForBucket(bucketName: string): string | undefined {
-    const publicBucket = this.configService.get('R2_PUBLIC_ASSET_BUCKET');
+  public async generateDownloadUrl(
+    options: R2DownloadOptions,
+  ): Promise<string> {
+    try {
+      const { objectKey, bucketName, fileName, expirySeconds = 3600 } = options;
+      this.validateObjectKey(objectKey);
 
-    if (bucketName === publicBucket && this.publicDomain) {
-      return this.publicDomain;
+      // Always use presigned URLs for downloads to ensure proper Content-Disposition headers
+      const command = new GetObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+        ResponseContentDisposition: `attachment; filename="${fileName}"`,
+        ResponseContentType: 'application/pdf',
+      });
+
+      return await getR2SignedUrl(this.r2Client, command, {
+        expiresIn: expirySeconds,
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to generate download URL: ${getErrorMessage(error)}`,
+        getErrorStack(error),
+      );
+      throw new InternalServerErrorException('Failed to generate download URL');
     }
-    return undefined;
   }
 
   /**
@@ -247,12 +225,11 @@ export class R2Service {
 
   /**
    * Get object metadata from R2
-   *
-   * @param objectKey - Object key
-   * @param bucketName - R2 bucket name
-   * @returns Object metadata
    */
-  public async getObjectMetadata(objectKey: string, bucketName: string) {
+  public async getObjectMetadata(
+    objectKey: string,
+    bucketName: string,
+  ): Promise<R2ObjectMetadata> {
     try {
       const command = new HeadObjectCommand({
         Bucket: bucketName,
@@ -266,7 +243,7 @@ export class R2Service {
       );
 
       return {
-        contentLength: response.ContentLength,
+        contentLength: response.ContentLength || 0,
         contentType: response.ContentType,
         lastModified: response.LastModified,
         etag: response.ETag?.replace(/"/g, ''),
@@ -329,79 +306,6 @@ export class R2Service {
       );
       throw error;
     }
-  }
-
-  /**
-   * Generate private asset URL using R2 presigned URL
-   * Private buckets use presigned URLs for secure access without custom domains
-   */
-  private async generatePrivateAssetUrl(
-    objectKey: string,
-    bucketName: string,
-    fileName?: string,
-    expirySeconds?: number,
-  ): Promise<{ url: string; expiresAt: Date; requiresAuth: boolean }> {
-    try {
-      const expiry = expirySeconds || 3600; // 1 hour default for private assets
-      const maxExpirySeconds = this.isProduction ? 3600 : expiry;
-      const finalExpiry = Math.min(expiry, maxExpirySeconds);
-
-      // Create a presigned URL for GET operation
-      const command = new GetObjectCommand({
-        Bucket: bucketName,
-        Key: objectKey,
-        ResponseContentDisposition: fileName
-          ? `attachment; filename="${fileName}"`
-          : undefined,
-      });
-
-      const url = await getR2SignedUrl(this.r2Client, command, {
-        expiresIn: finalExpiry,
-      });
-
-      const expiresAt = new Date(Date.now() + finalExpiry * 1000);
-
-      this.logger.debug(
-        `Generated private asset presigned URL for ${objectKey} (expires: ${expiresAt.toISOString()})`,
-      );
-
-      return { url, expiresAt, requiresAuth: false }; // Presigned URL handles auth
-    } catch (error) {
-      this.logger.error(
-        `Failed to generate private asset URL: ${getErrorMessage(error)}`,
-        getErrorStack(error),
-      );
-      throw new InternalServerErrorException(
-        'Failed to generate private asset URL',
-      );
-    }
-  }
-
-  /**
-   * Generate public asset URL with custom domain
-   */
-  private generatePublicAssetUrl(
-    objectKey: string,
-    customDomain: string,
-    fileName?: string,
-    expirySeconds?: number,
-  ): { url: string; expiresAt: Date; requiresAuth: boolean } {
-    const urlBase = normalizeBaseDomain(customDomain);
-
-    let url = `${urlBase}/${objectKey}`;
-
-    if (fileName) {
-      const params = new URLSearchParams({ download: fileName });
-      url += `?${params.toString()}`;
-    }
-
-    // Public assets have longer expiry (or no expiry for truly public content)
-    const expiry = expirySeconds || 365 * 24 * 60 * 60; // 1 year default
-    const expiresAt = new Date(Date.now() + expiry * 1000);
-
-    this.logger.debug(`Generated public asset URL for ${objectKey}`);
-
-    return { url, expiresAt, requiresAuth: false };
   }
 
   /**
