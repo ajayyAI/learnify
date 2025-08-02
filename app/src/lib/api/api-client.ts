@@ -7,6 +7,26 @@ import type {
   TransformedPaginatedResponse,
 } from './types';
 
+let sessionExpiryHandler: (() => void) | null = null;
+
+export const setSessionExpiryHandler = (handler: () => void) => {
+  sessionExpiryHandler = handler;
+};
+
+const handleSessionExpiry = () => {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem('auth-session');
+    sessionStorage.removeItem('auth-session');
+  }
+
+  if (sessionExpiryHandler) {
+    sessionExpiryHandler();
+  } else if (typeof window !== 'undefined') {
+    const currentPath = window.location.pathname;
+    window.location.href = `/sign-in?callbackUrl=${encodeURIComponent(currentPath)}&reason=session-expired`;
+  }
+};
+
 /**
  * Builds a URL with query parameters
  * @param url - Base URL
@@ -70,6 +90,22 @@ export const apiClient = async <T>(
     }
 
     const response = await fetch(url, requestOptions);
+
+    if (response.status === 401) {
+      handleSessionExpiry();
+      return {
+        data: null,
+        error: 'Your session has expired. Please sign in again.',
+        errorDetails: {
+          message: 'Session expired',
+          code: 'SESSION_EXPIRED',
+          details: ['Your session has expired. Please sign in again.'],
+        },
+        status: 401,
+        success: false,
+      };
+    }
+
     const contentType = response.headers.get('content-type');
 
     if (contentType?.includes('application/json')) {

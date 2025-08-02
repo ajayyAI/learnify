@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { AuthModalProvider } from '@/providers/auth-modal-provider';
 import { DesignSystemProvider } from '@/providers/design-system-provider';
 import { ReactQueryProvider } from '@/providers/react-query';
+import { SessionExpiryProvider } from '@/providers/session-expiry-provider';
 import { SessionProvider } from '@/providers/session-provider';
 import type { Metadata } from 'next';
 import { PublicEnvScript } from 'next-runtime-env';
@@ -45,13 +46,15 @@ export default function RootLayout({ children }: RootLayoutProperties) {
         />
       </head>
       <body>
-        <AuthModalProvider>
-          <DesignSystemProvider>
-            <ReactQueryProvider>
-              <SessionProvider>{children}</SessionProvider>
-            </ReactQueryProvider>
-          </DesignSystemProvider>
-        </AuthModalProvider>
+        <SessionProvider>
+          <SessionExpiryProvider>
+            <AuthModalProvider>
+              <DesignSystemProvider>
+                <ReactQueryProvider>{children}</ReactQueryProvider>
+              </DesignSystemProvider>
+            </AuthModalProvider>
+          </SessionExpiryProvider>
+        </SessionProvider>
       </body>
     </html>
   );

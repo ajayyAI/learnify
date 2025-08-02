@@ -11,8 +11,9 @@ import {
 import { useCourseProgressStats } from '@/hooks/course-watching/progress-tracking/hooks/use-course-progress-stats';
 import { useSession } from '@/hooks/session';
 import { LearnifyLogo } from '@/icons';
-import { ChevronDown, ChevronLeft } from 'lucide-react';
+import { ChevronDown, ChevronLeft, User } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { memo } from 'react';
 
 export interface CourseProgress {
@@ -105,10 +106,14 @@ const LectureNav = memo(function LectureNav({
   isEnrolled,
 }: LectureNavProps) {
   const { user } = useSession();
+  const pathname = usePathname();
 
   // Get progress data using the enhanced hook that considers course structure and enrollment status
   const { completedLessons, totalLessons, progressPercentage } =
     useCourseProgressStats(courseId, transformedStructure, isEnrolled);
+
+  // Create sign-in URL with callback
+  const signInUrl = `/sign-in?callbackUrl=${encodeURIComponent(pathname)}`;
 
   return (
     <div className="flex w-full items-center justify-between bg-themeBlack px-4 py-2 sm:px-8">
@@ -160,8 +165,14 @@ const LectureNav = memo(function LectureNav({
         {user ? (
           <UserWidget />
         ) : (
-          <Link href="/sign-in">
-            <Button variant="outline">Login</Button>
+          <Link href={signInUrl}>
+            <Button
+              variant="ghost"
+              className="group relative h-10 rounded-full border border-border px-4 py-2 font-medium text-muted-foreground text-sm transition hover:border-foreground/20 hover:bg-foreground/5 hover:bg-transparent hover:text-foreground"
+            >
+              <User className="h-4 w-4 md:mr-2" />
+              <span className="hidden md:inline">Login</span>
+            </Button>
           </Link>
         )}
       </div>
