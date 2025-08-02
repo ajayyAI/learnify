@@ -12,6 +12,8 @@ const authRoutes = [
 const protectedRoutes = [
   '/account',
   '/enrolled-courses',
+  '/certificates',
+  '/certificates/(.*)',
   '/dashboard',
   '/dashboard/(.*)',
 ];
@@ -24,12 +26,10 @@ export async function middleware(request: NextRequest) {
       path.startsWith(route)
     );
 
-    // Check for session cookie with custom prefix
     const sessionCookie = getSessionCookie(request, {
       cookiePrefix: 'learnify',
     });
 
-    // For protected routes, require session cookie
     if (isProtectedRoute && !sessionCookie) {
       const loginUrl = new URL('/sign-in', request.url);
       const returnUrl = request.nextUrl.pathname + request.nextUrl.search;
@@ -37,14 +37,14 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // For auth routes, redirect if user has session cookie
     if (isAuthRoute && sessionCookie) {
-      return NextResponse.redirect(new URL('/', request.url));
+      const callbackUrl = request.nextUrl.searchParams.get('callbackUrl');
+      const redirectUrl = callbackUrl || '/';
+      return NextResponse.redirect(new URL(redirectUrl, request.url));
     }
 
     return NextResponse.next();
   } catch (_error) {
-    // On any error, redirect to home
     return NextResponse.redirect(new URL('/', request.url));
   }
 }

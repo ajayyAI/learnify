@@ -538,18 +538,11 @@ export const useAuthSignOut = () => {
     try {
       setIsLoading(true);
 
-      // Force session invalidation by disabling cookie cache
-      await authClient.getSession({ query: { disableCookieCache: true } });
-
       await authClient.signOut({
         fetchOptions: {
-          onSuccess: async () => {
-            // Force refresh session to clear client-side cache
-            await refreshSession();
-
+          onSuccess: () => {
             // Clear any client-side storage
             if (typeof window !== 'undefined') {
-              // Clear localStorage/sessionStorage if used
               localStorage.removeItem('auth-session');
               sessionStorage.removeItem('auth-session');
             }
@@ -564,6 +557,13 @@ export const useAuthSignOut = () => {
             toast.error('Sign out failed', {
               description: errorInfo.message,
             });
+
+            // Even if sign out fails on server, clear client state
+            if (typeof window !== 'undefined') {
+              localStorage.removeItem('auth-session');
+              sessionStorage.removeItem('auth-session');
+              window.location.replace('/sign-in');
+            }
           },
         },
       });
@@ -572,6 +572,13 @@ export const useAuthSignOut = () => {
       toast.error('Sign out failed', {
         description: errorInfo.message,
       });
+
+      // Clear client state even on error
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('auth-session');
+        sessionStorage.removeItem('auth-session');
+        window.location.replace('/sign-in');
+      }
     } finally {
       setIsLoading(false);
     }

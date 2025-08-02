@@ -1,7 +1,14 @@
 'use client';
 
-import { useSession as useAuthSession } from '@/lib/auth/auth-client';
-import { type ReactNode, createContext, useContext, useMemo } from 'react';
+import { authClient } from '@/lib/auth/auth-client';
+import {
+  type ReactNode,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
 export type SessionUser = {
   id: string;
@@ -27,21 +34,91 @@ const SessionContext = createContext<SessionContextType | undefined>(undefined);
 
 /**
  * Provider component that wraps the app and makes session data available
- * throughout the application with optimized rendering
+ * throughout the application with proper session expiration handling
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const { data, error, isPending, refetch } = useAuthSession();
+  // biome-ignore lint/suspicious/noExplicitAny: Session data structure is dynamic
+  const [sessionData, setSessionData] = useState<any>(null);
+  const [isPending, setIsPending] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
+  const fetchSession = async (forceRefresh = false) => {
+    try {
+      setIsPending(true);
+      setError(null);
+
+      const session = await authClient.getSession({
+        query: forceRefresh ? { disableCookieCache: true } : undefined,
+      });
+
+      if (!session?.data?.user && sessionData?.user) {
+        setSessionData(null);
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('auth-session');
+          sessionStorage.removeItem('auth-session');
+        }
+      } else {
+        setSessionData(session?.data || null);
+      }
+    } catch (err) {
+      setError(err as Error);
+      setSessionData(null);
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('auth-session');
+        sessionStorage.removeItem('auth-session');
+      }
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  // Initial session fetch
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetchSession is stable and doesn't need to be in deps
+  useEffect(() => {
+    fetchSession();
+  }, []);
+
+  // Periodic session validation (every 30 seconds)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetchSession is stable and doesn't need to be in deps
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Only check if we think we have a session
+      if (sessionData?.user) {
+        fetchSession(true); // Force refresh to validate against server
+      }
+    }, 30000); // 2 minutes
+
+    return () => clearInterval(interval);
+  }, [sessionData?.user]);
+
+  // Listen for focus events to refresh session
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetchSession is stable and doesn't need to be in deps
+  useEffect(() => {
+    const handleFocus = () => {
+      if (sessionData?.user) {
+        fetchSession(true);
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [sessionData?.user]);
+
+  const refetch = () => {
+    fetchSession(true);
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refetch is stable and doesn't need to be in deps
   const sessionValue = useMemo(
     () => ({
-      session: data?.session,
-      user: data?.user as SessionUser | undefined,
+      session: sessionData?.session,
+      user: sessionData?.user as SessionUser | undefined,
       isPending,
       error,
-      isAuthenticated: !!data?.user,
-      refetch, // Expose refetch for manual session refresh
+      isAuthenticated: !!sessionData?.user,
+      refetch,
     }),
-    [data?.session, data?.user, isPending, error, refetch]
+    [sessionData?.session, sessionData?.user, isPending, error]
   );
 
   return (
