@@ -149,7 +149,7 @@ jobs:
       - name: Scan API image for vulnerabilities
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: scan-api
-        uses: anchore/scan-action@v6
+        uses: anchore/scan-action@v7
         with:
           image: ${{ steps.first_tag_api.outputs.tag }}
           fail-build: false
@@ -274,7 +274,7 @@ jobs:
       - name: Scan App image for vulnerabilities
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: scan-app
-        uses: anchore/scan-action@v6
+        uses: anchore/scan-action@v7
         with:
           image: ${{ steps.first_tag_app.outputs.tag }}
           fail-build: false
