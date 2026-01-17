@@ -20,7 +20,7 @@ export class TemplateRendererService {
   constructor(private readonly configService: AppConfigService) {
     this.templatesDir = join(__dirname, 'hbs');
     this.baseUrl =
-      this.configService.get('FRONTEND_URL') || 'https://app.learnify.io';
+      this.configService.get('FRONTEND_URL') || process.env.FRONTEND_URL || 'http://localhost:3000';
   }
 
   /**

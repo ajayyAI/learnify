@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
     },
     sitemap: new URL(
       '/sitemap.xml',
-      process.env.NEXT_PUBLIC_APP_URL || 'https://learnify.io'
+      process.env.NEXT_PUBLIC_APP_URL || process.env.FRONTEND_URL || 'http://localhost:3000'
     ).href,
   };
 }

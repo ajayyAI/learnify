@@ -167,7 +167,7 @@ export const validationSchema = z.object({
     .optional(),
 
   // Organization
-  ORGANIZATION_NAME: z.string().min(1).default('learnify.io'),
+  ORGANIZATION_NAME: z.string().min(1).default(localhost'),
 
   // Logging and Monitoring Security
   BETTER_STACK_SOURCE_TOKEN: z

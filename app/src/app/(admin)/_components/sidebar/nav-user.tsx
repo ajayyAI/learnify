@@ -47,7 +47,7 @@ export function NavUser() {
                   {user?.name || 'Admin'}
                 </span>
                 <span className="truncate text-xs">
-                  {user?.email || 'admin@learnify.io'}
+                  {user?.email || 'admin@example.com'}
                 </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4" />
@@ -73,7 +73,7 @@ export function NavUser() {
                     {user?.name || 'Admin'}
                   </span>
                   <span className="truncate text-xs">
-                    {user?.email || 'admin@learnify.io'}
+                    {user?.email || 'admin@example.com'}
                   </span>
                 </div>
               </div>

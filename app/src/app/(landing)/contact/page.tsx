@@ -60,7 +60,7 @@ const ContactPage = () => {
                 <ContactCard
                   icon={<MailIcon className="h-5 w-5" />}
                   title="Email"
-                  description="support@learnify.io"
+                  description="support@example.com"
                   className="w-full bg-gradient-to-br from-primary/5 to-muted/30"
                 />
                 <ContactCard

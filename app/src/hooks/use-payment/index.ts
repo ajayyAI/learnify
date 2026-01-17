@@ -558,7 +558,7 @@ export const usePayment = (
         key: PUBLIC.RAZORPAY_KEY,
         amount: razorpay.amount,
         currency: razorpay.currency,
-        name: 'learnify.io',
+        name: localhost',
         description: 'Course Enrollment',
         order_id: razorpay.orderId,
         handler: async (response: {

@@ -22,7 +22,7 @@ export class EmailService {
   ) {
     this.resend = new Resend(configService.get('RESEND_API_KEY'));
     this.defaultFromEmail =
-      configService.get('EMAIL_FROM') || 'Learnify <noreply@learnify.io>';
+      configService.get('EMAIL_FROM') || 'Learnify <noreply@example.com>';
   }
 
   async sendEmail({

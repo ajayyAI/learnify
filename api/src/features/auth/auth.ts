@@ -36,9 +36,9 @@ const getTrustedOrigins = (): string[] => {
     const corsOrigins = getEnvVar('CORS_ORIGINS', '')?.split(',') || [];
     // Ensure we include the main domains
     const defaultProdOrigins = [
-      'https://learnify.io',
-      'https://www.learnify.io',
-      'https://app.learnify.io',
+      process.env.FRONTEND_URL || 'http://localhost:3000',
+      process.env.FRONTEND_URL || 'http://localhost:3000',
+      process.env.FRONTEND_URL || 'http://localhost:3000',
     ];
     return [...new Set([...corsOrigins, ...defaultProdOrigins])];
   }
@@ -54,7 +54,7 @@ const getCookieConfiguration = () => {
     return {
       crossSubDomainCookies: {
         enabled: true,
-        domain: '.learnify.io',
+        domain: 'localhost',
       },
       defaultCookieAttributes: {
         sameSite: 'none' as const, // Required for cross-domain
@@ -78,7 +78,7 @@ const getCookieConfiguration = () => {
 
 const getBaseURL = () => {
   if (isProd()) {
-    return getEnvVar('BACKEND_URL') || 'https://api.learnify.io';
+    return getEnvVar('BACKEND_URL') || process.env.BACKEND_URL || 'http://localhost:8000';
   }
   return 'http://localhost:3001';
 };

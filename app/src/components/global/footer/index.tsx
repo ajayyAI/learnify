@@ -11,8 +11,8 @@ const siteConfig = {
   description:
     'Empowering lifelong learners through adaptive AI-driven education',
   links: {
-    linkedin: 'https://www.linkedin.com/company/learnifylearning/',
-    ins: 'https://www.instagram.com/learnify.io/',
+    linkedin: '',
+    ins: 'https://www.instagram.comlocalhost/',
   },
 };
 

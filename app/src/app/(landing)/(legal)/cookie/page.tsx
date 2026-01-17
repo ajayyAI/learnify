@@ -119,10 +119,10 @@ export default function CookiePolicyPage() {
         <p className="mb-4">
           For questions about cookies, email us at{' '}
           <a
-            href="mailto:support@learnify.io"
+            href="mailto:support@example.com"
             className="underline hover:text-accent"
           >
-            support@learnify.io
+            support@example.com
           </a>
           .
         </p>

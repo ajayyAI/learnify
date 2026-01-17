@@ -98,7 +98,7 @@ const CourseBasicDetailsForm: React.FC = () => {
               <FormControl>
                 <div className="flex items-center space-x-2">
                   <span className="flex h-8 items-center rounded-l-xl border-2 border-r-0 bg-muted/50 px-2 text-muted-foreground text-xs backdrop-blur-sm">
-                    learnify.io/course/
+                   localhost/course/
                   </span>
                   <Input
                     placeholder="course-url-slug"
@@ -115,7 +115,7 @@ const CourseBasicDetailsForm: React.FC = () => {
               ) : (
                 watchedSlug && (
                   <p className="text-muted-foreground text-sm">
-                    Preview: learnify.io/course/{watchedSlug}
+                    Preview:localhost/course/{watchedSlug}
                   </p>
                 )
               )}

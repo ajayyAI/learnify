@@ -34,7 +34,7 @@ export class CertificateService {
     private readonly configService: AppConfigService,
   ) {
     this.baseUrl =
-      this.configService.get('FRONTEND_URL') || 'https://learnify.io';
+      this.configService.get('FRONTEND_URL') || process.env.FRONTEND_URL || 'http://localhost:3000';
   }
 
   /**

@@ -140,10 +140,10 @@ export default function TermsPage() {
         <p className="mb-4">
           Questions? Email us at{' '}
           <a
-            href="mailto:support@learnify.io"
+            href="mailto:support@example.com"
             className="underline hover:text-accent"
           >
-            support@learnify.io
+            support@example.com
           </a>
           .
         </p>

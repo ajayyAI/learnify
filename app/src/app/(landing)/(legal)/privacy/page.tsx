@@ -101,7 +101,7 @@ export default function PrivacyPage() {
         <h2 className="mt-8 mb-4 font-semibold text-2xl">10. Your Rights</h2>
         <p className="mb-4">
           You may access, correct, delete, or restrict processing of your data.
-          To exercise these rights, contact us at support@learnify.io.
+          To exercise these rights, contact us at support@example.com.
         </p>
 
         {/* 11. Changes to this Privacy Policy */}
@@ -120,10 +120,10 @@ export default function PrivacyPage() {
         <p className="mb-4">
           For questions about this Policy, email us at{' '}
           <a
-            href="mailto:support@learnify.io"
+            href="mailto:support@example.com"
             className="underline hover:text-accent"
           >
-            support@learnify.io
+            support@example.com
           </a>
           .
         </p>
